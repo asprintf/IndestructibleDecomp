@@ -1,0 +1,29 @@
+# MediaTek's copyrighted ROM and anything that embeds it
+*.bin
+*.i64
+*.idb
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+decomp/gproj/
+decomp/*.log
+
+# Raw mechanical decompiler output (derived from the ROM); publish hand-cleaned C instead
+decomp/brom_ida*.c
+decomp/brom_ghidra*.c
+decomp/*.out
+
+# Third-party project with its own git history
+mediatek_flash/
+
+# Scratch
+decomp/q.py
+decomp/dbg.py
+decomp/d2.py
+
+# Early-attempt scripts, not published yet
+decomp/ida_init.py
+decomp/dec.py
+decomp/seed.py

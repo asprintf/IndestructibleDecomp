@@ -1,0 +1,96 @@
+# Style guide for the MT6260A BROM decompilation
+
+Source of rules: the user's description of MediaTek MAUI-era bootloader C
+(second hand, from the FOTA bootloader, not the BROM) plus open-source
+MediaTek Preloader/LK conventions. Where the dump disagrees, the dump wins.
+Marked [dump] = confirmed from brom.bin, [desc] = from the style description,
+[guess] = inferred.
+
+## Language
+- C89: declarations at the top of each block, initialised where declared,
+  no `//` comments, no VLAs, no declarations inside `for`.
+- Block comments only: `/* ... */`.
+- Build target: ARMv5TEJ, mixed ARM/Thumb (356+ Thumb functions) [dump].
+  Our own build uses arm-none-eabi-gcc; it will not match bytes.
+
+## Types
+- Use KAL names: kal_uint8/16/32, kal_int32, kal_bool (KAL_TRUE/KAL_FALSE),
+  and U8/U16/U32/S16 as short aliases [desc].
+- Pointer star attaches to the name: `kal_uint32 *buff_ptr;` [desc].
+- Define in `brom_types.h`; do not use stdint.h in the decomp sources.
+
+## Naming
+- Functions: `subsystem_operation`, lowercase with underscores, acronyms in
+  capitals when it reads naturally: `usbdl_waitStartCmd`, `bl_isGoodBlock` [desc].
+  Subsystems we expect: `brom_`, `usbdl_`, `uart_`, `msdc_`, `sf_`, `nfi_`.
+- Locals: lowercase_with_underscores.
+- Globals: `g_` prefix [desc]. Pool/RAM variables we cannot name yet: `g_unk_<addr>`.
+- Constants/macros: UPPER_SNAKE_CASE; register bases `<MODULE>_BASE`.
+- Feature switches: `__NAME__` (double underscore) [desc].
+- Unknown functions keep IDA names until understood: `sub_14E`.
+  Once named, record the old name in the header comment: `/* was sub_14E */`.
+
+## Layout
+- 3 spaces per indent level [desc]. No tabs.
+- Function and control-flow braces both on their own line (Allman) [desc x2].
+- `else` on its own line.
+- `if (cond)`, with a space after the keyword (crypto file). The FOTA file
+  mixes both; we pick the spaced form [desc].
+- Initialiser lists: opening brace on its own line, `=` before it.
+- Constants on the left in comparisons where natural: `if(INVALID_DWORD == x)`.
+- Align initialisers in a declaration block.
+- No hard 80-column limit; wrap long parameter lists, one per line.
+
+## Comments
+- Function header before every function we name:
+
+      /**********************************************************
+      Description : what it does
+      Input       : params
+      Output      : return value
+      Assumptions :
+      ***********************************************************/
+
+- Add a `/* 0xADDR */` tag in the header of every decompiled function
+  so it can be searched.
+- Mark confidence: `[dump]`, `[guess]`, `[verify]` in comments.
+- Sections separated by big banners: External function reference,
+  Global constant Variable, Global Variable, Local Variable,
+  Local Function, Define, Typedef [desc].
+
+## File organisation (older BL code)
+- Order: includes, external declarations, prototypes, function-table data,
+  implementations, utilities. Prototypes come before the definitions [desc].
+- Feature switches wrap whole blocks; close with `#endif /* __NAME__ */`.
+  Directives start in column one even inside functions [desc].
+- ARM named sections around code/rodata:
+  `#pragma arm section code = "NAME"` / `rodata = "NAME"` [desc]. Our gcc
+  build cannot use these; keep them in `#if 0`-guarded comments or map to
+  `__attribute__((section("NAME")))` when we know the real section names.
+- Function tables: a `const` struct of function pointers ending with
+  `sizeof(struct)` and an ID word [desc]. Check the dump for such a table
+  near the end of the ROM (would explain the "extra" code pointers).
+- Dead code: `#if 0` + `/* under construction !*/` [desc]; `//`-commented
+  debug defines like `//#define _BL_xxx_DEBUG_` [desc].
+
+## Per-subsystem variation
+- Flash/crypto/boot logic: 3 spaces, mixed-case names (`bl_Alg_Hash_Init`).
+- USB download driver: tabs and UPPERCASE function names (from the
+  description of `usbdl_upll.c`). Use this for the USBDL driver layer [desc].
+- So: pick the style per subsystem, not one global style.
+
+## Logging strings
+- Keep the original ones byte-exact: `[USBDL] ...` [dump].
+- Newlines: the `[USBDL]` strings at 0x36FC/0x373C end with no newline at all
+  (NUL straight after `...`) [dump]. The `\n\r` convention from the FOTA/crypto
+  files does not apply to these BROM strings. The few `0A 0D` pairs near
+  0x86C2 are code/data bytes, not text [dump].
+
+## Hardware access
+- Registers as macros, e.g. `#define DRV_Reg32(addr) (*(volatile kal_uint32 *)(addr))`.
+- Peripheral bases come from the vector-table words at 0x20-0x37
+  (0x70000000, 0x70002000, 0x70004000, ...) [dump].
+
+## Not copied
+- No legal header, PVCS history block, or author fields. This is our own
+  clean-room reconstruction of behaviour from the dump.

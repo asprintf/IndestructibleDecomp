@@ -1,7 +1,9 @@
 import csv, idc, ida_auto, ida_hexrays, ida_name
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))   # decomp/, wherever the repo lives
 ida_auto.auto_wait()
-log = open("/home/mario/git/mt6260a/decomp/apply.out", "w")
-for r in csv.DictReader(open("/home/mario/git/mt6260a/decomp/names.tsv"),delimiter="\t"):
+log = open(os.path.join(HERE, "apply.out"), "w")
+for r in csv.DictReader(open(os.path.join(HERE, "names.tsv")),delimiter="\t"):
     ea = int(r["addr"], 16)
     idc.set_name(ea, r["name"], ida_name.SN_NOWARN | ida_name.SN_FORCE)
     ok = idc.SetType(ea, r["prototype"] + ";")

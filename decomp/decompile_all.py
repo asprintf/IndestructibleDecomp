@@ -1,9 +1,11 @@
 # Decompile every function in the current IDA database to brom_ida_rebased.c (names from names.tsv
 # must be applied first: apply_names.py).  Output is derived from the ROM: gitignored, keep local.
 import ida_auto, ida_hexrays, idautils, idc, ida_segregs, ida_idp
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))   # decomp/, wherever the repo lives
 ida_auto.auto_wait()
 T = ida_idp.str2reg("T")
-out = open("/home/mario/git/mt6260a/decomp/brom_ida_rebased.c", "w")
+out = open(os.path.join(HERE, "brom_ida_rebased.c"), "w")
 ok = bad = 0
 for a in idautils.Functions():
     hf = ida_hexrays.hexrays_failure_t()

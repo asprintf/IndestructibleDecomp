@@ -1,4 +1,6 @@
 import ida_auto, ida_funcs, ida_bytes, idc, idautils, ida_idp, ida_segregs
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))   # decomp/, wherever the repo lives
 ida_auto.auto_wait()
 a = 0xFFF0F7FE
 f = ida_funcs.get_func(a)
@@ -10,7 +12,7 @@ for ea in range((a + 3) & ~3, end & ~3, 4):
     ida_bytes.create_dword(ea, 4)
 idc.set_name((a + 3) & ~3, "g_defaultHandlerTable", idc.SN_NOWARN)
 T = ida_idp.str2reg("T")
-o = open("/home/mario/git/mt6260a/decomp/funcs_rebased.txt", "w")
+o = open(os.path.join(HERE, "funcs_rebased.txt"), "w")
 for fa in idautils.Functions():
     ff = ida_funcs.get_func(fa)
     o.write("%x %d %d\n" % (fa, 1 if ida_segregs.get_sreg(fa, T) == 1 else 0, ff.end_ea - ff.start_ea))

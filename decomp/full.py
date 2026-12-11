@@ -1,9 +1,11 @@
 import ida_auto, ida_hexrays, idautils, idc, ida_segregs, ida_idp
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))   # decomp/, wherever the repo lives
 ida_auto.auto_wait()
 T=ida_idp.str2reg("T")
 fs=list(idautils.Functions())
-ef=open("/home/mario/git/mt6260a/decomp/funcs.txt","w")
-o=open("/home/mario/git/mt6260a/decomp/brom_ida.c","w")
+ef=open(os.path.join(HERE, "funcs.txt"),"w")
+o=open(os.path.join(HERE, "brom_ida.c"),"w")
 ok=bad=0; reasons={}
 o.write("// hexrays=%s\n"%ida_hexrays.init_hexrays_plugin())
 for a in fs:

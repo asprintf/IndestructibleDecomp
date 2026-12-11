@@ -40,10 +40,12 @@ def addrs(text):
     return {int(m, 16) for m in re.findall(r"0x(FFF[0-9A-Fa-f]{5})", text, re.I)}
 
 def measure(src):
-    funcs = {}
+    funcs, sizes = {}, {}
     for l in src.text("decomp/funcs_rebased.txt").splitlines():
         p = l.split()
-        if len(p) == 2: funcs[int(p[0], 16)] = "Thumb" if p[1] == "1" else "ARM"
+        if len(p) >= 2:
+            funcs[int(p[0], 16)] = "Thumb" if p[1] == "1" else "ARM"
+            sizes[int(p[0], 16)] = int(p[2]) if len(p) > 2 else 0
     named = {}
     tsv = src.text("decomp/names.tsv")
     if tsv:
@@ -60,8 +62,14 @@ def measure(src):
                      "named" if a in named else "unidentified")
     counts = {k: sum(1 for v in status.values() if v == k) for k in STAGES}
     counts["total"] = len(funcs)
-    return {"counts": counts, "status": status, "funcs": funcs, "named": named,
+    counts["bytes"] = {k: sum(sizes[a] for a in funcs if status[a] == k) for k in STAGES}
+    counts["bytes"]["total"] = sum(sizes.values())
+    return {"counts": counts, "status": status, "funcs": funcs, "sizes": sizes, "named": named,
             "outside_list": sorted((set(named) | recon) - set(funcs))}
+
+def byte_percent(c):
+    b = c.get("bytes") or {}
+    return 100.0 * (b.get("tested", 0) + b.get("reconstructed", 0)) / b["total"] if b.get("total") else 0.0
 
 def percent(c):
     return 100.0 * (c["tested"] + c["reconstructed"]) / c["total"] if c["total"] else 0.0
@@ -70,39 +78,81 @@ def percent(c):
 # Ordinal blue ramp validated with the dataviz validator (light 250/450/650,
 # dark 600/400/250), plus a neutral for "not done".
 STYLE = """<style>
-.bg{fill:#fff}.sep{stroke:#fff;stroke-width:2}text{font-family:system-ui,sans-serif;fill:#191919}.m{fill:#666}
+.bg{fill:#fff}.sep{stroke:#fff;stroke-width:2}.sep1{stroke:#fff;stroke-width:1}text{font-family:system-ui,sans-serif;fill:#191919}.m{fill:#666}
 .f1{fill:#0f4a96}.f2{fill:#257de0}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
 .s1{stroke:#0f4a96}.s2{stroke:#257de0}.s3{stroke:#84b9f3}.g{stroke:#d0d7de;stroke-width:1}.l{fill:none;stroke-width:2}
-@media (prefers-color-scheme:dark){.bg{fill:#191919}.sep{stroke:#191919}text{fill:#efefef}.m{fill:#9c9c9c}
+@media (prefers-color-scheme:dark){.bg{fill:#191919}.sep{stroke:#191919}.sep1{stroke:#191919}text{fill:#efefef}.m{fill:#9c9c9c}
 .f1{fill:#9dc8f7}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>"""
 
 def esc(s): return s.replace("&", "&amp;").replace("<", "&lt;")
 
-def bar_svg(c):
-    W, x0, y0, h = 640, 20, 44, 28
-    total = max(c["total"], 1); inner = W - 2 * x0
-    parts = [("tested", "f1"), ("reconstructed", "f2"), ("named", "f3"), ("unidentified", "f4")]
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="150" role="img" '
-           'aria-label="Reconstruction progress: %.1f%%">' % (W, percent(c)), STYLE,
-           '<rect class="bg" width="%d" height="150" rx="8"/>' % W,
-           '<text x="%d" y="26" font-size="15" font-weight="600">%d of %d functions reconstructed (%.1f%%)</text>'
-           % (x0, c["tested"] + c["reconstructed"], c["total"], percent(c))]
-    x = float(x0)
-    for name, col in parts:
-        w = inner * c[name] / total
-        if w > 0:
-            out.append('<rect class="%s sep" x="%.2f" y="%d" width="%.2f" height="%d"><title>%s: %d</title></rect>'
-                       % (col, x, y0, w, h, name, c[name]))
-        x += w
-    lx = x0
-    for name, col in parts:
-        out.append('<rect class="%s" x="%d" y="100" width="12" height="12" rx="2"/>' % (col, lx))
-        out.append('<text x="%d" y="111" font-size="12">%s <tspan class="m">%d</tspan></text>' % (lx + 18, name, c[name]))
-        lx += 150
-    out.append('<text x="%d" y="138" font-size="11" class="m">tested = differentially tested against the ROM; named = identified, C not written yet</text>' % x0)
-    out.append("</svg>")
-    return "\n".join(out)
+def squarify(items, x, y, w, h):
+    """items: [(key, value>0)] -> [(key, x, y, w, h)] (squarified treemap)."""
+    items = sorted(items, key=lambda kv: -kv[1]); total = float(sum(v for _, v in items))
+    if not items or total <= 0 or w <= 0 or h <= 0: return []
+    k = w * h / total; todo = [(key, v * k) for key, v in items]; out = []
+    def worst(row, side):
+        t = sum(a for _, a in row)
+        return max(max(side * side * a / (t * t), t * t / (side * side * a)) for _, a in row)
+    while todo:
+        side = min(w, h); row = [todo.pop(0)]
+        while todo and worst(row + [todo[0]], side) <= worst(row, side): row.append(todo.pop(0))
+        t = sum(a for _, a in row)
+        if w >= h:
+            cw = t / h; yy = y
+            for key, a in row: out.append((key, x, yy, cw, a / cw)); yy += a / cw
+            x += cw; w -= cw
+        else:
+            ch = t / w; xx = x
+            for key, a in row: out.append((key, xx, y, a / ch, ch)); xx += a / ch
+            y += ch; h -= ch
+    return out
+
+CLASS = {"tested": "f1", "reconstructed": "f2", "named": "f3", "unidentified": "f4"}
+
+def progress_svg(m):
+    c, st, sizes, funcs, named = m["counts"], m["status"], m["sizes"], m["funcs"], m["named"]
+    W, pad = 820, 20
+    bands = {}
+    for a in funcs: bands.setdefault((a - 0xFFF00000) // 0x1000, []).append(a)
+    tm_y, tm_h = 74, 330
+    out = []
+    groups = squarify([(b, sum(max(sizes[a], 1) for a in fs)) for b, fs in bands.items()], pad, tm_y, W - 2 * pad, tm_h)
+    for b, gx, gy, gw, gh in groups:
+        fs = bands[b]; done = sum(1 for a in fs if st[a] in ("tested", "reconstructed"))
+        lab = "FFF0%X000  %d/%d" % (b, done, len(fs))
+        out.append('<g><title>0xFFF0%X000: %d of %d functions reconstructed</title>' % (b, done, len(fs)))
+        top = 13 if gw > 70 and gh > 30 else 0
+        for a, x, y, w, h in squarify([(a, max(sizes[a], 1)) for a in fs], gx + 1, gy + 1 + top, gw - 2, gh - 2 - top):
+            nm = named.get(a, ("sub_%08X" % a, ""))[0]
+            out.append('<rect class="%s sep1" x="%.1f" y="%.1f" width="%.1f" height="%.1f"><title>%s %s, %d bytes, %s</title></rect>'
+                       % (CLASS[st[a]], x, y, w, h, "%08X" % a, nm, sizes[a], st[a]))
+        if top: out.append('<text class="m" font-size="10" x="%.1f" y="%.1f">%s</text>' % (gx + 4, gy + 11, lab))
+        out.append('</g>')
+    ty = tm_y + tm_h + 26
+    head = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" role="img" aria-label="Reconstruction progress: %.1f%% of functions, %.1f%% of code bytes">'
+            % (W, ty + 22 + 12 * 17, percent(c), byte_percent(c)), STYLE,
+            '<rect class="bg" width="%d" height="%d" rx="8"/>' % (W, ty + 22 + 12 * 17),
+            '<text x="%d" y="26" font-size="15" font-weight="600">BROM: %.1f%% of functions (%d/%d), %.1f%% of code bytes (%d/%d)</text>'
+            % (pad, percent(c), c["tested"] + c["reconstructed"], c["total"], byte_percent(c),
+               c["bytes"]["tested"] + c["bytes"]["reconstructed"], c["bytes"]["total"]),
+            '<text class="m" font-size="11" x="%d" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes.</text>' % pad]
+    lx = pad
+    for name in STAGES:
+        head.append('<rect class="%s" x="%d" y="55" width="11" height="11" rx="2"/><text font-size="12" x="%d" y="65">%s <tspan class="m">%d</tspan></text>'
+                    % (CLASS[name], lx, lx + 16, name, c[name])); lx += 175
+    body = out + ['<text x="%d" y="%d" font-size="13" font-weight="600">Largest functions still unidentified (bytes)</text>' % (pad, ty)]
+    un = sorted((a for a in funcs if st[a] == "unidentified"), key=lambda a: -sizes[a])[:12]
+    mx = max([sizes[a] for a in un] + [1]); y = ty + 18
+    for a in un:
+        bw = 480.0 * sizes[a] / mx
+        body.append('<text class="m" font-size="11" x="%d" y="%d">%08X</text><rect class="f4" x="%d" y="%d" width="%.1f" height="9" rx="2"/><text font-size="11" x="%.1f" y="%d">%d</text>'
+                    % (pad, y + 9, a, pad + 70, y, bw, pad + 76 + bw, y + 9, sizes[a])); y += 17
+    return "\n".join(head + body + ["</svg>"])
+
+def pct_color(p):
+    return "#4c1" if p >= 90 else "#97ca00" if p >= 60 else "#dfb317" if p >= 30 else "#fe7d37"
 
 def badge_svg(label, value, color="#257de0"):
     lw, vw = 7 * len(label) + 12, 7 * len(value) + 12
@@ -145,9 +195,10 @@ def main(argv=None):
     m = measure(GitRef(a.ref) if a.ref else WorkTree(ROOT))
     a.out.mkdir(parents=True, exist_ok=True)
     c = m["counts"]
-    (a.out / "progress.json").write_text(json.dumps({"counts": c, "percent_reconstructed": round(percent(c), 2)}, indent=1) + "\n")
-    (a.out / "progress.svg").write_text(bar_svg(c))
-    (a.out / "badge.svg").write_text(badge_svg("reconstructed", "%d/%d (%.1f%%)" % (c["tested"] + c["reconstructed"], c["total"], percent(c))))
+    (a.out / "progress.json").write_text(json.dumps({"counts": c, "percent_reconstructed": round(percent(c), 2), "percent_bytes": round(byte_percent(c), 2)}, indent=1) + "\n")
+    (a.out / "progress.svg").write_text(progress_svg(m))
+    (a.out / "badge.svg").write_text(badge_svg("functions", "%d/%d (%.1f%%)" % (c["tested"] + c["reconstructed"], c["total"], percent(c)), pct_color(percent(c))))
+    (a.out / "badge-bytes.svg").write_text(badge_svg("code bytes", "%.1f%%" % byte_percent(c), pct_color(byte_percent(c))))
     if a.checklist: a.checklist.write_text(checklist_md(m))
     print("%d/%d reconstructed (%.1f%%), %d tested, %d named, %d unidentified"
           % (c["tested"] + c["reconstructed"], c["total"], percent(c), c["tested"], c["named"], c["unidentified"]))

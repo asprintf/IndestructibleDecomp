@@ -3,8 +3,16 @@
   "tested": 6,
   "reconstructed": 0,
   "named": 7,
-  "unidentified": 631,
-  "total": 644
+  "unidentified": 630,
+  "total": 643,
+  "bytes": {
+   "tested": 290,
+   "reconstructed": 0,
+   "named": 814,
+   "unidentified": 42680,
+   "total": 43784
+  }
  },
- "percent_reconstructed": 0.93
+ "percent_reconstructed": 0.93,
+ "percent_bytes": 0.66
 }

@@ -18,7 +18,7 @@ Early: function discovery and naming in progress.
 
 ## Progress
 
-![reconstructed](docs/progress/badge.svg) ![last 7 days](docs/progress/badge-week.svg)
+![functions](docs/progress/badge.svg) ![code bytes](docs/progress/badge-bytes.svg) ![last 7 days](docs/progress/badge-week.svg)
 
 ![progress](docs/progress/progress.svg)
 

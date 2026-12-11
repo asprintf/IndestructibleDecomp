@@ -5,13 +5,20 @@ usage: difftest.py <brom.bin> <reconstructed.elf>
 The ROM is mapped at 0xFFF00000.  Timer (0xA00C002C) and UART (0xA0080000)
 are mocked.  Not shipped with the ROM; supply your own dump.
 """
-import random, struct, subprocess, sys
+import os, random, struct, subprocess, sys
 from unicorn import *
 from unicorn.arm_const import *
 
 ROM_BASE, CODE_BASE = 0xFFF00000, 0x20000000
 STACK_TOP, SRAM, TRAP = 0x30010000, 0x70004000, 0x40000000
 STATE = 0x700040B4
+_DECOMP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "decomp")
+# ROM function names and sizes (to find a hooked callee's reconstructed copy, and to
+# refuse stubs that would overwrite the next function).
+NAMES = {int(l.split("\t")[0], 16): l.split("\t")[1] for l in open(os.path.join(_DECOMP, "names.tsv")).read().splitlines()[1:] if l}
+FSIZE = {int(l.split()[0], 16): int(l.split()[2]) for l in open(os.path.join(_DECOMP, "funcs_rebased.txt")) if l.strip()}
+FARM = {int(l.split()[0], 16) for l in open(os.path.join(_DECOMP, "funcs_rebased.txt")) if l.strip() and l.split()[1] == "0"}
+STUB_LEN = lambda h: 28 if h in FARM else ((h + 12 + 3) & ~3) + 4 - h
 
 def syms(elf):
     """name -> (address, is_thumb) from the ELF symbol table (Thumb functions have bit 0 set)."""
@@ -20,11 +27,11 @@ def syms(elf):
     for l in out.splitlines():
         p = l.split()
         if len(p) >= 8 and p[3] == "FUNC":
-            v = int(p[1], 16); res[p[7]] = (v & ~1, bool(v & 1))
+            v = int(p[1], 16); res[p[7]] = (v & ~1, bool(v & 1), int(p[2]))
     return res
 
 class Box:
-    def __init__(self, rom, elf, mem_init, timer, hooks=None):
+    def __init__(self, rom, elf, mem_init, timer, hooks=None, alias=None, tick=0, budget=20000):
         self.uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
         u = self.uc
         u.mem_map(ROM_BASE, 0x10000); u.mem_write(ROM_BASE, rom)
@@ -34,28 +41,36 @@ class Box:
         u.mem_map(0x70000000, 0x10000)
         u.mem_map(TRAP, 0x1000)
         u.mem_map(0xA0000000, 0x100000 * 16)
-        self.uart = []; self.mmio = []; self.log = []; self.timer = timer
+        self.uart = []; self.mmio = []; self.log = []; self.timer = timer; self.tick = tick; self.budget = budget
         for a, b in mem_init.items(): u.mem_write(a, b)
         u.mem_write(0xA0080014, struct.pack("<I", 0x20))
         def rd(uc, access, addr, size, val, ud):
-            if addr == 0xA00C002C: uc.mem_write(addr, struct.pack("<I", self.timer))
+            if addr == 0xA00C002C:
+                uc.mem_write(addr, struct.pack("<I", self.timer & 0xFFFFFFFF)); self.timer += self.tick
         def wr(uc, access, addr, size, val, ud):
             if addr == 0xA0080000: self.uart.append(val & 0xFF)
             else: self.mmio.append((addr, val & 0xFFFFFFFF))
         u.hook_add(UC_HOOK_MEM_READ, rd, begin=0xA00C002C, end=0xA00C002C)
-        u.hook_add(UC_HOOK_MEM_WRITE, wr, begin=0xA0030000, end=0xA00CFFFF)
+        u.hook_add(UC_HOOK_MEM_WRITE, wr, begin=0xA0000000, end=0xA0FFFFFF)
         # Stubbed callees: a tiny Thumb stub is patched over each hooked function.
         # It stores r0-r2 into a magic block (the third store traps into Python),
         # loads the result Python wrote back and returns.  Identical for both sides.
-        # hooks: {address: (name, fn(box, args)->r0)}
+        # hooks: {address: (name, fn(box, args)->r0)}.  alias: {ROM address: reconstructed
+        # address}; the same stub (same slot) is patched over the reconstructed copy too, so a
+        # reconstructed caller sees exactly what the ROM caller sees.
         MAGIC = 0x50000000
         u.mem_map(MAGIC, 0x1000); u.mem_map(0x41000000, 0x1000)
         slots = {}
         for idx, h in enumerate((hooks or {})):
             base = MAGIC + 16 * idx; slots[base + 8] = (base, hooks[h])
-            lit = (h + 12 + 3) & ~3; imm = (lit - ((h + 4) & ~3)) // 4
-            code = struct.pack("<6H", 0x4B00 | imm, 0x6018, 0x6059, 0x609A, 0x68D8, 0x4770)
-            u.mem_write(h, code); u.mem_write(lit, struct.pack("<I", base))
+            for at in [h] + ([alias[h]] if alias and h in alias else []):
+                if at in FARM:            # ARM-mode callee: same stub in ARM code, literal at +24
+                    u.mem_write(at, struct.pack("<7I", 0xE59F3010, 0xE5830000, 0xE5831004, 0xE5832008,
+                                                0xE593000C, 0xE12FFF1E, base))
+                    continue
+                lit = (at + 12 + 3) & ~3; imm = (lit - ((at + 4) & ~3)) // 4
+                code = struct.pack("<6H", 0x4B00 | imm, 0x6018, 0x6059, 0x609A, 0x68D8, 0x4770)
+                u.mem_write(at, code); u.mem_write(lit, struct.pack("<I", base))
         def trap(uc, access, addr, size, val, ud):
             base, (name, fn) = slots[addr]
             r0, r1 = struct.unpack("<II", bytes(uc.mem_read(base, 8)))
@@ -68,19 +83,38 @@ class Box:
 
     def call(self, addr, thumb, args):
         u = self.uc
-        for i, a in enumerate(args): u.reg_write(UC_ARM_REG_R0 + i, a & 0xFFFFFFFF)
+        for i, a in enumerate(args[:4]): u.reg_write(UC_ARM_REG_R0 + i, a & 0xFFFFFFFF)
+        for i, a in enumerate(args[4:]): u.mem_write(STACK_TOP - 0x100 + 4 * i, struct.pack("<I", a & 0xFFFFFFFF))
         u.reg_write(UC_ARM_REG_SP, STACK_TOP - 0x100)
         u.reg_write(UC_ARM_REG_LR, TRAP | 1)       # return in Thumb mode via bx
         u.mem_write(TRAP, b"\x00\xbf" * 4)         # thumb nop
-        u.emu_start(addr | (1 if thumb else 0), TRAP, count=20000)
-        self.finished = (u.reg_read(UC_ARM_REG_PC) & ~1) == TRAP     # False: hung / ran out of budget
+        try:
+            u.emu_start(addr | (1 if thumb else 0), TRAP, count=self.budget)
+            self.finished = (u.reg_read(UC_ARM_REG_PC) & ~1) == TRAP     # False: hung / ran out of budget
+        except UcError as e:
+            self.finished = "fault: %s" % e                               # compared like any other outcome
         return u.reg_read(UC_ARM_REG_R0)
     def sram(self):
-        return (bytes(self.uc.mem_read(0x70003000, 0x2000)) + bytes(self.uc.mem_read(0xA0530000, 0x100))
+        return (bytes(self.uc.mem_read(0x70000000, 0x8000)) + bytes(self.uc.mem_read(0xA0530000, 0x100))
                 + bytes(self.uc.mem_read(0xA0540000, 0x100)))
 
-def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None):
-    a = Box(rom, elf, mem, timer, hooks); b = Box(rom, elf, mem, timer, hooks)
+def aliases(s, hooks):
+    """ROM address -> reconstructed copy, for hooked callees that are already reconstructed."""
+    out = {}
+    for h in hooks or {}:
+        if ROM_BASE <= h < ROM_BASE + 0x10000:
+            if FSIZE.get(h, 0) < STUB_LEN(h):
+                raise SystemExit("stub for 0x%08X (%d bytes) would overwrite the next function" % (h, FSIZE.get(h, 0)))
+            n = NAMES.get(h, "sub_%08X" % h)
+            if n in s and CODE_BASE <= s[n][0] < CODE_BASE + 0x10000:
+                if s[n][2] < STUB_LEN(s[n][0]):
+                    raise SystemExit("stub for reconstructed %s (%d bytes) does not fit" % (n, s[n][2]))
+                out[h] = s[n][0]
+    return out
+
+def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000):
+    al = aliases(s, hooks)
+    a = Box(rom, elf, mem, timer, hooks, al, tick, budget); b = Box(rom, elf, mem, timer, hooks, al, tick, budget)
     ra = a.call(orig, thumb, args); rb = b.call(s[name][0], s[name][1], args)
     return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished),
             (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished))
@@ -88,13 +122,22 @@ def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None):
 def main():
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
     s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}
-    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None):
+    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000):
         nonlocal bad, n
-        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks); n += 1
+        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget); n += 1
         ok = (o[0] == m[0] or not cmp_ret) and o[1:] == m[1:]
-        per.setdefault(label.split()[0], [0, 0]); per[label.split()[0]][0] += 1
+        per.setdefault(label.split()[0], [0, 0, 0]); per[label.split()[0]][0] += 1
+        if isinstance(o[5], str): per[label.split()[0]][2] += 1      # original faulted
         if not ok:
             bad += 1; per[label.split()[0]][1] += 1
+            if bad <= 10:
+                parts = [nm for i, nm in enumerate(("ret", "mem", "uart", "mmio", "calls", "outcome")) if o[i] != m[i] and (i or cmp_ret)]
+                if o[1] != m[1]:
+                    i = next(k for k in range(len(o[1])) if o[1][k] != m[1][k])
+                    where = 0x70000000 + i if i < 0x8000 else (0xA0530000 + i - 0x8000 if i < 0x8100 else 0xA0540000 + i - 0x8100)
+                    parts.append("first mem diff at 0x%08X (orig %02X mine %02X)" % (where, o[1][i], m[1][i]))
+                if o[5] != m[5]: parts.append("outcome orig %r mine %r" % (o[5], m[5]))
+                print("  differs:", ", ".join(parts))
             if bad <= 10: print("MISMATCH", label, [hex(x) for x in args], hex(timer),
                                 "orig", hex(o[0]), o[2][:20], o[3][:3], o[4][:3], "mine", hex(m[0]), m[2][:20], m[3][:3], m[4][:3])
     edge = [0, 1, 2, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFE, 0xFFFFFFFF]
@@ -290,7 +333,253 @@ def main():
         m[0x70004090] = bytes([R.choice([0, 0, 1, 0xFF])])
         for label, name, addr, ret in wrappers:
             check(label, name, addr, True, [], m, 0, cmp_ret=ret)
-    for k, (c, b) in per.items(): print("  %-14s %5d cases  %4d mismatches" % (k, c, b))
+    batch2(check, R, edge, only, regs, tables0)
+    for k, (c, b, f) in per.items():
+        print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
     print("cases %d, mismatches %d" % (n, bad)); return bad
+
+
+# ---------------------------------------------------------------------------
+# Batch 2: log buffer, watchdog, configuration wait, boot image, memory ranges,
+# boot retry and the boot logic (0xFFF08160 .. 0xFFF08BB6 and helpers).
+# ---------------------------------------------------------------------------
+LOG, LOGBUF, RETRY, IMG, IO = 0x70004514, 0x700061CC, 0x700061B8, 0x70006554, 0x70004558
+U32 = lambda *v: struct.pack("<%dI" % len(v), *[x & 0xFFFFFFFF for x in v])
+
+def batch2(check, R, edge, only, regs, tables0):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    def log_mem(used=None, kind=None):
+        blk = bytearray(rb(0x34))
+        struct.pack_into("<I", blk, 4, R.choice([0, 1, 0x2F0, 0x2FF, 0x300, R.randrange(0x301)]) if used is None else used)
+        struct.pack_into("<I", blk, 0xC, R.choice([0, 1, 2, 3, R.getrandbits(32)]) if kind is None else kind)
+        return {LOG: bytes(blk), LOGBUF - 0x10: rb(0x320)}
+    # io write / flush pointers (as in the sendWord32 test)
+    WR, FL, CLOSE = 0x41000000, 0x41000010, 0x41000030
+    def io_mem(flush=True, transport=None):
+        return {IO: U32(R.choice([0, 1, 2, 0x101]) if transport is None else transport, 0, WR | 1, (FL | 1) if flush else 0, CLOSE | 1)}
+    def wr_fn(box, args):
+        args[2] = 0; args[0] = hash(bytes(box.uc.mem_read(args[0], min(args[1], 0x300))))  # log content, not address
+        return 3
+    io_hooks = {WR: ("write", wr_fn), FL: ("flush", only(0, lambda box, args: 9)), CLOSE: ("close", only(0, lambda box, args: 0))}
+
+    # ---- log buffer
+    for v in list(range(40)) + edge:
+        check("hexDigit", "brom_hexDigit", ROM_BASE + 0x87BA, True, [v], {}, 0)
+    for _ in range(150):
+        check("hexFormat", "brom_hexFormat", ROM_BASE + 0x87CA, True, [R.getrandbits(32), 0x70004800, R.choice(list(range(13)) + [0xFFFFFFFF])],
+              {0x70004800: rb(16)}, 0, cmp_ret=False)
+    for _ in range(200):
+        m = log_mem(); m[0x70004900] = rb(0x40)
+        check("logWrite", "brom_logWrite", ROM_BASE + 0x8778, True, [0x70004900, R.choice([0, 1, 5, 16, 0x40, 0x300, 0x301, 0x10000])], m, 0, cmp_ret=False)
+        m = log_mem(); m[0x70004900] = rb(0x40) + b"\0"
+        check("logPuts", "brom_logPuts", ROM_BASE + 0x8930, True, [0x70004900 + R.randrange(0x41)], m, 0, cmp_ret=False)
+        m = log_mem(); m[LOG + 0x10] = rb(R.randrange(0, 23)) + b"\0"
+        check("logWriteLine", "brom_logWriteLine", ROM_BASE + 0x87A6, True, [], m, 0, cmp_ret=False)
+    for _ in range(300):
+        a, b, c, d = [R.choice([0, 0xF, 0x10, 0xFFFF, 0x10000, R.getrandbits(32)]) for _ in range(4)]
+        tag = R.getrandbits(8)
+        check("logFormat", "brom_logFormat", ROM_BASE + 0x87F4, True, [a, b, c, d], log_mem(), 0, cmp_ret=False)
+        check("logError", "brom_logError", ROM_BASE + 0x887A, True, [a, b], log_mem(), 0, cmp_ret=False)
+        check("logF", "brom_logF", ROM_BASE + 0x8940, True, [a, b, c], log_mem(), 0, cmp_ret=False)
+        check("logTagged", "brom_logTagged", ROM_BASE + 0x896C, True, [a, b, c, tag], log_mem(), 0, cmp_ret=False)
+        check("logTagged3", "brom_logTagged3", ROM_BASE + 0x8956, True, [a, b, c, d, tag], log_mem(), 0, cmp_ret=False)
+    for _ in range(60):
+        m = log_mem(); m.update(io_mem(R.choice([True, False])))
+        check("logFlush", "brom_logFlush", ROM_BASE + 0x8918, True, [], m, 0, cmp_ret=False, hooks=io_hooks)
+        m = io_mem(R.choice([True, False])); m[0x70004900] = rb(0x40)
+        check("ioWriteBuf", "brom_ioWriteBuf", ROM_BASE + 0x8BB6, True, [0x70004900, R.randrange(0x41), R.getrandbits(32)], m, 0, cmp_ret=False, hooks=io_hooks)
+        check("getTransport", "brom_getTransport", ROM_BASE + 0x8A10, True, [], {IO: U32(R.getrandbits(32))}, 0)
+    for w in (0, 1, 2, 3, 0xFFFFFFFF):
+        for _ in range(4):
+            check("clearStatus", "brom_clearStatus", ROM_BASE + 0x8994, True, [w], log_mem(), 0, cmp_ret=False)
+
+    # ---- watchdog
+    WDT = 0xA0030000
+    for _ in range(40):
+        m = {WDT: rb(0x20)}
+        check("wdtEnable", "bl_watchdogEnable", ROM_BASE + 0x89B8, True, [R.choice([0, 1, 2, 0xFFFFFFFF])], m, 0, cmp_ret=False)
+        check("wdtSwReset", "bl_watchdogSwReset", ROM_BASE + 0x89D4, True, [], m, 0, cmp_ret=False)
+        check("wdtWasReset", "bl_watchdogWasReset", ROM_BASE + 0x89E4, True, [], m, 0)
+        check("wdtRewrite", "bl_watchdogRewriteMode", ROM_BASE + 0x89F6, True, [], m, 0, cmp_ret=False)
+    for st in (0, 0x4000, 0x8000, 0xC000, 0x3FFF, 0xFFFF3FFF):
+        check("wdtWasReset", "bl_watchdogWasReset", ROM_BASE + 0x89E4, True, [], {WDT + 0xC: U32(st)}, 0)
+
+    # ---- configuration register helpers and the ready wait
+    CFG0 = 0xA01C0000
+    def cfg_mem(ready=None):
+        blk = bytearray(rb(0x140))
+        if ready is not None: blk[0] = (blk[0] & ~1) | ready
+        return {CFG0: bytes(blk), 0xA0110000: U32(R.choice([1, 2, 3, 7, 0, 5, R.getrandbits(32)]))}
+    for _ in range(40):
+        m = cfg_mem()
+        check("hwCfgRequest", "brom_hwCfgRequest", ROM_BASE + 0xA940, True, [], m, 0, cmp_ret=False)
+        check("hwCfgReady", "brom_hwCfgReady", ROM_BASE + 0xA94C, True, [], m, 0)
+        check("hwCfgBit5", "brom_hwCfgBit5", ROM_BASE + 0xA956, True, [], m, 0)
+        check("hwCfg130", "brom_hwCfg130Bit10", ROM_BASE + 0x6616, True, [], m, 0)
+    for _ in range(60):
+        ready = R.choice([0, 1]); ms = R.choice([0, 1, 50, 150, 333, 1000]); step = R.choice([26 * 3, 26 * 7, 26 * 17, 1234])   # us-scale
+        m = cfg_mem(ready); m.update(log_mem(used=R.randrange(0x200)))
+        check("waitHwReady", "brom_waitHwReady", ROM_BASE + 0x8890, True, [ms], m, R.getrandbits(32), tick=step, budget=400000)
+        m = cfg_mem(ready); m.update(log_mem(used=R.randrange(0x200))); m[0x70004800] = rb(4)
+        check("bootCfgChecked", "brom_getBootCfgChecked", ROM_BASE + 0x88F4, True, [0x70004800], m, R.getrandbits(32), tick=step * 4, budget=400000)
+
+    # ---- boot image accessors
+    def img_mem():
+        D1, D2, RECS = 0x70006600, 0x70006640, 0x70006680
+        blk = bytearray(rb(0x30))
+        struct.pack_into("<I", blk, 0x14, R.choice([0, D1]))
+        for k in range(4): struct.pack_into("<I", blk, 0x18 + 4 * k, R.choice([0, RECS + 0x60 * k]))
+        struct.pack_into("<I", blk, 0x2C, R.choice([0, D2]))
+        d1 = bytearray(rb(0x10)); struct.pack_into("<H", d1, 0xE, R.choice([0, 1, 0xFE, 0xFF, 0x100, 0x1007, R.getrandbits(16)]))
+        d2 = bytearray(rb(0x10)); struct.pack_into("<H", d2, 0xE, R.choice([0, 1, 0xFE, 0xFF, 0x100, R.getrandbits(16)]))
+        return {IMG: bytes(blk), D1: bytes(d1), D2: bytes(d2), RECS: rb(0x180), 0x70006800: rb(8)}
+    for _ in range(200):
+        m = img_mem()
+        check("imgStatus", "brom_bootImgStatus", ROM_BASE + 0xA638, True, [], m, 0)
+        check("imgStatus2", "brom_bootImgStatus2", ROM_BASE + 0xA7F6, True, [], m, 0)
+        check("imgRecord", "brom_bootImgRecord", ROM_BASE + 0xA648, True, [R.choice([0, 1, 2, 3, 7, 8, 9, 0xFFFFFFFF])], m, 0)
+        check("imgEntry", "brom_bootImgEntry", ROM_BASE + 0xA68C, True, [0x70006800], m, 0)
+        check("imgSetRecords", "brom_bootImgSetRecords", ROM_BASE + 0xA67E, True, [R.getrandbits(32) for _ in range(4)], m, 0, cmp_ret=False)
+
+    # ---- memory ranges
+    RT = 0x70004A00
+    def ranges(n):
+        out = []
+        for _ in range(n):
+            st = R.choice([0, 0x1000, 0x70000000, 0xFFFFF000, R.getrandbits(32)]); out += [st, (st + R.choice([0, 1, 0x100, 0x10000, R.getrandbits(32)])) & 0xFFFFFFFF]
+        return U32(*out) if out else b""
+    def probe(rng):
+        if rng and R.random() < 0.7:
+            k = R.randrange(len(rng) // 8); st, en = struct.unpack_from("<II", rng, 8 * k)
+            base = R.choice([st, en, st - 1, en - 1, st + 1, (st + en) // 2]) & 0xFFFFFFFF
+            return base, R.choice([1, 2, 0x10, 0x100, (en - st) & 0xFFFFFFFF, ((en - st) + 2) & 0xFFFFFFFF])
+        return R.getrandbits(32), R.choice([0, 1, 0x100, R.getrandbits(32), 0xFFFFFFFF])
+    for _ in range(600):
+        n = R.randrange(0, 5); rng = ranges(n); a, l = probe(rng)
+        check("rangeCheck", "brom_rangeCheck", ROM_BASE + 0x8160, True, [a, l, RT, n], {RT: rng}, 0)
+    for _ in range(300):
+        groups = b""; rngs = b""; ng = R.randrange(0, 4); allr = b""
+        for g in range(ng):
+            n = R.randrange(0, 4); rng = ranges(n); allr += rng
+            groups += U32(R.choice([1, 2, 4, 0x80, 0x100, R.getrandbits(32)]), RT + 0x100 + len(rngs), n); rngs += rng
+        a, l = probe(allr)
+        check("rangeGroups", "brom_rangeCheckGroups", ROM_BASE + 0x81D4, True, [a, l, RT, ng, R.choice([1, 2, 4, 0x80, 0xFF, 0x13F, 0])],
+              {RT: groups, RT + 0x100: rngs}, 0)
+        tab = R.choice([0xFFF0BC60, RT]); cnt = 7 if tab == 0xFFF0BC60 else ng
+        a, l = R.choice([probe(allr), (0x70000000 + R.randrange(0x10000), R.choice([1, 0x100])), (R.getrandbits(32), 0x10)])
+        m = {RT: groups, RT + 0x100: rngs, 0x700044FC: U32(tab, cnt) + ranges(1), 0x70004080: U32(R.choice([0x80, 0xFF, 1]), 0x70004504, R.choice([0, 1, 2]))}
+        check("rangeAll", "brom_rangeCheckAll", ROM_BASE + 0x8234, True, [a, l, R.choice([1, 2, 4, 8, 0x10, 0x20, 0x80, 0x100, 0x1FF])], m, 0)
+        check("rangeAdd", "brom_rangeAddExtra", ROM_BASE + 0x8274, True, [R.getrandbits(32), R.getrandbits(32)], m, 0, cmp_ret=False)
+    check("rangeRomTable", "brom_rangeGetRomTable", ROM_BASE + 0x82B0, True, [0x700044FC, 0x70004500], {}, 0, cmp_ret=False)
+
+    # ---- boot retry
+    def retry_mem():
+        blk = bytearray(rb(0x14))
+        if R.random() < 0.6: struct.pack_into("<II", blk, 4, 0x544F4F42, 0x59544552)
+        elif R.random() < 0.5: struct.pack_into("<I", blk, 4, 0x544F4F42)
+        if R.random() < 0.5: struct.pack_into("<II", blk, 0xC, 0x59544552, 0x594C4544)
+        blk[1] = R.choice([0, 1, 2, 0xFF])
+        struct.pack_into("<H", blk, 2, R.choice([0, 1, 10, 1000, 0xFFFF]))
+        return {RETRY: bytes(blk), 0x7000408C: bytes([R.choice([0, 1, 0xA])]),
+                0x7000450C: R.choice([U32(0, 0), U32(R.getrandbits(32), R.getrandbits(18)), U32(0, 5)]),
+                WDT: rb(0x20), 0x700028E8: rb(4)}
+    for _ in range(250):
+        m = retry_mem(); t = R.getrandbits(32)
+        check("retryCount", "brom_retryCount", ROM_BASE + 0x82CC, True, [], m, t)
+        check("retryArmed", "brom_retryArmed", ROM_BASE + 0x82D2, True, [], m, t)
+        check("retryActive", "brom_retryActive", ROM_BASE + 0x82EC, True, [], m, t)
+        check("retryReset", "brom_retryReset", ROM_BASE + 0x8306, True, [], m, t, cmp_ret=False)
+        check("retryDelay", "brom_retryDelayRunning", ROM_BASE + 0x8322, True, [], m, t)
+        check("retryInit", "brom_retryInit", ROM_BASE + 0x8422, True, [], m, t, cmp_ret=False)
+        check("retryClear", "brom_retryClear", ROM_BASE + 0x8472, True, [], m, t, cmp_ret=False)
+        check("retryDisable", "brom_retryDisable", ROM_BASE + 0x8768, True, [], m, t, cmp_ret=False)
+
+    # ---- boot logic (deep callees stubbed on both sides)
+    def stop_after(n, name_, ret=0):
+        def f(box, args):
+            args[:] = [0, 0, 0]
+            if sum(1 for e in box.log if e[0] == name_) >= n - 1: box.uc.emu_stop()
+            return ret
+        return f
+    V = {}
+    def val(key):
+        return lambda box, args: V[key]
+    base_hooks = {ROM_BASE + 0x0646: ("s0646", only(0, lambda box, args: 0)),
+                  ROM_BASE + 0x366C: ("s366C", only(0, val("366C"))),
+                  ROM_BASE + 0x4314: ("usbPoll", stop_after(4, "usbPoll"))}
+    base_hooks.update(io_hooks)                       # the log flush writes through the transport
+    def boot_mem():
+        m = {}
+        m.update(log_mem(used=R.randrange(0x100))); m.update(retry_mem()); m.update(img_mem()); m.update(io_mem(transport=R.choice([0, 1, 2, 0x101])))
+        m.update(regs(R.choice([True, False]))); m.update(tables0(R.randrange(0, 10), R.randrange(0, 10)))
+        m.update(cfg_mem(R.choice([0, 1, 1])))
+        m[0xA01C0120] = U32(R.choice([0, 0x80, R.getrandbits(32)])); m[0x70004090] = bytes([R.choice([0, 1])])
+        m[0x700064CC] = R.choice([U32(0x54524155, 0x4E455F31), U32(0x54524155, 0), rb(8)])
+        m[0x7000453C] = R.choice([U32(0, R.getrandbits(16)), rb(8)])
+        m[0x70002000] = R.choice([U32(0x56534552), U32(0)]) + rb(0x3C)
+        m[0x70004060] = U32(0, 0x41000040 | 1)      # entry 1 = jump
+        m[0x70004218] = rb(0x1A0)
+        m[0x70004548] = rb(0x10)
+        return m
+    for _ in range(150):
+        V["366C"] = R.getrandbits(32); t = R.getrandbits(32)
+        m = boot_mem()
+        check("sramInit", "brom_sramInit", ROM_BASE + 0x8208, True, [], m, t, cmp_ret=False)
+        check("logTime", "brom_logTime", ROM_BASE + 0x835C, True, [], m, t, cmp_ret=False)
+        check("logImage", "brom_logImageInfo", ROM_BASE + 0x8376, True, [], m, t, cmp_ret=False)
+        check("logUsb", "brom_logUsbInfo", ROM_BASE + 0x839C, True, [], m, t, cmp_ret=False, hooks=base_hooks)
+        check("logSummary", "brom_logSummary", ROM_BASE + 0x83B8, True, [], m, t, cmp_ret=False, hooks=base_hooks)
+        check("protOff", "brom_protectionOff", ROM_BASE + 0x83C8, True, [], m, t, cmp_ret=False)
+        check("nullsub8526", "brom_nullsub_8526", ROM_BASE + 0x8526, True, [], m, t, cmp_ret=False)
+        h = dict(base_hooks); h[0x41000040] = ("jumpFn", only(2, lambda box, args: 0))
+        check("jumpViaTable", "brom_jumpViaTable", ROM_BASE + 0x82C0, True, [R.getrandbits(32), R.getrandbits(32)], m, t, cmp_ret=False, hooks=h)
+        check("bootFail", "brom_bootFail", ROM_BASE + 0x83D0, True, [R.choice([0, 1])], m, t, cmp_ret=False, hooks=base_hooks,
+              tick=R.choice([0, 26042 * 50, 26042 * 400]), budget=200000)
+        check("bootCheck", "brom_bootCheck", ROM_BASE + 0x84A8, True, [0x70004800], m, t, cmp_ret=False, hooks=base_hooks,
+              tick=R.choice([0, 26042 * 300]), budget=200000)
+        h = dict(base_hooks)
+        h[ROM_BASE + 0xAA30] = ("sAA30", only(0, lambda box, args: 0))
+        h[ROM_BASE + 0x50FC] = ("s50FC", only(1, lambda box, args: 0))
+        h[ROM_BASE + 0x00E4] = ("resetTail", only(3, lambda box, args: 0))
+        check("prepHandoff", "brom_prepareHandoff", ROM_BASE + 0x863E, True, [0x70004800, 0x70004804], m, t, cmp_ret=False, hooks=h)
+        check("jump", "brom_jump", ROM_BASE + 0x8734, True, [R.getrandbits(32), R.getrandbits(32)], m, t, cmp_ret=False, hooks={**h, **io_hooks})
+        # prelude: deep callees stubbed, boot configuration wait real
+        V["4E44"] = R.choice([0, 1, 0xFE, 0xFF, 0x1234])
+        h = dict(base_hooks)
+        def snap(box, args):     # what the stub sees: RESV signature and range-table pointer (catches reordering)
+            args[:] = list(struct.unpack("<II", bytes(box.uc.mem_read(0x70002000, 4)) + bytes(box.uc.mem_read(0x700044FC, 4)))) + [0]
+            return 0
+        for a_, nm in ((0x5080, "s5080"), (0x9CCA, "s9CCA")): h[ROM_BASE + a_] = (nm, snap)
+        h[ROM_BASE + 0x4E44] = ("s4E44", only(0, val("4E44")))
+        m2 = dict(m); m2[0xA01C0130] = U32(R.choice([0, 0x400, R.getrandbits(32)]))
+        check("bootPrelude", "brom_bootPrelude", ROM_BASE + 0x8528, True, [], m2, t, cmp_ret=False, hooks=h,
+              tick=R.choice([26 * 5, 26 * 40, 26042 * 100]), budget=400000)
+    for _ in range(5):
+        check("usbPoll", "usbdl_poll", ROM_BASE + 0x47BA, True, [], {}, 0, cmp_ret=False,
+              hooks={ROM_BASE + 0x4314: ("s4314", only(0, lambda box, args: 0))})
+    # bootMain: every direct callee except the time stamps stubbed
+    for _ in range(300):
+        for k, choices in (("A5C8", [0, 1, 0xFF, 0x1234]), ("A878", [0, 0, 1]), ("9880", [0, 0, 1]),
+                           ("357A", [0, 1, 1, 2, 3]), ("33D2", [0, 1])):
+            V[k] = R.choice(choices)
+        def check_fn(box, args):
+            box.uc.mem_write(args[0], U32(0x12345678)); args[0] = 0; return 0
+        h = {ROM_BASE + 0x8528: ("prelude", only(0, lambda box, args: 0)),
+             ROM_BASE + 0xA5C8: ("loadImage", only(0, val("A5C8"))), ROM_BASE + 0xA878: ("sA878", only(0, val("A878"))),
+             ROM_BASE + 0x9880: ("uartHost", only(0, val("9880"))), ROM_BASE + 0x357A: ("usbDetect", only(0, val("357A"))),
+             ROM_BASE + 0x33D2: ("startCmd", only(0, val("33D2"))), ROM_BASE + 0x96D8: ("cmdLoop", only(0, lambda box, args: 0)),
+             ROM_BASE + 0x84A8: ("bootCheck", only(1, check_fn)), 0x41000040: ("jumpFn", only(2, lambda box, args: 0))}
+        m = log_mem(used=R.randrange(0x300)); m.update({0x7000467C: U32(R.choice([0, 1, 2, 3, R.getrandbits(16)])), 0x700028E8: rb(4),
+             0x70004060: U32(0, 0x41000040 | 1)})   # entry 1: jump via the real brom_jumpViaTable (too small to stub)
+        m.update(ts_like(R))
+        check("bootMain", "brom_bootMain", ROM_BASE + 0x85A0, True, [], m, R.getrandbits(32), cmp_ret=False, hooks=h)
+
+def ts_like(R):
+    """Time-stamp table present or not (bl_timeStampMark is called for real)."""
+    TS, TAB = 0x70004764, 0x70004900
+    if R.random() < 0.5: return {TS + 0x10: U32(0, 0)}
+    blob = bytearray(4 + 45 * 24)
+    for i in range(45): blob[4 + 24 * i] = R.choice([0xFF, 9, 0])
+    return {TS + 0x10: U32(TAB, 0x83B0CDF4), TAB: bytes(blob)}
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

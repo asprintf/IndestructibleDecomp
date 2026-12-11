@@ -42,8 +42,13 @@
 
 /* Watchdog block.  [dump] sub_FFF089DC writes 0x1971 to +0x08 */
 #define BROM_WDT_BASE            (0xA0030000)
+#define BROM_WDT_MODE            (BROM_WDT_BASE + 0x00)   /* bit 0: enable; writes carry the key */
 #define BROM_WDT_RESTART         (BROM_WDT_BASE + 0x08)
+#define BROM_WDT_STATUS          (BROM_WDT_BASE + 0x0C)   /* bits 14-15: last reset was a watchdog reset */
+#define BROM_WDT_SWRST           (BROM_WDT_BASE + 0x1C)   /* software reset */
 #define BROM_WDT_RESTART_KEY     (0x1971)
+#define BROM_WDT_MODE_KEY        (0x2200)
+#define BROM_WDT_SWRST_KEY       (0x1209)
 
 /* Memory-region protection block (name is a [guess], addresses are [dump]).
  * The BROM programs 16 regions (start/end in 4 KB units, bit 8 = enabled) into
@@ -60,8 +65,10 @@
  * 0xA01C0120 bit 7: protection wrappers do nothing when set (sub_FFF0A9D0);
  *            bit 8: read by sub_FFF0A9DA.
  * 0xA0110000 bits 0-3: boot configuration field (sub_FFF0A9EC). */
-#define BROM_HWCFG_BASE          (0xA01C0000)
+#define BROM_HWCFG_BASE          (0xA01C0000)   /* bit 0: ready, bit 2: request (sub_FFF0A94C/A940) */
+#define BROM_HWCFG_020           (BROM_HWCFG_BASE + 0x020)   /* bit 5 read by sub_FFF0A956 */
 #define BROM_HWCFG_120           (BROM_HWCFG_BASE + 0x120)
+#define BROM_HWCFG_130           (BROM_HWCFG_BASE + 0x130)   /* bit 10 read by sub_FFF06616 */
 #define BROM_BOOTCFG             (0xA0110000)
 
 #endif /* __BROM_REGS_H__ */

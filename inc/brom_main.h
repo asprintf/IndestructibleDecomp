@@ -31,6 +31,5 @@ extern void     brom_main(void);             /* sub_FFF08148 */
 
 /* Not reconstructed yet: provided by the ROM itself (tests/run.sh). */
 extern kal_int32 brom_selectTransport(kal_int32 mode);   /* sub_FFF08A16 */
-extern void      brom_bootMain(void);                    /* sub_FFF085A0, never returns */
 
 #endif /* __BROM_MAIN_H__ */

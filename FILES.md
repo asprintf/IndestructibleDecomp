@@ -12,14 +12,20 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/usbdl_usb.c (more) | `usbdl_readBytes`, `usbdl_writeBytes` | [guess] | [dump] tested |
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
 | src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |
-| src/brom_io.c, inc/brom_io.h | `brom_sendWord32`, I/O pointer block at 0x70004558 | ours | [dump] tested |
+| src/brom_io.c, inc/brom_io.h | `brom_sendWord32`, `brom_ioWriteBuf`, `brom_getTransport`, I/O pointer block at 0x70004558 | ours | [dump] tested |
 | src/bl_BOOTARM.S | vectors, SRAM bank table, reset code (`brom_reset`) | [guess] | [dump] byte-identical (320 bytes) |
 | src/brom_timer.c, inc/brom_timer.h | `bl_timerInit`, `bl_timerStart`, `bl_timerStop` | ours | [dump] tested |
 | src/bl_regioninit.S, inc/bl_regioninit.h | `bl_regionInit`, `bl_copyWords`, `bl_zeroWords` (assembly, as in the original tree's `bl_regioninit.s`) | [guess] | [dump] byte-identical (116 bytes) and differentially tested |
 | src/brom_mpu.c, inc/brom_mpu.h | protection-controller routines (11 functions) and wrappers (15: `brom_mpuStart`, `brom_mpuProgramRegions`, ...) | ours (`MPU` is a [guess]) | [dump] tested; live read in docs/live_reads.md |
 | src/brom_main.c, inc/brom_main.h | `brom_main`, `brom_haltIfMpuEnabled`, `brom_mpuCheck`, `brom_mpuIsEnabled` | ours | [dump] tested (incl. hang/return) |
 | src/bl_time_stamp_util.c (more) | `bl_timeStampInit`, `bl_timeStampClear` ("TIME"/"STMP" hand-over block at 0x70004764) | [guess] | [dump] tested |
-| src/brom_hwcfg.c, inc/brom_hwcfg.h | `brom_hwCfgBit7`, `brom_hwCfgBit8`, `brom_getBootCfg` (0xA01C0120, 0xA0110000) | ours | [dump] tested; bit meanings [guess] |
+| src/brom_hwcfg.c, inc/brom_hwcfg.h | configuration bits (0xA01C0000/0020/0120/0130), boot configuration 0xA0110000, ready wait (9) | ours | [dump] tested; bit meanings [guess] |
+| src/brom_log.c, inc/brom_log.h | boot log buffer and records, status words (12 functions) | ours | [dump] tested |
+| src/brom_boot.c, inc/brom_boot.h | `brom_bootMain`, prelude, image check, failure path, hand-over, jump (14) | ours | [dump] tested (callees stubbed) |
+| src/brom_retry.c, inc/brom_retry.h | boot retry through a watchdog reset (8) | ours | [dump] tested |
+| src/brom_range.c, inc/brom_range.h | memory range overlap checks (5) | ours | [dump] tested |
+| src/brom_bootimg.c, inc/brom_bootimg.h | boot image information accessors (5) | ours | [dump] tested; record meaning [guess] |
+| inc/drv_comm_bl.h | watchdog prototypes (`src/drv_comm_bl.c` now 5 functions) | [guess] | [dump] tested |
 | inc/brom_types.h, inc/brom_regs.h | types, 0xA0xxxxxx registers | ours | [dump] |
 
 ## Testing

@@ -1,6 +1,6 @@
 # Working notes: MT6260A BROM reconstruction
 
-Last updated after `79817dc` (work tree): 55 of 643 functions reconstructed and tested (8.6%).
+Last updated after `0fa4747` (work tree): 111 of 643 functions reconstructed and tested (17.3%).
 See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp/STYLE.md`.
 
 ## Target
@@ -17,6 +17,11 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 | `0x70003F60` | `.data` (0x130 bytes copied from ROM; also the two MPU region tables, and the stack top - 8) |
 | `0x70004090..0x70004764` | `.bss`, zeroed at reset (USBDL state at `0x700040B4`, I/O block at `0x70004558`) |
 | `0x70004764` | time-stamp hand-over block, just past `.bss`, so **not** cleared at reset |
+| `0x70002000` | "RESV" area (0x30 bytes, cleared unless signed); `0x70002040` hand-over block for the next stage (0x8F4 bytes) |
+| `0x70004060` | function table in `.data` (8 entries; entry 1 = `brom_jump`); ROM word `0xFFF0B4E8` points to it |
+| `0x70004514` | log state (`inc/brom_log.h`); log buffer `0x700061CC` (0x300 bytes); boot status words `0x7000453C/40` |
+| `0x700061B8` | boot-retry block ("BOOT""RETY", "RETY""DELY"), outside `.bss`, survives a reset |
+| `0x70006554` | boot image information (`inc/brom_bootimg.h`) |
 | `0xA0030000` | watchdog (restart key `0x1971` at `+0x08`) |
 | `0xA0080000` | UART1 (THR `+0x00`, LSR `+0x14`) |
 | `0xA00C0000` | GPTimer; `+0x28` control, `+0x2C` free-running counter (~26.04 ticks per microsecond) |
@@ -30,8 +35,20 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 2. `bl_timerInit(1)`, then `bl_regionInit` (`src/bl_regioninit.S`, byte-exact): copy `.data`, zero `.bss`.
 3. `brom_main` (`0xFFF08148`): `brom_haltIfMpuEnabled`, `bl_timeStampInit`, `brom_selectTransport(0)` (UART),
    `brom_bootMain` (`0xFFF085A0`).
-4. `brom_bootMain` never returns in practice. It ends in loops, in the command loop at `0xFFF096D8`
-   (switch on command bytes such as `0xDA`), or in an indirect call via `0xFFF082C0`.
+4. `brom_bootMain` (`src/brom_boot.c`, tested) never returns:
+   - `brom_bootPrelude`: log "\n\r", boot configuration (`brom_getBootCfgChecked`: waits up to 1000 us for bit 0 of
+     `0xA01C0000`; value 7, or invalid while bit 10 of `0xA01C0130` is clear, halts via `brom_bootFail`),
+     `sub_FFF04E44`, `sub_FFF05080`, `brom_sramInit` (RESV area, memory range table), `sub_FFF09CCA`, `brom_mpuStart`.
+   - `sub_FFF0A5C8` loads the image (status into `0x7000453C`), between time stamps 9/0 and 9/1.
+   - Unless `sub_FFF0A878() != 0`: UART host check `sub_FFF09880` (skipped by bit 0 of the half-word `0x7000467C`),
+     then USB: `sub_FFF0357A` == 1 and `usbdl_waitStartCmd` succeeds -> command loop `0xFFF096D8`
+     (hand-over flag bit 1); start command missing or USB state 2 -> flag bit 4 + error record 0x1029.
+   - Otherwise `brom_bootCheck` (image status, entry = type-0 record +0x1C plus +0x30; on failure arm the retry and
+     `brom_bootFail`), "Jump to BL" unless the image asks for quiet, then `brom_jumpViaTable(entry, 1)` ->
+     `brom_jump`: protection off, hand-over block, transport close, `brom_reset_tail(entry, block, size)`, so the
+     next stage starts with r4 = `0x70002040`, r5 = `0x8F4`.
+   - `brom_bootFail`: "Boot failed, reset ..." (retry armed) or "System halt!", wait for the retry delay
+     (1000 ms default) while serving USB, then watchdog software reset (`0x1209` at `0xA003001C`) or halt.
    The code after `blx brom_main` in the reset block is probably dead.
 5. Start-command handshake `A0 0A 50 05` (table at `0xFFF0B478`): reply is `~byte` on a match, `byte+1`
    otherwise; matches the host side in `mtk_dump`. Function `usbdl_waitStartCmd` (`0xFFF033D2`), not reconstructed yet.
@@ -53,6 +70,11 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 - `brom_mpuRestartOpenAddr0` (`0xFFF0019A`, called near the command loop at `0xFFF096CA`) restarts the protection
   without the table-B region that starts at address 0.
 - `brom_getBootCfg` (`0xFFF0A9EC`): 4-bit field at `0xA0110000`; 1/2/3 -> 1/2/3, 7 -> 4, else 0xFF.
+- Log records: `brom_logError(code, arg)` writes "NN: cccc aaaa\n\r" (NN = running number); tagged records
+  "T0: hhhh llll" (ms since start), "G0: ..." (image record 7), "U0: ..." (boot configuration). The BROM log goes
+  to a buffer and is sent with `brom_logFlush`, unlike `usbdl_log_print` which prints directly.
+- Memory range checks (`src/brom_range.c`): groups of [start, end) ranges from the ROM table `0xFFF0BC60`
+  (7 groups, mask bits 1..0x100) plus one run-time range (mask 0x80); used by command handlers.
   A live read at `0xA0530000` gave `0x10D` (see `docs/live_reads.md`); bit 0 is set by the BROM itself later.
 
 ## Workflow
@@ -72,17 +94,22 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
   - then a negative control: inject bugs into a scratch copy and confirm the tests catch them.
     (This has found real gaps: rounding at 4 KB boundaries, hang vs return, loop-back targets.)
 - Refresh progress: `python3 tools/progress.py --checklist CHECKLIST.md && python3 tools/progress_history.py --worktree`.
-- Harness details (`tests/difftest.py`): hooked callees are replaced by a tiny Thumb stub that reports
-  r0-r2 through a trapped write; use `only(n, fn)` so unused registers are not compared. Compared state: SRAM
-  `0x70003000..0x70005000`, `0xA0530000`/`0xA0540000` (0x100 each), UART bytes, MMIO writes in
-  `0xA0030000..0xA00CFFFF`, callee log, and whether the function returned or hung. Extend `Box` when new
-  peripherals are touched.
+- Harness details (`tests/difftest.py`): hooked callees are replaced by a tiny stub (Thumb, or ARM for ARM
+  functions) that reports r0-r2 through a trapped write; use `only(n, fn)` so unused registers are not compared.
+  If the hooked callee is already reconstructed, the same stub is also patched over the reconstructed copy, so
+  composite functions can be tested with any callee stubbed. Stubs need 16-28 bytes: smaller callees are refused
+  (test them for real or hook what they call). A hook may call `box.uc.emu_stop()` to end endless loops at the
+  same point on both sides. Compared state: SRAM `0x70000000..0x70008000`, `0xA0530000`/`0xA0540000` (0x100 each),
+  UART bytes, all writes to `0xA0000000..0xA0FFFFFF`, callee log, and the outcome (returned / hung / fault).
+  Arguments past r3 go on the stack; `tick=` advances the timer per read, `budget=` raises the instruction limit.
+  The summary shows how many cases end in a fault: equal faults on both sides prove little, so check them.
 - Reconstructed code may call not-yet-reconstructed functions: `tools/gen_rom_syms.py` links them to their real
   ROM addresses (`tests/run.sh` does this).
 
 ## Open questions / next steps
-1. `brom_bootMain` (`0xFFF085A0`) and its prelude/helpers (`0xFFF08528`, `0xFFF0A5C8`, `0xFFF0A878`, `0xFFF09880`,
-   `0xFFF0357A`, `0xFFF0887A`, `0xFFF084A8`, `0xFFF082C0`). (Caller of `brom_mpuSetRegion`: found, see above.)
+1. Callees of the boot logic still in ROM: image load `0xFFF0A5C8` (and `0xFFF0A078`, `0xFFF0A3B2`, `0xFFF0A57E`),
+   `0xFFF0A878`, UART host check `0xFFF09880`, USB detect `0xFFF0357A`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
+   `0xFFF050FC`, `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`, ARM time conversions `0xFFF0AB4C/AB88`.
 2. Command loop `0xFFF096D8` and its handlers; compare command bytes with the public host tool.
 3. USB driver: `0xFFF047F4` send byte, `0xFFF048BA` blocking receive, `0xFFF048E6` poll receive, `0xFFF04844` flush,
    `0xFFF047C2` rx reset, `0xFFF04314` poll; transport selector `brom_selectTransport` (`0xFFF08A16`); UART variants

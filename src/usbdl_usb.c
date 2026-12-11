@@ -129,3 +129,15 @@ kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count)
 
    return 0;
 }
+
+/**********************************************************
+Description : Serve USB events once.
+Input       : None
+Output      : None
+Assumptions : was sub_FFF047BA (0xFFF047BA).  Wrapper of sub_FFF04314 (not
+              reconstructed); called while brom_bootFail waits.
+***********************************************************/
+void usbdl_poll(void)
+{
+   sub_FFF04314();
+}

@@ -1,0 +1,267 @@
+/*****************************************************************************
+ *
+ * Filename:
+ * ---------
+ *   brom_log.c
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Boot log buffer.  Records look like "F3: 1234 ABCD\n\r" (tag, one hex
+ *   digit, two 4-digit values) or "07: 1015 0002\n\r" for numbered error
+ *   records; an optional third value is printed as " [xxxx]".
+ *
+ * Source:
+ * -------
+ *   ROM 0xFFF08778 .. 0xFFF089B2
+ *   File name: ours (no original name known)
+ *   Behaviour: [dump], differentially tested (tests/difftest.py)
+ *
+ *============================================================================
+ ****************************************************************************/
+#include "brom_io.h"
+#include "brom_log.h"
+
+/**********************************************************
+Description : Append bytes to the log buffer; whatever does not fit in
+              the 0x300 bytes is dropped.
+Input       : data, len
+Output      : None
+Assumptions : was sub_FFF08778 (0xFFF08778).
+***********************************************************/
+void brom_logWrite(const kal_char *data, kal_uint32 len)
+{
+   kal_uint32 used = g_brom_log.used;
+
+   if ((used + len) > BROM_LOG_BUF_SIZE)
+   {
+      len = BROM_LOG_BUF_SIZE - used;
+   }
+
+   if (len > 0)
+   {
+      __rt_memcpy(g_brom_log_buf + used, data, len);
+      g_brom_log.used += len;
+   }
+}
+
+/**********************************************************
+Description : Append the formatted record line to the log buffer.
+Input       : None
+Output      : None
+Assumptions : was sub_FFF087A6 (0xFFF087A6).
+***********************************************************/
+void brom_logWriteLine(void)
+{
+   const kal_char *line = (const kal_char *)g_brom_log.line;
+   const kal_char *end  = line;
+
+   while (0 != *end)
+   {
+      end++;
+   }
+
+   brom_logWrite(line, (kal_uint32)(end - line));
+}
+
+/**********************************************************
+Description : One hexadecimal digit, upper case.
+Input       : nibble -- 0..15 (larger values are not masked)
+Output      : '0'..'9', 'A'..'F'
+Assumptions : was sub_FFF087BA (0xFFF087BA).
+***********************************************************/
+kal_uint8 brom_hexDigit(kal_uint32 nibble)
+{
+   if (nibble < 10)
+   {
+      return (kal_uint8)(nibble + '0');
+   }
+
+   return (kal_uint8)(nibble + 'A' - 10);
+}
+
+/**********************************************************
+Description : Write the low `digits` hex digits of value, most significant
+              first, without a terminator.
+Input       : value, out, digits (at most 8)
+Output      : None
+Assumptions : was sub_FFF087CA (0xFFF087CA).
+***********************************************************/
+void brom_hexFormat(kal_uint32 value, kal_char *out, kal_uint32 digits)
+{
+   kal_uint32 i = 0;
+
+   if (digits > 8)
+   {
+      digits = 8;
+   }
+
+   while (0 != digits)
+   {
+      out[i] = (kal_char)brom_hexDigit((value >> (4 * digits - 4)) & 0xF);
+      digits--;
+      i++;
+   }
+}
+
+/**********************************************************
+Description : Format a record into g_brom_log.line.
+Input       : a, b -- printed as 4 hex digits each
+              c    -- one hex digit after the tag (not with KIND_SEQ)
+              d    -- printed in brackets with KIND_EXTRA
+Output      : None
+Assumptions : was sub_FFF087F4 (0xFFF087F4).  With KIND_SEQ the line starts
+              with the 2-digit counter, which is then incremented.
+***********************************************************/
+void brom_logFormat(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d)
+{
+   kal_char *line = (kal_char *)g_brom_log.line;
+
+   if (0 != (g_brom_log.kind & BROM_LOG_KIND_SEQ))
+   {
+      brom_hexFormat(g_brom_log.seq, line, 2);
+      g_brom_log.seq++;
+   }
+   else
+   {
+      line[0] = g_brom_log.tag;
+      line[1] = (kal_char)brom_hexDigit(c);
+   }
+
+   line[2] = ':';
+   line[3] = ' ';
+   brom_hexFormat(a, &line[4], 4);
+   line[8] = ' ';
+   brom_hexFormat(b, &line[9], 4);
+
+   if (0 != (g_brom_log.kind & BROM_LOG_KIND_EXTRA))
+   {
+      line[13] = ' ';
+      line[14] = '[';
+      brom_hexFormat(d, &line[15], 4);
+      line[19] = ']';
+      line[20] = '\n';
+      line[21] = '\r';
+      line[22] = 0;
+   }
+   else
+   {
+      line[13] = '\n';
+      line[14] = '\r';
+      line[15] = 0;
+   }
+}
+
+/**********************************************************
+Description : Log a numbered error record "NN: code arg".
+Input       : code, arg
+Output      : None
+Assumptions : was sub_FFF0887A (0xFFF0887A).
+***********************************************************/
+void brom_logError(kal_uint32 code, kal_uint32 arg)
+{
+   g_brom_log.kind = BROM_LOG_KIND_SEQ;
+   brom_logFormat(code, arg, 0, 0);
+   brom_logWriteLine();
+}
+
+/**********************************************************
+Description : Send the collected log over the transport and empty it.
+Input       : None
+Output      : None
+Assumptions : was sub_FFF08918 (0xFFF08918).
+***********************************************************/
+void brom_logFlush(void)
+{
+   if (g_brom_log.used > 0)
+   {
+      brom_ioWriteBuf((const kal_uint8 *)g_brom_log_buf, g_brom_log.used, 0);
+      g_brom_log.used = 0;
+   }
+}
+
+/**********************************************************
+Description : Append a zero-terminated string to the log.
+Input       : text
+Output      : None
+Assumptions : was sub_FFF08930 (0xFFF08930).
+***********************************************************/
+void brom_logPuts(const kal_char *text)
+{
+   const kal_char *end = text;
+
+   while (0 != *end)
+   {
+      end++;
+   }
+
+   brom_logWrite(text, (kal_uint32)(end - text));
+}
+
+/**********************************************************
+Description : Log a record with tag 'F'.
+Input       : a, b, c
+Output      : None
+Assumptions : was sub_FFF08940 (0xFFF08940).
+***********************************************************/
+void brom_logF(kal_uint32 a, kal_uint32 b, kal_uint32 c)
+{
+   g_brom_log.kind = 0;
+   g_brom_log.tag  = 'F';
+   brom_logFormat(a, b, c, 0);
+   brom_logWriteLine();
+}
+
+/**********************************************************
+Description : Log a tagged record with a third value in brackets.
+Input       : a, b, c, d, tag
+Output      : None
+Assumptions : was sub_FFF08956 (0xFFF08956).
+***********************************************************/
+void brom_logTagged3(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d, kal_char tag)
+{
+   g_brom_log.kind = BROM_LOG_KIND_EXTRA;
+   g_brom_log.tag  = tag;
+   brom_logFormat(a, b, c, d);
+   brom_logWriteLine();
+}
+
+/**********************************************************
+Description : Log a tagged record.
+Input       : a, b, c, tag
+Output      : None
+Assumptions : was sub_FFF0896C (0xFFF0896C).
+***********************************************************/
+void brom_logTagged(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_char tag)
+{
+   g_brom_log.kind = 0;
+   g_brom_log.tag  = tag;
+   brom_logFormat(a, b, c, 0);
+   brom_logWriteLine();
+}
+
+/**********************************************************
+Description : Clear the status words.
+Input       : which -- 0: both, 1: status, 2: status_detail, else nothing
+Output      : None
+Assumptions : was sub_FFF08994 (0xFFF08994).
+***********************************************************/
+void brom_clearStatus(kal_uint32 which)
+{
+   if (0 == which)
+   {
+      g_brom_log.status = 0;
+      g_brom_log.status_detail = 0;
+   }
+   else if (1 == which)
+   {
+      g_brom_log.status = 0;
+   }
+   else if (2 == which)
+   {
+      g_brom_log.status_detail = 0;
+   }
+}

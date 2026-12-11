@@ -24,6 +24,7 @@
 #include "brom_regs.h"
 #include "bl_time_stamp_util.h"
 #include "brom_mpu.h"
+#include "brom_boot.h"
 #include "brom_main.h"
 
 /**********************************************************

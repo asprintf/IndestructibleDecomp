@@ -14,7 +14,7 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF08B32
+ *   ROM 0xFFF08B32, 0xFFF08BB6
  *   File name: ours (no original name known)
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -50,4 +50,36 @@ kal_int32 brom_sendWord32(kal_uint32 value, kal_int32 flush)
    }
 
    return flush;
+}
+
+/**********************************************************
+Description : Send a buffer over the selected transport, then flush.
+Input       : buf, len, unused -- third argument, ignored (callers pass 0)
+Output      : None
+Assumptions : was sub_FFF08BB6 (0xFFF08BB6).  The write is called with a
+              timeout of -1; the flush pointer is read before the write.
+***********************************************************/
+void brom_ioWriteBuf(const kal_uint8 *buf, kal_uint32 len, kal_uint32 unused)
+{
+   brom_write_fn write_fn = g_brom_io.write;
+   brom_flush_fn flush_fn = g_brom_io.flush;
+
+   (void)unused;
+   write_fn(buf, len, -1);
+
+   if (0 != flush_fn)
+   {
+      flush_fn();
+   }
+}
+
+/**********************************************************
+Description : Currently selected transport.
+Input       : None
+Output      : low byte of g_brom_io.transport (0 = UART, 1 = USB)
+Assumptions : was sub_FFF08A10 (0xFFF08A10).
+***********************************************************/
+kal_uint8 brom_getTransport(void)
+{
+   return *(volatile kal_uint8 *)&g_brom_io.transport;
 }

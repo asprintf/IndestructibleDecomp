@@ -64,6 +64,8 @@ def main():
             if bad <= 10: print("MISMATCH", label, [hex(x) for x in args], hex(timer),
                                 "orig", hex(o[0]), o[2][:20], "mine", hex(m[0]), m[2][:20])
     edge = [0, 1, 2, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFE, 0xFFFFFFFF]
+    for t in edge + [R.getrandbits(32) for _ in range(20)]:
+        check("getTick", "bl_getTick", ROM_BASE + 0xAAF8, False, [], {}, t)
     for _ in range(600):
         st, du, now = [R.choice(edge + [R.getrandbits(32)]) for _ in range(3)]
         check("isTimeout", "bl_isTimeout", ROM_BASE + 0xAB04, False, [st, du], {}, now)

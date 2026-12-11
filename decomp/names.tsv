@@ -2,13 +2,13 @@ addr	name	prototype	evidence
 FFF09870	bl_uartPutChar	void __fastcall bl_uartPutChar(unsigned char ch)	dump: UART THR 0xA0080000 / LSR.THRE
 FFF0AAF8	bl_getTick	unsigned int bl_getTick(void)	dump: reads 0xA00C002C
 FFF0AB04	bl_isTimeout	int __fastcall bl_isTimeout(unsigned int start, unsigned int duration)	dump: raw ARM disasm (r0=start r1=duration)
-FFF0AB98	bl_msToTicks	unsigned int __fastcall bl_msToTicks(unsigned int ms),dump: ms*26041.67 rounded	 saturates
+FFF0AB98	bl_msToTicks	unsigned int __fastcall bl_msToTicks(unsigned int ms),dump: ms*26041.67 rounded	dump: ms*26041.67 rounded; saturates at 0x2843E (quirk)
 FFF03382	usbdl_log_print	void __fastcall usbdl_log_print(const char *text)	dump: prints text + 0x0A 0x0D
-FFF035FE	usbdl_hostWait	int usbdl_hostWait(void),dump: logs reminder	 tests wait timeout
+FFF035FE	usbdl_hostWait	int usbdl_hostWait(void),dump: logs reminder	dump: logs reminder, tests wait timeout
 FFF0AEF4	memcpy	void *__fastcall memcpy(void *dst, const void *src, unsigned int n)	dump: ldm/stm copy loop (ARM rt)
-FFF0B054	brom_udiv	unsigned int __fastcall brom_udiv(unsigned int divisor, unsigned int dividend),guess: division helper called as (1000	 x)
+FFF0B054	brom_udiv	unsigned int __fastcall brom_udiv(unsigned int divisor, unsigned int dividend),guess: division helper called as (1000	guess: division helper, called as (1000, x)
 FFF047F4	usbdl_sendByte	int __fastcall usbdl_sendByte(int b)	guess: buffers 64 byte USB packets
 FFF048BA	usbdl_recvByteBlocking	int usbdl_recvByteBlocking(void)	guess
 FFF048E6	usbdl_recvBytePoll	int __fastcall usbdl_recvBytePoll(unsigned char *out)	guess
-FFF033D2	usbdl_waitStartCmd	int usbdl_waitStartCmd(void),guess: handshake A0 0A 50 05 (table 0xFFF0B478	 host mtk_dump confirms)
+FFF033D2	usbdl_waitStartCmd	int usbdl_waitStartCmd(void),guess: handshake A0 0A 50 05 (table 0xFFF0B478	guess: handshake A0 0A 50 05 (table 0xFFF0B478); mtk_dump confirms host side
 FFF0B11C	brom_findString	int __fastcall brom_findString(void *p, const char *s)	guess: called with MSDC_BOOT/SF_BOOT/BRLYT

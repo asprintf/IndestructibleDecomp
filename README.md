@@ -16,6 +16,26 @@ Clean-room, behaviour-equivalent C reconstruction of the MT6260A boot ROM
 ## Status
 Early: function discovery and naming in progress.
 
+## Progress
+
+![reconstructed](docs/progress/badge.svg) ![last 7 days](docs/progress/badge-week.svg)
+
+![progress](docs/progress/progress.svg)
+
+[Per-function checklist](CHECKLIST.md) | [History](docs/progress/history.md)
+
+![history](docs/progress/history.svg)
+
+Everything above is generated from the repository itself, never edited by hand:
+```
+python3 tools/progress.py --checklist CHECKLIST.md   # counts, bar, badge, checklist
+python3 tools/progress_history.py                    # one point per UTC day, read from git
+```
+A function counts as *tested* when its address is in `tests/difftest.py` and in a
+`src/*.c` header comment, *reconstructed* when only the latter, *named* when it is in
+`decomp/names.tsv`. History is rebuilt from `git log --first-parent` (last commit of each
+UTC day), so it needs no stored state; add `--worktree` to include uncommitted work.
+
 ## Testing
 ```
 arm-none-eabi-gcc -std=gnu89 -Os -march=armv5te -mthumb -mthumb-interwork \

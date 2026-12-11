@@ -1,0 +1,10 @@
+{
+ "counts": {
+  "tested": 6,
+  "reconstructed": 0,
+  "named": 7,
+  "unidentified": 631,
+  "total": 644
+ },
+ "percent_reconstructed": 0.93
+}

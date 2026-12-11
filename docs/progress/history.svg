@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" role="img" aria-label="Progress history">
+<style>
+.bg{fill:#fff}.sep{stroke:#fff;stroke-width:2}text{font-family:system-ui,sans-serif;fill:#191919}.m{fill:#666}
+.f1{fill:#0f4a96}.f2{fill:#257de0}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
+.s1{stroke:#0f4a96}.s2{stroke:#257de0}.s3{stroke:#84b9f3}.g{stroke:#d0d7de;stroke-width:1}.l{fill:none;stroke-width:2}
+@media (prefers-color-scheme:dark){.bg{fill:#191919}.sep{stroke:#191919}text{fill:#efefef}.m{fill:#9c9c9c}
+.f1{fill:#9dc8f7}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
+</style>
+<rect class="bg" width="640" height="300" rx="8"/>
+<text x="20" y="26" font-size="15" font-weight="600">Functions over time</text>
+<line class="g" x1="52" x2="470" y1="256.0" y2="256.0"/>
+<text class="m" font-size="11" x="46" y="260.0" text-anchor="end">0</text>
+<line class="g" x1="52" x2="470" y1="202.0" y2="202.0"/>
+<text class="m" font-size="11" x="46" y="206.0" text-anchor="end">5</text>
+<line class="g" x1="52" x2="470" y1="148.0" y2="148.0"/>
+<text class="m" font-size="11" x="46" y="152.0" text-anchor="end">10</text>
+<line class="g" x1="52" x2="470" y1="94.0" y2="94.0"/>
+<text class="m" font-size="11" x="46" y="98.0" text-anchor="end">15</text>
+<line class="g" x1="52" x2="470" y1="40.0" y2="40.0"/>
+<text class="m" font-size="11" x="46" y="44.0" text-anchor="end">20</text>
+<text class="m" font-size="11" x="261.0" y="278" text-anchor="middle">2026-12-11</text>
+<circle class="f3 sep" cx="261.0" cy="115.6" r="4.5"><title>2026-12-11 identified: 13</title></circle>
+<circle class="f2 sep" cx="261.0" cy="191.2" r="4.5"><title>2026-12-11 reconstructed (all): 6</title></circle>
+<circle class="f1 sep" cx="261.0" cy="191.2" r="4.5"><title>2026-12-11 tested: 6</title></circle>
+<text font-size="12" x="480.0" y="119.6">identified <tspan class="m">13</tspan></text>
+<text font-size="12" x="480.0" y="195.2">reconstructed (all) <tspan class="m">6</tspan></text>
+<text font-size="12" x="480.0" y="209.2">tested <tspan class="m">6</tspan></text>
+</svg>

@@ -20,4 +20,9 @@
 #define BROM_TIMER_BASE          (0xA00C0000)
 #define BROM_TIMER_COUNT         (BROM_TIMER_BASE + 0x2C)
 
+/* Watchdog block.  [dump] sub_FFF089DC writes 0x1971 to +0x08 */
+#define BROM_WDT_BASE            (0xA0030000)
+#define BROM_WDT_RESTART         (BROM_WDT_BASE + 0x08)
+#define BROM_WDT_RESTART_KEY     (0x1971)
+
 #endif /* __BROM_REGS_H__ */

@@ -58,4 +58,11 @@ typedef struct
 extern void     usbdl_log_print(const kal_char *text);       /* sub_FFF03382 */
 extern kal_bool usbdl_hostWait(void);                        /* sub_FFF035FE */
 
+/* Not reconstructed yet: provided by the ROM itself (tests/rom_syms.ld). */
+extern kal_int32 usbdl_recvByteBlocking(void);                        /* sub_FFF048BA */
+extern kal_int32 usbdl_sendByte(kal_int32 value);                     /* sub_FFF047F4 */
+
+extern kal_int32 usbdl_readBytes(kal_uint8 *buf, kal_uint32 count);   /* sub_FFF03638 */
+extern kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count); /* sub_FFF03652 */
+
 #endif /* __USBDL_USB_H__ */

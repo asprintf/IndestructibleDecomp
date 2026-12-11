@@ -38,10 +38,11 @@ UTC day), so it needs no stored state; add `--worktree` to include uncommitted w
 
 ## Testing
 ```
-arm-none-eabi-gcc -std=gnu89 -Os -march=armv5te -mthumb -mthumb-interwork \
-  -ffreestanding -fno-builtin -nostdlib -nostartfiles -Iinc \
-  -Wl,-Ttext=0x20000000 -Wl,-e,0 -o recon.elf src/*.c tests/stub.c -lgcc
-arm-none-eabi-objcopy -O binary recon.elf recon.elf.bin
-python3 tests/difftest.py path/to/your/brom.bin recon.elf   # needs: pip install unicorn
+pip install unicorn
+PYTHON=python3 tests/run.sh path/to/your/brom.bin
 ```
-Current status: 6 functions, 2044 differential cases, 0 mismatches.
+`tests/run.sh` links the reconstruction against the ROM for functions that are not
+reconstructed yet (`tools/gen_rom_syms.py`), then runs `tests/difftest.py`: every
+reconstructed function is run next to the original ROM code in Unicorn with identical
+inputs, mocked timer/UART, and identical stubs for callees, and the result, SRAM,
+UART bytes, MMIO writes and callee calls must all match.

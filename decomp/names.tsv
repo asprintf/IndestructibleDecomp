@@ -12,3 +12,13 @@ FFF048BA	usbdl_recvByteBlocking	int usbdl_recvByteBlocking(void)	guess
 FFF048E6	usbdl_recvBytePoll	int __fastcall usbdl_recvBytePoll(unsigned char *out)	guess
 FFF033D2	usbdl_waitStartCmd	int usbdl_waitStartCmd(void),guess: handshake A0 0A 50 05 (table 0xFFF0B478	guess: handshake A0 0A 50 05 (table 0xFFF0B478); mtk_dump confirms host side
 FFF0B11C	brom_findString	int __fastcall brom_findString(void *p, const char *s)	guess: called with MSDC_BOOT/SF_BOOT/BRLYT
+FFF089DC	bl_watchdogKick	void bl_watchdogKick(void)	dump: writes 0x1971 to 0xA0030008 (watchdog restart key)
+FFF08B32	brom_sendWord32	int __fastcall brom_sendWord32(unsigned int value, int flush)	dump: sends 4 bytes big-endian via write ptr, optional flush ptr
+FFF08A16	brom_selectTransport	int __fastcall brom_selectTransport(int mode)	guess: fills I/O pointers at 0x70004558 (0=UART, 1=USB)
+FFF03638	usbdl_readBytes	int __fastcall usbdl_readBytes(unsigned char *buf, unsigned int n)	dump: n x blocking USB recv byte
+FFF03652	usbdl_writeBytes	int __fastcall usbdl_writeBytes(const unsigned char *buf, unsigned int n)	dump: n x USB send byte
+FFF04844	usbdl_flush	int usbdl_flush(void)	guess: sends buffered USB tx bytes and waits for completion
+FFF047C2	usbdl_rxReset	int usbdl_rxReset(void)	guess: discards pending USB rx data
+FFF005EC	bl_timeStampMark	int __fastcall bl_timeStampMark(unsigned int id, int isEnd)	dump: records tick in table entry (45 entries x 24 bytes)
+FFF0061C	bl_timeStampSetInfo	unsigned int __fastcall bl_timeStampSetInfo(unsigned int id, int a, int b, int c)	dump: stores 3 info words in table entry
+FFF006BC	bl_getTimeStamp	int bl_getTimeStamp(void)	dump: tail wrapper around bl_getTick

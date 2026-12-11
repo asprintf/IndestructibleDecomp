@@ -9,6 +9,10 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/bl_UART.c, inc/bl_UART_SW.h | `bl_uartPutChar` | [guess] | [dump] tested |
 | src/bl_time_stamp_util.c, inc/bl_time_stamp_util.h | `bl_getTick`, `bl_isTimeout`, `bl_msToTicks` | [guess] | [dump] tested |
 | src/usbdl_usb.c, inc/usbdl_usb.h | `usbdl_log_print`, `usbdl_hostWait`, state struct | [guess] | [dump] tested |
+| src/usbdl_usb.c (more) | `usbdl_readBytes`, `usbdl_writeBytes` | [guess] | [dump] tested |
+| src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
+| src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |
+| src/brom_io.c, inc/brom_io.h | `brom_sendWord32`, I/O pointer block at 0x70004558 | ours | [dump] tested |
 | inc/brom_types.h, inc/brom_regs.h | types, 0xA0xxxxxx registers | ours | [dump] |
 
 ## Testing

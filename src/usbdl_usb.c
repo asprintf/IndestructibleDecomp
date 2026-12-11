@@ -74,3 +74,40 @@ kal_bool usbdl_hostWait(void)
 
    return KAL_FALSE;
 }
+
+/**********************************************************
+Description : Read `count` bytes from the USB host (blocking).
+Input       : buf, count
+Output      : 0
+Assumptions : was sub_FFF03638 (0xFFF03638).
+***********************************************************/
+kal_int32 usbdl_readBytes(kal_uint8 *buf, kal_uint32 count)
+{
+   kal_uint32 i;
+
+   for (i = 0; i < count; i++)
+   {
+      buf[i] = (kal_uint8)usbdl_recvByteBlocking();
+   }
+
+   return 0;
+}
+
+/**********************************************************
+Description : Send `count` bytes to the USB host.
+Input       : buf, count
+Output      : 0
+Assumptions : was sub_FFF03652 (0xFFF03652).  Bytes are queued; the
+              caller flushes.
+***********************************************************/
+kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count)
+{
+   kal_uint32 i;
+
+   for (i = 0; i < count; i++)
+   {
+      usbdl_sendByte(buf[i]);
+   }
+
+   return 0;
+}

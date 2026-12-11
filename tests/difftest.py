@@ -18,7 +18,7 @@ def syms(elf):
     return {l.split()[2]: int(l.split()[0], 16) for l in out.splitlines() if len(l.split()) == 3}
 
 class Box:
-    def __init__(self, rom, elf, mem_init, timer):
+    def __init__(self, rom, elf, mem_init, timer, hooks=None):
         self.uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
         u = self.uc
         u.mem_map(ROM_BASE, 0x10000); u.mem_write(ROM_BASE, rom)
@@ -28,15 +28,38 @@ class Box:
         u.mem_map(0x70000000, 0x10000)
         u.mem_map(TRAP, 0x1000)
         u.mem_map(0xA0000000, 0x100000 * 16)
-        self.uart = []; self.timer = timer
+        self.uart = []; self.mmio = []; self.log = []; self.timer = timer
         for a, b in mem_init.items(): u.mem_write(a, b)
         u.mem_write(0xA0080014, struct.pack("<I", 0x20))
         def rd(uc, access, addr, size, val, ud):
             if addr == 0xA00C002C: uc.mem_write(addr, struct.pack("<I", self.timer))
         def wr(uc, access, addr, size, val, ud):
             if addr == 0xA0080000: self.uart.append(val & 0xFF)
+            else: self.mmio.append((addr, val & 0xFFFFFFFF))
         u.hook_add(UC_HOOK_MEM_READ, rd, begin=0xA00C002C, end=0xA00C002C)
-        u.hook_add(UC_HOOK_MEM_WRITE, wr, begin=0xA0080000, end=0xA0080000)
+        u.hook_add(UC_HOOK_MEM_WRITE, wr, begin=0xA0030000, end=0xA008FFFF)
+        # Stubbed callees: a tiny Thumb stub is patched over each hooked function.
+        # It stores r0-r2 into a magic block (the third store traps into Python),
+        # loads the result Python wrote back and returns.  Identical for both sides.
+        # hooks: {address: (name, fn(box, args)->r0)}
+        MAGIC = 0x50000000
+        u.mem_map(MAGIC, 0x1000); u.mem_map(0x41000000, 0x1000)
+        slots = {}
+        for idx, h in enumerate((hooks or {})):
+            base = MAGIC + 16 * idx; slots[base + 8] = (base, hooks[h])
+            lit = (h + 12 + 3) & ~3; imm = (lit - ((h + 4) & ~3)) // 4
+            code = struct.pack("<6H", 0x4B00 | imm, 0x6018, 0x6059, 0x609A, 0x68D8, 0x4770)
+            u.mem_write(h, code); u.mem_write(lit, struct.pack("<I", base))
+        def trap(uc, access, addr, size, val, ud):
+            base, (name, fn) = slots[addr]
+            r0, r1 = struct.unpack("<II", bytes(uc.mem_read(base, 8)))
+            args = [r0, r1, val & 0xFFFFFFFF]
+            ret = fn(self, args) & 0xFFFFFFFF
+            self.log.append((name, tuple(args), ret))
+            uc.mem_write(base + 12, struct.pack("<I", ret))
+        for addr in slots:
+            u.hook_add(UC_HOOK_MEM_WRITE, trap, begin=addr, end=addr)
+
     def call(self, addr, thumb, args):
         u = self.uc
         for i, a in enumerate(args): u.reg_write(UC_ARM_REG_R0 + i, a & 0xFFFFFFFF)
@@ -45,24 +68,26 @@ class Box:
         u.mem_write(TRAP, b"\x00\xbf" * 4)         # thumb nop
         u.emu_start(addr | (1 if thumb else 0), TRAP, count=200000)
         return u.reg_read(UC_ARM_REG_R0)
-    def sram(self): return bytes(self.uc.mem_read(SRAM, 0x200))
+    def sram(self): return bytes(self.uc.mem_read(SRAM, 0x1000))
 
-def run(rom, elf, s, name, orig, thumb, args, mem, timer):
-    a = Box(rom, elf, mem, timer); b = Box(rom, elf, mem, timer)
+def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None):
+    a = Box(rom, elf, mem, timer, hooks); b = Box(rom, elf, mem, timer, hooks)
     ra = a.call(orig, thumb, args); rb = b.call(s[name], True, args)
-    return (ra, a.sram(), bytes(a.uart)), (rb, b.sram(), bytes(b.uart))
+    return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log),
+            (rb, b.sram(), bytes(b.uart), b.mmio, b.log))
 
 def main():
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
-    s = syms(elf); R = random.Random(1234); bad = 0; n = 0
-    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True):
+    s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}
+    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None):
         nonlocal bad, n
-        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer); n += 1
-        ok = (o[0] == m[0] or not cmp_ret) and o[1] == m[1] and o[2] == m[2]
+        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks); n += 1
+        ok = (o[0] == m[0] or not cmp_ret) and o[1:] == m[1:]
+        per.setdefault(label.split()[0], [0, 0]); per[label.split()[0]][0] += 1
         if not ok:
-            bad += 1
+            bad += 1; per[label.split()[0]][1] += 1
             if bad <= 10: print("MISMATCH", label, [hex(x) for x in args], hex(timer),
-                                "orig", hex(o[0]), o[2][:20], "mine", hex(m[0]), m[2][:20])
+                                "orig", hex(o[0]), o[2][:20], o[3][:3], o[4][:3], "mine", hex(m[0]), m[2][:20], m[3][:3], m[4][:3])
     edge = [0, 1, 2, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFE, 0xFFFFFFFF]
     for t in edge + [R.getrandbits(32) for _ in range(20)]:
         check("getTick", "bl_getTick", ROM_BASE + 0xAAF8, False, [], {}, t)
@@ -96,6 +121,56 @@ def main():
         struct.pack_into("<I", st, 0x28, 0)
         mem = {STATE: bytes(st)}
         check("hostWait", "usbdl_hostWait", ROM_BASE + 0x35FE, True, [], mem, R.getrandbits(32))
+
+    for t in edge + [R.getrandbits(32) for _ in range(20)]:
+        check("getTimeStamp", "bl_getTimeStamp", ROM_BASE + 0x6BC, True, [], {}, t)
+    # ---- watchdog kick
+    check("watchdog", "bl_watchdogKick", ROM_BASE + 0x89DC, True, [], {}, 0, cmp_ret=False)
+    # ---- time stamp table
+    TS, TAB = 0x70004764, 0x70004900
+    MAGIC = 0x83B0CDF4
+    def ts_mem(magic, entry_ids):
+        mem = {TS + 0x10: struct.pack("<II", TAB, magic)}
+        blob = bytearray(4 + 45 * 24 + 16)
+        for i in range(45):
+            struct.pack_into("<B3xIIIII", blob, 4 + 24 * i, entry_ids[i], R.getrandbits(32), R.getrandbits(32), R.getrandbits(32), R.getrandbits(32), R.getrandbits(32))
+        mem[TAB] = bytes(blob); return mem
+    for _ in range(500):
+        magic = R.choice([MAGIC, MAGIC, MAGIC, 0, R.getrandbits(32)])
+        ids = [R.choice([0xFF, R.randrange(45), 0xFF]) for _ in range(45)]
+        idv = R.choice([0, 1, 43, 44, 45, 46, 255, 0x100, R.getrandbits(32), R.randrange(45)])
+        t = R.getrandbits(32)
+        check("tsMark", "bl_timeStampMark", ROM_BASE + 0x5EC, True, [idv, R.choice([0, 1, 5, 0xFFFFFFFF])], ts_mem(magic, ids), t, cmp_ret=False)
+        check("tsInfo", "bl_timeStampSetInfo", ROM_BASE + 0x61C, True,
+              [idv, R.getrandbits(32), R.getrandbits(32), R.getrandbits(32)], ts_mem(magic, ids), t, cmp_ret=False)
+    # ---- USB byte loops (callees stubbed identically on both sides)
+    RECV, SEND = ROM_BASE + 0x48BA, ROM_BASE + 0x47F4
+    BUF = 0x70004C00
+    seq = [R.getrandbits(8) for _ in range(64)]
+    def only(n, fn):
+        """Log only the first n argument registers (the callee's real parameters)."""
+        def w(box, args):
+            r = fn(box, args); args[n:] = [0] * (3 - n); return r
+        return w
+    def recv_fn(box, args):
+        i = sum(1 for e in box.log if e[0] == "recv"); return seq[i % 64]
+    hooks = {RECV: ("recv", only(0, recv_fn)), SEND: ("send", only(1, lambda box, args: 0))}
+    for cnt in list(range(0, 20)) + [63, 64, 65]:
+        check("readBytes", "usbdl_readBytes", ROM_BASE + 0x3638, True, [BUF, cnt], {BUF: b"\xAA" * 80}, 0, hooks=hooks)
+        check("writeBytes", "usbdl_writeBytes", ROM_BASE + 0x3652, True, [BUF, cnt], {BUF: bytes(range(80))}, 0, hooks=hooks)
+    # ---- sendWord32 through SRAM function pointers
+    IO = 0x70004558
+    WR, FL = 0x41000000, 0x41000010
+    def wr_fn(box, args):
+        args[0] = bytes(box.uc.mem_read(args[0], 1))[0]   # log the byte, not its (stack) address
+        return 7
+    hooks = {WR: ("write", wr_fn), FL: ("flush", only(0, lambda box, args: 0x1234))}
+    for v in edge + [R.getrandbits(32) for _ in range(40)] + [0x01020304, 0xA00A5005]:
+        for flag in (0, 1, 0xFFFFFFFF, 3):
+            for flp in (FL, 0):
+                mem = {IO + 8: struct.pack("<II", WR | 1, (flp | 1) if flp else 0)}
+                check("sendWord32", "brom_sendWord32", ROM_BASE + 0x8B32, True, [v, flag], mem, 0, hooks=hooks)
+    for k, (c, b) in per.items(): print("  %-14s %5d cases  %4d mismatches" % (k, c, b))
     print("cases %d, mismatches %d" % (n, bad)); return bad
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

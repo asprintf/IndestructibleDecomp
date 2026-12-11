@@ -27,3 +27,7 @@ decomp/d2.py
 decomp/ida_init.py
 decomp/dec.py
 decomp/seed.py
+
+# Third-party / confidential documents never go in the repo
+*.pdf
+datasheets/

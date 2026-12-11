@@ -90,7 +90,9 @@ brom_reset:
         bl      bl_timerInit                @ 0xFFF0AACC
         bl      bl_regionInit               @ 0xFFF0B3AC
         bl      brom_nullsub_64CC           @ 0xFFF064CC
-        blx     brom_main                   @ 0xFFF08148, Thumb; returns the jump target
+        blx     brom_main                   @ 0xFFF08148, Thumb; does not return in practice
+                                            @ (it ends in loops/jumps); the code below is
+                                            @ only reached if it ever does
         mov     lr, r0
         mov     r4, r1
         mov     r5, r2
@@ -110,7 +112,7 @@ brom_reset:
         mov     sl, #0
         mov     fp, #0
         mov     ip, #0
-        bx      lr                          @ jump to what brom_main returned
+        bx      lr                          @ lr = r0 returned by brom_main
 
 /* literal pool: addresses of ROM cells.  [dump] */
 brom_pool_unused: .word 0xFFF0BC5C          @ cell holds 0x70003A60

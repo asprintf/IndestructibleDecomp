@@ -30,6 +30,13 @@ FFF0B3AC	bl_regionInit	void bl_regionInit(void)	dump: copies .data ROM->SRAM, ze
 FFF0B3E4	bl_copyWords	void __fastcall bl_copyWords(unsigned int *src, unsigned int *dst, unsigned int *end)	dump: word copy while dst < end
 FFF0B3F8	bl_zeroWords	void __fastcall bl_zeroWords(unsigned int *start, unsigned int *end)	dump: word zero while start < end
 FFF064CC	brom_nullsub_64CC	void brom_nullsub_64CC(void)	dump: empty function
-FFF08148	brom_main	void brom_main(void)	dump: called from reset; returns jump target in r0 (hand-written tail)
+FFF08148	brom_main	void brom_main(void)	dump: gate, time-stamp init, selectTransport(0), brom_bootMain; never returns in practice
 FFF0003C	brom_reset	void brom_reset(void)	dump: reset code in src/bl_BOOTARM.S (byte-exact)
 FFF000E4	brom_reset_tail	void brom_reset_tail(void)	dump: second half of reset code (after brom_main returns), in src/bl_BOOTARM.S
+FFF00140	brom_haltIfGated	void brom_haltIfGated(void)	dump: hangs forever when bit0 of 0xA0530000 is set
+FFF00266	brom_gateCheck	int brom_gateCheck(void)	dump: wrapper of brom_gateBitSet
+FFF00422	brom_gateBitSet	int brom_gateBitSet(void)	dump: bit0 of 0xA0530000
+FFF00578	bl_timeStampClear	void __fastcall bl_timeStampClear(unsigned int *table)	dump: zeroes 271 words
+FFF00590	bl_timeStampInit	void bl_timeStampInit(void)	dump: adopts a table when 'TIME''STMP' signature present
+FFF085A0	brom_bootMain	void brom_bootMain(void)	guess: boot logic; ends in the command loop 0xFFF096D8, a jump via 0xFFF082C0 or loops
+FFF096D8	brom_commandLoop	void __fastcall brom_commandLoop(int a)	guess: switch on command bytes (0xDA ...)

@@ -48,17 +48,27 @@ typedef struct
    ts_entry_t entry[TS_MAX_ID];
 } ts_table_t;
 
-/* Control block fixed at 0x70004764.  [dump] */
+#define TS_SIG1            (0x454D4954)   /* "TIME" */
+#define TS_SIG2            (0x504D5453)   /* "STMP" */
+
+/* Control block fixed at 0x70004764, just past .bss, so it is NOT cleared at
+ * reset: an earlier stage can leave a time-stamp table here.  [dump] */
 typedef struct
 {
-   kal_uint32  unk_00[4];
-   ts_table_t *table;               /* 0x70004774 */
-   kal_uint32  magic;               /* 0x70004778, TS_MAGIC when set up */
+   kal_uint32  sig1;                /* 0x70004764 TS_SIG1 when handed over       */
+   kal_uint32  sig2;                /* 0x70004768 TS_SIG2                        */
+   ts_table_t *src_table;           /* 0x7000476C table supplied by the sender   */
+   kal_uint8   mode;                /* 0x70004770 0..2, anything else becomes 2  */
+   kal_uint8   pad[3];
+   ts_table_t *table;               /* 0x70004774 table in use                   */
+   kal_uint32  magic;               /* 0x70004778 TS_MAGIC when set up           */
 } ts_ctrl_t;
 
 #define TS_CTRL_ADDR       (0x70004764)
 #define g_ts_ctrl          (*(volatile ts_ctrl_t *)TS_CTRL_ADDR)
 
+extern void       bl_timeStampClear(ts_table_t *table);               /* sub_FFF00578 */
+extern void       bl_timeStampInit(void);                              /* sub_FFF00590 */
 extern kal_uint32 bl_getTimeStamp(void);                              /* sub_FFF006BC */
 extern void       bl_timeStampMark(kal_uint32 id, kal_int32 isEnd);   /* sub_FFF005EC */
 extern void       bl_timeStampSetInfo(kal_uint32 id, kal_uint32 a, kal_uint32 b, kal_uint32 c); /* sub_FFF0061C */

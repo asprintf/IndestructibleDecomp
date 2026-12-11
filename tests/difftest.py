@@ -66,15 +66,16 @@ class Box:
         u.reg_write(UC_ARM_REG_SP, STACK_TOP - 0x100)
         u.reg_write(UC_ARM_REG_LR, TRAP | 1)       # return in Thumb mode via bx
         u.mem_write(TRAP, b"\x00\xbf" * 4)         # thumb nop
-        u.emu_start(addr | (1 if thumb else 0), TRAP, count=200000)
+        u.emu_start(addr | (1 if thumb else 0), TRAP, count=20000)
+        self.finished = (u.reg_read(UC_ARM_REG_PC) & ~1) == TRAP     # False: hung / ran out of budget
         return u.reg_read(UC_ARM_REG_R0)
     def sram(self): return bytes(self.uc.mem_read(0x70003000, 0x2000))
 
 def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None):
     a = Box(rom, elf, mem, timer, hooks); b = Box(rom, elf, mem, timer, hooks)
     ra = a.call(orig, thumb, args); rb = b.call(s[name], True, args)
-    return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log),
-            (rb, b.sram(), bytes(b.uart), b.mmio, b.log))
+    return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished),
+            (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished))
 
 def main():
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
@@ -190,6 +191,27 @@ def main():
         st = 0x70003800 + 4 * R.randrange(0x200)
         en = st + R.choice([0, 4, 4 * R.randrange(0x80)])
         check("zeroWords", "bl_zeroWords", ROM_BASE + 0xB3F8, False, [st, en], mem, 0, cmp_ret=False)
+
+    # ---- gate / main / time-stamp hand-over
+    GATE = 0xA0530000
+    for v in (0, 2, 4, 0x80000000, 0xFFFFFFFE, 1, 3, 0xFFFFFFFF):
+        mem = {GATE: struct.pack("<I", v)}
+        check("gateBitSet", "brom_gateBitSet", ROM_BASE + 0x422, True, [], mem, 0)
+        check("gateCheck", "brom_gateCheck", ROM_BASE + 0x266, True, [], mem, 0)
+        check("haltIfGated", "brom_haltIfGated", ROM_BASE + 0x140, True, [], mem, 0, cmp_ret=False)
+    BOOT, SEL = ROM_BASE + 0x85A0, ROM_BASE + 0x8A16
+    mh = {BOOT: ("bootMain", only(0, lambda box, args: 0)), SEL: ("selectTransport", only(1, lambda box, args: 0))}
+    for v in (0, 2, 0x80000000):
+        check("main", "brom_main", ROM_BASE + 0x8148, True, [], {GATE: struct.pack("<I", v)}, 0, cmp_ret=False, hooks=mh)
+    for _ in range(300):
+        sig1 = R.choice([0x454D4954, 0x454D4954, R.getrandbits(32)])
+        sig2 = R.choice([0x504D5453, 0x504D5453, R.getrandbits(32)])
+        srct = R.choice([0, TAB, TAB, 0x70004980])
+        blob = struct.pack("<IIIB3x", sig1, sig2, srct, R.choice([0, 1, 2, 3, 7, 255, R.getrandbits(8)]))
+        rnd = bytes(R.getrandbits(8) for _ in range(0x1000))
+        mem = {0x70004000: rnd, TS: blob + struct.pack("<II", R.getrandbits(32), R.getrandbits(32))}
+        check("tsInit", "bl_timeStampInit", ROM_BASE + 0x590, True, [], mem, 0, cmp_ret=False)
+        check("tsClear", "bl_timeStampClear", ROM_BASE + 0x578, True, [TAB], {0x70004000: rnd}, 0, cmp_ret=False)
     for k, (c, b) in per.items(): print("  %-14s %5d cases  %4d mismatches" % (k, c, b))
     print("cases %d, mismatches %d" % (n, bad)); return bad
 

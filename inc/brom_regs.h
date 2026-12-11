@@ -45,4 +45,8 @@
 #define BROM_WDT_RESTART         (BROM_WDT_BASE + 0x08)
 #define BROM_WDT_RESTART_KEY     (0x1971)
 
+/* Register whose bit 0 makes brom_main hang forever.  [dump] sub_FFF00422.
+ * Meaning unknown. */
+#define BROM_GATE_REG            (0xA0530000)
+
 #endif /* __BROM_REGS_H__ */

@@ -7,10 +7,10 @@
 .f1{fill:#9dc8f7}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>
 <rect class="bg" width="820" height="656" rx="8"/>
-<text x="20" y="26" font-size="15" font-weight="600">BROM: 8.6% of functions (55/643), 4.5% of code bytes (1958/43784)</text>
+<text x="20" y="26" font-size="15" font-weight="600">BROM: 55/643 functions reconstructed (8.6%, 55 tested), 4.5% of code bytes (1958/43784)</text>
 <text class="m" font-size="11" x="20" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes.</text>
 <rect class="f1" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">tested <tspan class="m">55</tspan></text>
-<rect class="f2" x="195" y="55" width="11" height="11" rx="2"/><text font-size="12" x="211" y="65">reconstructed <tspan class="m">0</tspan></text>
+<rect class="f2" x="195" y="55" width="11" height="11" rx="2"/><text font-size="12" x="211" y="65">written, untested <tspan class="m">0</tspan></text>
 <rect class="f3" x="370" y="55" width="11" height="11" rx="2"/><text font-size="12" x="386" y="65">named <tspan class="m">14</tspan></text>
 <rect class="f4" x="545" y="55" width="11" height="11" rx="2"/><text font-size="12" x="561" y="65">unidentified <tspan class="m">574</tspan></text>
 <g><title>0xFFF05000: 0 of 44 functions reconstructed</title>

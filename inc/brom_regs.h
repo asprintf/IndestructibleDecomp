@@ -1,0 +1,23 @@
+/*****************************************************************************
+ * brom_regs.h -- hardware registers (0xA0xxxxxx) seen in the BROM.
+ * 0x7000xxxx is SRAM (BROM globals), NOT peripherals; see usbdl_usb.h.
+ *****************************************************************************/
+#ifndef __BROM_REGS_H__
+#define __BROM_REGS_H__
+
+#include "brom_types.h"
+
+#define DRV_Reg32(addr)          (*(volatile kal_uint32 *)(addr))
+#define DRV_WriteReg32(addr,val) (*(volatile kal_uint32 *)(addr) = (kal_uint32)(val))
+
+/* UART used for the BROM log output.  [dump] sub_FFF09870 */
+#define BROM_UART_BASE           (0xA0080000)
+#define BROM_UART_THR            (BROM_UART_BASE + 0x00)   /* tx holding */
+#define BROM_UART_LSR            (BROM_UART_BASE + 0x14)   /* line status */
+#define BROM_UART_LSR_THRE       (0x20)                    /* tx empty    */
+
+/* Free-running counter.  [dump] sub_FFF0AAF8 reads 0xA00C002C */
+#define BROM_TIMER_BASE          (0xA00C0000)
+#define BROM_TIMER_COUNT         (BROM_TIMER_BASE + 0x2C)
+
+#endif /* __BROM_REGS_H__ */

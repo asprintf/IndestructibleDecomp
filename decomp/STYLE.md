@@ -81,15 +81,20 @@ Marked [dump] = confirmed from brom.bin, [desc] = from the style description,
 
 ## Logging strings
 - Keep the original ones byte-exact: `[USBDL] ...` [dump].
-- Newlines: the `[USBDL]` strings at 0x36FC/0x373C end with no newline at all
-  (NUL straight after `...`) [dump]. The `\n\r` convention from the FOTA/crypto
-  files does not apply to these BROM strings. The few `0A 0D` pairs near
-  0x86C2 are code/data bytes, not text [dump].
+- The log strings carry NO newline; the print routine (sub_FFF03382, now
+  `usbdl_log_print`) appends `\n\r` itself (0x0A then 0x0D) [dump]. So write
+  strings without `\n\r` and let the print function add it.
 
 ## Hardware access
 - Registers as macros, e.g. `#define DRV_Reg32(addr) (*(volatile kal_uint32 *)(addr))`.
-- Peripheral bases come from the vector-table words at 0x20-0x37
-  (0x70000000, 0x70002000, 0x70004000, ...) [dump].
+- 0xA0xxxxxx are the peripherals: UART 0xA0080000 (THR +0x00, LSR +0x14),
+  free-running counter 0xA00C002C, others to be found [dump].
+- 0x7000xxxx is SRAM, not peripherals: BROM globals, USB buffers. The USBDL
+  state is a struct at 0x700040B4 (see inc/usbdl_usb.h) [dump].
+- The words at ROM offset 0x20-0x37 (0x70000000, 0x70002000, ...) are
+  probably SRAM/stack region bases; confirm against the startup code [guess].
+- Model SRAM clusters as typed structs, keep the original address in a comment,
+  and reconstruct every flag-gated branch (tests exercise them).
 
 ## Not copied
 - No legal header, PVCS history block, or author fields. This is our own

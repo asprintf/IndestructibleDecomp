@@ -16,9 +16,10 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/bl_BOOTARM.S | vectors, SRAM bank table, reset code (`brom_reset`) | [guess] | [dump] byte-identical (320 bytes) |
 | src/brom_timer.c, inc/brom_timer.h | `bl_timerInit`, `bl_timerStart`, `bl_timerStop` | ours | [dump] tested |
 | src/bl_regioninit.S, inc/bl_regioninit.h | `bl_regionInit`, `bl_copyWords`, `bl_zeroWords` (assembly, as in the original tree's `bl_regioninit.s`) | [guess] | [dump] byte-identical (116 bytes) and differentially tested |
-| src/brom_mpu.c, inc/brom_mpu.h | protection-controller routines (11 functions) | ours (`MPU` is a [guess]) | [dump] tested; live read in docs/live_reads.md |
+| src/brom_mpu.c, inc/brom_mpu.h | protection-controller routines (11 functions) and wrappers (15: `brom_mpuStart`, `brom_mpuProgramRegions`, ...) | ours (`MPU` is a [guess]) | [dump] tested; live read in docs/live_reads.md |
 | src/brom_main.c, inc/brom_main.h | `brom_main`, `brom_haltIfMpuEnabled`, `brom_mpuCheck`, `brom_mpuIsEnabled` | ours | [dump] tested (incl. hang/return) |
 | src/bl_time_stamp_util.c (more) | `bl_timeStampInit`, `bl_timeStampClear` ("TIME"/"STMP" hand-over block at 0x70004764) | [guess] | [dump] tested |
+| src/brom_hwcfg.c, inc/brom_hwcfg.h | `brom_hwCfgBit7`, `brom_hwCfgBit8`, `brom_getBootCfg` (0xA01C0120, 0xA0110000) | ours | [dump] tested; bit meanings [guess] |
 | inc/brom_types.h, inc/brom_regs.h | types, 0xA0xxxxxx registers | ours | [dump] |
 
 ## Testing

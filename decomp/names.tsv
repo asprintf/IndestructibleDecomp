@@ -50,3 +50,21 @@ FFF003CC	brom_mpuClearRegions	unsigned int brom_mpuClearRegions(void)	dump: clea
 FFF003FA	brom_mpuInit	unsigned int brom_mpuInit(void)	guess: clears control bits, status, sets control bits 8-9, optional mode 3
 FFF00432	brom_mpuEnable	int brom_mpuEnable(void)	dump: if 0xA053002C != 0, control |= 0xD (sets bit 0)
 FFF0044C	brom_mpuReset	int __fastcall brom_mpuReset(int a1)	guess: optional mode 0x13, clears control bits and status
+FFF0014E	brom_mpuStart	void brom_mpuStart(void)	dump: unless 0xA01C0120 bit7: program regions once (flag 0x70004090), enable them
+FFF00172	brom_mpuStop	void brom_mpuStop(void)	dump: unless bit7: disable regions
+FFF00186	brom_mpuIsActive	int brom_mpuIsActive(void)	dump: 0 if bit7 else brom_mpuCheck
+FFF0019A	brom_mpuRestartOpenAddr0	void brom_mpuRestartOpenAddr0(void)	dump: stop, clear enable of table-B entry with start 0, start
+FFF001B2	brom_mpuModeBIfOn_1B2	void brom_mpuModeBIfOn_1B2(void)	dump: mode 0x13 if on
+FFF001CA	brom_mpuModeBAIfOn	void brom_mpuModeBAIfOn(void)	dump: mode 0x13 then 3 if on
+FFF001E2	brom_mpuModeBIfOn_1E2	void brom_mpuModeBIfOn_1E2(void)	dump: mode 0x13 if on (copy)
+FFF00200	brom_mpuProgramRegions	void brom_mpuProgramRegions(void)	dump: only caller of brom_mpuSetRegion; tables A/B -> regions 0-7/8-15
+FFF00242	brom_mpuHookBefore	void brom_mpuHookBefore(void)	dump: empty
+FFF00244	brom_mpuHookAfter	void brom_mpuHookAfter(void)	dump: empty
+FFF00246	brom_mpuUnprotectAddr0	void brom_mpuUnprotectAddr0(void)	dump: clears enable byte of first table-B entry with start 0
+FFF002C4	brom_mpuDisableRegions	void brom_mpuDisableRegions(void)	dump: reset(1), disable table-enabled regions, init(0)
+FFF0031A	brom_mpuModeB_31A	void brom_mpuModeB_31A(void)	dump: mode 0x13
+FFF00322	brom_mpuModeBA	void brom_mpuModeBA(void)	dump: mode 0x13 then 3
+FFF0032E	brom_mpuModeB_32E	void brom_mpuModeB_32E(void)	dump: mode 0x13 (copy)
+FFF0A9D0	brom_hwCfgBit7	unsigned int brom_hwCfgBit7(void)	dump: bit 7 of 0xA01C0120; protection off switch
+FFF0A9DA	brom_hwCfgBit8	unsigned int brom_hwCfgBit8(void)	dump: bit 8 of 0xA01C0120
+FFF0A9EC	brom_getBootCfg	unsigned int __fastcall brom_getBootCfg(unsigned int *raw)	dump: 0xA0110000 bits0-3: 1/2/3 -> same, 7 -> 4, else 0xFF

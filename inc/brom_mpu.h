@@ -15,7 +15,7 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF0026E .. 0xFFF0047C
+ *   ROM 0xFFF0014E .. 0xFFF0047C
  *   File name: ours
  *   Layout: [dump]; live read in docs/live_reads.md
  *
@@ -49,6 +49,11 @@ typedef struct
 #define BROM_MPU_TABLE_A_ADDR   (0x70003F60)
 #define BROM_MPU_TABLE_B_ADDR   (0x70003FC0)
 
+/* Set once the region start/end registers have been programmed (first byte
+ * of .bss).  [dump] sub_FFF0014E */
+#define BROM_MPU_PROGRAMMED_ADDR (0x70004090)
+#define g_brom_mpu_programmed    (*(volatile kal_uint8 *)BROM_MPU_PROGRAMMED_ADDR)
+
 extern kal_bool   brom_mpuIsEnabled(void);                                              /* sub_FFF00422 */
 extern void       brom_mpuSetMode3(void);                                               /* sub_FFF00340 */
 extern void       brom_mpuSetMode13(void);                                              /* sub_FFF00348 */
@@ -60,5 +65,22 @@ extern void       brom_mpuInit(kal_uint32 flags);                               
 extern kal_uint32 brom_mpuEnable(void);                                                 /* sub_FFF00432 */
 extern void       brom_mpuReset(kal_int32 mode);                                        /* sub_FFF0044C */
 extern kal_uint32 brom_mpuSetupRegions(void);                                           /* sub_FFF0026E */
+
+/* Wrappers; all except the mode helpers are skipped when brom_hwCfgBit7() != 0. */
+extern void       brom_mpuStart(void);                 /* sub_FFF0014E */
+extern void       brom_mpuStop(void);                  /* sub_FFF00172 */
+extern kal_bool   brom_mpuIsActive(void);              /* sub_FFF00186 */
+extern void       brom_mpuRestartOpenAddr0(void);      /* sub_FFF0019A */
+extern void       brom_mpuModeBIfOn_1B2(void);         /* sub_FFF001B2 */
+extern void       brom_mpuModeBAIfOn(void);            /* sub_FFF001CA */
+extern void       brom_mpuModeBIfOn_1E2(void);         /* sub_FFF001E2 */
+extern void       brom_mpuProgramRegions(void);        /* sub_FFF00200 */
+extern void       brom_mpuHookBefore(void);            /* nullsub_1, 0xFFF00242 */
+extern void       brom_mpuHookAfter(void);             /* nullsub_2, 0xFFF00244 */
+extern void       brom_mpuUnprotectAddr0(void);        /* sub_FFF00246 */
+extern void       brom_mpuDisableRegions(void);        /* sub_FFF002C4 */
+extern void       brom_mpuModeB_31A(void);             /* sub_FFF0031A */
+extern void       brom_mpuModeBA(void);                /* sub_FFF00322 */
+extern void       brom_mpuModeB_32E(void);             /* sub_FFF0032E */
 
 #endif /* __BROM_MPU_H__ */

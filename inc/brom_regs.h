@@ -56,4 +56,12 @@
 #define BROM_MPU_REGION_START(i) (0xA0540000 + 4 * (i))   /* i = 0..15 */
 #define BROM_MPU_REGION_END(i)   (0xA0540040 + 4 * (i))
 
+/* Configuration registers (addresses [dump], meaning [guess]).
+ * 0xA01C0120 bit 7: protection wrappers do nothing when set (sub_FFF0A9D0);
+ *            bit 8: read by sub_FFF0A9DA.
+ * 0xA0110000 bits 0-3: boot configuration field (sub_FFF0A9EC). */
+#define BROM_HWCFG_BASE          (0xA01C0000)
+#define BROM_HWCFG_120           (BROM_HWCFG_BASE + 0x120)
+#define BROM_BOOTCFG             (0xA0110000)
+
 #endif /* __BROM_REGS_H__ */

@@ -259,6 +259,37 @@ def main():
     for _ in range(300):
         m = regs(R.choice([True, False])); m.update(tables(R.randrange(0, 10), R.randrange(0, 10)))
         check("mpuSetupRegions", "brom_mpuSetupRegions", ROM_BASE + 0x26E, True, [], m, 0)
+    # ---- configuration readers
+    CFG, BOOTCFG = 0xA01C0120, 0xA0110000
+    cfgv = edge + [0x80, 0x100, 0x180, 0x7F, 0xFFFFFE7F] + [R.getrandbits(32) for _ in range(30)]
+    for v in cfgv:
+        check("hwCfgBit7", "brom_hwCfgBit7", ROM_BASE + 0xA9D0, True, [], {CFG: struct.pack("<I", v)}, 0)
+        check("hwCfgBit8", "brom_hwCfgBit8", ROM_BASE + 0xA9DA, True, [], {CFG: struct.pack("<I", v)}, 0)
+    for v in list(range(32)) + [0xFFFFFFF7, 0x12345671] + [R.getrandbits(32) for _ in range(30)]:
+        check("getBootCfg", "brom_getBootCfg", ROM_BASE + 0xA9EC, True, [0x70004800], {BOOTCFG: struct.pack("<I", v), 0x70004800: b"\xAA" * 8}, 0)
+    # ---- protection wrappers (real callees on both sides)
+    def tables0(n_a, n_b):
+        def tab(n):
+            out = bytearray()
+            for i in range(8):
+                st = 0xFFFFFFFF if i == n else R.choice([0, 0, 0x1000, R.getrandbits(32) & ~1, 0xFFF00000])
+                out += struct.pack("<IIB3x", st, R.choice([0x10000, 0x400000, R.getrandbits(32)]), R.choice([0, 1, 2, 0xFF]))
+            return bytes(out)
+        return {0x70003F60: tab(n_a), 0x70003FC0: tab(n_b)}
+    wrappers = [("mpuStart", "brom_mpuStart", ROM_BASE + 0x14E, False), ("mpuStop", "brom_mpuStop", ROM_BASE + 0x172, False),
+                ("mpuIsActive", "brom_mpuIsActive", ROM_BASE + 0x186, True), ("mpuRestart", "brom_mpuRestartOpenAddr0", ROM_BASE + 0x19A, False),
+                ("mpuModeB1B2", "brom_mpuModeBIfOn_1B2", ROM_BASE + 0x1B2, False), ("mpuModeBA1CA", "brom_mpuModeBAIfOn", ROM_BASE + 0x1CA, False),
+                ("mpuModeB1E2", "brom_mpuModeBIfOn_1E2", ROM_BASE + 0x1E2, False), ("mpuProgram", "brom_mpuProgramRegions", ROM_BASE + 0x200, False),
+                ("mpuHook", "brom_mpuHookBefore", ROM_BASE + 0x242, False), ("mpuHook", "brom_mpuHookAfter", ROM_BASE + 0x244, False),
+                ("mpuUnprotect0", "brom_mpuUnprotectAddr0", ROM_BASE + 0x246, False), ("mpuDisable", "brom_mpuDisableRegions", ROM_BASE + 0x2C4, False),
+                ("mpuMode31A", "brom_mpuModeB_31A", ROM_BASE + 0x31A, False), ("mpuMode322", "brom_mpuModeBA", ROM_BASE + 0x322, False),
+                ("mpuMode32E", "brom_mpuModeB_32E", ROM_BASE + 0x32E, False)]
+    for _ in range(120):
+        m = regs(R.choice([True, False])); m.update(tables0(R.randrange(0, 10), R.randrange(0, 10)))
+        m[CFG] = struct.pack("<I", R.choice([0, 0, 0x80, R.getrandbits(32)]))
+        m[0x70004090] = bytes([R.choice([0, 0, 1, 0xFF])])
+        for label, name, addr, ret in wrappers:
+            check(label, name, addr, True, [], m, 0, cmp_ret=ret)
     for k, (c, b) in per.items(): print("  %-14s %5d cases  %4d mismatches" % (k, c, b))
     print("cases %d, mismatches %d" % (n, bad)); return bad
 

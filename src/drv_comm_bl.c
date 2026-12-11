@@ -1,7 +1,25 @@
 /*****************************************************************************
- * drv_comm_bl.c -- common driver helpers.  File name is a [guess]; the
- * behaviour is [dump].
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   drv_comm_bl.c
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Common driver helpers (watchdog restart).
+ *
+ * Source:
+ * -------
+ *   ROM 0xFFF089DC
+ *   File name: [guess]
+ *   Behaviour: [dump], differentially tested (tests/difftest.py)
+ *
+ *============================================================================
+ ****************************************************************************/
 #include "brom_regs.h"
 
 extern void bl_watchdogKick(void);

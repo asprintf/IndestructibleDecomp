@@ -19,10 +19,10 @@
 <line class="g" x1="52" x2="470" y1="40.0" y2="40.0"/>
 <text class="m" font-size="11" x="46" y="44.0" text-anchor="end">50</text>
 <text class="m" font-size="11" x="261.0" y="278" text-anchor="middle">2026-12-11</text>
-<circle class="f3 sep" cx="261.0" cy="156.6" r="4.5"><title>2026-12-11 identified: 23</title></circle>
-<circle class="f2 sep" cx="261.0" cy="199.8" r="4.5"><title>2026-12-11 reconstructed (all): 13</title></circle>
-<circle class="f1 sep" cx="261.0" cy="199.8" r="4.5"><title>2026-12-11 tested: 13</title></circle>
-<text font-size="12" x="480.0" y="160.6">identified <tspan class="m">23</tspan></text>
-<text font-size="12" x="480.0" y="203.8">reconstructed (all) <tspan class="m">13</tspan></text>
-<text font-size="12" x="480.0" y="217.8">tested <tspan class="m">13</tspan></text>
+<circle class="f3 sep" cx="261.0" cy="109.1" r="4.5"><title>2026-12-11 identified: 34</title></circle>
+<circle class="f2 sep" cx="261.0" cy="165.3" r="4.5"><title>2026-12-11 reconstructed (all): 21</title></circle>
+<circle class="f1 sep" cx="261.0" cy="165.3" r="4.5"><title>2026-12-11 tested: 21</title></circle>
+<text font-size="12" x="480.0" y="113.1">identified <tspan class="m">34</tspan></text>
+<text font-size="12" x="480.0" y="169.3">reconstructed (all) <tspan class="m">21</tspan></text>
+<text font-size="12" x="480.0" y="183.3">tested <tspan class="m">21</tspan></text>
 </svg>

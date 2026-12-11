@@ -37,7 +37,7 @@ class Box:
             if addr == 0xA0080000: self.uart.append(val & 0xFF)
             else: self.mmio.append((addr, val & 0xFFFFFFFF))
         u.hook_add(UC_HOOK_MEM_READ, rd, begin=0xA00C002C, end=0xA00C002C)
-        u.hook_add(UC_HOOK_MEM_WRITE, wr, begin=0xA0030000, end=0xA008FFFF)
+        u.hook_add(UC_HOOK_MEM_WRITE, wr, begin=0xA0030000, end=0xA00CFFFF)
         # Stubbed callees: a tiny Thumb stub is patched over each hooked function.
         # It stores r0-r2 into a magic block (the third store traps into Python),
         # loads the result Python wrote back and returns.  Identical for both sides.
@@ -68,7 +68,7 @@ class Box:
         u.mem_write(TRAP, b"\x00\xbf" * 4)         # thumb nop
         u.emu_start(addr | (1 if thumb else 0), TRAP, count=200000)
         return u.reg_read(UC_ARM_REG_R0)
-    def sram(self): return bytes(self.uc.mem_read(SRAM, 0x1000))
+    def sram(self): return bytes(self.uc.mem_read(0x70003000, 0x2000))
 
 def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None):
     a = Box(rom, elf, mem, timer, hooks); b = Box(rom, elf, mem, timer, hooks)
@@ -170,6 +170,26 @@ def main():
             for flp in (FL, 0):
                 mem = {IO + 8: struct.pack("<II", WR | 1, (flp | 1) if flp else 0)}
                 check("sendWord32", "brom_sendWord32", ROM_BASE + 0x8B32, True, [v, flag], mem, 0, hooks=hooks)
+
+    # ---- timer control
+    for mode in (0, 1, 2, 3, 0xFFFFFFFF, 0x80000000):
+        check("timerStart", "bl_timerStart", ROM_BASE + 0xAA98, False, [mode], {}, 0, cmp_ret=False)
+    check("timerStop", "bl_timerStop", ROM_BASE + 0xAABC, False, [], {}, 0, cmp_ret=False)
+    for en in (0, 1, 2, 0xFFFFFFFF, 0x100):
+        check("timerInit", "bl_timerInit", ROM_BASE + 0xAACC, False, [en], {}, 0, cmp_ret=False)
+    # ---- region init: random SRAM, compare everything afterwards
+    for _ in range(10):
+        check("regionInit", "bl_regionInit", ROM_BASE + 0xB3AC, False, [], {0x70003000: bytes(R.getrandbits(8) for _ in range(0x2000))}, 0, cmp_ret=False)
+    for _ in range(300):
+        src = ROM_BASE + 4 * R.randrange(0x4000 - 64)
+        dst = 0x70003800 + 4 * R.randrange(0x200)
+        end = dst + R.choice([0, 4, 8, 4 * R.randrange(0x80), -4 & 0xFFFFFFFF, 0xFFFFFFFC, 0])
+        end &= 0xFFFFFFFF
+        mem = {0x70003000: bytes(R.getrandbits(8) for _ in range(0x2000))}
+        check("copyWords", "bl_copyWords", ROM_BASE + 0xB3E4, False, [src, dst, end if end < 0x70005000 or end > 0xFFFF0000 else dst + 16], mem, 0, cmp_ret=False)
+        st = 0x70003800 + 4 * R.randrange(0x200)
+        en = st + R.choice([0, 4, 4 * R.randrange(0x80)])
+        check("zeroWords", "bl_zeroWords", ROM_BASE + 0xB3F8, False, [st, en], mem, 0, cmp_ret=False)
     for k, (c, b) in per.items(): print("  %-14s %5d cases  %4d mismatches" % (k, c, b))
     print("cases %d, mismatches %d" % (n, bad)); return bad
 

@@ -1,6 +1,25 @@
 /*****************************************************************************
- * usbdl_usb.h -- USB download state (BROM SRAM globals) and log routines.
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   usbdl_usb.h
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   USB download state (BROM SRAM globals) and routine prototypes.
+ *
+ * Source:
+ * -------
+ *   SRAM block at 0x700040B4, ROM 0xFFF03382 .. 0xFFF048BA
+ *   File name: [guess]
+ *   Layout: [dump] offsets, [guess] field meanings
+ *
+ *============================================================================
+ ****************************************************************************/
 #ifndef __USBDL_USB_H__
 #define __USBDL_USB_H__
 

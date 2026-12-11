@@ -1,6 +1,25 @@
 /*****************************************************************************
- * bl_UART.c -- BROM UART output.  [guess] file name, [dump] behaviour.
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   bl_UART.c
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Blocking byte output on the BROM log UART.
+ *
+ * Source:
+ * -------
+ *   ROM 0xFFF09870
+ *   File name: [guess]
+ *   Behaviour: [dump], differentially tested (tests/difftest.py)
+ *
+ *============================================================================
+ ****************************************************************************/
 #include "brom_regs.h"
 #include "bl_UART_SW.h"
 

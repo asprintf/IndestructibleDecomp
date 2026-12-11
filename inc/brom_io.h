@@ -1,7 +1,25 @@
 /*****************************************************************************
- * brom_io.h -- transport abstraction: function pointers in SRAM that point to
- * either the UART or the USB routines (see brom_selectTransport).
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   brom_io.h
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Transport abstraction: function pointers in SRAM that point to either the UART or the USB routines.
+ *
+ * Source:
+ * -------
+ *   SRAM block at 0x70004558, ROM 0xFFF08A16 / 0xFFF08B32
+ *   File name: ours
+ *   Layout: [dump] offsets, [guess] meanings
+ *
+ *============================================================================
+ ****************************************************************************/
 #ifndef __BROM_IO_H__
 #define __BROM_IO_H__
 

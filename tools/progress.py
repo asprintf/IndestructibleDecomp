@@ -2,7 +2,8 @@
 """Measure reconstruction progress and render badge/bar/checklist.
 
 A function is classified from the project's own files (never hand-edited):
-  tested        address in tests/difftest.py   AND in a src/*.c comment
+  tested        address in tests/difftest.py AND claimed by a src file, or claimed by a
+                src/*.S file (byte-for-byte match, tests/match_startup.sh)
   reconstructed address in a src/*.c comment (0xFFFxxxxx)
   named         listed in decomp/names.tsv
   unidentified  only in decomp/funcs_rebased.txt
@@ -37,7 +38,12 @@ class GitRef:
         return sorted(l for l in r.stdout.splitlines() if l.endswith(suffix))
 
 def addrs(text):
-    return {int(m, 16) for m in re.findall(r"0x(FFF[0-9A-Fa-f]{5})", text, re.I)}
+    """Addresses a source file claims to reconstruct: `was <name> (0xFFFxxxxx)` in a
+    function header, or an `Original IDA functions covered: 0x... 0x...` line (assembly)."""
+    found = {int(m, 16) for m in re.findall(r"\bwas\s+\w+\s+\(0x(FFF[0-9A-Fa-f]{5})\)", text, re.I)}
+    for line in re.findall(r"covered:[^\n]*", text):
+        found |= {int(m, 16) for m in re.findall(r"0x(FFF[0-9A-Fa-f]{5})", line, re.I)}
+    return found
 
 def measure(src):
     funcs, sizes = {}, {}
@@ -52,9 +58,11 @@ def measure(src):
         for r in csv.DictReader(io.StringIO(tsv), delimiter="\t"):
             named[int(r["addr"], 16)] = (r["name"], r["evidence"])
     recon = set()
-    for f in src.list("src", ".c"): recon |= addrs(src.text(f))
+    for f in src.list("src", ".c") + src.list("src", ".S"): recon |= addrs(src.text(f))
     tests = src.text("tests/difftest.py")
     tested = {0xFFF00000 + int(m, 16) for m in re.findall(r"ROM_BASE \+ 0x([0-9A-Fa-f]+)", tests)}
+    for f in src.list("src", ".S"):                  # assembly is checked byte-for-byte
+        tested |= addrs(src.text(f))                  # by tests/match_startup.sh
     status = {}
     for a in funcs:
         status[a] = ("tested" if a in tested and a in recon else

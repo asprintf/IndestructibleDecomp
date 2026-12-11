@@ -1,7 +1,25 @@
 /*****************************************************************************
- * bl_time_stamp_util.c -- free-running counter helpers.
- * File name is a [guess]; the behaviour is [dump] (raw ARM disassembly).
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   bl_time_stamp_util.c
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Free-running counter helpers and the time-stamp profiling table.
+ *
+ * Source:
+ * -------
+ *   ROM 0xFFF0AAF8, 0xFFF0AB04, 0xFFF0AB98, 0xFFF006BC, 0xFFF005EC, 0xFFF0061C
+ *   File name: [guess]
+ *   Behaviour: [dump], differentially tested (tests/difftest.py)
+ *
+ *============================================================================
+ ****************************************************************************/
 #include "brom_regs.h"
 #include "bl_time_stamp_util.h"
 

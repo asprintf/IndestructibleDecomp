@@ -1,7 +1,25 @@
 /*****************************************************************************
- * brom_io.c -- transport-independent output helpers.  Our own file name:
- * no original name is known for this code.
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   brom_io.c
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Transport-independent output helper (sends through the SRAM function pointers).
+ *
+ * Source:
+ * -------
+ *   ROM 0xFFF08B32
+ *   File name: ours (no original name known)
+ *   Behaviour: [dump], differentially tested (tests/difftest.py)
+ *
+ *============================================================================
+ ****************************************************************************/
 #include "brom_io.h"
 
 /**********************************************************

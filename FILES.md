@@ -13,6 +13,9 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
 | src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |
 | src/brom_io.c, inc/brom_io.h | `brom_sendWord32`, I/O pointer block at 0x70004558 | ours | [dump] tested |
+| src/bl_BOOTARM.S | vectors, SRAM bank table, reset code (`brom_reset`) | [guess] | [dump] byte-identical (320 bytes) |
+| src/brom_timer.c, inc/brom_timer.h | `bl_timerInit`, `bl_timerStart`, `bl_timerStop` | ours | [dump] tested |
+| src/bl_regioninit.c, inc/bl_regioninit.h | `bl_regionInit`, `bl_copyWords`, `bl_zeroWords` | [guess] (original has `bl_regioninit.s`) | [dump] tested |
 | inc/brom_types.h, inc/brom_regs.h | types, 0xA0xxxxxx registers | ours | [dump] |
 
 ## Testing

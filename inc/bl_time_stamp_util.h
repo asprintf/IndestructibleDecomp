@@ -1,6 +1,25 @@
 /*****************************************************************************
- * bl_time_stamp_util.h -- free-running counter helpers.  [guess] file name.
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   bl_time_stamp_util.h
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Prototypes and the time-stamp table layout.
+ *
+ * Source:
+ * -------
+ *   ROM 0xFFF0AAF8 .. 0xFFF0061C (see bl_time_stamp_util.c)
+ *   File name: [guess]
+ *   Layout: [dump]
+ *
+ *============================================================================
+ ****************************************************************************/
 #ifndef __BL_TIME_STAMP_UTIL_H__
 #define __BL_TIME_STAMP_UTIL_H__
 

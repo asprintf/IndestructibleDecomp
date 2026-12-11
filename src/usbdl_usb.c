@@ -1,8 +1,26 @@
 /*****************************************************************************
- * usbdl_usb.c -- USB download: log output and wait/timeout helpers.
- * File name is a [guess]; behaviour is [dump].
- * Only the small, fully understood routines are here so far.
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   usbdl_usb.c
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   USB download: log output, wait/timeout helpers and byte loops.
+ *
+ * Source:
+ * -------
+ *   ROM 0xFFF03382, 0xFFF035FE, 0xFFF03638, 0xFFF03652
+ *   File name: [guess]
+ *   Behaviour: [dump], differentially tested (tests/difftest.py)
+ *   Only small, fully understood routines are here so far.
+ *
+ *============================================================================
+ ****************************************************************************/
 #include "brom_types.h"
 #include "bl_UART_SW.h"
 #include "bl_time_stamp_util.h"

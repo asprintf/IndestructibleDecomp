@@ -46,3 +46,7 @@ reconstructed yet (`tools/gen_rom_syms.py`), then runs `tests/difftest.py`: ever
 reconstructed function is run next to the original ROM code in Unicorn with identical
 inputs, mocked timer/UART, and identical stubs for callees, and the result, SRAM,
 UART bytes, MMIO writes and callee calls must all match.
+
+Assembly is checked byte-for-byte instead: `tests/match_startup.sh path/to/your/brom.bin`
+assembles `src/bl_BOOTARM.S` at `0xFFF00000` against the ROM's own symbols and requires
+the 320 bytes of vectors and reset code to be identical.

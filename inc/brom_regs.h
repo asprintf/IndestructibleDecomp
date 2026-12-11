@@ -1,7 +1,26 @@
 /*****************************************************************************
- * brom_regs.h -- hardware registers (0xA0xxxxxx) seen in the BROM.
- * 0x7000xxxx is SRAM (BROM globals), NOT peripherals; see usbdl_usb.h.
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   brom_regs.h
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Hardware registers (0xA0xxxxxx) seen in the BROM.
+ *   0x7000xxxx is SRAM (BROM globals), not peripherals; see usbdl_usb.h.
+ *
+ * Source:
+ * -------
+ *   UART 0xA0080000, counter 0xA00C0000, watchdog 0xA0030000
+ *   File name: ours
+ *   Values: [dump]
+ *
+ *============================================================================
+ ****************************************************************************/
 #ifndef __BROM_REGS_H__
 #define __BROM_REGS_H__
 
@@ -18,6 +37,7 @@
 
 /* Free-running counter.  [dump] sub_FFF0AAF8 reads 0xA00C002C */
 #define BROM_TIMER_BASE          (0xA00C0000)
+#define BROM_TIMER_CTRL          (BROM_TIMER_BASE + 0x28)   /* [dump] 0 stop, 1/3 run */
 #define BROM_TIMER_COUNT         (BROM_TIMER_BASE + 0x2C)
 
 /* Watchdog block.  [dump] sub_FFF089DC writes 0x1971 to +0x08 */

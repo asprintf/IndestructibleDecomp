@@ -22,3 +22,14 @@ FFF047C2	usbdl_rxReset	int usbdl_rxReset(void)	guess: discards pending USB rx da
 FFF005EC	bl_timeStampMark	int __fastcall bl_timeStampMark(unsigned int id, int isEnd)	dump: records tick in table entry (45 entries x 24 bytes)
 FFF0061C	bl_timeStampSetInfo	unsigned int __fastcall bl_timeStampSetInfo(unsigned int id, int a, int b, int c)	dump: stores 3 info words in table entry
 FFF006BC	bl_getTimeStamp	int bl_getTimeStamp(void)	dump: tail wrapper around bl_getTick
+FFF0AACC	bl_timerInit	void bl_timerInit(int enable)	dump: stops counter, restarts it when enable != 0
+FFF0AA98	bl_timerStart	void __fastcall bl_timerStart(int mode)	dump: writes 1 (mode 0) or 3 to 0xA00C0028
+FFF0AABC	bl_timerStop	void bl_timerStop(void)	dump: writes 0 to 0xA00C0028
+FFF0AA94	brom_nullsub_AA94	void brom_nullsub_AA94(void)	dump: bx lr
+FFF0B3AC	bl_regionInit	void bl_regionInit(void)	dump: copies .data ROM->SRAM, zeroes .bss
+FFF0B3E4	bl_copyWords	void __fastcall bl_copyWords(unsigned int *src, unsigned int *dst, unsigned int *end)	dump: word copy while dst < end
+FFF0B3F8	bl_zeroWords	void __fastcall bl_zeroWords(unsigned int *start, unsigned int *end)	dump: word zero while start < end
+FFF064CC	brom_nullsub_64CC	void brom_nullsub_64CC(void)	dump: empty function
+FFF08148	brom_main	void brom_main(void)	dump: called from reset; returns jump target in r0 (hand-written tail)
+FFF0003C	brom_reset	void brom_reset(void)	dump: reset code in src/bl_BOOTARM.S (byte-exact)
+FFF000E4	brom_reset_tail	void brom_reset_tail(void)	dump: second half of reset code (after brom_main returns), in src/bl_BOOTARM.S

@@ -1,7 +1,25 @@
 /*****************************************************************************
- * brom_types.h -- basic platform types for the MT6260A BROM reconstruction.
- * Evidence: [desc] KAL-style names from the style description.
- *****************************************************************************/
+ *
+ * Filename:
+ * ---------
+ *   brom_types.h
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Basic platform types.
+ *
+ * Source:
+ * -------
+ *   none (style choice from the style description)
+ *   File name: ours
+ *   Types: [desc] KAL names
+ *
+ *============================================================================
+ ****************************************************************************/
 #ifndef __BROM_TYPES_H__
 #define __BROM_TYPES_H__
 

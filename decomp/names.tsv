@@ -33,10 +33,20 @@ FFF064CC	brom_nullsub_64CC	void brom_nullsub_64CC(void)	dump: empty function
 FFF08148	brom_main	void brom_main(void)	dump: gate, time-stamp init, selectTransport(0), brom_bootMain; never returns in practice
 FFF0003C	brom_reset	void brom_reset(void)	dump: reset code in src/bl_BOOTARM.S (byte-exact)
 FFF000E4	brom_reset_tail	void brom_reset_tail(void)	dump: second half of reset code (after brom_main returns), in src/bl_BOOTARM.S
-FFF00140	brom_haltIfGated	void brom_haltIfGated(void)	dump: hangs forever when bit0 of 0xA0530000 is set
-FFF00266	brom_gateCheck	int brom_gateCheck(void)	dump: wrapper of brom_gateBitSet
-FFF00422	brom_gateBitSet	int brom_gateBitSet(void)	dump: bit0 of 0xA0530000
+FFF00140	brom_haltIfMpuEnabled	void brom_haltIfMpuEnabled(void)	dump: hangs forever when bit0 of 0xA0530000 is set
+FFF00266	brom_mpuCheck	int brom_mpuCheck(void)	dump: wrapper of brom_mpuIsEnabled
+FFF00422	brom_mpuIsEnabled	int brom_mpuIsEnabled(void)	dump: bit0 of 0xA0530000
 FFF00578	bl_timeStampClear	void __fastcall bl_timeStampClear(unsigned int *table)	dump: zeroes 271 words
 FFF00590	bl_timeStampInit	void bl_timeStampInit(void)	dump: adopts a table when 'TIME''STMP' signature present
 FFF085A0	brom_bootMain	void brom_bootMain(void)	guess: boot logic; ends in the command loop 0xFFF096D8, a jump via 0xFFF082C0 or loops
 FFF096D8	brom_commandLoop	void __fastcall brom_commandLoop(int a)	guess: switch on command bytes (0xDA ...)
+FFF0026E	brom_mpuSetupRegions	int brom_mpuSetupRegions(void)	guess: walks two 8-entry tables at 0x70003F60/0x70003FC0 (12-byte entries, end at start==-1) and enables regions
+FFF00340	brom_mpuSetMode3	int brom_mpuSetMode3(void)	dump: writes 3 to 0xA0530004
+FFF00348	brom_mpuSetMode13	int brom_mpuSetMode13(void)	dump: writes 0x13 to 0xA0530004
+FFF00350	brom_mpuClearStatus	int brom_mpuClearStatus(void)	dump: zeroes 0xA0530008..0xA0530024
+FFF00366	brom_mpuSetRegion	int __fastcall brom_mpuSetRegion(unsigned int i, unsigned int start, int size)	dump: sets 4KB-aligned start/end of region i (<16) at 0xA0540000/0xA0540040
+FFF0039E	brom_mpuEnableRegion	unsigned int __fastcall brom_mpuEnableRegion(unsigned int i, int on)	dump: sets/clears bit 8 of region i and bit i of 0xA053002C
+FFF003CC	brom_mpuClearRegions	unsigned int brom_mpuClearRegions(void)	dump: clears the mask and the 16 region start/end registers (keeps low bits)
+FFF003FA	brom_mpuInit	unsigned int brom_mpuInit(void)	guess: clears control bits, status, sets control bits 8-9, optional mode 3
+FFF00432	brom_mpuEnable	int brom_mpuEnable(void)	dump: if 0xA053002C != 0, control |= 0xD (sets bit 0)
+FFF0044C	brom_mpuReset	int __fastcall brom_mpuReset(int a1)	guess: optional mode 0x13, clears control bits and status

@@ -45,8 +45,15 @@
 #define BROM_WDT_RESTART         (BROM_WDT_BASE + 0x08)
 #define BROM_WDT_RESTART_KEY     (0x1971)
 
-/* Register whose bit 0 makes brom_main hang forever.  [dump] sub_FFF00422.
- * Meaning unknown. */
-#define BROM_GATE_REG            (0xA0530000)
+/* Memory-region protection block (name is a [guess], addresses are [dump]).
+ * The BROM programs 16 regions (start/end in 4 KB units, bit 8 = enabled) into
+ * 0xA0540000+4*i / 0xA0540040+4*i, then sets the enable bits in the control
+ * register.  A live read after boot gave 0x0000010D = 0xD | 0x100. */
+#define BROM_MPU_CTRL            (0xA0530000)   /* bit 0: enabled; set via |= 0xD    */
+#define BROM_MPU_MODE            (0xA0530004)   /* written with 3 or 0x13            */
+#define BROM_MPU_STATUS(i)       (0xA0530008 + 4 * (i))   /* i = 0..7, cleared at setup */
+#define BROM_MPU_MASK            (0xA053002C)   /* bit n: region n enabled           */
+#define BROM_MPU_REGION_START(i) (0xA0540000 + 4 * (i))   /* i = 0..15 */
+#define BROM_MPU_REGION_END(i)   (0xA0540040 + 4 * (i))
 
 #endif /* __BROM_REGS_H__ */

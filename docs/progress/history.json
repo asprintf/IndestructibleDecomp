@@ -4,14 +4,14 @@
   "sha": "worktree",
   "tested": 27,
   "reconstructed": 0,
-  "named": 14,
-  "unidentified": 602,
+  "named": 24,
+  "unidentified": 592,
   "total": 643,
   "bytes": {
    "tested": 1126,
    "reconstructed": 0,
-   "named": 1556,
-   "unidentified": 41102,
+   "named": 1934,
+   "unidentified": 40724,
    "total": 43784
   }
  }

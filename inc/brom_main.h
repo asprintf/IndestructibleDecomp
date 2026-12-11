@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Entry of the BROM C code and the register gate checked first.
+ *   Entry of the BROM C code and the protection-enabled check done first.
  *
  * Source:
  * -------
@@ -25,9 +25,9 @@
 
 #include "brom_types.h"
 
-extern kal_bool brom_gateBitSet(void);       /* sub_FFF00422 */
-extern kal_bool brom_gateCheck(void);        /* sub_FFF00266 */
-extern void     brom_haltIfGated(void);      /* sub_FFF00140 */
+extern kal_bool brom_mpuIsEnabled(void);       /* sub_FFF00422 */
+extern kal_bool brom_mpuCheck(void);        /* sub_FFF00266 */
+extern void     brom_haltIfMpuEnabled(void);      /* sub_FFF00140 */
 extern void     brom_main(void);             /* sub_FFF08148 */
 
 /* Not reconstructed yet: provided by the ROM itself (tests/run.sh). */

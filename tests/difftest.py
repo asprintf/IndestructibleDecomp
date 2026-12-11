@@ -196,9 +196,9 @@ def main():
     GATE = 0xA0530000
     for v in (0, 2, 4, 0x80000000, 0xFFFFFFFE, 1, 3, 0xFFFFFFFF):
         mem = {GATE: struct.pack("<I", v)}
-        check("gateBitSet", "brom_gateBitSet", ROM_BASE + 0x422, True, [], mem, 0)
-        check("gateCheck", "brom_gateCheck", ROM_BASE + 0x266, True, [], mem, 0)
-        check("haltIfGated", "brom_haltIfGated", ROM_BASE + 0x140, True, [], mem, 0, cmp_ret=False)
+        check("gateBitSet", "brom_mpuIsEnabled", ROM_BASE + 0x422, True, [], mem, 0)
+        check("gateCheck", "brom_mpuCheck", ROM_BASE + 0x266, True, [], mem, 0)
+        check("haltIfGated", "brom_haltIfMpuEnabled", ROM_BASE + 0x140, True, [], mem, 0, cmp_ret=False)
     BOOT, SEL = ROM_BASE + 0x85A0, ROM_BASE + 0x8A16
     mh = {BOOT: ("bootMain", only(0, lambda box, args: 0)), SEL: ("selectTransport", only(1, lambda box, args: 0))}
     for v in (0, 2, 0x80000000):

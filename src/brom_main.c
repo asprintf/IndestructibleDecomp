@@ -10,8 +10,8 @@
  *
  * Description:
  * ------------
- *   Start of the BROM C code: register gate, time-stamp hand-over, log
- *   transport, then the boot logic.
+ *   Start of the BROM C code: halt if the memory protection is already on,
+ *   time-stamp hand-over, log transport, then the boot logic.
  *
  * Source:
  * -------
@@ -26,14 +26,16 @@
 #include "brom_main.h"
 
 /**********************************************************
-Description : Bit 0 of the gate register.
+Description : Is the memory-protection controller already enabled?
 Input       : None
-Output      : KAL_TRUE when bit 0 is set
-Assumptions : was sub_FFF00422 (0xFFF00422).  Meaning of the register unknown.
+Output      : KAL_TRUE when bit 0 of BROM_MPU_CTRL is set
+Assumptions : was sub_FFF00422 (0xFFF00422).  The controller's role is a [guess];
+              the BROM itself sets bit 0 later (sub_FFF00432), so a set bit at
+              start means it was already configured.
 ***********************************************************/
-kal_bool brom_gateBitSet(void)
+kal_bool brom_mpuIsEnabled(void)
 {
-   if (0 != (DRV_Reg32(BROM_GATE_REG) & 1))
+   if (0 != (DRV_Reg32(BROM_MPU_CTRL) & 1))
    {
       return KAL_TRUE;
    }
@@ -42,25 +44,25 @@ kal_bool brom_gateBitSet(void)
 }
 
 /**********************************************************
-Description : Wrapper of brom_gateBitSet.
+Description : Wrapper of brom_mpuIsEnabled.
 Input       : None
-Output      : same as brom_gateBitSet
+Output      : same as brom_mpuIsEnabled
 Assumptions : was sub_FFF00266 (0xFFF00266).
 ***********************************************************/
-kal_bool brom_gateCheck(void)
+kal_bool brom_mpuCheck(void)
 {
-   return brom_gateBitSet();
+   return brom_mpuIsEnabled();
 }
 
 /**********************************************************
-Description : Stop here forever when the gate is set.
+Description : Stop here forever when the protection is already enabled.
 Input       : None
 Output      : None (does not return when gated)
 Assumptions : was sub_FFF00140 (0xFFF00140).
 ***********************************************************/
-void brom_haltIfGated(void)
+void brom_haltIfMpuEnabled(void)
 {
-   if (KAL_FALSE != brom_gateCheck())
+   if (KAL_FALSE != brom_mpuCheck())
    {
       while (1)
       {
@@ -79,7 +81,7 @@ Assumptions : was sub_FFF08148 (0xFFF08148).  Sequence: gate, time-stamp
 ***********************************************************/
 void brom_main(void)
 {
-   brom_haltIfGated();
+   brom_haltIfMpuEnabled();
    bl_timeStampInit();
    brom_selectTransport(0);
    brom_bootMain();

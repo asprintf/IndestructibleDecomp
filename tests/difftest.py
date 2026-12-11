@@ -14,8 +14,14 @@ STACK_TOP, SRAM, TRAP = 0x30010000, 0x70004000, 0x40000000
 STATE = 0x700040B4
 
 def syms(elf):
-    out = subprocess.check_output(["arm-none-eabi-nm", elf]).decode()
-    return {l.split()[2]: int(l.split()[0], 16) for l in out.splitlines() if len(l.split()) == 3}
+    """name -> (address, is_thumb) from the ELF symbol table (Thumb functions have bit 0 set)."""
+    out = subprocess.check_output(["arm-none-eabi-readelf", "-sW", elf]).decode()
+    res = {}
+    for l in out.splitlines():
+        p = l.split()
+        if len(p) >= 8 and p[3] == "FUNC":
+            v = int(p[1], 16); res[p[7]] = (v & ~1, bool(v & 1))
+    return res
 
 class Box:
     def __init__(self, rom, elf, mem_init, timer, hooks=None):
@@ -69,11 +75,13 @@ class Box:
         u.emu_start(addr | (1 if thumb else 0), TRAP, count=20000)
         self.finished = (u.reg_read(UC_ARM_REG_PC) & ~1) == TRAP     # False: hung / ran out of budget
         return u.reg_read(UC_ARM_REG_R0)
-    def sram(self): return bytes(self.uc.mem_read(0x70003000, 0x2000))
+    def sram(self):
+        return (bytes(self.uc.mem_read(0x70003000, 0x2000)) + bytes(self.uc.mem_read(0xA0530000, 0x100))
+                + bytes(self.uc.mem_read(0xA0540000, 0x100)))
 
 def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None):
     a = Box(rom, elf, mem, timer, hooks); b = Box(rom, elf, mem, timer, hooks)
-    ra = a.call(orig, thumb, args); rb = b.call(s[name], True, args)
+    ra = a.call(orig, thumb, args); rb = b.call(s[name][0], s[name][1], args)
     return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished),
             (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished))
 
@@ -212,6 +220,45 @@ def main():
         mem = {0x70004000: rnd, TS: blob + struct.pack("<II", R.getrandbits(32), R.getrandbits(32))}
         check("tsInit", "bl_timeStampInit", ROM_BASE + 0x590, True, [], mem, 0, cmp_ret=False)
         check("tsClear", "bl_timeStampClear", ROM_BASE + 0x578, True, [TAB], {0x70004000: rnd}, 0, cmp_ret=False)
+
+    # ---- protection controller
+    def regs(zero_mask=False):
+        blk = bytearray(R.getrandbits(8) for _ in range(0x100)); blk2 = bytearray(R.getrandbits(8) for _ in range(0x100))
+        if zero_mask: blk[0x2C:0x30] = b"\0\0\0\0"
+        return {0xA0530000: bytes(blk), 0xA0540000: bytes(blk2)}
+    def tables(n_a, n_b):
+        def tab(n):
+            out = bytearray()
+            for i in range(8):
+                st = 0xFFFFFFFF if i == n else R.choice([0, 0x1000, R.getrandbits(32) & ~1, 0xFFF00000])
+                out += struct.pack("<IIB3x", st, R.getrandbits(32), R.choice([0, 1, 2, 0xFF]))
+            return bytes(out)
+        return {0x70003F60: tab(n_a), 0x70003FC0: tab(n_b)}
+    for _ in range(40):
+        check("mpuIsEnabled", "brom_mpuIsEnabled", ROM_BASE + 0x422, True, [], regs(), 0)
+        check("mpuSetMode3", "brom_mpuSetMode3", ROM_BASE + 0x340, True, [], regs(), 0, cmp_ret=False)
+        check("mpuSetMode13", "brom_mpuSetMode13", ROM_BASE + 0x348, True, [], regs(), 0, cmp_ret=False)
+        check("mpuClearStatus", "brom_mpuClearStatus", ROM_BASE + 0x350, True, [], regs(), 0, cmp_ret=False)
+        check("mpuClearRegions", "brom_mpuClearRegions", ROM_BASE + 0x3CC, True, [], regs(), 0, cmp_ret=False)
+        check("mpuEnable", "brom_mpuEnable", ROM_BASE + 0x432, True, [], regs(R.choice([True, False])), 0)
+    for _ in range(200):          # 4 KB-aligned starts/sizes, incl. wrap-around of start + size
+        st = R.choice([0, 0x1000, 0xFFF00000, 0xFFFFF000, R.getrandbits(32) & ~0xFFF, 0x70003000])
+        sz = R.choice([0, 0x1000, 0x10000, 0x400000, 0x1000 * R.randrange(0x400), 0xFFFFF000, 0xFFF, 0x1001])
+        check("mpuSetRegion", "brom_mpuSetRegion", ROM_BASE + 0x366, True, [R.randrange(16), st, sz], regs(), 0)
+    for _ in range(300):
+        check("mpuSetRegion", "brom_mpuSetRegion", ROM_BASE + 0x366, True,
+              [R.choice([0, 5, 15, 16, 17, 0xFFFFFFFF, R.randrange(16)]), R.getrandbits(32), R.choice([0, 0x1000, R.getrandbits(32)])], regs(), 0)
+        check("mpuEnableRegion", "brom_mpuEnableRegion", ROM_BASE + 0x39E, True,
+              [R.choice([0, 7, 15, 16, 31, 32, 0xFFFFFFFF, R.randrange(16)]), R.choice([0, 1, 2, 0xFFFFFFFF])], regs(), 0, cmp_ret=False)
+    for fl in (0, 0x100, 0x200, 0x300, 0x1, 0xFFFFFFFF, 0x80000000):
+        for _ in range(10):
+            check("mpuInit", "brom_mpuInit", ROM_BASE + 0x3FA, True, [fl], regs(), 0, cmp_ret=False)
+    for mode in (0, 1, 2, 3, 0xFFFFFFFF, 0x80000000):
+        for _ in range(10):
+            check("mpuReset", "brom_mpuReset", ROM_BASE + 0x44C, True, [mode], regs(), 0, cmp_ret=False)
+    for _ in range(300):
+        m = regs(R.choice([True, False])); m.update(tables(R.randrange(0, 10), R.randrange(0, 10)))
+        check("mpuSetupRegions", "brom_mpuSetupRegions", ROM_BASE + 0x26E, True, [], m, 0)
     for k, (c, b) in per.items(): print("  %-14s %5d cases  %4d mismatches" % (k, c, b))
     print("cases %d, mismatches %d" % (n, bad)); return bad
 

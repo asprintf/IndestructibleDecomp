@@ -3,7 +3,7 @@
 
 A function is classified from the project's own files (never hand-edited):
   tested        address in tests/difftest.py AND claimed by a src file, or claimed by a
-                src/*.S file (byte-for-byte match, tests/match_startup.sh)
+                src/*.S file (byte-for-byte match, tests/match_asm.sh)
   reconstructed address in a src/*.c comment (0xFFFxxxxx)
   named         listed in decomp/names.tsv
   unidentified  only in decomp/funcs_rebased.txt
@@ -62,7 +62,7 @@ def measure(src):
     tests = src.text("tests/difftest.py")
     tested = {0xFFF00000 + int(m, 16) for m in re.findall(r"ROM_BASE \+ 0x([0-9A-Fa-f]+)", tests)}
     for f in src.list("src", ".S"):                  # assembly is checked byte-for-byte
-        tested |= addrs(src.text(f))                  # by tests/match_startup.sh
+        tested |= addrs(src.text(f))                  # by tests/match_asm.sh
     status = {}
     for a in funcs:
         status[a] = ("tested" if a in tested and a in recon else

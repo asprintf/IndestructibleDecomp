@@ -19,7 +19,7 @@
  *   ROM 0xFFF00000..0xFFF0013F
  *   Original IDA functions covered: 0xFFF0003C (reset code up to main) and 0xFFF000E4 (the tail after main returns).
  *   File name: [guess]
- *   Behaviour: [dump], byte-identical (tests/match_startup.sh)
+ *   Behaviour: [dump], byte-identical (tests/match_asm.sh)
  *
  *============================================================================
  ****************************************************************************/

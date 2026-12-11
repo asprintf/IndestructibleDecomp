@@ -2,15 +2,15 @@
  {
   "day": "2026-12-11",
   "sha": "worktree",
-  "tested": 27,
+  "tested": 37,
   "reconstructed": 0,
-  "named": 24,
+  "named": 14,
   "unidentified": 592,
   "total": 643,
   "bytes": {
-   "tested": 1126,
+   "tested": 1504,
    "reconstructed": 0,
-   "named": 1934,
+   "named": 1556,
    "unidentified": 40724,
    "total": 43784
   }

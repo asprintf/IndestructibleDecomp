@@ -47,6 +47,8 @@ reconstructed function is run next to the original ROM code in Unicorn with iden
 inputs, mocked timer/UART, and identical stubs for callees, and the result, SRAM,
 UART bytes, MMIO writes and callee calls must all match.
 
-Assembly is checked byte-for-byte instead: `tests/match_startup.sh path/to/your/brom.bin`
-assembles `src/bl_BOOTARM.S` at `0xFFF00000` against the ROM's own symbols and requires
-the 320 bytes of vectors and reset code to be identical.
+Assembly is checked byte-for-byte instead: `tests/match_asm.sh path/to/your/brom.bin`
+links each file listed in `tests/asm_match.txt` at its original address against the
+ROM's own symbols and requires the bytes to be identical (vectors and reset code, and the
+RAM region init). The assembly that is position independent is also run through the
+differential tests.

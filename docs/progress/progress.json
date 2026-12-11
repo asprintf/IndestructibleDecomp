@@ -1,18 +1,18 @@
 {
  "counts": {
-  "tested": 27,
+  "tested": 37,
   "reconstructed": 0,
-  "named": 24,
+  "named": 14,
   "unidentified": 592,
   "total": 643,
   "bytes": {
-   "tested": 1126,
+   "tested": 1504,
    "reconstructed": 0,
-   "named": 1934,
+   "named": 1556,
    "unidentified": 40724,
    "total": 43784
   }
  },
- "percent_reconstructed": 4.2,
- "percent_bytes": 2.57
+ "percent_reconstructed": 5.75,
+ "percent_bytes": 3.44
 }

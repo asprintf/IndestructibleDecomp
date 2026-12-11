@@ -14,7 +14,7 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF00140, 0xFFF00266, 0xFFF00422, 0xFFF08148
+ *   ROM 0xFFF00140, 0xFFF00266, 0xFFF08148
  *   File name: ours
  *   Behaviour: [dump]
  *
@@ -25,7 +25,6 @@
 
 #include "brom_types.h"
 
-extern kal_bool brom_mpuIsEnabled(void);       /* sub_FFF00422 */
 extern kal_bool brom_mpuCheck(void);        /* sub_FFF00266 */
 extern void     brom_haltIfMpuEnabled(void);      /* sub_FFF00140 */
 extern void     brom_main(void);             /* sub_FFF08148 */

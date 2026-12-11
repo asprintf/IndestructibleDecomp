@@ -1,0 +1,3 @@
+# file                    link address   first symbol    end symbol
+src/bl_BOOTARM.S          0xFFF00000     brom_vectors    brom_boot_end
+src/bl_regioninit.S       0xFFF0B3AC     bl_regionInit   bl_regioninit_end

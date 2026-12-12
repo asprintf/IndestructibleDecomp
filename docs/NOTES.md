@@ -169,7 +169,26 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 - 0xFFF0671C XORs words with a repeating key; it takes the remainder from the ARM library divide (r1 of `brom_udiv`), so the C reads that routine's result as 64 bits.
 - Harness: `check(..., ticks=True)` also compares the number of timer reads, for wait loops whose only effect is how long they wait.
 
+## Crypto engines (batch 7)
+
+Three algorithm descriptors in ROM data, each `{word, op1, op2, op3[, op4]}`:
+- `0xFFF0BC34` SHA-1 `{1, 20, start, nop, run}` (`src/brom_sha1.c`). Standard SHA-1 (checked against hashlib), state 0x6C bytes, message schedule in shared SRAM at 0x700043BC (80 words). The state keeps a SHA-0 switch (+0x5C = 0 drops the rotate); init always picks SHA-1. Start refuses an unaligned buffer (0x6007) and length 0 (0x600A).
+- `0xFFF0BC1C` RSA `{0x100, start, nop, unsupported (0x6004), run}` (`src/brom_rsa.c`). 16-bit limbs, most significant first; `x^e mod N` right to left with Montgomery multiplication (R = 2^(16 n), `n0inv` = -N^-1 mod 2^16 comes with the key); x R mod N by long division with quotient digits found by bisection. Only 1024- and 2048-bit moduli (64/128 limbs, block length 63/127). Run (mode 0) keeps the low n-1 limbs of each result (checked against Python `pow` for both key sizes). Engine work area 0xE34 bytes after a 0x2C-byte job header = the 0xE60 of `brom_secNeedWorkA`.
+- `0xFFF0BC44` block cipher `{8, start, cleanup, encrypt, decrypt}` (`src/brom_des.c`, the last three in `src/brom_sec.c`). Hardware engine at 0xA01100BC..0xA01100F7: mode register (4, or 6 with an IV), two input and two output words per 8-byte block, done bit 15 of 0xA01100C0, three keys of two words built from 7-byte parts (key lengths 7/14/21): triple DES is a [guess].
+
+ROM quirks reproduced: the quotient-digit search reads table entry 0 (never written) for digit 0, and loops forever when that entry is not zero or when a digit above 0xFFFF would be needed; the Montgomery multiplication loops forever when one subtraction does not reduce the result; `brom_rsaExp` with an input length of 0 walks backwards through memory; `brom_rsaExp` always decrements `busy`, also when it refused because the engine was busy.
+
+Harness: `check(..., canon=[addr])` for words the ROM fills with a pointer to a caller's local structure (`brom_rsaSetMod` keeps a pointer to `brom_rsaExp`'s local modulus): on both sides such a stack pointer is replaced by the words it points to before the memory comparison.
+
+## ARM C library left as ROM calls
+
+Not counted in the USB download scope (`tools/usb_scope.py`, `LIB`): `__rt_memclr` 0xFFF0ADE0, `__rt_memcpy` 0xFFF0AE3C, `memcpy` 0xFFF0AEF4, `strcmp` 0xFFF0B11C, `brom_udiv` 0xFFF0B054 (r0 quotient, r1 remainder), and since batch 6 also `memcmp` 0xFFF0AC94, `srand` 0xFFF0ACEC / `rand` 0xFFF0AD48 (the additive generator: 55-word table, indices 23 and 54, result >> 1), `memset` 0xFFF0AF64 (copies the byte into a word, then the fill loop at 0xFFF0AD9C) and the signed divide 0xFFF0AF7C (r0 quotient, r1 remainder).
+
 ## Open questions / next steps
+0. Remaining crypto drivers (batch 8): signature-scheme code `0xFFF067E8..0xFFF06E57` (descriptor table at
+   `0xFFF0BBCC`, incl. `0xFFF06DC6`, which `usb_scope.py` misses because it is only reached by tail branches)
+   and the check flows `0xFFF0505C..0xFFF05FDC`. They pass stack-allocated argument blocks to function
+   pointers, so their tests need hooks that read the pointed-to blocks instead of logging stack addresses.
 1. Callees of the boot logic still in ROM: image load `0xFFF0A5C8` (and `0xFFF0A078`, `0xFFF0A3B2`, `0xFFF0A57E`),
    `0xFFF0A878`, UART host check `0xFFF09880`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
    `0xFFF050FC`, `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`; function-table entries

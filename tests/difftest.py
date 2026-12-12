@@ -129,21 +129,32 @@ def aliases(s, hooks):
                 out[h] = s[n][0]
     return out
 
-def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000, post=None, fifo=None):
+def canonical(box, addrs):
+    """A word at each address that points into the stack (a pointer to a caller's local
+    structure, whose place differs between ROM and C) is replaced, on both sides, by the
+    two words it points to, folded into one: equal pointees compare equal."""
+    for at in addrs or ():
+        p = struct.unpack("<I", bytes(box.uc.mem_read(at, 4)))[0]
+        if STACK_TOP - 0x10000 <= p < STACK_TOP:
+            w0, w1 = struct.unpack("<II", bytes(box.uc.mem_read(p, 8)))
+            box.uc.mem_write(at, struct.pack("<I", (w0 * 0x9E3779B1 ^ w1 ^ 0x5A5A0000) & 0xFFFFFFFF))
+
+def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000, post=None, fifo=None, canon=None):
     al = aliases(s, hooks)
     a = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo); b = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo)
     ra = a.call(orig, thumb, args); rb = b.call(s[name][0], s[name][1], args)
     if post: post(b)                                    # e.g. map reconstructed code addresses back to ROM ones
+    canonical(a, canon); canonical(b, canon)
     return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished, a.reads),
             (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished, b.reads))
 
 def main():
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
     s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}
-    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None, ticks=False):
+    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None, ticks=False, canon=None):
         nonlocal bad, n
         if ONLY and label.split()[0] not in ONLY: return     # ONLY=name1,name2 runs a subset
-        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo); n += 1
+        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo, canon); n += 1
         hung = o[5] is False and m[5] is False                # both cut off by the budget: r0 is arbitrary
         ok = (o[0] == m[0] or not cmp_ret or hung) and o[1:6] == m[1:6] and (not ticks or o[6] == m[6])   # ticks: compare timer reads
         per.setdefault(label.split()[0], [0, 0, 0]); per[label.split()[0]][0] += 1
@@ -362,6 +373,7 @@ def main():
     batch4(check, R, edge, only, s)
     batch5(check, R, edge, only, s)
     batch6(check, R, edge, only, s)
+    batch7(check, R, edge, only, s)
     for k, (c, b, f) in per.items():
         print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
     print("cases %d, mismatches %d" % (n, bad)); return bad
@@ -1566,5 +1578,237 @@ def batch6(check, R, edge, only, s):
         m = {0x70007C00: rb(0x40), 0x70007D00: rb(0x40), 0x70007E00: rb(0x40)}
         check("xorWords", "brom_xorWords", ROM_BASE + 0x671C, th(0x671C), [0x70007C00, ln, 0x70007D00, 0x70007E00, kl], m, 0,
               cmp_ret=False, budget=100000)
+
+# ---------------------------------------------------------------------------
+# Batch 7: crypto engines.  SHA-1 (0xFFF07A68 .. 0xFFF07E4B).
+# ---------------------------------------------------------------------------
+def batch7(check, R, edge, only, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    th = lambda a: (ROM_BASE + a) not in FARM
+    CTX, DATA, DIG, ARG = 0x70007000, 0x70005000, 0x70007100, 0x70007200
+    def ctx(widx=None, bidx=None, flag=None):
+        c = bytearray(rb(0x6C))
+        lo = pick([R.getrandbits(29), 0x1FFFFFFF - R.randrange(300), 0])
+        struct.pack_into("<II", c, 0x40, lo, pick([0, R.getrandbits(32), 0xFFFFFFFF]))
+        struct.pack_into("<I", c, 0x5C, flag if flag is not None else pick([0, 1, 1, R.getrandbits(32)]))
+        struct.pack_into("<ii", c, 0x60, R.randrange(16) if widx is None else widx, R.randrange(4) if bidx is None else bidx)
+        return bytes(c)
+    lens = list(range(0, 70)) + [119, 120, 121, 127, 128, 129, 183, 184, 200, 511, 1000]
+    for _ in range(400):
+        buf = DATA + pick([0, 0, 1, 2, 3, 4])
+        n = pick([0, 0, 1, 20, R.getrandbits(32)])
+        m = {CTX: ctx(), ARG: U32(buf, n, R.getrandbits(32), R.getrandbits(32))}
+        check("sha1Start", "brom_sha1Start", ROM_BASE + 0x7A68, th(0x7A68), [R.getrandbits(32), CTX, ARG], m, 0)
+        check("sha1Init", "brom_sha1Init", ROM_BASE + 0x7ABC, th(0x7ABC), [CTX], m, 0, cmp_ret=False)
+        check("sha1Output", "brom_sha1Output", ROM_BASE + 0x7BBE, th(0x7BBE), [CTX, DIG + pick([0, 1, 3])], m, 0, cmp_ret=False)
+        check("sha1Block", "brom_sha1Block", ROM_BASE + 0x7C4C, th(0x7C4C), [CTX], m, 0, cmp_ret=False, budget=60000)
+    check("sha1Nop", "brom_sha1Nop", ROM_BASE + 0x7A96, th(0x7A96), [], {}, 0)
+    for widx in range(16):
+        for bidx in range(7):
+            for _ in range(3):
+                m = {CTX: ctx(widx, bidx)}
+                check("sha1Pad", "brom_sha1Pad", ROM_BASE + 0x7B54, th(0x7B54), [CTX], m, 0, cmp_ret=False)
+    for widx in range(16):
+        for bidx in range(4):
+            for _ in range(4):
+                m = {CTX: ctx(widx, bidx)}
+                check("sha1Final", "brom_sha1Final", ROM_BASE + 0x7BF0, th(0x7BF0), [CTX, DIG], m, 0, cmp_ret=False, budget=60000)
+    for n in lens:
+        for fresh in (True, False, False):
+            m = {CTX: ctx(0, 0, 1) if fresh else ctx(), DATA: rb(max(n, 1))}
+            m[ARG] = U32(DATA, n, 0, 0)
+            check("sha1Update", "brom_sha1Update", ROM_BASE + 0x7AF0, th(0x7AF0), [CTX, DATA + pick([0, 1]), n], m, 0,
+                  cmp_ret=False, budget=400000)
+            check("sha1Run", "brom_sha1Run", ROM_BASE + 0x7A9A, th(0x7A9A), [R.getrandbits(32), CTX, ARG, DIG], m, 0, budget=400000)
+
+    batch7_rsa(check, R, edge, s)
+    batch7_des(check, R, edge, s)
+
+# RSA engine (0xFFF06E64 .. 0xFFF07A67): 16-bit limbs, most significant first.
+def batch7_rsa(check, R, edge, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    th = lambda a: (ROM_BASE + a) not in FARM
+    A, B, C, D = 0x70006000, 0x70006400, 0x70006800, 0x70006C00
+    BN = 0x70007F00                                   # bn structs {len, d}
+    CTX = 0x70005000; ENG = CTX + 0x2C; KEY = 0x70004000; IN, OUT = 0x70006000, 0x70006800
+    def L(v, n): return b"".join(struct.pack("<H", (v >> (16 * (n - 1 - i))) & 0xFFFF) for i in range(n))
+    def rlimbs(n, zeros=True):
+        out = bytearray(rb(2 * n))
+        if zeros:
+            for i in range(n):
+                if R.random() < 0.2: out[2 * i:2 * i + 2] = pick([b"\0\0", b"\xff\xff", b"\x01\0"])
+        return bytes(out)
+    def mkN(n):
+        N = R.getrandbits(16 * n) | 1 | (1 << (16 * n - 1 - R.randrange(15)))
+        return N, (-pow(N, -1, 1 << 16)) % 65536
+    # ---- leaves
+    for _ in range(300):
+        n = pick([0, 1, 2, 3, 5, 8, 17, 64])
+        la_ = rlimbs(n + 2)
+        m = {A - 4: rb(4) + la_, B: rlimbs(n + 2), C: rlimbs(n + 2)}   # limb -1 readable: bnBit at limb == len
+        if R.random() < 0.3: m[B] = la_[:2 * R.randrange(n + 1)] + m[B][2 * R.randrange(n + 1):]
+        check("bnCopy", "brom_bnCopy", ROM_BASE + 0x6FB8, th(0x6FB8), [C, A, n], m, 0, cmp_ret=False)
+        check("bnFill", "brom_bnFill", ROM_BASE + 0x7042, th(0x7042), [C, pick([0, 1, 0xFFFF]), n], m, 0, cmp_ret=False)
+        check("bnCmpN", "brom_bnCmpN", ROM_BASE + 0x704E, th(0x704E), [A, pick([A, B]), pick([n, -1, 0])], m, 0)
+        check("bnSubN", "brom_bnSubN", ROM_BASE + 0x7076, th(0x7076), [A, n, B, pick([C, A])], m, 0, cmp_ret=False)
+        check("bnAddN", "brom_bnAddN", ROM_BASE + 0x70D6, th(0x70D6), [A, n, B, pick([C, A])], m, 0, cmp_ret=False)
+        check("bnMulLimb", "brom_bnMulLimb", ROM_BASE + 0x70B6, th(0x70B6), [A, n, pick([0, 1, 0xFFFF, R.getrandbits(16)]), C], m, 0, cmp_ret=False)
+        m[BN] = U32(pick([n, 0, -1]), A, pick([n, n + 1, 1]), B, 2 * n + 1, C)
+        check("bnSigLen", "brom_bnSigLen", ROM_BASE + 0x7296, th(0x7296), [BN], m, 0)
+        check("bnCmp", "brom_bnCmp", ROM_BASE + 0x72AE, th(0x72AE), [BN, pick([BN, BN + 8])], m, 0)
+        check("bnBitLen", "brom_bnBitLen", ROM_BASE + 0x6FF4, th(0x6FF4), [pick([BN, BN + 8])], m, 0)
+        check("bnBit", "brom_bnBit", ROM_BASE + 0x6FC8, th(0x6FC8), [BN, pick([0, 1, 15, 16, 17, R.randrange(16 * n + 20), -1, -17])], m, 0)
+        if n <= 17:
+            m[BN] = U32(pick([n, 1, 0]), A, pick([n, 2, 1]), B, pick([2 * n, 2 * n + 1, n + 3]), C)
+            check("bnMul", "brom_bnMul", ROM_BASE + 0x77B0, th(0x77B0), [BN, BN + 8, BN + 16], m, 0, cmp_ret=False, budget=200000)
+    for v in range(1, 1 << 16, 97):                   # bit length of a single limb, every bisection path
+        check("bnBitLen", "brom_bnBitLen", ROM_BASE + 0x6FF4, th(0x6FF4), [BN], {BN: U32(2, A), A: L(v, 2)}, 0)
+    for k in range(17):
+        check("bnBitLen", "brom_bnBitLen", ROM_BASE + 0x6FF4, th(0x6FF4), [BN], {BN: U32(1, A), A: L((1 << k) & 0xFFFF, 1)}, 0)
+    check("rsaNop", "brom_rsaNop", ROM_BASE + 0x6F4A, th(0x6F4A), [], {}, 0)
+    check("rsaUnsupported", "brom_rsaUnsupported", ROM_BASE + 0x6F4E, th(0x6F4E), [], {}, 0)
+    for _ in range(20):
+        check("rsaEngInit", "brom_rsaEngInit", ROM_BASE + 0x7770, th(0x7770), [ENG], {ENG: rb(0xE34)}, 0, cmp_ret=False)
+    # ---- engine state with a modulus set directly: mod bn at BN, eng fields
+    MODBN = BN + 0x40
+    def eng_mem(N, n, n0, lead=0, same=False):
+        e = bytearray(rb(0xE34))
+        struct.pack_into("<i", e, 0x318, n if same or R.random() < 0.8 else pick([0, n + 1]))
+        struct.pack_into("<I", e, 0x324, MODBN)
+        struct.pack_into("<H", e, 0x00C, n0)
+        e[0x52A:0x52A + 2 * (n + 1)] = L(N, n + 1)
+        e[0x428:0x52A] = bytes(0x102)                  # mult[0]: read for digit 0, never written; junk there can make the ROM loop forever
+        for off in (0x008, 0x210, 0x314, 0x62C): struct.pack_into("<i", e, off, R.randrange(3))
+        return {ENG: bytes(e), MODBN: U32(n + lead, D), D: L(N, n + lead)}
+    for _ in range(150):                               # set modulus
+        n = pick([1, 2, 3, 4, 8, 64]); N, n0 = mkN(n); lead = pick([0, 0, 1, 2])
+        m = eng_mem(N, n, n0, lead)
+        if R.random() < 0.3:
+            e = bytearray(m[ENG]); e[0x52C + R.randrange(2 * n)] ^= 1 << R.randrange(8); m[ENG] = bytes(e)
+        check("rsaSetMod", "brom_rsaSetMod", ROM_BASE + 0x752E, th(0x752E), [ENG, MODBN, R.getrandbits(32)], m, 0, cmp_ret=False)
+    for _ in range(400):                               # quotient digit: win = q N + r
+        n = pick([1, 2, 3, 4, 6, 8]); N, n0 = mkN(n)
+        m = eng_mem(N, n, n0, same=True)
+        q = pick([0, 1, 2, 0xFFFF, 0xFFFE, 0x8000, R.getrandbits(16), R.getrandbits(16)])
+        r = pick([0, N - 1, R.randrange(N)])
+        w = q * N + r if R.random() < 0.9 else R.randrange(N << 16)     # a digit above 0xFFFF never ends
+        m[C] = L(w, n + 1) + rb(4)
+        check("rsaQuotDigit", "brom_rsaQuotDigit", ROM_BASE + 0x70F4, th(0x70F4), [ENG, C, C + 0x200], m, 0,
+              cmp_ret=False, budget=400000)
+    for _ in range(300):                               # long division
+        n = pick([1, 2, 3, 4, 6, 8]); N, n0 = mkN(n)
+        m = eng_mem(N, n, n0, same=True)
+        xl = pick([0, 1, n - 1, n, n + 1, 2 * n, 2 * n + 1, R.randrange(1, 2 * n + 2)])
+        x = pick([R.getrandbits(16 * xl), R.randrange(N), N, N * R.getrandbits(16), 0]) & ((1 << (16 * xl)) - 1) if xl else 0
+        m[A] = L(x, xl) + rb(2)
+        m[BN] = U32(xl, A, pick([2 * n, 2 * n + 2]), B, pick([n, n + 1]), C)
+        check("rsaDivMod", "brom_rsaDivMod", ROM_BASE + 0x7308, th(0x7308), [ENG, BN, BN + 8, BN + 16], m, 0,
+              cmp_ret=False, budget=2000000)
+    for _ in range(300):                               # Montgomery multiplication
+        n = pick([1, 2, 3, 4, 8, 16]); N, n0 = mkN(n)
+        m = eng_mem(N, n, n0, same=True)
+        if R.random() < 0.1: m[ENG] = m[ENG][:0xC] + U32(R.getrandbits(16))[:2] + m[ENG][0xE:]   # wrong n0inv
+        la, lb = pick([n, n, 1, n - 1 if n > 1 else 1]), pick([n, n, 1])
+        a, b = R.randrange(min(N, 1 << (16 * la))), R.randrange(min(N, 1 << (16 * lb)))
+        if R.random() < 0.05: a = (1 << (16 * la)) - 1
+        m[A], m[B] = L(a, la), L(b, lb)
+        m[BN] = U32(la, A, lb, B, 0, C)
+        check("rsaMontMul", "brom_rsaMontMul", ROM_BASE + 0x786C, th(0x786C), [ENG, BN, pick([BN, BN + 8]), BN + 16], m, 0,
+              cmp_ret=False, budget=2000000)
+    for _ in range(80):                                # modular exponentiation
+        n = pick([1, 2, 3, 4, 8]); N, n0 = mkN(n)
+        m = eng_mem(N, n, n0, same=True)
+        xl = pick([n, n - 1 if n > 1 else 1, 1]); el = pick([1, 2, 3])
+        m[A] = L(R.randrange(min(N, 1 << (16 * xl))), xl); m[B] = L(pick([0, 1, 3, 65537, R.getrandbits(16 * el)]) & ((1 << (16 * el)) - 1), el)
+        m[BN] = U32(xl, A, el, B, n, C)
+        check("rsaModExp", "brom_rsaModExp", ROM_BASE + 0x7430, th(0x7430), [ENG, BN, BN + 8, BN + 16], m, 0,
+              cmp_ret=False, budget=8000000)
+    # ---- job runner and the descriptor ops
+    def job(N, n, n0, e, el, mode, blk, in_len, out_len, lead=0):
+        c = bytearray(rb(0x2C))
+        c[0] = mode
+        struct.pack_into("<iiHxxIiIiIiI", c, 4, blk, in_len, n0, IN, n + lead, KEY, el, KEY + 0x200, out_len, OUT)
+        m = {CTX: bytes(c), ENG: rb(0xE34), KEY: L(N, n + lead), KEY + 0x200: L(e, el), IN: rb(2 * max(in_len, 1) + 8), OUT: rb(2 * max(out_len, 1) + 8)}
+        e2 = bytearray(m[ENG]); struct.pack_into("<i", e2, 0x210, pick([0, 0, 0, 0, 1])); m[ENG] = bytes(e2)
+        return m
+    for _ in range(150):
+        n = pick([1, 2, 3, 4]); N, n0 = mkN(n); mode = pick([0, 1])
+        blk = pick([n - 1, n, 1, 0, n + 1]) if mode == 0 else pick([n - 1, n, 1, 0, n + 1])
+        in_len = pick([n, 2 * n, 3 * n, n + 1, 1, R.randrange(1, 4 * n + 2)])   # 0: no blocks, the ROM walks backwards forever
+        out_len = pick([64, 3 * n, 2, 0])
+        el = pick([1, 2]); e = pick([0, 1, 3, 65537, R.getrandbits(16 * el)]) & ((1 << (16 * el)) - 1)
+        m = job(N, n, n0, e, el, mode, blk, in_len, out_len, pick([0, 0, 1]))
+        if R.random() < 0.1: m[KEY] = bytes(2 * n)
+        check("rsaExp", "brom_rsaExp", ROM_BASE + 0x75BE, th(0x75BE), [ENG, CTX, CTX + 0x24], m, 0,
+              budget=20000000, canon=[ENG + 0x324])
+    def key_mem(N, n, n0, blk, e, el, flags):
+        k = U32(el, n) + struct.pack("<HH", n0, blk)
+        k += L(e, el).ljust(4 if flags & 0x80 else 0x100, b"\0") + L(N, n)
+        return k
+    for _ in range(300):
+        n = pick([64, 128, 64, 32]); N, n0 = mkN(n)
+        flags = pick([0x80, 0, 0x88, 0x08, 0x81, R.getrandbits(32)])
+        blk = pick([n - 1, n - 1, n, 0])
+        arg = U32(IN + pick([0, 0, 0, 2]), pick([2 * n, 2 * n, 0, 3, 2 * n + 1]), OUT + pick([0, 0, 0, 1]), pick([512, 0, 5, 2 * n, 2 * n + 2, 6]),
+                  flags, pick([KEY, KEY, KEY, 0]))
+        m = {CTX: rb(0x2C), KEY: key_mem(N, n, n0, blk, 65537, 2, flags), BN: arg}
+        check("rsaStart", "brom_rsaStart", ROM_BASE + 0x6E64, th(0x6E64), [R.getrandbits(32), CTX, BN], m, 0)
+    for _ in range(120):                               # run: size checks (engine stubbed by small sizes)
+        n = pick([64, 128, 4, 2]); N, n0 = mkN(max(n, 2))
+        c = bytearray(rb(0x2C))
+        in_len = pick([n, n, n - 1, n + 1, 2 * n, 1]); blk = pick([n - 1, n, 1]); out_len = pick([n - 1, 2 * n, 0, 1000])
+        struct.pack_into("<iiHxxIiIiIiI", c, 4, blk, in_len, n0, IN, n, KEY, 2, KEY + 0x200, out_len, OUT)
+        m = {CTX: bytes(c), ENG: rb(0xE34), KEY: L(N, n), KEY + 0x200: L(3, 2), IN: rb(2 * max(in_len, 1)), OUT: rb(16)}
+        if n > 4: m[ENG] = m[ENG][:0x210] + U32(1) + m[ENG][0x214:]      # busy: keep the long ones short
+        check("rsaRun", "brom_rsaRun", ROM_BASE + 0x6F54, th(0x6F54), [R.getrandbits(32), CTX], m, 0,
+              budget=20000000, canon=[ENG + 0x324])
+    for n, flags, e, el in ((64, 0x80, 65537, 2), (64, 0, 3, 1), (128, 0x80, 65537, 2), (64, 0x80, 65537, 2)):
+        N, n0 = mkN(n)                                 # full start + run with real key sizes
+        x = R.randrange(N)
+        m = {CTX: rb(0x2C), KEY: key_mem(N, n, n0, n - 1, e, el, flags), IN: L(x, n), OUT: rb(2 * n + 8),
+             BN: U32(IN, 2 * n, OUT, 2 * n, flags, KEY)}
+        check("rsaStart", "brom_rsaStart", ROM_BASE + 0x6E64, th(0x6E64), [0, CTX, BN], m, 0)
+        c = bytearray(0x2C); c[0] = 0
+        k_off = 0x10 if flags & 0x80 else 0x10C
+        struct.pack_into("<iiHxxIiIiIiI", c, 4, n - 1, n, n0, IN, n, KEY + k_off, el, KEY + 0xC, n, OUT)
+        m2 = dict(m); m2[CTX] = bytes(c) + bytes(0xE34)
+        check("rsaRun", "brom_rsaRun", ROM_BASE + 0x6F54, th(0x6F54), [0, CTX], m2, 0, budget=200000000, canon=[ENG + 0x324])
+
+
+# Block cipher engine at 0xA01100BC (0xFFF07E4C .. 0xFFF0806D).
+def batch7_des(check, R, edge, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    th = lambda a: (ROM_BASE + a) not in FARM
+    CTX, ARG, KD, KEY, IV, OPT, IN, OUT = 0x70007000, 0x70007100, 0x70007120, 0x70007140, 0x70007160, 0x70007170, 0x70006000, 0x70006400
+    def regs(done=True):
+        r = bytearray(rb(0x40))
+        v = struct.unpack_from("<I", r, 4)[0] & ~0x8000 | (0x8000 if done else 0)
+        struct.pack_into("<I", r, 4, v)
+        return {0xA01100BC: bytes(r)}
+    for _ in range(100):
+        m = {KEY: rb(32), OUT: rb(8)}
+        check("desKeyPart", "brom_desKeyPart", ROM_BASE + 0x7E4C, th(0x7E4C), [KEY + R.randrange(8), OUT + pick([0, 1])], m, 0, cmp_ret=False)
+        m.update(regs())
+        check("desSetKeys", "brom_desSetKeys", ROM_BASE + 0x7E7E, th(0x7E7E), [pick([0, KEY, KEY + 3])], m, 0, cmp_ret=False)
+    for _ in range(500):
+        flags = R.getrandbits(32) & ~pick([0, 8]) | pick([0, 0, 8])
+        n = pick([0, 8, 16, 24, 64, 5, 9]); out_len = pick([n, n, 8, 24]) or 8
+        m = regs(R.random() < 0.95)
+        m.update({CTX: rb(48), IN: rb(72), OUT: rb(72), ARG: U32(IN, n, OUT, out_len, flags, KD)})
+        check("desRun", "brom_desRun", ROM_BASE + 0x7EBA, th(0x7EBA), [R.getrandbits(32), CTX, ARG, pick([0, 1, 2]), pick([0, 2, 1, 3, R.getrandbits(32)])],
+              m, 0, budget=60000)
+    for _ in range(800):
+        flags = R.getrandbits(4) | (R.getrandbits(28) << 4 if R.random() < 0.2 else 0)
+        n = pick([8, 8, 16, 0, 12, 64]); out_len = pick([n, n, n, n + 8, max(n - 8, 0)])
+        klen = pick([7, 14, 21, 21, 0, 8, 22])
+        kd = U32(pick([KEY, KEY, 0]), pick([IV, IV, 0]), klen) + bytes([pick([0, 1, 1, 2])]) + rb(3)
+        m = regs()
+        m.update({CTX: rb(48), KEY: rb(24), IV: rb(8), OPT: U32(R.getrandbits(32) & ~pick([0, 1, 1])), KD: kd,
+                  ARG: U32(IN + pick([0, 0, 0, 2]), n, OUT + pick([0, 0, 0, 1]), out_len, flags, pick([KD, KD, KD, 0]))})
+        check("desStart", "brom_desStart", ROM_BASE + 0x7F58, th(0x7F58), [R.getrandbits(32), CTX, ARG, OPT], m, 0)
+
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

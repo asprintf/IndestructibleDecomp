@@ -304,8 +304,8 @@ FFF050E6	brom_secInit	void brom_secInit(void)	dump: clears the authenticated fla
 FFF065E0	brom_secZero	unsigned int brom_secZero(void)	dump: returns 0
 FFF06510	brom_secNull	void brom_secNull(void)	dump: bx lr
 FFF0806E	brom_secCleanup	unsigned int __fastcall brom_secCleanup(unsigned int a, unsigned char *ctx, const unsigned char *cfg)	dump: flags at cfg+16
-FFF080B4	brom_secCallEnc	unsigned int __fastcall brom_secCallEnc(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: sub_FFF07EBA(...,1,*d)
-FFF080C6	brom_secCallDec	unsigned int __fastcall brom_secCallDec(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: sub_FFF07EBA(...,0,*d)
+FFF080B4	brom_secCallEnc	unsigned int __fastcall brom_secCallEnc(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: brom_desRun(...,1,*d)
+FFF080C6	brom_secCallDec	unsigned int __fastcall brom_secCallDec(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: brom_desRun(...,0,*d)
 FFF080E0	brom_keyParts	void __fastcall brom_keyParts(const unsigned char *key, unsigned int len, const unsigned char **out)	dump: three 7-byte parts for lengths 14/21
 FFF08104	brom_keyCopy3	void __fastcall brom_keyCopy3(const unsigned char *key, unsigned int len, unsigned char *dst)	dump: copies the three parts
 FFF099D0	brom_imgFindSection	unsigned int __fastcall brom_imgFindSection(const unsigned char *img, unsigned int unused, unsigned int type, const unsigned char **out, unsigned int index)	dump: MMM section walk
@@ -368,3 +368,38 @@ FFF06798	brom_secTabC	const unsigned int *brom_secTabC(void)	dump: 0xFFF0BC44
 FFF0679C	brom_secTabCWord	unsigned int brom_secTabCWord(void)	dump: *0xFFF0BC44
 FFF067A2	brom_secEngineKick	unsigned int __fastcall brom_secEngineKick(unsigned int which)	dump: 1 to 0xA0010324 or 0xA0010314
 FFF067BA	brom_secZero2	unsigned int brom_secZero2(void)	dump: returns 0
+FFF07A68	brom_sha1Start	unsigned int __fastcall brom_sha1Start(unsigned int unused, void *ctx, const void *in)	dump: hash descriptor op 1, clears 0x6C bytes, 0x6007/0x600A
+FFF07A96	brom_sha1Nop	unsigned int brom_sha1Nop(void)	dump: hash descriptor op 2, returns 0
+FFF07A9A	brom_sha1Run	unsigned int __fastcall brom_sha1Run(unsigned int unused, void *ctx, const void *in, unsigned char *digest)	dump: hash descriptor op 3, update + final
+FFF07ABC	brom_sha1Init	void __fastcall brom_sha1Init(void *ctx)	dump: 67452301 EFCDAB89 ... C3D2E1F0
+FFF07AF0	brom_sha1Update	void __fastcall brom_sha1Update(void *ctx, const unsigned char *data, int len)	dump: byte-wise big-endian fill
+FFF07B54	brom_sha1Pad	void __fastcall brom_sha1Pad(void *ctx)	dump: appends 0x80
+FFF07BBE	brom_sha1Output	void __fastcall brom_sha1Output(const void *ctx, unsigned char *digest)	dump: 5 words big endian
+FFF07BF0	brom_sha1Final	void __fastcall brom_sha1Final(void *ctx, unsigned char *digest)	dump: pad, bit count, block, output
+FFF07C4C	brom_sha1Block	void __fastcall brom_sha1Block(void *ctx)	dump: SHA-1 compression, ARM, W at 0x700043BC
+FFF06E64	brom_rsaStart	unsigned int __fastcall brom_rsaStart(unsigned int unused, void *ctx, const void *arg)	dump: RSA descriptor op 1, key/buffer checks, 0x6001.. errors
+FFF06F4A	brom_rsaNop	unsigned int brom_rsaNop(void)	dump: RSA descriptor op 2, returns 0
+FFF06F4E	brom_rsaUnsupported	unsigned int brom_rsaUnsupported(void)	dump: RSA descriptor op 3, returns 0x6004
+FFF06F54	brom_rsaRun	unsigned int __fastcall brom_rsaRun(unsigned int unused, void *ctx)	dump: RSA descriptor op 4, size checks, engine mode 0
+FFF06FB8	brom_bnCopy	void __fastcall brom_bnCopy(unsigned short *dst, const unsigned short *src, unsigned int n)	dump: half-word copy
+FFF06FC8	brom_bnBit	unsigned int __fastcall brom_bnBit(const void *a, int bit)	dump: bit test from the low end
+FFF06FF4	brom_bnBitLen	int __fastcall brom_bnBitLen(const void *a)	dump: significant bits
+FFF07042	brom_bnFill	void __fastcall brom_bnFill(unsigned short *dst, unsigned short v, unsigned int n)	dump: half-word fill
+FFF0704E	brom_bnCmpN	int __fastcall brom_bnCmpN(const unsigned short *a, const unsigned short *b, int n)	dump: compare, most significant first
+FFF07076	brom_bnSubN	void __fastcall brom_bnSubN(const unsigned short *a, int n, const unsigned short *b, unsigned short *out)	dump: subtract with borrow
+FFF070B6	brom_bnMulLimb	void __fastcall brom_bnMulLimb(const unsigned short *a, int n, unsigned int q, unsigned short *out)	dump: multiply by one limb
+FFF070D6	brom_bnAddN	void __fastcall brom_bnAddN(const unsigned short *a, int n, const unsigned short *b, unsigned short *out)	dump: add with carry
+FFF070F4	brom_rsaQuotDigit	void __fastcall brom_rsaQuotDigit(void *eng, unsigned short *win, unsigned short *q)	dump: quotient digit by bisection
+FFF07296	brom_bnSigLen	int __fastcall brom_bnSigLen(const void *a)	dump: length without leading zero limbs
+FFF072AE	brom_bnCmp	int __fastcall brom_bnCmp(const void *a, const void *b)	dump: compare any lengths
+FFF07308	brom_rsaDivMod	void __fastcall brom_rsaDivMod(void *eng, const void *x, void *quot, void *rem)	dump: long division by the modulus
+FFF07430	brom_rsaModExp	void __fastcall brom_rsaModExp(void *eng, const void *x, const void *e, void *out)	dump: right-to-left modexp, Montgomery
+FFF0752E	brom_rsaSetMod	void __fastcall brom_rsaSetMod(void *eng, void *mod, unsigned int n0inv)	dump: modulus, n0inv, 1*N table
+FFF075BE	brom_rsaExp	int __fastcall brom_rsaExp(void *eng, void *job, void *out)	dump: block loop, return 0/2/3/4/5
+FFF07770	brom_rsaEngInit	void __fastcall brom_rsaEngInit(void *eng)	dump: counters and pointers reset
+FFF077B0	brom_bnMul	void __fastcall brom_bnMul(const void *a, const void *b, void *out)	dump: schoolbook multiply, ARM
+FFF0786C	brom_rsaMontMul	void __fastcall brom_rsaMontMul(void *eng, const void *a, const void *b, void *out)	dump: Montgomery multiply, ARM, hangs if not reduced
+FFF07E4C	brom_desKeyPart	void __fastcall brom_desKeyPart(const unsigned char *part, unsigned char *out)	dump: 7-byte key part to 8 bytes
+FFF07E7E	brom_desSetKeys	void __fastcall brom_desSetKeys(const unsigned char *keys)	dump: key registers 0xA01100D8..EF, NULL clears
+FFF07EBA	brom_desRun	unsigned int __fastcall brom_desRun(unsigned int unused, unsigned char *ctx, const void *arg, unsigned int encrypt, unsigned int opts)	dump: 8-byte blocks through 0xA01100C8/F0, key chaining
+FFF07F58	brom_desStart	unsigned int __fastcall brom_desStart(unsigned int unused, unsigned char *ctx, const void *arg, const unsigned int *opts)	dump: cipher descriptor op 1, checks, mode 4/6, keys, IV

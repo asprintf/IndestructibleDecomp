@@ -79,7 +79,5 @@ extern void       brom_keyCopy3(const kal_uint8 *key, kal_uint32 len, kal_uint8 
 extern kal_uint32 sub_FFF06BD6(void *ctx_a, void *ctx_b, void *arg, kal_uint32 d, kal_uint32 e);
 extern kal_uint32 sub_FFF05EC2(kal_uint32 a, kal_uint32 b);
 extern kal_uint32 sub_FFF06E50(void *ctx_a, void *ctx_b, void *arg);
-extern void       sub_FFF07E7E(kal_uint32 which);
-extern kal_uint32 sub_FFF07EBA(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d, kal_uint32 e);
 
 #endif /* __BROM_SEC_H__ */

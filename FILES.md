@@ -18,6 +18,9 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/brom_imghdr.c, inc/brom_imghdr.h | image header checks (FILE_INFO / MMM sections), image range list, scrub before a DA runs, EPP_PARAM probe (12) | ours | [dump] tested |
 | src/brom_seccfg.c, inc/brom_seccfg.h | security configuration bits (0xA01C0060/0130), key registers and control word (0xA0110000), reboot path (function table entry 7), crypto size checks (33) | ours | [dump] tested |
 | src/brom_sec.c, inc/brom_sec.h | security helpers: SBC/SLA/DAA flags, 0xA0710 lock, key tables, crypto call wrappers (20) | ours | [dump] tested |
+| src/brom_sha1.c, inc/brom_sha1.h | SHA-1 (hash descriptor 0xFFF0BC34): start/run ops, init, update, pad, final, compression (ARM in ROM) (9) | ours | [dump] tested; matches hashlib |
+| src/brom_rsa.c, inc/brom_rsa.h | RSA engine (descriptor 0xFFF0BC1C): 16-bit-limb big numbers, long division, Montgomery multiplication, modexp, block runner, start/run ops (22) | ours | [dump] tested; matches Python pow for 1024/2048 bits |
+| src/brom_des.c, inc/brom_des.h | block cipher engine at 0xA01100BC (descriptor 0xFFF0BC44): start op, key loading, block loop (4); triple DES is a [guess] | ours | [dump] tested |
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
 | src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |
 | src/brom_io.c, inc/brom_io.h | transport layer: `brom_selectTransport`, byte/16/32-bit send and receive (big-endian), `brom_ioReadBuf` (XOR-16 checksum), `brom_ioWriteBuf`, I/O pointer block at 0x70004558 (11) | ours | [dump] tested |

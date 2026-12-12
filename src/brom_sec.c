@@ -30,6 +30,7 @@
 #include "usb_hw.h"
 #include "brom_sec.h"
 #include "brom_seccfg.h"
+#include "brom_des.h"
 
 #define BROM_A0710_BASE          (0xA0710000)
 #define BROM_A0710_KEY           (BROM_A0710_BASE + 0x68)   /* half-word */
@@ -345,7 +346,7 @@ Description : Clean up after a crypto operation, as the flags at +16 of
 Input       : a -- unused; ctx -- 48-byte area; cfg
 Output      : 0
 Assumptions : was sub_FFF0806E (0xFFF0806E).  0x10: write 2 to
-              0xA01100C0; 0x20: sub_FFF07E7E(0) and clear both halves of
+              0xA01100C0; 0x20: brom_desSetKeys(0) and clear both halves of
               ctx; flag 0x40 clear: brom_secEngineKick(0) and clear ctx.
 ***********************************************************/
 kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
@@ -359,7 +360,7 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 
    if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x20))
    {
-      sub_FFF07E7E(0);
+      brom_desSetKeys(0);
       __rt_memclr(ctx, 24);
       __rt_memclr(ctx + 24, 24);
    }
@@ -374,7 +375,7 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 }
 
 /**********************************************************
-Description : sub_FFF07EBA(a, b, c, 1, *d).
+Description : brom_desRun(a, b, c, 1, *d).
 Input       : a, b, c, d
 Output      : its result
 Assumptions : was sub_FFF080B4 (0xFFF080B4).  Direction 1 [guess:
@@ -382,18 +383,18 @@ Assumptions : was sub_FFF080B4 (0xFFF080B4).  Direction 1 [guess:
 ***********************************************************/
 kal_uint32 brom_secCallEnc(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d)
 {
-   return sub_FFF07EBA(a, b, c, 1, *d);
+   return brom_desRun(a, (kal_uint8 *)b, (const brom_des_arg_t *)c, 1, *d);
 }
 
 /**********************************************************
-Description : sub_FFF07EBA(a, b, c, 0, *d).
+Description : brom_desRun(a, b, c, 0, *d).
 Input       : a, b, c, d
 Output      : its result
 Assumptions : was sub_FFF080C6 (0xFFF080C6).
 ***********************************************************/
 kal_uint32 brom_secCallDec(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d)
 {
-   return sub_FFF07EBA(a, b, c, 0, *d);
+   return brom_desRun(a, (kal_uint8 *)b, (const brom_des_arg_t *)c, 0, *d);
 }
 
 /**********************************************************

@@ -17,7 +17,8 @@
  * Source:
  * -------
  *   ROM 0xFFF0A9D0, 0xFFF0A9DA, 0xFFF0A9EC, 0xFFF0A940, 0xFFF0A94C, 0xFFF0A956,
- *       0xFFF06616, 0xFFF08890, 0xFFF088F4
+ *       0xFFF06616, 0xFFF08890, 0xFFF088F4, 0xFFF0A988 .. 0xFFF0A9B7,
+ *       0xFFF064D4 .. 0xFFF0650B
  *   File name: ours (no original name known)
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -173,4 +174,95 @@ kal_uint32 brom_getBootCfgChecked(kal_uint32 *raw_ptr)
    }
 
    return brom_getBootCfg(raw_ptr);
+}
+
+/**********************************************************
+Description : 1 when bit 2 of 0xA01C0020 is clear.
+Input       : None
+Output      : 1 or 0
+Assumptions : was sub_FFF0A988 (0xFFF0A988).  When it returns 1,
+              usbdl_initState drops the "cable" detection source.
+***********************************************************/
+kal_uint32 brom_hwCfg20Bit2Clear(void)
+{
+   return (0 == ((DRV_Reg32(BROM_HWCFG_020) >> 2) & 1)) ? 1 : 0;
+}
+
+/**********************************************************
+Description : Bit 3 of 0xA01C0020.
+Input       : None
+Output      : 0 or 1
+Assumptions : was sub_FFF0A99A (0xFFF0A99A).
+***********************************************************/
+kal_uint32 brom_hwCfg20Bit3(void)
+{
+   return (DRV_Reg32(BROM_HWCFG_020) >> 3) & 1;
+}
+
+/**********************************************************
+Description : Low half-word of 0xA01C0030.
+Input       : None
+Output      : 0 .. 0xFFFF
+Assumptions : was sub_FFF0A9A4 (0xFFF0A9A4).
+***********************************************************/
+kal_uint32 brom_hwCfg30Lo16(void)
+{
+   return DRV_Reg32(BROM_HWCFG_BASE + 0x30) & 0xFFFF;
+}
+
+/**********************************************************
+Description : Low half-word of 0xA01C0038.
+Input       : None
+Output      : 0 .. 0xFFFF
+Assumptions : was sub_FFF0A9AE (0xFFF0A9AE).
+***********************************************************/
+kal_uint32 brom_hwCfg38Lo16(void)
+{
+   return DRV_Reg32(BROM_HWCFG_BASE + 0x38) & 0xFFFF;
+}
+
+/**********************************************************
+Description : Bit 5 of the half-word at 0xA0700A00.
+Input       : None
+Output      : 0 or 1
+Assumptions : was sub_FFF064F8 (0xFFF064F8).  Block unknown; used as
+              the "cable" detection source of USB download [guess].
+***********************************************************/
+kal_uint32 brom_a0700Bit5(void)
+{
+   return (0 != (DRV_Reg16(0xA0700A00) & 0x20)) ? 1 : 0;
+}
+
+/**********************************************************
+Description : Wrapper of brom_a0700Bit5, normalised to 0/1.
+Input       : None
+Output      : 0 or 1
+Assumptions : was sub_FFF064D4 (0xFFF064D4).
+***********************************************************/
+kal_uint32 brom_a0700Bit5Set(void)
+{
+   return (0 != brom_a0700Bit5()) ? 1 : 0;
+}
+
+/**********************************************************
+Description : Constant 1.
+Input       : None
+Output      : 1
+Assumptions : was sub_FFF06508 (0xFFF06508).
+***********************************************************/
+kal_uint32 brom_one(void)
+{
+   return 1;
+}
+
+/**********************************************************
+Description : 1 when brom_one() returns 0, i.e. always 0.
+Input       : None
+Output      : 0
+Assumptions : was sub_FFF064E6 (0xFFF064E6).  Probably a stubbed-out
+              check; usbdl_detect gives up when it returns non-zero.
+***********************************************************/
+kal_uint32 brom_a0700NotOne(void)
+{
+   return (0 == brom_one()) ? 1 : 0;
 }

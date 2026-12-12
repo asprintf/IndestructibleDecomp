@@ -29,10 +29,12 @@ def syms(elf):
         p = l.split()
         if len(p) >= 8 and p[3] == "FUNC":
             v = int(p[1], 16); res[p[7]] = (v & ~1, bool(v & 1), int(p[2]))
+        elif len(p) >= 8 and p[3] == "OBJECT" and p[7] not in res:
+            res[p[7]] = (int(p[1], 16), False, int(p[2]))
     return res
 
 class Box:
-    def __init__(self, rom, elf, mem_init, timer, hooks=None, alias=None, tick=0, budget=20000):
+    def __init__(self, rom, elf, mem_init, timer, hooks=None, alias=None, tick=0, budget=20000, fifo=None):
         self.uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
         u = self.uc
         u.mem_map(ROM_BASE, 0x10000); u.mem_write(ROM_BASE, rom)
@@ -52,6 +54,12 @@ class Box:
             if addr == 0xA0080000: self.uart.append(val & 0xFF)
             else: self.mmio.append((addr, val & 0xFFFFFFFF))
         u.hook_add(UC_HOOK_MEM_READ, rd, begin=0xA00C002C, end=0xA00C002C)
+        # USB endpoint FIFOs (0xA0900020 + 4 * ep): each byte read takes the next byte of `fifo`
+        self.fifo = list(fifo or [])
+        def fifo_rd(uc, access, addr, size, val, ud):
+            uc.mem_write(addr, bytes([self.fifo.pop(0) if self.fifo else 0x5A]))
+        if fifo is not None:
+            u.hook_add(UC_HOOK_MEM_READ, fifo_rd, begin=0xA0900020, end=0xA090003F)
         u.hook_add(UC_HOOK_MEM_WRITE, wr, begin=0xA0000000, end=0xA0FFFFFF)
         # Stubbed callees: a tiny Thumb stub is patched over each hooked function.
         # It stores r0-r2 into a magic block (the third store traps into Python),
@@ -113,9 +121,9 @@ def aliases(s, hooks):
                 out[h] = s[n][0]
     return out
 
-def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000, post=None):
+def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000, post=None, fifo=None):
     al = aliases(s, hooks)
-    a = Box(rom, elf, mem, timer, hooks, al, tick, budget); b = Box(rom, elf, mem, timer, hooks, al, tick, budget)
+    a = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo); b = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo)
     ra = a.call(orig, thumb, args); rb = b.call(s[name][0], s[name][1], args)
     if post: post(b)                                    # e.g. map reconstructed code addresses back to ROM ones
     return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished),
@@ -124,11 +132,12 @@ def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, bu
 def main():
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
     s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}
-    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None):
+    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None):
         nonlocal bad, n
         if ONLY and label.split()[0] not in ONLY: return     # ONLY=name1,name2 runs a subset
-        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post); n += 1
-        ok = (o[0] == m[0] or not cmp_ret) and o[1:] == m[1:]
+        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo); n += 1
+        hung = o[5] is False and m[5] is False                # both cut off by the budget: r0 is arbitrary
+        ok = (o[0] == m[0] or not cmp_ret or hung) and o[1:] == m[1:]
         per.setdefault(label.split()[0], [0, 0, 0]); per[label.split()[0]][0] += 1
         if isinstance(o[5], str): per[label.split()[0]][2] += 1      # original faulted
         if not ok:
@@ -338,6 +347,7 @@ def main():
             check(label, name, addr, True, [], m, 0, cmp_ret=ret)
     batch2(check, R, edge, only, regs, tables0)
     batch3(check, R, edge, only, s)
+    batch4(check, R, edge, only, s)
     for k, (c, b, f) in per.items():
         print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
     print("cases %d, mismatches %d" % (n, bad)); return bad
@@ -753,5 +763,359 @@ def batch3(check, R, edge, only, s):
     for _ in range(60):
         seq = [R.choice(cmds + [R.getrandbits(8)]) for _ in range(R.randrange(2, 30))]
         check("commandLoop", "brom_commandLoop", ROM_BASE + 0x96D8, True, [], {}, 0, cmp_ret=False, hooks=loop_hooks(seq), budget=100000)
+
+
+# ---------------------------------------------------------------------------
+# Batch 4: USB download driver (0xFFF03340 .. 0xFFF04E00): controller access,
+# device core / EP0, CDC-ACM function, detection, start handshake, byte layer;
+# plus the function-table wrappers, configuration readers and time helpers
+# it uses.
+# ---------------------------------------------------------------------------
+USB, DEV, ACM, IFL = 0xA0900000, 0x70004F4C, 0x700041BC, 0x70004130
+PARAM, EVT, STRS, SCR = 0x70006800, 0x70006900, 0x70006D00, 0x70007000   # SCR: 0x1000 bytes, must not overlap the others
+EP_IN, EP_OUT, EP_INTR, IFACE = 0x7000500C, 0x70005054, 0x700050C0, 0x70004F70
+XFER, SETUP = 0x70005120, 0x70005110
+STUB = lambda k: 0x41000100 + 16 * k          # callback stubs
+FT = lambda e: 0x41000040 + 16 * (e - 2)       # function table entries 2..6
+U16 = lambda *v: struct.pack("<%dH" % len(v), *[x & 0xFFFF for x in v])
+
+def batch4(check, R, edge, only, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    # stored code / string pointers: compare as ROM addresses
+    cmap = {}
+    for a_, nm in NAMES.items():
+        if nm in s and CODE_BASE <= s[nm][0] < CODE_BASE + 0x10000:
+            cmap[s[nm][0] | (1 if s[nm][1] else 0)] = a_ | (0 if a_ in FARM else 1)
+    for nm, a_ in (("g_usbdl_name_comm", 0xFFF04914), ("g_usbdl_name_data", 0xFFF04928), ("g_usbdl_name_vcom", 0xFFF04940)):
+        if nm in s: cmap[s[nm][0]] = a_
+    def to_rom(box):
+        blk = bytearray(box.uc.mem_read(0x70004000, 0x1400))
+        for o in range(0, len(blk), 4):
+            v = struct.unpack_from("<I", blk, o)[0]
+            if v in cmap: struct.pack_into("<I", blk, o, cmap[v])
+        box.uc.mem_write(0x70004000, bytes(blk))
+    # callback / table stubs
+    names = {}
+    def cb(k, name, n=0, fn=None):
+        names[STUB(k)] = (name, only(n, fn or (lambda box, args: 0)))
+        return STUB(k) | 1
+    CB_RESET, CB_EP0, CB_TX1, CB_TX2, CB_TX3, CB_RX1, CB_RX2 = [cb(i, "cb%d" % i) for i in range(7)]
+    CREQ = cb(7, "classReq", 2); INIT = cb(8, "ifInit", 1); ENA = cb(9, "ifEnable"); EPRST = cb(10, "epReset")
+    RXCB = cb(11, "ep0Rx", 1)
+    FTAB = {0x70004060: U32(0, 0, FT(2) | 1, FT(3) | 1, FT(4) | 1, FT(5) | 1, FT(6) | 1, 0)}
+    V = {}
+    def val(k): return lambda box, args: V[k]
+    ft_hooks = {FT(2): ("ftab2", only(0, lambda box, args: 26000000)), FT(3): ("ftab3", only(0, lambda box, args: 0x33)),
+                FT(4): ("ftab4", only(1, val("ft4"))), FT(5): ("ftab5", only(1, lambda box, args: 0)),
+                FT(6): ("ftab6", only(1, lambda box, args: 0))}
+    V["ft4"] = 0
+    def H(*extra):
+        h = dict(names); h.update(ft_hooks)
+        for e in extra: h.update(e)
+        return h
+
+    def regs():
+        m = {USB: rb(0x40), USB + 0x240: rb(4), 0xA09108C0: rb(8), 0xA0010220: rb(8), 0xA01C0020: rb(4),
+             0xA01C0030: rb(4), 0xA01C0038: rb(4), 0xA0030800: rb(4), 0xA0030814: U32(pick([0, 0, 1, 40, 0xFE, 0xFF, R.getrandbits(32)])),
+             0xA0700A00: rb(4), 0xA0710000: rb(4)}
+        return m
+    def strtab():
+        if R.random() < 0.5: return 0xFFF0B498, {}
+        m = {STRS: U32(R.getrandbits(16), STRS + 0x40, STRS + 0x60, STRS + 0x80)}
+        return STRS, m
+    def world(counts=True):
+        """Random USB state with valid pointers."""
+        m = regs(); m.update(FTAB)
+        st = bytearray(rb(0x2C))
+        st[3] = pick([0, 1]); st[5] = pick([0, 1, 1])
+        struct.pack_into("<I", st, 0x28, pick([0, PARAM]))
+        m[STATE] = bytes(st)
+        m[PARAM] = rb(0x64)
+        m[0x700040E0] = U32(R.getrandbits(32), pick([0, EVT]), R.getrandbits(32))
+        m[EVT] = rb(772)
+        m[EVT + 768] = U16(pick([0, 1, 62, 63, R.randrange(64), R.getrandbits(16)]))
+        m[0x700040EC] = bytes([pick([0, 1])]) + rb(3) + U32(CB_RESET, 0, 0, CB_EP0, CB_TX1, CB_TX2, CB_TX3, CB_RX1, CB_RX2) + rb(16)
+        # interface list
+        cnt = pick([0, 1, 2, 3]) if counts else 0
+        ent = b"".join(U32(STRS + 0xA0 + 0x10 * i, INIT, pick([ENA, ENA, 0])) for i in range(3))
+        m[IFL] = bytes([cnt]) + rb(11) + ent + rb(92)
+        m[STRS + 0xA0] = b"ACM X\0".ljust(0x30, b"\0")
+        # ACM state
+        sv, sm = strtab(); m.update(sm)
+        acm = bytearray(rb(0x58))
+        acm[0] = pick([0, 1, 1, 2]); acm[1] = pick([0, 1])
+        struct.pack_into("<I", acm, 4, pick([0, 1, 5, 63]))
+        struct.pack_into("<3I", acm, 0x1C, pick([EP_IN + 20, EP_IN + 56, SCR + 0xF00]), pick([EP_OUT + 20, EP_OUT + 56, SCR + 0xF01]),
+                         pick([EP_INTR + 20, SCR + 0xF02]))
+        struct.pack_into("<9I", acm, 0x30, EP_INTR, pick([EP_IN, EP_IN + 36]), pick([EP_OUT, EP_OUT + 36]), pick([EP_IN, EP_IN + 36]),
+                         pick([EP_OUT + 36, EP_OUT + 72]), IFACE, IFACE + 52, IFACE + 104, R.getrandbits(32))
+        acm[0x50] = pick([0, 1, 2, R.getrandbits(8)])
+        struct.pack_into("<I", acm, 0x54, sv)
+        m[ACM] = bytes(acm)
+        m[SCR] = rb(0x1000)
+        # device block
+        dev = bytearray(rb(0x27C))
+        dev[17] = pick([0, 1, 1, 2])
+        for i in range(3):                                     # interfaces
+            o = 0x24 + 52 * i
+            struct.pack_into("<IIH", dev, o, STRS + 0xA0, pick([CREQ, CREQ, 0]), pick([9, 28, R.randrange(31)]))
+            dev[o + 10 + 4] = pick([0, 1, 2, 2, 3])
+            struct.pack_into("<3I", dev, o + 40, *[pick([EP_IN, EP_IN + 36, EP_OUT, EP_OUT + 36, EP_OUT + 72, EP_INTR]) for _ in range(3)])
+        for k in range(6):                                     # endpoints
+            o = 0xC0 + 36 * k
+            struct.pack_into("<H", dev, o + 12, pick([7, 7, R.randrange(17)]))
+            struct.pack_into("<I", dev, o + 16, pick([EPRST, 0]))
+            dev[o + 2] = R.getrandbits(8)
+        for k in range(10):
+            struct.pack_into("<I", dev, 0x198 + 4 * k, STRS + 0x100 + 0x20 * k)
+        struct.pack_into("<I", dev, 0x1C0, pick([0x70004160, SCR]))
+        struct.pack_into("<I", dev, 0x1E4, pick([RXCB, 0]))
+        dev[0x1CD] = pick([0, 1, 2, 3, 3, 4]); dev[0x1D3] = pick([0, 1, 2, 3, 4])
+        if counts:
+            dev[0x1E8:0x1ED] = bytes([pick([0, 1, 2]), pick([0, 1, 2, 3]), pick([0, 1]), pick([0, 1, 2, 3]), pick([0, 1, 3, 10])])
+        struct.pack_into("<I", dev, 0x1F0, pick([0xFFF0B484, STRS + 0x300]))
+        struct.pack_into("<I", dev, 0x1F4, pick([0, 1, 5, 63, 64]))
+        struct.pack_into("<I", dev, 0x238, pick([0, 1, 7, 64]))
+        m[DEV] = bytes(dev)
+        sd = bytearray(rb(0x400))
+        for k in range(10): sd[0x100 + 0x20 * k] = R.randrange(0x21)
+        m[STRS + 0x40] = bytes(sd[:0x3C0])
+        m[0x70004160] = rb(92)
+        return m
+    def setup_pkt(types, reqs):
+        return bytes([pick(types), pick(reqs)]) + U16(pick([0, 1, 2, 0x100, 0x200, 0x300, 0x301, 0x309, R.getrandbits(16)]),
+                                                     pick([0, 1, 2, 3, 0x81, 0x82, 0x83, 0x84, 0x80, 0x8F, R.getrandbits(16)]),
+                                                     pick([0, 1, 2, 7, 8, 18, 64, 0xFF, 0xFFFF]))
+
+    # ---- controller access
+    for _ in range(40):
+        m = world()
+        check("usbhwResetCb", "usbhw_resetCallbacks", ROM_BASE + 0x3F0E, True, [], m, 0, cmp_ret=False)
+        check("usbhwClearHalts", "usbhw_clearHalts", ROM_BASE + 0x3F42, True, [], m, 0, cmp_ret=False)
+        for kind in (0, 3, 4, 5, 1, 2, 6, 0xFFFFFFFF):
+            check("usbhwSetCb", "usbhw_setCallback", ROM_BASE + 0x3F66, True, [kind, pick([0, 1, 2, 3]), R.getrandbits(32)], m, 0, cmp_ret=False)
+        for ep in (0, 1, 2, 3):
+            check("usbhwIsHalted", "usbhw_isHalted", ROM_BASE + 0x3FA8, True, [ep, pick([0, 1, 2])], m, 0)
+        check("usbhwPullup", "usbhw_setPullup", ROM_BASE + 0x3FCA, True, [pick([0, 1, 2, 0xFFFFFFFF])], m, 0, cmp_ret=False)
+        check("usbhwPower", "usbhw_power", ROM_BASE + 0x3FE6, True, [pick([0, 1, 2])], m, R.getrandbits(32), cmp_ret=False,
+              hooks=H(), tick=pick([30000, 60000]), budget=60000)
+        check("usbhwPowerTab", "usbhw_powerViaTable", ROM_BASE + 0x404A, True, [pick([0, 1])], m, 0, cmp_ret=False, hooks=H())
+        for nm, a_ in (("usbhw_pullupOn", ROM_BASE + 0x4056), ("usbhw_setPowerReg", ROM_BASE + 0x405A), ("usbhw_enableEp0Intr", ROM_BASE + 0x4062),
+                       ("usbhw_resetIntrEnables", ROM_BASE + 0x4070), ("usbhw_reinit", ROM_BASE + 0x4080), ("usbhw_latchTxIntr", ROM_BASE + 0x4306),
+                       ("usbhw_ep0RxCount", ROM_BASE + 0x4278)):
+            check("usbhwSmall", nm, a_, True, [], m, 0, cmp_ret=(a_ == ROM_BASE + 0x4278))
+        check("usbhwSetAddr", "usbhw_setAddress", ROM_BASE + 0x409A, True, [R.getrandbits(8), pick([0, 1])], m, 0, cmp_ret=False)
+        for a_, nm in ((ROM_BASE + 0x40A4, "usbhw_cfgTxEp"), (ROM_BASE + 0x40B4, "usbhw_cfgRxEp"), (ROM_BASE + 0x40C4, "usbhw_txEpEnable"), (ROM_BASE + 0x40FC, "usbhw_rxEpEnable")):
+            check("usbhwEp", nm, a_, True, [pick([0, 1, 2, 3, 7]), R.getrandbits(16), pick([0, 1, 2])], m, 0, cmp_ret=False)
+        for ep in (0, 1, 2, 3):
+            check("usbhwSetHalt", "usbhw_setHalt", ROM_BASE + 0x418C, True, [ep, pick([0, 1, 2]), pick([0, 1, 2])], m, 0, cmp_ret=False)
+            check("usbhwRxCount", "usbhw_rxCount", ROM_BASE + 0x42C4, True, [ep], m, 0)
+            check("usbhwRxClear", "usbhw_rxClear", ROM_BASE + 0x42E8, True, [ep], m, 0, cmp_ret=False)
+            check("usbhwTxReady", "usbhw_txReady", ROM_BASE + 0x428E, True, [ep], m, 0, cmp_ret=False)
+        check("usbhwEp0Status", "usbhw_ep0Status", ROM_BASE + 0x4208, True, [SCR, SCR + 4], m, 0, cmp_ret=False)
+        for op in (0, 1, 2, 3, 4):
+            check("usbhwEp0Ctrl", "usbhw_ep0Ctrl", ROM_BASE + 0x4230, True, [op, pick([0, 1, 2]), pick([0, 1, 2])], m, 0, cmp_ret=False)
+        check("usbhwIsr", "usbhw_isr", ROM_BASE + 0x4314, True, [], m, 0, cmp_ret=False, hooks=H())
+        check("usbhwEmpty", "usbhw_assert", ROM_BASE + 0x3F0C, True, [R.getrandbits(32) for _ in range(3)], m, 0, cmp_ret=False)
+        check("usbhwEmpty", "usbhw_phyHook", ROM_BASE + 0x4382, True, [pick([0, 1])], m, 0, cmp_ret=False)
+        check("usbhwClock", "usbhw_clockOff", ROM_BASE + 0x4370, True, [0], m, 0, cmp_ret=False)
+        check("usbhwClock", "usbhw_clockOn", ROM_BASE + 0x4378, True, [0], m, 0, cmp_ret=False)
+        check("waitA0710", "brom_waitA0710Idle", ROM_BASE + 0x4DF8, True, [pick([0, 1, 50, 1000, 0xFFFFFFFF])], m, R.getrandbits(32),
+              tick=pick([1, 30, 3000]), budget=40000)
+    for cnt in [0, 1, 2, 7, 8, 64, 0x10000, 0x10002, 0x20001]:
+        for ep in (0, 1, 2):
+            m = world()
+            buf, bud = (0xA0A00000, 800000) if cnt == 0x10000 else (SCR, 20000)    # 0x10000 moves 65536 bytes
+            check("usbhwFifo", "usbhw_readFifo", ROM_BASE + 0x415E, True, [ep, cnt, buf], m, 0, cmp_ret=False, fifo=rb(80), budget=bud)
+            check("usbhwFifo", "usbhw_writeFifo", ROM_BASE + 0x4162, True, [ep, cnt, buf], m, 0, cmp_ret=False, budget=bud)
+    check("usbhwFifo", "usbhw_readFifo", ROM_BASE + 0x415E, True, [1, 3, 0], world(), 0, cmp_ret=False, budget=3000)
+    check("usbhwFifo", "usbhw_writeFifo", ROM_BASE + 0x4162, True, [1, 0, 0], world(), 0, cmp_ret=False, budget=3000)
+    for isr_bits in range(40):                                  # every interrupt combination
+        m = world(); m[USB + 2] = bytes([R.getrandbits(8)]); m[USB + 4] = bytes([R.getrandbits(8)]); m[USB + 6] = bytes([R.getrandbits(8) & pick([0, 0xFF])])
+        check("usbhwIsr", "usbhw_isr", ROM_BASE + 0x4314, True, [], m, 0, cmp_ret=False, hooks=H())
+
+    # ---- device core
+    for _ in range(60):
+        m = world()
+        check("usbdClear", "usbd_clearState", ROM_BASE + 0x3814, True, [], m, 0, cmp_ret=False)
+        check("usbdSetRxCb", "usbd_setEp0RxCb", ROM_BASE + 0x38CE, True, [R.getrandbits(32)], m, 0, cmp_ret=False)
+        m[SCR + 0x10] = setup_pkt([0x80], [6])
+        check("usbdSend", "usbd_ep0Send", ROM_BASE + 0x38D4, True, [XFER, SCR + 0x10, R.getrandbits(32), pick([0, 1, 2, 18, 0xFFFF, 0x10000, 0xFFFFFFFF, 0x80000000])],
+              m, 0, cmp_ret=False)
+        check("usbdResetEps", "usbd_resetEps", ROM_BASE + 0x38EA, True, [], m, 0, cmp_ret=False, hooks=H())
+        mm = dict(m); mm[DEV + 0x1D8] = U32(pick([0, 1, 63, 64, 65, 200, 0xFFFFFFFF, 0x80000000]), SCR)
+        check("usbdTxData", "usbd_ep0TxData", ROM_BASE + 0x39C2, True, [], mm, 0, cmp_ret=False, budget=800000)
+        for a_, nm, kind in ((ROM_BASE + 0x3A14, "usbd_getStatus", 0), (ROM_BASE + 0x3AFC, "usbd_getInterface", 0), (ROM_BASE + 0x3B0E, "usbd_getConfiguration", 0),
+                             (ROM_BASE + 0x3B42, "usbd_setInterface", 0), (ROM_BASE + 0x3B4E, "usbd_setConfiguration", 0), (ROM_BASE + 0x3B8E, "usbd_getDescriptor", 0),
+                             (ROM_BASE + 0x3C18, "usbd_setAddress", 0)):
+            m[SETUP] = setup_pkt([0x80, 0x81, 0x82, 0x83, 0, 1, 2, 0x21], [0, 6, 8, 9])
+            check("usbdReq", nm, a_, True, [XFER, SETUP], m, 0)
+        for setf in (0, 1):
+            m[SETUP] = setup_pkt([0, 1, 2, 3, 0x80], [1, 3])
+            check("usbdFeature", "usbd_feature", ROM_BASE + 0x3A88, True, [SETUP, setf], m, 0)
+        m[SETUP] = setup_pkt([0, 0x80, 0x81, 0x82, 1, 2], list(range(16)) + [0xFF])
+        check("usbdStd", "usbd_stdRequest", ROM_BASE + 0x3C5A, True, [XFER, SETUP], m, 0, cmp_ret=False)
+        pkt = setup_pkt([0, 0x80, 0x81, 0x82, 0x21, 0xA1, 0x20, 0x22, 0x40, 0xC0, 0x60, 2], list(range(13)) + [0x20, 0x21])
+        if pkt[0] & 0x60 == 0x20: pkt = pkt[:4] + bytes([pick([0, 1, 2])]) + pkt[5:]
+        check("usbdSetup", "usbd_setup", ROM_BASE + 0x3D10, True, [], m, 0, cmp_ret=False, hooks=H(), fifo=pkt + rb(16))
+        check("usbdRxData", "usbd_ep0RxData", ROM_BASE + 0x3D8A, True, [], m, 0, cmp_ret=False, hooks=H(), budget=3000)
+        mm = dict(m); mm[USB + 0x11] = bytes([R.getrandbits(8)]); mm[USB + 0x16] = bytes([pick([0, 8, R.getrandbits(8)])])
+        check("usbdEp0Isr", "usbd_ep0Isr", ROM_BASE + 0x3DA2, True, [], mm, 0, cmp_ret=False, hooks=H(), fifo=pkt + rb(80), budget=40000)
+        check("usbdOnReset", "usbd_onReset", ROM_BASE + 0x3E34, True, [], m, 0, cmp_ret=False, hooks=H())
+        check("usbdInit", "usbd_init", ROM_BASE + 0x3EB0, True, [1, 1, pick([0, 1, 1, 2])], m, 0, cmp_ret=False, hooks=H(), post=to_rom,
+              budget=60000)
+        check("usbdAddIf", "usbd_addInterface", ROM_BASE + 0x4388, True, [R.getrandbits(32), R.getrandbits(32), R.getrandbits(32), R.getrandbits(32)],
+              m, 0, cmp_ret=False)
+        check("usbdDevClass", "usbd_setDevClass", ROM_BASE + 0x43A6, True, [R.getrandbits(32) for _ in range(4)], m, 0, cmp_ret=False)
+        check("usbdClrIf", "usbd_clearInterfaces", ROM_BASE + 0x43BA, True, [], m, 0, cmp_ret=False)
+        check("usbdClrIf", "usbd_clearDevClass", ROM_BASE + 0x43C2, True, [], m, 0, cmp_ret=False)
+        mm = dict(m); mm[DEV + 0x1E8] = bytes([pick([0, 1, 2, 0xFF]) for _ in range(5)])
+        for a_, nm in ((ROM_BASE + 0x43CC, "usbd_allocIntrEp"), (ROM_BASE + 0x43E6, "usbd_allocInEp"), (ROM_BASE + 0x4402, "usbd_allocOutEp"), (ROM_BASE + 0x441E, "usbd_allocIface")):
+            check("usbdAlloc", nm, a_, True, [SCR + 0x20], mm, 0)
+        check("usbdAddStr", "usbd_addString", ROM_BASE + 0x443C, True, [R.getrandbits(32)], mm, 0)
+        check("usbdConf", "usbd_buildConfDesc", ROM_BASE + 0x4464, True, [], m, 0, cmp_ret=False, budget=60000)
+        check("usbdClrCnt", "usbd_clearCounts", ROM_BASE + 0x44E2, True, [], m, 0, cmp_ret=False)
+        check("usbdBuild", "usbd_buildDescriptors", ROM_BASE + 0x44EC, True, [], m, 0, cmp_ret=False, hooks=H(), budget=60000)
+        check("usbdEnable", "usbd_enableInterfaces", ROM_BASE + 0x45EA, True, [], m, 0, cmp_ret=False, hooks=H())
+
+    # ---- CDC-ACM
+    for _ in range(60):
+        m = world()
+        check("acmLineCoding", "usbacm_lineCodingToUart", ROM_BASE + 0x4960, True, [SCR + 0x40, SCR + 0x80], m, 0, cmp_ret=False)
+        mm = dict(m); mm[USB + 0x11] = bytes([pick([0, 1, 0xFF, R.getrandbits(8)])]); mm[USB + 0x16] = bytes([pick([0, 7, 8, 3])])
+        check("acmSetLC", "usbacm_setLineCodingDone", ROM_BASE + 0x4974, True, [XFER], mm, 0, cmp_ret=False, fifo=rb(16))
+        m[SETUP] = setup_pkt([0x21, 0xA1], [0x20, 0x21, 0x22, 0x23, 0x20, 0x21, 0x22, 0x23, 0, 4, 5, 0x24, 0xFF])
+        check("acmClassReq", "usbacm_classRequest", ROM_BASE + 0x49A8, True, [XFER, SETUP], m, 0, cmp_ret=False, post=to_rom, budget=5000)
+        for a_, nm in ((ROM_BASE + 0x4A00, "usbacm_commInit"), (ROM_BASE + 0x4B64, "usbacm_dataInit"), (ROM_BASE + 0x4CA4, "usbacm_vcomInit")):
+            check("acmInit", nm, a_, True, [STRS + 0xA0], m, 0, cmp_ret=False, hooks=H(), post=to_rom)
+        for a_, nm in ((ROM_BASE + 0x4AF6, "usbacm_commEnable"), (ROM_BASE + 0x4B04, "usbacm_dataRxReset"), (ROM_BASE + 0x4B48, "usbacm_dataTxReset"),
+                       (ROM_BASE + 0x4B5A, "usbacm_dataTxDone"), (ROM_BASE + 0x4C80, "usbacm_vcomRxReset"), (ROM_BASE + 0x4C92, "usbacm_vcomTxReset"),
+                       (ROM_BASE + 0x4DD4, "usbacm_clearPtrs"), (ROM_BASE + 0x4DE4, "usbacm_clearPtrs2"), (ROM_BASE + 0x4B02, "usbacm_commHook"),
+                       (ROM_BASE + 0x4C7E, "usbacm_dataHook"), (ROM_BASE + 0x4DD2, "usbacm_vcomHook")):
+            check("acmSmall", nm, a_, True, [], m, 0, cmp_ret=False)
+        check("acmDataRx", "usbacm_dataRx", ROM_BASE + 0x4B16, True, [], m, 0, cmp_ret=False, fifo=rb(260), budget=40000)
+        check("acmEnable", "usbacm_dataEnable", ROM_BASE + 0x4C42, True, [], m, 0, cmp_ret=False)
+        check("acmEnable", "usbacm_vcomEnable", ROM_BASE + 0x4DA0, True, [], m, 0, cmp_ret=False)
+
+    # ---- download layer
+    BIR, LOGERR, SEL = ROM_BASE + 0xA648, ROM_BASE + 0x887A, ROM_BASE + 0x8A16
+    for _ in range(60):
+        m = world()
+        V.update({"reinit": pick([0, 1, 0xFE, 0xFF, 0x1234, 0xFFFFFFFF]), "ft4": pick([0, 0xFF, 0x7001])})
+        lh = H({ROM_BASE + 0x0488: ("uartReinit", only(1, val("reinit"))), LOGERR: ("logError", only(2, lambda box, args: 0))})
+        check("dlLinkUp", "usbdl_linkUp", ROM_BASE + 0x3340, True, [], m, 0, cmp_ret=False, hooks=lh)
+        check("dlLinkDown", "usbdl_linkDown", ROM_BASE + 0x3368, True, [], m, 0, hooks=H({ROM_BASE + 0x0488: ("uartReinit", only(1, val("reinit"))),
+              ROM_BASE + 0x478E: ("usbStop", only(0, lambda box, args: 0))}))
+        V["bir"] = pick([0, PARAM, PARAM])
+        m[0x70004544] = bytes([pick([0, 1, 3, 3, 7])])
+        check("dlInitState", "usbdl_initState", ROM_BASE + 0x34AC, True, [], m, R.getrandbits(32), cmp_ret=False,
+              hooks=H({BIR: ("bootImgRecord", only(1, val("bir")))}))
+        for a_, nm in ((ROM_BASE + 0x355E, "usbdl_cableIn"), (ROM_BASE + 0x3566, "usbdl_wdtFlag"), (ROM_BASE + 0x366C, "usbdl_comModePin"), (ROM_BASE + 0x368C, "usbdl_getComMode"),
+                       (ROM_BASE + 0x377C, "usbdl_evtSeq"), (ROM_BASE + 0x37FC, "usbdl_getDevInfo"), (ROM_BASE + 0x3800, "usbdl_getStrTable"), (ROM_BASE + 0x3806, "usbdl_getInfoFns"),
+                       (ROM_BASE + 0x380C, "usbdl_hookUp"), (ROM_BASE + 0x380E, "usbdl_hookDown")):
+            check("dlSmall", nm, a_, True, [], m, 0, cmp_ret=a_ not in (ROM_BASE + 0x380C, ROM_BASE + 0x380E))
+        check("dlSmall", "usbdl_addr20", ROM_BASE + 0x3802, True, [R.getrandbits(32)], m, 0)
+        check("dlIds", "usbdl_getDeviceIds", ROM_BASE + 0x36BC, True, [SCR + 0x10, SCR + 0x14], m, 0)
+        check("dlEvtLog", "usbdl_evtLog", ROM_BASE + 0x3786, True, [R.getrandbits(8), R.getrandbits(32)], m, 0, cmp_ret=False)
+        mm = dict(m); mm[0x70004F40] = U32(pick([0x44425355, 0x44425355, 0]), pick([0x4742444C, 0x4742444C, 1]), pick([EVT, EVT, 0]))
+        check("dlEvtInit", "usbdl_evtLogInit", ROM_BASE + 0x37C4, True, [], mm, 0, cmp_ret=False)
+        V["wait"] = pick([0, 1, 1])
+        check("dlHostAlive", "usbdl_hostAlive", ROM_BASE + 0x462C, True, [], m, 0, hooks=H({ROM_BASE + 0x35FE: ("hostWait", only(0, val("wait")))}))
+        check("dlPowerUp", "usbdl_powerUp", ROM_BASE + 0x4654, True, [], mm, 0, cmp_ret=False, hooks=H())
+        check("dlRegister", "usbdl_registerAcm", ROM_BASE + 0x4666, True, [pick([0, 1, 1, 2])], m, 0, cmp_ret=False, post=to_rom,
+              hooks=H({ROM_BASE + 0x3EB0: ("usbdInit", only(3, lambda box, args: 0))}))
+        check("dlStop", "usbdl_usbStop", ROM_BASE + 0x478E, True, [], m, 0, cmp_ret=False, hooks=H())
+        check("dlRxReset", "usbdl_rxReset", ROM_BASE + 0x47C2, True, [], m, 0, cmp_ret=False, fifo=rb(260), budget=40000)
+        out = SCR + 0x30
+        check("dlRxPop", "usbdl_rxPop", ROM_BASE + 0x488C, True, [out], m, 0)
+        check("dlRecvPoll", "usbdl_recvBytePoll", ROM_BASE + 0x48E6, True, [out], m, 0, hooks=H({ROM_BASE + 0x4314: ("isr", only(0, lambda box, args: 0))}))
+    # detection: initState stubbed (the test seeds the state), link up/down and sources stubbed
+    for _ in range(300):
+        m = world()
+        st = bytearray(m[STATE]); st[0] = R.getrandbits(3); st[1] = pick([0, 1, 2]); st[4] = pick([0, 1])
+        struct.pack_into("<3I", st, 0x10, *[pick([0, 1000, 40000, 0xFFFFFFFF]) for _ in range(3)])
+        m[STATE] = bytes(st)
+        V.update({"wdt": pick([0, 1]), "cable": pick([0, 1, 1]), "notone": pick([0, 0, 1]), "start": pick([0, 1, 2, 0x100])})
+        dh = {ROM_BASE + 0x34AC: ("initState", only(0, lambda box, args: 0)), ROM_BASE + 0x3340: ("linkUp", only(0, lambda box, args: 1)),
+              ROM_BASE + 0x3368: ("linkDown", only(0, lambda box, args: 0)), ROM_BASE + 0x46FE: ("usbStart", only(0, val("start"))), SEL: ("selectTransport", only(1, lambda box, args: 0))}
+        check("dlDetect", "usbdl_detect", ROM_BASE + 0x357A, True, [], m, 0, hooks=dh)
+    # start handshake: host bytes come from the rxPop stub
+    HS = [0xA0, 0x0A, 0x50, 0x05]
+    for _ in range(300):
+        m = world(); m.update(ts_like(R))
+        st = bytearray(m[STATE]); st[5] = pick([0, 1])
+        struct.pack_into("<IIIIIII", st, 0x8, R.getrandbits(32), pick([100, 0xFFFFFFFF, 26042 * 60000]), 0, 0, 0,
+                         R.getrandbits(32), pick([500, 5000, 0xFFFFFFFF]))
+        m[STATE] = bytes(st)
+        seq = []
+        for _ in range(R.randrange(1, 12)):
+            seq += pick([HS, HS[:R.randrange(4)] + [R.getrandbits(8)], [pick(HS)], [None]])
+        def pop_fn(box, args, seq=seq):
+            i = sum(1 for e in box.log if e[0] == "rxPop")
+            out, args[0] = args[0], 0                 # stack address: differs between the two sides
+            if i >= len(seq): box.uc.emu_stop(); return 0
+            if seq[i] is None: return 0
+            box.uc.mem_write(out, bytes([seq[i]])); return 1
+        hh = {ROM_BASE + 0x488C: ("rxPop", only(1, pop_fn)), ROM_BASE + 0x4314: ("isr", only(0, lambda box, args: 0)),
+              ROM_BASE + 0x47F4: ("sendByte", only(1, lambda box, args: 0)), ROM_BASE + 0x4844: ("flush", only(0, lambda box, args: 3)),
+              ROM_BASE + 0x47C2: ("rxReset", only(0, lambda box, args: 0)), ROM_BASE + 0x3368: ("linkDown", only(0, lambda box, args: 0)),
+              SEL: ("selectTransport", only(1, lambda box, args: 0))}
+        check("dlStartCmd", "usbdl_waitStartCmd", ROM_BASE + 0x33D2, True, [], m, R.getrandbits(32), hooks=hh,
+              tick=pick([1, 100, 26042 * 1000, 26042 * 20000]), budget=200000)
+    # start / byte layer with the poll stubbed
+    for _ in range(120):
+        m = world()
+        V["alive"] = R.randrange(1, 12); V["cfg_at"] = R.randrange(0, 12)
+        def alive_fn(box, args):
+            i = sum(1 for e in box.log if e[0] == "hostAlive")
+            if i + 1 == V["cfg_at"]: box.uc.mem_write(DEV + 0x1CD, b"\x03")
+            return 1 if i < V["alive"] else 0
+        def cmode(box, args): return V["cmode"]
+        V["cmode"] = pick([0, 1])
+        sh = H({ROM_BASE + 0x368C: ("getComMode", only(0, cmode)), ROM_BASE + 0x4666: ("registerAcm", only(1, lambda box, args: 0)),
+                ROM_BASE + 0x462C: ("hostAlive", only(0, alive_fn)), ROM_BASE + 0x4314: ("isr", only(0, lambda box, args: 0))})
+        check("dlUsbStart", "usbdl_usbStart", ROM_BASE + 0x46FE, True, [], m, 0, hooks=sh, budget=100000)
+        V["done_at"] = R.randrange(0, 6)
+        def isr_tx(box, args):
+            i = sum(1 for e in box.log if e[0] == "isr")
+            if i >= V["done_at"]: box.uc.mem_write(ACM + 8, b"\x01")
+            if i > 20: box.uc.emu_stop()
+            return 0
+        def isr_rx(box, args):
+            i = sum(1 for e in box.log if e[0] == "isr")
+            if i >= V["done_at"]: box.uc.mem_write(DEV + 0x238, U32(V["rx_n"]))
+            return 0
+        for _k in range(3):
+            mm = dict(m); mm[DEV + 0x1F4] = U32(pick([0, 1, 62, 63, 63, 64]))
+            check("dlSendByte", "usbdl_sendByte", ROM_BASE + 0x47F4, True, [R.getrandbits(32)], mm, 0, cmp_ret=False,
+                  hooks=H({ROM_BASE + 0x4314: ("isr", only(0, isr_tx))}), budget=100000)
+            check("dlFlush", "usbdl_flush", ROM_BASE + 0x4844, True, [], mm, 0,
+                  hooks=H({ROM_BASE + 0x4314: ("isr", only(0, isr_tx))}), budget=100000)
+        mm = dict(m); mm[DEV + 0x238] = U32(pick([0, 0, 1, 5])); V["rx_n"] = pick([1, 3, 64])
+        check("dlRecvBlock", "usbdl_recvByteBlocking", ROM_BASE + 0x48BA, True, [], mm, 0,
+              hooks=H({ROM_BASE + 0x4314: ("isr", only(0, isr_rx))}), budget=100000)
+
+    # ---- function table wrappers, configuration readers, time helpers
+    for _ in range(40):
+        m = world(); m[0xA0080014] = U32(pick([0x60, 0x40]))
+        V["ft4"] = R.getrandbits(32)
+        check("ftab", "brom_uartClock", ROM_BASE + 0x047C, True, [], m, 0, hooks=H())
+        check("ftab", "brom_ftabCall3", ROM_BASE + 0x04AC, True, [], m, 0, hooks=H())
+        check("ftab", "brom_ftabCall5", ROM_BASE + 0x04B8, True, [R.getrandbits(32)], m, 0, cmp_ret=False, hooks=H())
+        check("ftabReinit", "brom_uartReinit", ROM_BASE + 0x0488, True, [pick([0, 1])], m, R.getrandbits(32),
+              hooks=H({ROM_BASE + 0x996A: ("setBaud", only(2, lambda box, args: 0))}), tick=pick([26, 26042]), budget=100000)
+        for a_, nm in ((ROM_BASE + 0xA988, "brom_hwCfg20Bit2Clear"), (ROM_BASE + 0xA99A, "brom_hwCfg20Bit3"), (ROM_BASE + 0xA9A4, "brom_hwCfg30Lo16"),
+                       (ROM_BASE + 0xA9AE, "brom_hwCfg38Lo16"), (ROM_BASE + 0x64F8, "brom_a0700Bit5"), (ROM_BASE + 0x64D4, "brom_a0700Bit5Set"),
+                       (ROM_BASE + 0x6508, "brom_one"), (ROM_BASE + 0x64E6, "brom_a0700NotOne")):
+            check("hwcfgUsb", nm, a_, True, [], m, 0)
+    for v in edge + [25, 26, 27, 0x9D49517, 0x9D49518, 0x9D49519, 1000, 2000] + [R.getrandbits(32) for _ in range(150)] + [R.getrandbits(20) for _ in range(150)]:
+        check("timeConv", "bl_ticksToUs", ROM_BASE + 0xAB40, False, [v], {}, 0)
+        check("timeConv", "bl_usToTicks", ROM_BASE + 0xAB4C, False, [v], {}, 0)
+        check("timeConv", "bl_ticksToMs", ROM_BASE + 0xAB88, False, [v], {}, 0)
+    for v in (0, 1, 50, 2000, 100000):
+        for tick in (1000, 26042, 400000):
+            check("delay", "bl_delayUs", ROM_BASE + 0xABD8, False, [v], {}, R.getrandbits(32), cmp_ret=False, tick=tick, budget=200000)
+            check("delay", "bl_delayMs", ROM_BASE + 0xAC04, False, [v // 50], {}, R.getrandbits(32), cmp_ret=False, tick=tick * 20, budget=200000)
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

@@ -44,7 +44,7 @@ void brom_selectTransport(kal_uint32 kind)
       g_brom_io.flush = 0;
       g_brom_io.drain = bl_uartWaitTxEmpty;
       *(volatile kal_uint8 *)&g_brom_io.transport = BROM_IO_UART;
-      bl_uartSetBaud(sub_FFF0047C(), BROM_UART_BAUD);
+      bl_uartSetBaud(brom_uartClock(), BROM_UART_BAUD);
    }
    else if (BROM_IO_USB == kind)
    {

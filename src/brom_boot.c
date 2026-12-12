@@ -109,7 +109,7 @@ Assumptions : was sub_FFF0839C (0xFFF0839C).
 ***********************************************************/
 void brom_logUsbInfo(void)
 {
-   kal_uint32 v = sub_FFF0366C();
+   kal_uint32 v = usbdl_comModePin();
 
    brom_logTagged3(0, g_brom_bootcfg, 0, v, 'U');
 }
@@ -307,7 +307,7 @@ void brom_bootMain(void)
       }
       else if (0 == (g_brom_boot_mode & 2))
       {
-         usb = sub_FFF0357A();
+         usb = usbdl_detect();
 
          if (1 == usb)
          {

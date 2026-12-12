@@ -41,8 +41,17 @@ extern kal_uint32 brom_hwCfgBit5(void);                   /* sub_FFF0A956, 0xA01
 extern kal_uint32 brom_hwCfg130Bit10(void);               /* sub_FFF06616 */
 extern kal_uint32 brom_waitHwReady(kal_uint32 us);        /* sub_FFF08890 */
 extern kal_uint32 brom_getBootCfgChecked(kal_uint32 *raw_ptr); /* sub_FFF088F4 */
+extern kal_uint32 brom_hwCfg20Bit2Clear(void);            /* sub_FFF0A988 */
+extern kal_uint32 brom_hwCfg20Bit3(void);                 /* sub_FFF0A99A */
+extern kal_uint32 brom_hwCfg30Lo16(void);                 /* sub_FFF0A9A4 */
+extern kal_uint32 brom_hwCfg38Lo16(void);                 /* sub_FFF0A9AE */
+extern kal_uint32 brom_a0700Bit5(void);                   /* sub_FFF064F8 */
+extern kal_uint32 brom_a0700Bit5Set(void);                /* sub_FFF064D4 */
+extern kal_uint32 brom_one(void);                         /* sub_FFF06508 */
+extern kal_uint32 brom_a0700NotOne(void);                 /* sub_FFF064E6 */
 
 /* ARM time conversions in the ROM, not reconstructed yet.  [guess] names */
+/* Time conversions and busy waits: src/brom_timer.c */
 extern kal_uint32 bl_usToTicks(kal_uint32 us);            /* sub_FFF0AB4C, rounded up */
 extern kal_uint32 bl_ticksToMs(kal_uint32 ticks);         /* sub_FFF0AB88 */
 

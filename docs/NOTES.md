@@ -22,6 +22,9 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 | `0x70004514` | log state (`inc/brom_log.h`); log buffer `0x700061CC` (0x300 bytes); boot status words `0x7000453C/40` |
 | `0x700061B8` | boot-retry block ("BOOT""RETY", "RETY""DELY"), outside `.bss`, survives a reset |
 | `0x70006554` | boot image information (`inc/brom_bootimg.h`) |
+| `0x700040E0..0x70004214` | USB download: event log state, ISR callbacks `0x700040EC`, interface list `0x70004130`, ACM state `0x700041BC` |
+| `0x70004F40..0x700051C8` | USB event log signature block, USB device block `0x70004F4C` (`inc/usb_core.h`) |
+| `0xA0900000` | USB controller (8-bit registers in the style of a Mentor USB core; `inc/usb_hw.h`), clock gate `0xA0010314/0324` bit 2 |
 | `0xA0030000` | watchdog (restart key `0x1971` at `+0x08`) |
 | `0xA0080000` | UART1 (THR `+0x00`, LSR `+0x14`) |
 | `0xA00C0000` | GPTimer; `+0x28` control, `+0x2C` free-running counter (~26.04 ticks per microsecond) |
@@ -126,19 +129,40 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 - Reconstructed code may call not-yet-reconstructed functions: `tools/gen_rom_syms.py` links them to their real
   ROM addresses (`tests/run.sh` does this).
 
+## USB download driver (`0xFFF03340..0xFFF04E00`, batch 4)
+Four layers, named by prefix: `usbhw_` controller access (`src/usb_hw.c`), `usbd_` device core and EP0
+requests (`src/usb_core.c`), `usbacm_` the CDC-ACM function (`src/usb_acm.c`), `usbdl_` detection, start
+handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
+- Detection (`usbdl_detect`): three sources, bits of `mode` (default 7, or param block +0x52 | 2):
+  bit 0 boot configuration 3, bit 1 `0xA0030800` bit 2 set and bit 1 clear, bit 2 `0xA0700A00` bit 5.
+  Each picks a time-out (default 40000 ms; `0xA0030814` low byte in seconds for source 1, 0xFF = forever).
+- Enumeration is polled: `usbhw_isr` is called from every wait loop, nothing runs from an interrupt.
+- ROM data tables are referenced by ROM address in the C (`USBDL_START_CMD` 0xFFF0B478, `USBDL_INFO_FNS`
+  0xFFF0B47C, `USBDL_DEV_INFO` 0xFFF0B484), like the range table; the tests map reconstructed code and
+  string pointers stored in SRAM back to ROM addresses before comparing.
+- COM mode 1 registers three interfaces (communication, data, vendor bulk "VIRTUALCOM"), mode 0 two.
+  The device descriptor ids come from `usbdl_getDeviceIds` when configured, else from the ROM device data.
+- Quirks kept: FIFO counts are cut to 16 bits only after the first byte (0x10000 moves 65536 bytes);
+  `usbd_ep0Send` compares wLength as signed; every CSR enable/disable write is done twice; `bl_usToTicks`
+  returns its limit `0x9D49518` for large inputs (like `bl_msToTicks`); `usbacm_vcomInit` sets the reset
+  callbacks on the data endpoints, not its own; `usbdl_getStrTable` and `usbdl_addr20` overlap.
+- Not code: `0xFFF04914..0xFFF04950` are the interface name strings; IDA's function at `0xFFF04D90` starts
+  inside a literal pool.
+- `tools/usb_scope.py brom.bin [--todo]` measures the USB download path: call graph from the roots (BL/BLX,
+  code pointers in literal pools, pointer tables in ROM data and `.data`, the function table via `0xFFF0B4E8`).
+
 ## Open questions / next steps
 1. Callees of the boot logic still in ROM: image load `0xFFF0A5C8` (and `0xFFF0A078`, `0xFFF0A3B2`, `0xFFF0A57E`),
-   `0xFFF0A878`, UART host check `0xFFF09880`, USB detect `0xFFF0357A`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
-   `0xFFF050FC`, `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`, ARM time conversions `0xFFF0AB4C/AB88`.
+   `0xFFF0A878`, UART host check `0xFFF09880`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
+   `0xFFF050FC`, `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`; function-table entries
+   `0xFFF004C4`, `0xFFF004E0`, `0xFFF00554`, `0xFFF00558`, `0xFFF0A60E`, `0xFFF063C2`.
 2. Command handlers still in ROM: JUMP_DA `0xFFF08FEE`, JUMP_BL `0xFFF08F02`, SEND_DA `0xFFF090C8`, SEND_EPP
    `0xFFF09570`, SEND_CERT `0xFFF091A8`, SEND_AUTH `0xFFF0920A`, and the unnamed commands 0x88 (`0xFFF0926C`),
    0xDA (`0xFFF08E54`), 0xE3-0xE6 (`0xFFF093B6`, `0xFFF0948A`, `0xFFF094CA`, `0xFFF0952C`). Access check
    `0xFFF09D2E`; target-config sources `0xFFF04ED4/04EEC/04F12/05E34/05E08/0A7CC`; UART baud `0xFFF0996A`
    (divider via `brom_udiv`); UART clock = entry 2 of the function table at 0x70004060.
    The run-time block list (0x70004574 count, ranges at 0x70004618) is filled by one of these handlers: find which.
-3. USB driver: where do the USB IDs `0421:069C` seen live come from (ROM default `0x0E8D` at `0xFFF0B484`)?
-   `0xFFF047F4` send byte, `0xFFF048BA` blocking receive, `0xFFF048E6` poll receive, `0xFFF04844` flush,
-   `0xFFF047C2` rx reset, `0xFFF04314` poll.
-4. `usbdl_waitStartCmd` (`0xFFF033D2`) once its helpers are named.
-5. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): meaning unknown.
-6. Look for other data-as-code false functions in the function list (large sizes are suspicious).
+3. USB driver: done except what the meaning of the detection registers (`0xA0030800`, `0xA0700A00`,
+   `0xA0010224` bit 6) is.
+4. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): meaning unknown.
+5. Look for other data-as-code false functions in the function list (large sizes are suspicious).

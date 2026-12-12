@@ -408,7 +408,7 @@ kal_uint32 brom_cmdSetBaud(void)
 
    brom_sendWord16(0, 1);
    bl_uartWaitTxEmpty();
-   bl_uartSetBaud(sub_FFF0047C(), baud);
+   bl_uartSetBaud(brom_uartClock(), baud);
    DRV_WriteReg8(BROM_UART_FCR, 0x93);
    DRV_WriteReg8(BROM_UART_FCR, 0x95);
    return 0;

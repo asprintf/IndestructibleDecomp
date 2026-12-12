@@ -28,6 +28,8 @@
 
 #define DRV_Reg32(addr)          (*(volatile kal_uint32 *)(addr))
 #define DRV_WriteReg32(addr,val) (*(volatile kal_uint32 *)(addr) = (kal_uint32)(val))
+#define DRV_Reg16(addr)          (*(volatile kal_uint16 *)(addr))
+#define DRV_WriteReg16(addr,val) (*(volatile kal_uint16 *)(addr) = (kal_uint16)(val))
 #define DRV_Reg8(addr)           (*(volatile kal_uint8 *)(addr))
 #define DRV_WriteReg8(addr,val)  (*(volatile kal_uint8 *)(addr) = (kal_uint8)(val))
 

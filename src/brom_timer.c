@@ -10,11 +10,12 @@
  *
  * Description:
  * ------------
- *   Control of the free-running counter read by bl_getTick().
+ *   Control of the free-running counter read by bl_getTick(), time
+ *   conversions and busy waits built on it.
  *
  * Source:
  * -------
- *   ROM 0xFFF0AA98, 0xFFF0AABC, 0xFFF0AACC
+ *   ROM 0xFFF0AA98, 0xFFF0AABC, 0xFFF0AACC, 0xFFF0AB40 .. 0xFFF0AC2F (ARM)
  *   File name: ours (no original name known)
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -22,6 +23,7 @@
  ****************************************************************************/
 #include "brom_regs.h"
 #include "brom_timer.h"
+#include "bl_time_stamp_util.h"
 
 /**********************************************************
 Description : Start the counter.
@@ -67,5 +69,78 @@ void bl_timerInit(kal_int32 enable)
    if (0 != enable)
    {
       bl_timerStart(0);
+   }
+}
+
+/**********************************************************
+Description : Counter ticks to microseconds, rounded up.
+Input       : ticks
+Output      : (ticks + 25) / 26
+Assumptions : was sub_FFF0AB40 (0xFFF0AB40).  ARM code in the ROM.
+***********************************************************/
+kal_uint32 bl_ticksToUs(kal_uint32 ticks)
+{
+   return brom_udiv(26, ticks + 25);
+}
+
+/**********************************************************
+Description : Microseconds to counter ticks (~26.042 per us), rounded up.
+Input       : us
+Output      : 26 * us + (42 * us + 999) / 1000, or 0x9D49518 when
+              us >= 0x9D49518
+Assumptions : was sub_FFF0AB4C (0xFFF0AB4C).  ARM code.  Like
+              bl_msToTicks, large inputs return the limit itself (the
+              original returns the register holding the comparison).
+***********************************************************/
+kal_uint32 bl_usToTicks(kal_uint32 us)
+{
+   if (us >= 0x9D49518)
+   {
+      return 0x9D49518;
+   }
+
+   return brom_udiv(1000, 2 * (21 * us) + 999) + 2 * (13 * us);
+}
+
+/**********************************************************
+Description : Counter ticks to milliseconds, rounded up.
+Input       : ticks
+Output      : (ticks + 26040) / 26041
+Assumptions : was sub_FFF0AB88 (0xFFF0AB88).  ARM code.
+***********************************************************/
+kal_uint32 bl_ticksToMs(kal_uint32 ticks)
+{
+   return brom_udiv(26041, ticks + 26040);
+}
+
+/**********************************************************
+Description : Busy-wait for a number of microseconds.
+Input       : us
+Output      : None
+Assumptions : was sub_FFF0ABD8 (0xFFF0ABD8).  ARM code.
+***********************************************************/
+void bl_delayUs(kal_uint32 us)
+{
+   kal_uint32 ticks = bl_usToTicks(us);
+   kal_uint32 start = bl_getTick();
+
+   while (KAL_FALSE == bl_isTimeout(start, ticks))
+   {
+   }
+}
+
+/**********************************************************
+Description : Busy-wait for a number of milliseconds.
+Input       : ms
+Output      : None
+Assumptions : was sub_FFF0AC04 (0xFFF0AC04).  ARM code.
+***********************************************************/
+void bl_delayMs(kal_uint32 ms)
+{
+   kal_uint32 ticks = bl_msToTicks(ms);
+   kal_uint32 start = bl_getTick();
+
+   while (KAL_FALSE == bl_isTimeout(start, ticks))
+   {
    }
 }

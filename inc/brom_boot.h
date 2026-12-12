@@ -85,8 +85,8 @@ extern void       brom_reset_tail(kal_uint32 entry, kal_uint32 r4, kal_uint32 r5
 /* brom_commandLoop: see brom_cmd.h */
 extern kal_int32  usbdl_waitStartCmd(void);         /* sub_FFF033D2 */
 extern void       sub_FFF00646(void);
-extern kal_uint32 sub_FFF0366C(void);
-extern kal_uint32 sub_FFF0357A(void);
+extern kal_uint32 usbdl_comModePin(void);          /* sub_FFF0366C */
+extern kal_uint32 usbdl_detect(void);              /* sub_FFF0357A */
 extern kal_uint32 sub_FFF04E44(void);
 extern void       sub_FFF05080(void);
 extern void       sub_FFF050FC(kal_uint32 arg);

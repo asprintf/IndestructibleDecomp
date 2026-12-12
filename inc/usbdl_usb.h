@@ -31,7 +31,8 @@
 #define USBDL_PARAM_F_QUIET        (0x004)  /* suppress log output          */
 #define USBDL_PARAM_F_LOG_MSG      (0x008)  /* use msg[] as the log text    */
 #define USBDL_PARAM_F_MODE         (0x010)  /* +82 supplies mode bits       */
-#define USBDL_PARAM_F_FLAG81       (0x020)  /* +81 valid                    */
+#define USBDL_PARAM_F_FLAG81       (0x020)  /* +81 valid (COM mode)         */
+#define USBDL_PARAM_F_IDS          (0x040)  /* +96/+98 device ids valid     */
 #define USBDL_PARAM_F_TIMEOUT_C4   (0x080)  /* +88 valid                    */
 #define USBDL_PARAM_F_TIMEOUT_C8   (0x100)  /* +92 valid                    */
 
@@ -47,6 +48,8 @@ typedef struct
    kal_uint8  unk_53[5];            /* +0x53 [unknown]                      */
    kal_uint32 timeout_c4;           /* +0x58 (88)                           */
    kal_uint32 timeout_c8;           /* +0x5C (92)                           */
+   kal_uint16 id_60;                /* +0x60 (96) first device id           */
+   kal_uint16 id_62;                /* +0x62 (98) second device id          */
 } usbdl_param_t;
 
 /* Download state block, fixed in SRAM at 0x700040B4.  [dump] offsets;
@@ -74,16 +77,65 @@ typedef struct
 #define USBDL_STATE_ADDR   (0x700040B4)
 #define g_usbdl_state      (*(volatile usbdl_state_t *)USBDL_STATE_ADDR)
 
-extern void     usbdl_log_print(const kal_char *text);       /* sub_FFF03382 */
-extern kal_bool usbdl_hostWait(void);                        /* sub_FFF035FE */
-extern void     usbdl_poll(void);                            /* sub_FFF047BA */
-extern void     sub_FFF04314(void);                          /* USB event poll, ROM */
+#define USBDL_START_CMD          ((const kal_uint8 *)0xFFF0B478)   /* A0 0A 50 05, ROM data */
+#define USBDL_INFO_FNS           (0xFFF0B47C)   /* two ROM function pointers */
+#define USBDL_DEV_INFO           (0xFFF0B484)   /* ROM data: vendor id, string table */
 
-/* Not reconstructed yet: provided by the ROM itself (tests/rom_syms.ld). */
-extern kal_int32 usbdl_recvByteBlocking(void);                        /* sub_FFF048BA */
-extern kal_int32 usbdl_sendByte(kal_int32 value);                     /* sub_FFF047F4 */
+/* Event log: optional ring of 64 records of 12 bytes plus a 16-bit index at
+ * +768, adopted when the block at 0x70004F40 carries "USBD" "LDBG". [dump] */
+#define g_usbdl_evt_seq          (*(volatile kal_uint32 *)0x700040E0)
+#define g_usbdl_evt_log          (*(kal_uint8 *volatile *)0x700040E4)
+#define USBDL_EVT_SIG_ADDR       (0x70004F40)
+#define USBDL_EVT_SIG0           (0x44425355)   /* "USBD" */
+#define USBDL_EVT_SIG1           (0x4742444C)   /* "LDBG" */
+#define USBDL_EVT_LOG_SIZE       (772)
+
+typedef const void *(*usbdl_info_fn)(void);
+
+extern kal_uint32 usbdl_linkUp(void);                                 /* sub_FFF03340 */
+extern kal_uint32 usbdl_linkDown(void);                               /* sub_FFF03368 */
+extern void       usbdl_log_print(const kal_char *text);              /* sub_FFF03382 */
+extern kal_int32  usbdl_waitStartCmd(void);                           /* sub_FFF033D2 */
+extern void       usbdl_initState(void);                              /* sub_FFF034AC */
+extern kal_uint32 usbdl_cableIn(void);                                /* sub_FFF0355E */
+extern kal_uint32 usbdl_wdtFlag(void);                                /* sub_FFF03566 */
+extern kal_uint32 usbdl_detect(void);                                 /* sub_FFF0357A */
+extern kal_bool   usbdl_hostWait(void);                               /* sub_FFF035FE */
+extern kal_uint32 usbdl_comModePin(void);                             /* sub_FFF0366C */
+extern kal_uint32 usbdl_getComMode(void);                             /* sub_FFF0368C */
+extern kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid); /* sub_FFF036BC */
+extern kal_uint32 usbdl_evtSeq(void);                                 /* sub_FFF0377C */
+extern void       usbdl_evtLog(kal_uint32 code, kal_uint32 arg);      /* sub_FFF03786 */
+extern void       usbdl_evtLogInit(void);                             /* sub_FFF037C4 */
+extern const void *usbdl_getDevInfo(void);                            /* sub_FFF037FC */
+extern const void *usbdl_getStrTable(void);                           /* sub_FFF03800 */
+extern const void *usbdl_addr20(const kal_uint8 *p);                  /* sub_FFF03802 */
+extern const usbdl_info_fn *usbdl_getInfoFns(void);                   /* sub_FFF03806 */
+extern void       usbdl_hookUp(void);                                 /* sub_FFF0380C (empty) */
+extern void       usbdl_hookDown(void);                               /* sub_FFF0380E (empty) */
+extern kal_uint32 usbdl_hostAlive(void);                              /* sub_FFF0462C */
+extern void       usbdl_powerUp(void);                                /* sub_FFF04654 */
+extern void       usbdl_registerAcm(kal_uint32 attach);               /* sub_FFF04666 */
+extern kal_uint32 usbdl_usbStart(void);                               /* sub_FFF046FE */
+extern void       usbdl_usbStop(void);                                /* sub_FFF0478E */
+extern void       usbdl_poll(void);                                   /* sub_FFF047BA */
+extern void       usbdl_rxReset(void);                                /* sub_FFF047C2 */
+extern void       usbdl_sendByte(kal_uint32 value);                   /* sub_FFF047F4 */
+extern kal_int32  usbdl_flush(void);                                  /* sub_FFF04844 */
+extern kal_uint32 usbdl_rxPop(kal_uint8 *out);                        /* sub_FFF0488C */
+extern kal_int32  usbdl_recvByteBlocking(void);                       /* sub_FFF048BA */
+extern kal_uint32 usbdl_recvBytePoll(kal_uint8 *out);                 /* sub_FFF048E6 */
 
 extern kal_int32 usbdl_readBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout);        /* sub_FFF03638 */
 extern kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 timeout); /* sub_FFF03652 */
+
+/* Outside the USB code. */
+extern kal_uint32 brom_uartReinit(kal_uint32 arg);                    /* sub_FFF00488 */
+extern kal_uint32 brom_hwCfg20Bit2Clear(void);                        /* sub_FFF0A988 */
+extern kal_uint32 brom_hwCfg20Bit3(void);                             /* sub_FFF0A99A */
+extern kal_uint32 brom_hwCfg30Lo16(void);                             /* sub_FFF0A9A4 */
+extern kal_uint32 brom_hwCfg38Lo16(void);                             /* sub_FFF0A9AE */
+extern kal_uint32 brom_a0700Bit5Set(void);                            /* sub_FFF064D4 */
+extern kal_uint32 brom_a0700NotOne(void);                             /* sub_FFF064E6 */
 
 #endif /* __USBDL_USB_H__ */

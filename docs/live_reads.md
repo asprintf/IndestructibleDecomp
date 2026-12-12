@@ -42,6 +42,4 @@ A second run with `--verbose 2` (no `get_meid`) showed the bytes:
 | `WRITE16` 0xA0030000 = 0x2200 (watchdog off) | echo addr/count, status `00 01`, value echoed, status `00 01` | `brom_cmdWrite`: the status sent is the byte-only range check result, `BROM_RANGE_FREE` = 1 |
 | `READ32` 0x70004558, 5 words | echo addr/count, then only `1d 08` | `BROM_ERR_READ_DENIED`, single status, no data |
 
-USB IDs: in download mode the phone enumerates as `0421:069C`, not MediaTek's `0E8D:0003`. The ROM holds
-`0x0E8D` in the USB data at `0xFFF0B484` and no `0x069C` constant, so the IDs are replaced at run time (fuse or
-configuration data, [guess]); to be found in the USB driver.
+USB IDs: this phone identifies as `0421:069C` in BROM download mode (hence `mtk_dump --id 0421:069c`).

@@ -2,23 +2,23 @@ addr	name	prototype	evidence
 FFF09870	bl_uartPutChar	void __fastcall bl_uartPutChar(unsigned char ch)	dump: UART THR 0xA0080000 / LSR.THRE
 FFF0AAF8	bl_getTick	unsigned int bl_getTick(void)	dump: reads 0xA00C002C
 FFF0AB04	bl_isTimeout	int __fastcall bl_isTimeout(unsigned int start, unsigned int duration)	dump: raw ARM disasm (r0=start r1=duration)
-FFF0AB98	bl_msToTicks	unsigned int __fastcall bl_msToTicks(unsigned int ms),dump: ms*26041.67 rounded	dump: ms*26041.67 rounded; saturates at 0x2843E (quirk)
+FFF0AB98	bl_msToTicks	unsigned int __fastcall bl_msToTicks(unsigned int ms)	dump: ms*26041.67 rounded; saturates at 0x2843E (quirk)
 FFF03382	usbdl_log_print	void __fastcall usbdl_log_print(const char *text)	dump: prints text + 0x0A 0x0D
-FFF035FE	usbdl_hostWait	int usbdl_hostWait(void),dump: logs reminder	dump: logs reminder, tests wait timeout
+FFF035FE	usbdl_hostWait	int usbdl_hostWait(void)	dump: logs reminder, tests wait timeout
 FFF0AEF4	memcpy	void *__fastcall memcpy(void *dst, const void *src, unsigned int n)	dump: ldm/stm copy loop (ARM rt)
-FFF0B054	brom_udiv	unsigned int __fastcall brom_udiv(unsigned int divisor, unsigned int dividend),guess: division helper called as (1000	guess: division helper, called as (1000, x)
-FFF047F4	usbdl_sendByte	int __fastcall usbdl_sendByte(int b)	guess: buffers 64 byte USB packets
-FFF048BA	usbdl_recvByteBlocking	int usbdl_recvByteBlocking(void)	guess
-FFF048E6	usbdl_recvBytePoll	int __fastcall usbdl_recvBytePoll(unsigned char *out)	guess
-FFF033D2	usbdl_waitStartCmd	int usbdl_waitStartCmd(void),guess: handshake A0 0A 50 05 (table 0xFFF0B478	guess: handshake A0 0A 50 05 (table 0xFFF0B478); mtk_dump confirms host side
+FFF0B054	brom_udiv	unsigned int __fastcall brom_udiv(unsigned int divisor, unsigned int dividend)	guess: division helper, called as (1000, x)
+FFF047F4	usbdl_sendByte	int __fastcall usbdl_sendByte(int b)	dump: Queue a byte for the host; a full 64-byte packet is sent at once and waited for.
+FFF048BA	usbdl_recvByteBlocking	int usbdl_recvByteBlocking(void)	dump: Wait for a byte from the host.
+FFF048E6	usbdl_recvBytePoll	int __fastcall usbdl_recvBytePoll(unsigned char *out)	dump: Poll once, then take a byte if one is there.
+FFF033D2	usbdl_waitStartCmd	int usbdl_waitStartCmd(void)	dump: Wait for the start command A0 0A 50 05.  Each matching byte is answered with its complement, a wrong one with byte+1 (and the match starts over).
 FFF0B11C	brom_findString	int __fastcall brom_findString(void *p, const char *s)	guess: called with MSDC_BOOT/SF_BOOT/BRLYT
 FFF089DC	bl_watchdogKick	void bl_watchdogKick(void)	dump: writes 0x1971 to 0xA0030008 (watchdog restart key)
 FFF08B32	brom_sendWord32	int __fastcall brom_sendWord32(unsigned int value, int flush)	dump: sends 4 bytes big-endian via write ptr, optional flush ptr
 FFF08A16	brom_selectTransport	int __fastcall brom_selectTransport(int mode)	guess: fills I/O pointers at 0x70004558 (0=UART, 1=USB)
 FFF03638	usbdl_readBytes	int __fastcall usbdl_readBytes(unsigned char *buf, unsigned int n)	dump: n x blocking USB recv byte
 FFF03652	usbdl_writeBytes	int __fastcall usbdl_writeBytes(const unsigned char *buf, unsigned int n)	dump: n x USB send byte
-FFF04844	usbdl_flush	int usbdl_flush(void)	guess: sends buffered USB tx bytes and waits for completion
-FFF047C2	usbdl_rxReset	int usbdl_rxReset(void)	guess: discards pending USB rx data
+FFF04844	usbdl_flush	int usbdl_flush(void)	dump: Send the queued bytes and wait until they are gone.
+FFF047C2	usbdl_rxReset	int usbdl_rxReset(void)	dump: Drop whatever waits in the bulk OUT endpoint.
 FFF005EC	bl_timeStampMark	int __fastcall bl_timeStampMark(unsigned int id, int isEnd)	dump: records tick in table entry (45 entries x 24 bytes)
 FFF0061C	bl_timeStampSetInfo	unsigned int __fastcall bl_timeStampSetInfo(unsigned int id, int a, int b, int c)	dump: stores 3 info words in table entry
 FFF006BC	bl_getTimeStamp	int bl_getTimeStamp(void)	dump: tail wrapper around bl_getTick
@@ -127,7 +127,7 @@ FFF047BA	usbdl_poll	void usbdl_poll(void)	dump: wrapper of sub_FFF04314
 FFF0AE3C	__rt_memcpy	void *__fastcall __rt_memcpy(void *d, const void *s, unsigned int n)	guess: ARM library memcpy
 FFF0ADE0	__rt_memclr	void __fastcall __rt_memclr(void *d, unsigned int n)	guess: ARM library memory clear
 FFF0AB4C	bl_usToTicks	unsigned int __fastcall bl_usToTicks(unsigned int us)	dump: (42us+999)/1000 + 26us = microseconds to ticks, rounded up
-FFF0AB88	bl_ticksToMs	unsigned int __fastcall bl_ticksToMs(unsigned int t)	guess: (t + 0x65B8) / 0x65B9
+FFF0AB88	bl_ticksToMs	unsigned int __fastcall bl_ticksToMs(unsigned int t)	dump: Counter ticks to milliseconds, rounded up.
 FFF08A54	brom_recvByte	unsigned char brom_recvByte(void)	dump: read(&b,1,-1) via g_brom_io
 FFF08A6A	brom_sendByte	void __fastcall brom_sendByte(unsigned char value, int flush)	dump: write(&b,1,-1), optional flush
 FFF08A8A	brom_recvWord16	unsigned short brom_recvWord16(void)	dump: 2 bytes, most significant first
@@ -155,3 +155,127 @@ FFF090C8	brom_cmdSendDa	unsigned int brom_cmdSendDa(void)	guess: command D7 (hos
 FFF09570	brom_cmdSendEpp	unsigned int brom_cmdSendEpp(void)	guess: command D9 (host tool name)
 FFF091A8	brom_cmdSendCert	unsigned int brom_cmdSendCert(void)	guess: command E0 (host tool name)
 FFF0920A	brom_cmdSendAuth	unsigned int brom_cmdSendAuth(void)	guess: command E2 (host tool name)
+FFF0047C	brom_uartClock	unsigned int brom_uartClock(void)	dump: UART input clock (entry 2 of the function table).
+FFF00488	brom_uartReinit	unsigned int brom_uartReinit(unsigned int arg)	dump: Wait for the UART to drain, call entry 4 with `arg`, then program 115200 baud for the (new) UART clock.
+FFF004AC	brom_ftabCall3	unsigned int brom_ftabCall3(void)	dump: Call entry 3 of the function table.
+FFF004B8	brom_ftabCall5	void brom_ftabCall5(unsigned int arg)	dump: Call entry 5 of the function table.
+FFF03340	usbdl_linkUp	unsigned int usbdl_linkUp(void)	dump: Bring the USB link up once: UART back to 115200, power the controller.
+FFF03368	usbdl_linkDown	unsigned int usbdl_linkDown(void)	dump: Take the USB link down again.
+FFF034AC	usbdl_initState	void usbdl_initState(void)	dump: Initialise the download state: which detection methods are allowed, the time-outs, the log period.
+FFF0355E	usbdl_cableIn	unsigned int usbdl_cableIn(void)	dump: Detection source "cable" (bit 2 of the mode).
+FFF03566	usbdl_wdtFlag	unsigned int usbdl_wdtFlag(void)	dump: Detection source of bit 1 of the mode: 0xA0030800 has bit 2 set and bit 1 clear.
+FFF0357A	usbdl_detect	unsigned int usbdl_detect(void)	dump: Decide whether to try USB download and, if so, bring the link up and wait until the host configures the device.
+FFF0366C	usbdl_comModePin	unsigned int usbdl_comModePin(void)	dump: Bit 6 of the half-word at 0xA0010224, inverted when bit 3 of 0xA01C0020 is set.
+FFF0368C	usbdl_getComMode	unsigned int usbdl_getComMode(void)	dump: COM mode: from the parameter block (flag 0x20) or usbdl_comModePin.
+FFF036BC	usbdl_getDeviceIds	unsigned int usbdl_getDeviceIds(unsigned __int16 *vid, unsigned __int16 *pid)	dump: Device ids for the device descriptor, if any are given.
+FFF0377C	usbdl_evtSeq	unsigned int usbdl_evtSeq(void)	dump: Next event sequence number.
+FFF03786	usbdl_evtLog	void usbdl_evtLog(unsigned int code, unsigned int arg)	dump: Append a record to the event log (if one is set up).
+FFF037C4	usbdl_evtLogInit	void usbdl_evtLogInit(void)	dump: Adopt the event log buffer named at 0x70004F48 when the signature "USBD" "LDBG" is present, and clear it.
+FFF037FC	usbdl_getDevInfo	const void *usbdl_getDevInfo(void)	dump: ROM device data (vendor id, ...).
+FFF03800	usbdl_getStrTable	const void *usbdl_getStrTable(void)	dump: ROM string table (product id, string descriptors).
+FFF03802	usbdl_addr20	const void *usbdl_addr20(const unsigned __int8 *p)	dump: p + 20.
+FFF03806	usbdl_getInfoFns	const void *usbdl_getInfoFns(void)	dump: The table of the two ROM data getters.
+FFF0380C	usbdl_hookUp	void usbdl_hookUp(void)	dump: Hook before powering up (empty).
+FFF0380E	usbdl_hookDown	void usbdl_hookDown(void)	dump: Hook after powering down (empty).
+FFF03814	usbd_clearState	void usbd_clearState(void)	dump: Clear the descriptor tables and the core state.
+FFF038CE	usbd_setEp0RxCb	void usbd_setEp0RxCb(void *fn)	dump: Install the handler for the next EP0 OUT data stage.
+FFF038D4	usbd_ep0Send	void usbd_ep0Send(void *xfer, const unsigned __int8 *setup, const void *data, int len)	dump: Start an EP0 IN data stage.
+FFF038EA	usbd_resetEps	void usbd_resetEps(void)	dump: Back to the default state after a bus reset: program all endpoints, clear the request state, enable the interfaces.
+FFF039C2	usbd_ep0TxData	void usbd_ep0TxData(void)	dump: Send the next EP0 IN packet (at most 64 bytes).
+FFF03A14	usbd_getStatus	unsigned int usbd_getStatus(void *xfer, const unsigned __int8 *setup)	dump: GET_STATUS.
+FFF03A88	usbd_feature	unsigned int usbd_feature(const unsigned __int8 *setup, unsigned int set)	dump: CLEAR_FEATURE / SET_FEATURE.
+FFF03AFC	usbd_getInterface	unsigned int usbd_getInterface(void *xfer, const unsigned __int8 *setup)	dump: GET_INTERFACE.
+FFF03B0E	usbd_getConfiguration	unsigned int usbd_getConfiguration(void *xfer, const unsigned __int8 *setup)	dump: GET_CONFIGURATION.
+FFF03B42	usbd_setInterface	unsigned int usbd_setInterface(void *xfer, const unsigned __int8 *setup)	dump: SET_INTERFACE: only remembers the alternate setting.
+FFF03B4E	usbd_setConfiguration	unsigned int usbd_setConfiguration(void *xfer, const unsigned __int8 *setup)	dump: SET_CONFIGURATION.
+FFF03B8E	usbd_getDescriptor	unsigned int usbd_getDescriptor(void *xfer, const unsigned __int8 *setup)	dump: GET_DESCRIPTOR: device, configuration, string.
+FFF03C18	usbd_setAddress	unsigned int usbd_setAddress(void *xfer, const unsigned __int8 *setup)	dump: SET_ADDRESS.  The address is written at once; the state moves on in the status stage (usbd_ep0Isr).
+FFF03C5A	usbd_stdRequest	void usbd_stdRequest(void *xfer, const unsigned __int8 *setup)	dump: Dispatch a standard request and answer on EP0.
+FFF03D10	usbd_setup	void usbd_setup(void)	dump: A SETUP packet arrived: read it and dispatch.
+FFF03D8A	usbd_ep0RxData	void usbd_ep0RxData(void)	dump: EP0 OUT data stage: hand over to the installed handler.
+FFF03DA2	usbd_ep0Isr	void usbd_ep0Isr(void)	dump: EP0 interrupt: stall/setup-end handling, then the state machine.
+FFF03E34	usbd_onReset	void usbd_onReset(void)	dump: Bus reset callback.
+FFF03EB0	usbd_init	void usbd_init(unsigned int unused0, unsigned int unused1, unsigned int attach)	dump: Set up the device core and build the descriptors.
+FFF03F0C	usbhw_assert	void usbhw_assert(unsigned int ep, unsigned int dir, unsigned int line)	dump: Parameter check hook (empty in the ROM).
+FFF03F0E	usbhw_resetCallbacks	void usbhw_resetCallbacks(void)	dump: Forget all interrupt callbacks and halt flags.
+FFF03F42	usbhw_clearHalts	void usbhw_clearHalts(void)	dump: Clear the suspend flag and all halt flags.
+FFF03F66	usbhw_setCallback	void usbhw_setCallback(unsigned int kind, unsigned int ep, void *fn)	dump: Install an interrupt callback.
+FFF03FA8	usbhw_isHalted	unsigned __int8 usbhw_isHalted(unsigned int ep, unsigned int dir)	dump: Halt flag of an endpoint.
+FFF03FCA	usbhw_setPullup	void usbhw_setPullup(unsigned int on)	dump: Switch bit 0 of the PHY control register.
+FFF03FE6	usbhw_power	void usbhw_power(unsigned int on)	dump: Power the USB block up or down.
+FFF0404A	usbhw_powerViaTable	void usbhw_powerViaTable(unsigned int on)	dump: Call entry 6 of the function table (usbhw_power).
+FFF04056	usbhw_pullupOn	void usbhw_pullupOn(void)	dump: Set the pull-up bit.
+FFF0405A	usbhw_setPowerReg	void usbhw_setPowerReg(void)	dump: Write 0x11 to the POWER register.
+FFF04062	usbhw_enableEp0Intr	void usbhw_enableEp0Intr(void)	dump: Enable the EP0 interrupt.
+FFF04070	usbhw_resetIntrEnables	void usbhw_resetIntrEnables(void)	dump: Disable all endpoint interrupts, enable the bus events suspend/resume/reset.
+FFF04080	usbhw_reinit	void usbhw_reinit(void)	dump: Re-initialise the controller after a bus reset.
+FFF0409A	usbhw_setAddress	void usbhw_setAddress(unsigned int addr, unsigned int defer)	dump: Program the function address.
+FFF040A4	usbhw_cfgTxEp	void usbhw_cfgTxEp(unsigned int ep, unsigned int maxp, unsigned int type)	dump: Configure a TX (IN) endpoint.
+FFF040B4	usbhw_cfgRxEp	void usbhw_cfgRxEp(unsigned int ep, unsigned int maxp, unsigned int type)	dump: Configure an RX (OUT) endpoint.
+FFF040C4	usbhw_txEpEnable	void usbhw_txEpEnable(unsigned int ep, unsigned int type, unsigned int disable)	dump: Enable or disable a TX endpoint and its interrupt.
+FFF040FC	usbhw_rxEpEnable	void usbhw_rxEpEnable(unsigned int ep, unsigned int type, unsigned int disable)	dump: Enable or disable an RX endpoint and its interrupt.
+FFF0415E	usbhw_readFifo	void usbhw_readFifo(unsigned int ep, unsigned int count, unsigned __int8 *buf)	dump: Read bytes from an endpoint FIFO.
+FFF04162	usbhw_writeFifo	void usbhw_writeFifo(unsigned int ep, unsigned int count, const unsigned __int8 *buf)	dump: Write bytes into an endpoint FIFO.
+FFF0418C	usbhw_setHalt	void usbhw_setHalt(unsigned int ep, unsigned int dir, unsigned int set)	dump: Set or clear the halt (stall) state of an endpoint.
+FFF04208	usbhw_ep0Status	void usbhw_ep0Status(unsigned __int8 *setup_end, unsigned __int8 *sent_stall)	dump: Read the EP0 SETUPEND and SENTSTALL flags.
+FFF04230	usbhw_ep0Ctrl	void usbhw_ep0Ctrl(unsigned int op, unsigned int stall, unsigned int end)	dump: EP0 handshake.
+FFF04278	usbhw_ep0RxCount	unsigned int usbhw_ep0RxCount(void)	dump: Bytes waiting in the EP0 FIFO.
+FFF0428E	usbhw_txReady	void usbhw_txReady(unsigned int ep)	dump: Mark the TX FIFO of an endpoint as ready to send.
+FFF042C4	usbhw_rxCount	unsigned int usbhw_rxCount(unsigned int ep)	dump: Bytes waiting in an RX endpoint.
+FFF042E8	usbhw_rxClear	void usbhw_rxClear(unsigned int ep)	dump: Release the RX FIFO of an endpoint.
+FFF04306	usbhw_latchTxIntr	void usbhw_latchTxIntr(void)	dump: Keep a copy of INTRTX without the EP0 bit.
+FFF04314	usbhw_isr	void usbhw_isr(void)	dump: Poll the controller and run the interrupt callbacks.
+FFF04370	usbhw_clockOff	void usbhw_clockOff(unsigned int unused)	dump: Gate the USB clock off.
+FFF04378	usbhw_clockOn	void usbhw_clockOn(unsigned int unused)	dump: Gate the USB clock on.
+FFF04382	usbhw_phyHook	void usbhw_phyHook(unsigned int on)	dump: PHY hook (empty in the ROM).
+FFF04388	usbd_addInterface	void usbd_addInterface(const char *name, void *init, void *enable, void *unused)	dump: Register an interface (at most 3).
+FFF043A6	usbd_setDevClass	void usbd_setDevClass(unsigned int cls, unsigned int sub, unsigned int proto, unsigned int pid)	dump: Device class and default product id.
+FFF043BA	usbd_clearInterfaces	void usbd_clearInterfaces(void)	dump: Forget the registered interfaces.
+FFF043C2	usbd_clearDevClass	void usbd_clearDevClass(void)	dump: Clear the "class set" flag.
+FFF043CC	usbd_allocIntrEp	void *usbd_allocIntrEp(unsigned __int8 *num)	dump: Allocate the interrupt IN endpoint (always number 3).
+FFF043E6	usbd_allocInEp	void *usbd_allocInEp(unsigned __int8 *num)	dump: Allocate the next bulk IN endpoint (numbered from 1).
+FFF04402	usbd_allocOutEp	void *usbd_allocOutEp(unsigned __int8 *num)	dump: Allocate the next bulk OUT endpoint (numbered from 1).
+FFF0441E	usbd_allocIface	void *usbd_allocIface(unsigned __int8 *num)	dump: Allocate the next interface (numbered from 0).
+FFF0443C	usbd_addString	unsigned __int8 usbd_addString(const unsigned __int8 *desc)	dump: Add a string descriptor.
+FFF04464	usbd_buildConfDesc	void usbd_buildConfDesc(void)	dump: Concatenate configuration, interface and endpoint descriptors into the configuration buffer.
+FFF044E2	usbd_clearCounts	void usbd_clearCounts(void)	dump: Reset the interface, endpoint and string counts.
+FFF044EC	usbd_buildDescriptors	void usbd_buildDescriptors(void)	dump: Run the interface init functions and fill in the device and configuration descriptors.
+FFF045EA	usbd_enableInterfaces	void usbd_enableInterfaces(void)	dump: Call the enable function of every registered interface.
+FFF0462C	usbdl_hostAlive	unsigned int usbdl_hostAlive(void)	dump: Still waiting for the host?  Also refreshes the "configured" flag.
+FFF04654	usbdl_powerUp	void usbdl_powerUp(void)	dump: Event log, hook, controller power on.
+FFF04666	usbdl_registerAcm	void usbdl_registerAcm(unsigned int attach)	dump: Register the CDC-ACM interfaces and start the core.
+FFF046FE	usbdl_usbStart	unsigned int usbdl_usbStart(void)	dump: Start the USB device and wait until the host has configured it (or the wait times out).
+FFF0478E	usbdl_usbStop	void usbdl_usbStop(void)	dump: Stop the USB device and power the controller down.
+FFF0488C	usbdl_rxPop	unsigned int usbdl_rxPop(unsigned __int8 *out)	dump: Take the next received byte from the buffer.
+FFF04960	usbacm_lineCodingToUart	void usbacm_lineCodingToUart(const unsigned __int8 *src, unsigned __int8 *dst)	dump: Convert CDC line coding to the UART form.
+FFF04974	usbacm_setLineCodingDone	void usbacm_setLineCodingDone(void *xfer)	dump: Data stage of SET_LINE_CODING.
+FFF049A8	usbacm_classRequest	void usbacm_classRequest(void *xfer, const unsigned __int8 *setup)	dump: CDC class requests of the communication interface.
+FFF04A00	usbacm_commInit	void usbacm_commInit(const char *name)	dump: Create the communication interface and its interrupt IN endpoint.
+FFF04AF6	usbacm_commEnable	void usbacm_commEnable(void)	dump: Enable the communication interface.
+FFF04B02	usbacm_commHook	void usbacm_commHook(void)	dump: Unused hook of the communication interface (empty).
+FFF04B04	usbacm_dataRxReset	void usbacm_dataRxReset(void)	dump: Bus reset: select the data OUT endpoint, drop rx data.
+FFF04B16	usbacm_dataRx	void usbacm_dataRx(void)	dump: RX interrupt: take a packet when the buffer is empty.
+FFF04B48	usbacm_dataTxReset	void usbacm_dataTxReset(void)	dump: Bus reset: select the data IN endpoint, drop tx data.
+FFF04B5A	usbacm_dataTxDone	void usbacm_dataTxDone(void)	dump: TX interrupt: the last packet was sent.
+FFF04B64	usbacm_dataInit	void usbacm_dataInit(const char *name)	dump: Create the data interface with a bulk IN/OUT pair.
+FFF04C42	usbacm_dataEnable	void usbacm_dataEnable(void)	dump: Enable the data endpoints (mode 0 only).
+FFF04C7E	usbacm_dataHook	void usbacm_dataHook(void)	dump: Unused hook of the data interface (empty).
+FFF04C80	usbacm_vcomRxReset	void usbacm_vcomRxReset(void)	dump: Bus reset: select the second OUT endpoint.
+FFF04C92	usbacm_vcomTxReset	void usbacm_vcomTxReset(void)	dump: Bus reset: select the second IN endpoint.
+FFF04CA4	usbacm_vcomInit	void usbacm_vcomInit(const char *name)	dump: Create the second bulk interface (vendor class).
+FFF04DA0	usbacm_vcomEnable	void usbacm_vcomEnable(void)	dump: Enable the second bulk pair.
+FFF04DD2	usbacm_vcomHook	void usbacm_vcomHook(void)	dump: Unused hook of the second bulk interface (empty).
+FFF04DD4	usbacm_clearPtrs	void usbacm_clearPtrs(void)	dump: Forget the selected endpoints.
+FFF04DE4	usbacm_clearPtrs2	void usbacm_clearPtrs2(void)	dump: Same as usbacm_clearPtrs (second copy in the ROM).
+FFF04DF8	brom_waitA0710Idle	unsigned int brom_waitA0710Idle(unsigned int us)	dump: Wait until bit 6 of the half-word at 0xA0710000 clears.
+FFF064D4	brom_a0700Bit5Set	unsigned int brom_a0700Bit5Set(void)	dump: Wrapper of brom_a0700Bit5, normalised to 0/1.
+FFF064E6	brom_a0700NotOne	unsigned int brom_a0700NotOne(void)	dump: 1 when brom_one() returns 0, i.e. always 0.
+FFF064F8	brom_a0700Bit5	unsigned int brom_a0700Bit5(void)	dump: Bit 5 of the half-word at 0xA0700A00.
+FFF06508	brom_one	unsigned int brom_one(void)	dump: Constant 1.
+FFF0A988	brom_hwCfg20Bit2Clear	unsigned int brom_hwCfg20Bit2Clear(void)	dump: 1 when bit 2 of 0xA01C0020 is clear.
+FFF0A99A	brom_hwCfg20Bit3	unsigned int brom_hwCfg20Bit3(void)	dump: Bit 3 of 0xA01C0020.
+FFF0A9A4	brom_hwCfg30Lo16	unsigned int brom_hwCfg30Lo16(void)	dump: Low half-word of 0xA01C0030.
+FFF0A9AE	brom_hwCfg38Lo16	unsigned int brom_hwCfg38Lo16(void)	dump: Low half-word of 0xA01C0038.
+FFF0AB40	bl_ticksToUs	unsigned int bl_ticksToUs(unsigned int ticks)	dump: Counter ticks to microseconds, rounded up.
+FFF0ABD8	bl_delayUs	void bl_delayUs(unsigned int us)	dump: Busy-wait for a number of microseconds.
+FFF0AC04	bl_delayMs	void bl_delayMs(unsigned int ms)	dump: Busy-wait for a number of milliseconds.

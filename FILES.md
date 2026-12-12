@@ -9,19 +9,23 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/bl_UART.c, inc/bl_UART_SW.h | `bl_uartPutChar`, `bl_uartGetChar`, UART transport (`bl_uartReadBytes`, `bl_uartWriteBytes`, `bl_uartWaitTxEmpty`) | [guess] | [dump] tested |
 | src/bl_time_stamp_util.c, inc/bl_time_stamp_util.h | `bl_getTick`, `bl_isTimeout`, `bl_msToTicks` | [guess] | [dump] tested |
 | src/usbdl_usb.c, inc/usbdl_usb.h | `usbdl_log_print`, `usbdl_hostWait`, state struct | [guess] | [dump] tested |
-| src/usbdl_usb.c (more) | `usbdl_readBytes`, `usbdl_writeBytes` | [guess] | [dump] tested |
+| src/usbdl_usb.c (more) | `usbdl_readBytes`, `usbdl_writeBytes`; detection `usbdl_detect`, start handshake `usbdl_waitStartCmd`, event log, ACM registration, byte layer (`usbdl_sendByte`, `usbdl_flush`, `usbdl_recvByte*`) (35 in all) | [guess] | [dump] tested |
+| src/usb_hw.c, inc/usb_hw.h | USB controller access: power, endpoints, FIFOs, EP0 control, `usbhw_isr` (33) | ours | [dump] tested |
+| src/usb_core.c, inc/usb_core.h | USB device core: EP0 standard requests, descriptor building, interface/endpoint allocation (32) | ours | [dump] tested |
+| src/usb_acm.c | CDC-ACM function: class requests, communication/data/vendor interfaces (20) | ours | [dump] tested |
+| src/brom_ftab.c | wrappers calling through the function table at 0x70004060 (4) | ours | [dump] tested |
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
 | src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |
 | src/brom_io.c, inc/brom_io.h | transport layer: `brom_selectTransport`, byte/16/32-bit send and receive (big-endian), `brom_ioReadBuf` (XOR-16 checksum), `brom_ioWriteBuf`, I/O pointer block at 0x70004558 (11) | ours | [dump] tested |
 | src/brom_cmd.c, inc/brom_cmd.h | download command loop `brom_commandLoop` and handlers: READ16/32, LEGACY_READ, WRITE16/32, GET_TARGET_CONFIG, GET_ME_ID, UART1_LOG_EN, SET_BAUD, 0xDD log; access checks; status codes 0x1D00..0x1D1D (11) | ours; command names from the public-domain host tool | [dump] tested (handlers stubbed in the loop test) |
 | src/bl_BOOTARM.S | vectors, SRAM bank table, reset code (`brom_reset`) | [guess] | [dump] byte-identical (320 bytes) |
-| src/brom_timer.c, inc/brom_timer.h | `bl_timerInit`, `bl_timerStart`, `bl_timerStop` | ours | [dump] tested |
+| src/brom_timer.c, inc/brom_timer.h | `bl_timerInit`, `bl_timerStart`, `bl_timerStop`; time conversions `bl_ticksToUs`, `bl_usToTicks`, `bl_ticksToMs`, busy waits `bl_delayUs`, `bl_delayMs` | ours | [dump] tested |
 | src/bl_regioninit.S, inc/bl_regioninit.h | `bl_regionInit`, `bl_copyWords`, `bl_zeroWords` (assembly, as in the original tree's `bl_regioninit.s`) | [guess] | [dump] byte-identical (116 bytes) and differentially tested |
 | src/armasm/bl_BOOTARM.s, src/armasm/bl_regioninit.s | armasm (RVCT) syntax copies of the two assembly files, for the optional `tests/match_asm_rvct.sh` | n/a | [dump] byte-identical with RVCT 3.1 armasm/armlink |
 | src/brom_mpu.c, inc/brom_mpu.h | protection-controller routines (11 functions) and wrappers (15: `brom_mpuStart`, `brom_mpuProgramRegions`, ...) | ours (`MPU` is a [guess]) | [dump] tested; live read in docs/live_reads.md |
 | src/brom_main.c, inc/brom_main.h | `brom_main`, `brom_haltIfMpuEnabled`, `brom_mpuCheck`, `brom_mpuIsEnabled` | ours | [dump] tested (incl. hang/return) |
 | src/bl_time_stamp_util.c (more) | `bl_timeStampInit`, `bl_timeStampClear` ("TIME"/"STMP" hand-over block at 0x70004764) | [guess] | [dump] tested |
-| src/brom_hwcfg.c, inc/brom_hwcfg.h | configuration bits (0xA01C0000/0020/0120/0130), boot configuration 0xA0110000, ready wait (9) | ours | [dump] tested; bit meanings [guess] |
+| src/brom_hwcfg.c, inc/brom_hwcfg.h | configuration bits (0xA01C0000/0020/0030/0038/0120/0130, 0xA0700A00), boot configuration 0xA0110000, ready wait (17) | ours | [dump] tested; bit meanings [guess] |
 | src/brom_log.c, inc/brom_log.h | boot log buffer and records, status words (12 functions) | ours | [dump] tested |
 | src/brom_boot.c, inc/brom_boot.h | `brom_bootMain`, prelude, image check, failure path, hand-over, jump (14) | ours | [dump] tested (callees stubbed) |
 | src/brom_retry.c, inc/brom_retry.h | boot retry through a watchdog reset (8) | ours | [dump] tested |

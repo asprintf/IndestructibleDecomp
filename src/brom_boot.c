@@ -34,6 +34,7 @@
 #include "brom_bootimg.h"
 #include "brom_retry.h"
 #include "brom_boot.h"
+#include "brom_cmd.h"
 
 /**********************************************************
 Description : SRAM set-up before the boot: clear the "RESV" area unless
@@ -380,7 +381,7 @@ void brom_prepareHandoff(kal_uint32 *addr_ptr, kal_uint32 *size_ptr)
 }
 
 /**********************************************************
-Description : Leave the BROM: protection off, hand-over block, close the
+Description : Leave the BROM: protection off, hand-over block, drain the
               transport, then jump to entry with r4 = block address and
               r5 = block size (brom_reset_tail).
 Input       : entry, arg (passed to sub_FFF050FC)
@@ -395,7 +396,7 @@ void brom_jump(kal_uint32 entry, kal_uint32 arg)
    sub_FFF050FC(arg);
    brom_protectionOff();
    brom_prepareHandoff(&addr, &size);
-   g_brom_io.close();
+   g_brom_io.drain();
    bl_timeStampMark(0, 1);
    sub_FFF00646();
    brom_reset_tail(entry, addr, size);

@@ -83,7 +83,7 @@ extern void     sub_FFF04314(void);                          /* USB event poll, 
 extern kal_int32 usbdl_recvByteBlocking(void);                        /* sub_FFF048BA */
 extern kal_int32 usbdl_sendByte(kal_int32 value);                     /* sub_FFF047F4 */
 
-extern kal_int32 usbdl_readBytes(kal_uint8 *buf, kal_uint32 count);   /* sub_FFF03638 */
-extern kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count); /* sub_FFF03652 */
+extern kal_int32 usbdl_readBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout);        /* sub_FFF03638 */
+extern kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 timeout); /* sub_FFF03652 */
 
 #endif /* __USBDL_USB_H__ */

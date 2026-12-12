@@ -1,7 +1,7 @@
 [
  {
   "day": "2026-12-11",
-  "sha": "worktree",
+  "sha": "8a127d65ba",
   "tested": 111,
   "reconstructed": 0,
   "named": 17,
@@ -12,6 +12,22 @@
    "reconstructed": 0,
    "named": 1742,
    "unidentified": 37932,
+   "total": 43784
+  }
+ },
+ {
+  "day": "2026-12-12",
+  "sha": "worktree",
+  "tested": 133,
+  "reconstructed": 0,
+  "named": 22,
+  "unidentified": 488,
+  "total": 643,
+  "bytes": {
+   "tested": 5862,
+   "reconstructed": 0,
+   "named": 2202,
+   "unidentified": 35720,
    "total": 43784
   }
  }

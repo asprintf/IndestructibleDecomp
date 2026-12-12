@@ -28,12 +28,18 @@
 
 #define DRV_Reg32(addr)          (*(volatile kal_uint32 *)(addr))
 #define DRV_WriteReg32(addr,val) (*(volatile kal_uint32 *)(addr) = (kal_uint32)(val))
+#define DRV_Reg8(addr)           (*(volatile kal_uint8 *)(addr))
+#define DRV_WriteReg8(addr,val)  (*(volatile kal_uint8 *)(addr) = (kal_uint8)(val))
 
 /* UART used for the BROM log output.  [dump] sub_FFF09870 */
 #define BROM_UART_BASE           (0xA0080000)
 #define BROM_UART_THR            (BROM_UART_BASE + 0x00)   /* tx holding */
+#define BROM_UART_RBR            (BROM_UART_BASE + 0x00)   /* rx buffer (read)       [guess] */
+#define BROM_UART_FCR            (BROM_UART_BASE + 0x08)   /* FIFO control (write)   [guess] */
 #define BROM_UART_LSR            (BROM_UART_BASE + 0x14)   /* line status */
 #define BROM_UART_LSR_THRE       (0x20)                    /* tx empty    */
+#define BROM_UART_LSR_DR         (0x01)                    /* rx data ready          [guess] */
+#define BROM_UART_LSR_TEMT       (0x40)                    /* transmitter idle       [guess] */
 
 /* Free-running counter.  [dump] sub_FFF0AAF8 reads 0xA00C002C */
 #define BROM_TIMER_BASE          (0xA00C0000)

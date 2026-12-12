@@ -45,13 +45,25 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
      (hand-over flag bit 1); start command missing or USB state 2 -> flag bit 4 + error record 0x1029.
    - Otherwise `brom_bootCheck` (image status, entry = type-0 record +0x1C plus +0x30; on failure arm the retry and
      `brom_bootFail`), "Jump to BL" unless the image asks for quiet, then `brom_jumpViaTable(entry, 1)` ->
-     `brom_jump`: protection off, hand-over block, transport close, `brom_reset_tail(entry, block, size)`, so the
+     `brom_jump`: protection off, hand-over block, transport drain, `brom_reset_tail(entry, block, size)`, so the
      next stage starts with r4 = `0x70002040`, r5 = `0x8F4`.
    - `brom_bootFail`: "Boot failed, reset ..." (retry armed) or "System halt!", wait for the retry delay
      (1000 ms default) while serving USB, then watchdog software reset (`0x1209` at `0xA003001C`) or halt.
    The code after `blx brom_main` in the reset block is probably dead.
 5. Start-command handshake `A0 0A 50 05` (table at `0xFFF0B478`): reply is `~byte` on a match, `byte+1`
    otherwise; matches the host side in `mtk_dump`. Function `usbdl_waitStartCmd` (`0xFFF033D2`), not reconstructed yet.
+6. Command loop `brom_commandLoop` (`src/brom_cmd.c`, tested): `brom_cmdInit` (clears 0x70004574..+0xF4, restarts
+   protection, `sub_FFF050E6`, retry off), then forever: read a byte; `0xFF` (GET_VERSION) is answered with `0x05`,
+   every other byte is echoed and dispatched (table in `inc/brom_cmd.h`); unknown bytes (also `0xFD`/`0xFE`) are
+   only echoed, which is why the host tool sees no HW code/BL version answer. After 0x88, 0xDA, 0xDB, 0xE0, 0xE5
+   the protection is re-armed (`brom_mpuModeBIfOn_1B2`). Command bytes match the public-domain `mtk_cmd.h`.
+   - Transport (`src/brom_io.c`): `{u8 kind; read; write; flush; drain}` at 0x70004558. UART: no flush, drain =
+     wait for TX idle (3 ms max), 115200 baud. USB: flush = drain = `usbdl_flush`. All values big-endian.
+   - READ (D0/D1/A2): addr, count echoed; status u16; values; drain; status u16 (legacy A2: no status words).
+     WRITE (D2/D3/D4): addr, count echoed; status u16; values (echoed unless D3); status u16. Checks: count 0,
+     alignment, overflow, `brom_rangeCheckAll(..., 0x19F)` must report no overlap, `sub_FFF09D2E`, and for writes
+     a run-time block list (0x70004574/0x70004618, max 10). Writes into ranges of mask 0x60 keep only the low byte
+     of each halfword. Status codes 0x1D00..0x1D1D in `inc/brom_cmd.h`.
 
 ## Findings worth remembering
 - `sub_FFF03382` (`usbdl_log_print`) appends `\n\r` itself, so log strings carry no newline.
@@ -107,6 +119,10 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
   UART bytes, all writes to `0xA0000000..0xA0FFFFFF`, callee log, and the outcome (returned / hung / fault).
   Arguments past r3 go on the stack; `tick=` advances the timer per read, `budget=` raises the instruction limit.
   The summary shows how many cases end in a fault: equal faults on both sides prove little, so check them.
+  `ONLY=label1,label2` runs a subset; `post=fn(box)` edits the reconstructed side's state before the compare
+  (used to map stored code pointers back to ROM addresses). Two traps found in batch 3: a stub must only return
+  values the real callee can return when gcc can see that callee (same file: gcc folds impossible results away),
+  and a stub must log only the callee's real parameters (other registers hold leftovers that differ by build).
 - Reconstructed code may call not-yet-reconstructed functions: `tools/gen_rom_syms.py` links them to their real
   ROM addresses (`tests/run.sh` does this).
 
@@ -114,10 +130,14 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 1. Callees of the boot logic still in ROM: image load `0xFFF0A5C8` (and `0xFFF0A078`, `0xFFF0A3B2`, `0xFFF0A57E`),
    `0xFFF0A878`, UART host check `0xFFF09880`, USB detect `0xFFF0357A`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
    `0xFFF050FC`, `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`, ARM time conversions `0xFFF0AB4C/AB88`.
-2. Command loop `0xFFF096D8` and its handlers; compare command bytes with the public host tool.
+2. Command handlers still in ROM: JUMP_DA `0xFFF08FEE`, JUMP_BL `0xFFF08F02`, SEND_DA `0xFFF090C8`, SEND_EPP
+   `0xFFF09570`, SEND_CERT `0xFFF091A8`, SEND_AUTH `0xFFF0920A`, and the unnamed commands 0x88 (`0xFFF0926C`),
+   0xDA (`0xFFF08E54`), 0xE3-0xE6 (`0xFFF093B6`, `0xFFF0948A`, `0xFFF094CA`, `0xFFF0952C`). Access check
+   `0xFFF09D2E`; target-config sources `0xFFF04ED4/04EEC/04F12/05E34/05E08/0A7CC`; UART baud `0xFFF0996A`
+   (divider via `brom_udiv`); UART clock = entry 2 of the function table at 0x70004060.
+   The run-time block list (0x70004574 count, ranges at 0x70004618) is filled by one of these handlers: find which.
 3. USB driver: `0xFFF047F4` send byte, `0xFFF048BA` blocking receive, `0xFFF048E6` poll receive, `0xFFF04844` flush,
-   `0xFFF047C2` rx reset, `0xFFF04314` poll; transport selector `brom_selectTransport` (`0xFFF08A16`); UART variants
-   (`0xFFF0990E`, `0xFFF09928`, `0xFFF09942`, baud `0xFFF0996A`).
+   `0xFFF047C2` rx reset, `0xFFF04314` poll.
 4. `usbdl_waitStartCmd` (`0xFFF033D2`) once its helpers are named.
 5. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): meaning unknown.
 6. Look for other data-as-code false functions in the function list (large sizes are suspicious).

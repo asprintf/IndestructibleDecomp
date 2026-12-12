@@ -128,3 +128,30 @@ FFF0AE3C	__rt_memcpy	void *__fastcall __rt_memcpy(void *d, const void *s, unsign
 FFF0ADE0	__rt_memclr	void __fastcall __rt_memclr(void *d, unsigned int n)	guess: ARM library memory clear
 FFF0AB4C	bl_usToTicks	unsigned int __fastcall bl_usToTicks(unsigned int us)	dump: (42us+999)/1000 + 26us = microseconds to ticks, rounded up
 FFF0AB88	bl_ticksToMs	unsigned int __fastcall bl_ticksToMs(unsigned int t)	guess: (t + 0x65B8) / 0x65B9
+FFF08A54	brom_recvByte	unsigned char brom_recvByte(void)	dump: read(&b,1,-1) via g_brom_io
+FFF08A6A	brom_sendByte	void __fastcall brom_sendByte(unsigned char value, int flush)	dump: write(&b,1,-1), optional flush
+FFF08A8A	brom_recvWord16	unsigned short brom_recvWord16(void)	dump: 2 bytes, most significant first
+FFF08AC0	brom_sendWord16	void __fastcall brom_sendWord16(unsigned short value, int flush)	dump: 2 bytes, most significant first, optional flush
+FFF08B00	brom_recvWord32	unsigned int brom_recvWord32(void)	dump: 4 bytes, most significant first
+FFF08B72	brom_ioReadBuf	void __fastcall brom_ioReadBuf(unsigned char *buf, unsigned int len, unsigned int checksum)	dump: read buffer, bit0: reply XOR-16 checksum
+FFF08BE8	brom_checkBlockList	unsigned int __fastcall brom_checkBlockList(unsigned int addr, unsigned int len)	dump: brom_rangeCheck against SRAM list 0x70004618 (count 0x70004574 < 10)
+FFF08C0E	brom_checkAccess	unsigned int __fastcall brom_checkAccess(unsigned int addr, unsigned int len, int is_read)	dump: rangeCheckAll(0x19F), sub_FFF09D2E, block list for writes
+FFF08C6C	brom_cmdWrite	unsigned int __fastcall brom_cmdWrite(int is16, int echo)	dump: commands D2/D3/D4
+FFF08D90	brom_cmdRead	unsigned int __fastcall brom_cmdRead(int is16, int legacy)	dump: commands D0/D1/A2
+FFF0930E	brom_cmdGetMeId	unsigned int brom_cmdGetMeId(void)	dump: command E1, 16 bytes at 0x70004548
+FFF09358	brom_cmdGetTargetConfig	unsigned int brom_cmdGetTargetConfig(void)	dump: command D8
+FFF09640	brom_cmdUart1LogEn	unsigned int brom_cmdUart1LogEn(void)	dump: command DB, writes UART1_EN signature 0x700064CC
+FFF0965A	brom_cmdSetBaud	unsigned int brom_cmdSetBaud(void)	dump: command DC, 110..921600
+FFF096AA	brom_cmdGetBromLog	unsigned int brom_cmdGetBromLog(void)	dump: command DD sends log length then log; name guess
+FFF096BE	brom_cmdInit	void brom_cmdInit(void)	dump: clears 0x70004574+0xF4, called at loop start
+FFF09860	bl_uartGetChar	unsigned char bl_uartGetChar(void)	dump: waits LSR bit0, reads 0xA0080000
+FFF0990E	bl_uartReadBytes	int __fastcall bl_uartReadBytes(unsigned char *buf, unsigned int count)	dump: UART transport read
+FFF09928	bl_uartWriteBytes	int __fastcall bl_uartWriteBytes(const unsigned char *buf, unsigned int count)	dump: UART transport write
+FFF09942	bl_uartWaitTxEmpty	void bl_uartWaitTxEmpty(void)	dump: waits LSR bit6, 3 ms timeout
+FFF0996A	bl_uartSetBaud	void __fastcall bl_uartSetBaud(unsigned int clock, unsigned int baud)	guess: divisor from clock/baud, called with 115200
+FFF08FEE	brom_cmdJumpDa	unsigned int brom_cmdJumpDa(void)	guess: command D5 (host tool name)
+FFF08F02	brom_cmdJumpBl	unsigned int brom_cmdJumpBl(void)	guess: command D6 (host tool name)
+FFF090C8	brom_cmdSendDa	unsigned int brom_cmdSendDa(void)	guess: command D7 (host tool name)
+FFF09570	brom_cmdSendEpp	unsigned int brom_cmdSendEpp(void)	guess: command D9 (host tool name)
+FFF091A8	brom_cmdSendCert	unsigned int brom_cmdSendCert(void)	guess: command E0 (host tool name)
+FFF0920A	brom_cmdSendAuth	unsigned int brom_cmdSendAuth(void)	guess: command E2 (host tool name)

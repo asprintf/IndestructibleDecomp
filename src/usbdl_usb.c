@@ -95,13 +95,15 @@ kal_bool usbdl_hostWait(void)
 
 /**********************************************************
 Description : Read `count` bytes from the USB host (blocking).
-Input       : buf, count
+Input       : buf, count, timeout -- ignored (always -1 from the callers)
 Output      : 0
-Assumptions : was sub_FFF03638 (0xFFF03638).
+Assumptions : was sub_FFF03638 (0xFFF03638).  Installed as g_brom_io.read.
 ***********************************************************/
-kal_int32 usbdl_readBytes(kal_uint8 *buf, kal_uint32 count)
+kal_int32 usbdl_readBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 {
    kal_uint32 i;
+
+   (void)timeout;
 
    for (i = 0; i < count; i++)
    {
@@ -113,14 +115,16 @@ kal_int32 usbdl_readBytes(kal_uint8 *buf, kal_uint32 count)
 
 /**********************************************************
 Description : Send `count` bytes to the USB host.
-Input       : buf, count
+Input       : buf, count, timeout -- ignored (always -1 from the callers)
 Output      : 0
 Assumptions : was sub_FFF03652 (0xFFF03652).  Bytes are queued; the
-              caller flushes.
+              caller flushes.  Installed as g_brom_io.write.
 ***********************************************************/
-kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count)
+kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 {
    kal_uint32 i;
+
+   (void)timeout;
 
    for (i = 0; i < count; i++)
    {

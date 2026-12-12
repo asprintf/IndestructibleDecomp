@@ -82,7 +82,7 @@ extern void brom_jump(kal_uint32 entry, kal_uint32 arg);           /* sub_FFF087
 
 /* Not reconstructed yet: provided by the ROM (tests/run.sh links them). */
 extern void       brom_reset_tail(kal_uint32 entry, kal_uint32 r4, kal_uint32 r5); /* 0xFFF000E4, src/bl_BOOTARM.S */
-extern void       brom_commandLoop(void);           /* sub_FFF096D8 */
+/* brom_commandLoop: see brom_cmd.h */
 extern kal_int32  usbdl_waitStartCmd(void);         /* sub_FFF033D2 */
 extern void       sub_FFF00646(void);
 extern kal_uint32 sub_FFF0366C(void);

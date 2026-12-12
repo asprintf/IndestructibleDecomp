@@ -6,13 +6,14 @@ Original MediaTek file names are used as hints only. Evidence levels:
 
 | File | Contents | Name evidence | Behaviour evidence |
 |---|---|---|---|
-| src/bl_UART.c, inc/bl_UART_SW.h | `bl_uartPutChar` | [guess] | [dump] tested |
+| src/bl_UART.c, inc/bl_UART_SW.h | `bl_uartPutChar`, `bl_uartGetChar`, UART transport (`bl_uartReadBytes`, `bl_uartWriteBytes`, `bl_uartWaitTxEmpty`) | [guess] | [dump] tested |
 | src/bl_time_stamp_util.c, inc/bl_time_stamp_util.h | `bl_getTick`, `bl_isTimeout`, `bl_msToTicks` | [guess] | [dump] tested |
 | src/usbdl_usb.c, inc/usbdl_usb.h | `usbdl_log_print`, `usbdl_hostWait`, state struct | [guess] | [dump] tested |
 | src/usbdl_usb.c (more) | `usbdl_readBytes`, `usbdl_writeBytes` | [guess] | [dump] tested |
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
 | src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |
-| src/brom_io.c, inc/brom_io.h | `brom_sendWord32`, `brom_ioWriteBuf`, `brom_getTransport`, I/O pointer block at 0x70004558 | ours | [dump] tested |
+| src/brom_io.c, inc/brom_io.h | transport layer: `brom_selectTransport`, byte/16/32-bit send and receive (big-endian), `brom_ioReadBuf` (XOR-16 checksum), `brom_ioWriteBuf`, I/O pointer block at 0x70004558 (11) | ours | [dump] tested |
+| src/brom_cmd.c, inc/brom_cmd.h | download command loop `brom_commandLoop` and handlers: READ16/32, LEGACY_READ, WRITE16/32, GET_TARGET_CONFIG, GET_ME_ID, UART1_LOG_EN, SET_BAUD, 0xDD log; access checks; status codes 0x1D00..0x1D1D (11) | ours; command names from the public-domain host tool | [dump] tested (handlers stubbed in the loop test) |
 | src/bl_BOOTARM.S | vectors, SRAM bank table, reset code (`brom_reset`) | [guess] | [dump] byte-identical (320 bytes) |
 | src/brom_timer.c, inc/brom_timer.h | `bl_timerInit`, `bl_timerStart`, `bl_timerStop` | ours | [dump] tested |
 | src/bl_regioninit.S, inc/bl_regioninit.h | `bl_regionInit`, `bl_copyWords`, `bl_zeroWords` (assembly, as in the original tree's `bl_regioninit.s`) | [guess] | [dump] byte-identical (116 bytes) and differentially tested |

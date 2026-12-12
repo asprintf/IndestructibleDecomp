@@ -25,6 +25,12 @@
 
 #include "brom_types.h"
 
-extern void bl_uartPutChar(kal_uint8 ch);                             /* sub_FFF09870 */
+extern kal_uint8 bl_uartGetChar(void);                                     /* sub_FFF09860 */
+extern void      bl_uartPutChar(kal_uint8 ch);                             /* sub_FFF09870 */
+extern kal_int32 bl_uartReadBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout);        /* sub_FFF0990E */
+extern kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 timeout); /* sub_FFF09928 */
+extern void      bl_uartWaitTxEmpty(void);                                 /* sub_FFF09942 */
+
+#define BL_UART_TX_WAIT_MS   (3)     /* bl_uartWaitTxEmpty gives up after 3 ms  [dump] */
 
 #endif /* __BL_UART_SW_H__ */

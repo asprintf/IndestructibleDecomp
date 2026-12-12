@@ -335,3 +335,36 @@ FFF0ACEC	brom_srand	void __fastcall brom_srand(unsigned int seed)	guess: ARM lib
 FFF0AD48	brom_rand	int brom_rand(void)	guess: ARM library rand
 FFF0AF64	brom_memset	void *__fastcall brom_memset(void *d, int c, unsigned int n)	guess: ARM library memset
 FFF0AF7C	brom_sdiv	int __fastcall brom_sdiv(int a, int b)	guess: ARM library signed divide
+FFF065E4	brom_scBit5	unsigned int brom_scBit5(void)	dump: bit 5 of 0xA01C0060
+FFF065EE	brom_scSbc	unsigned int brom_scSbc(void)	dump: bit 1 of 0xA01C0060
+FFF065F8	brom_scDaa	unsigned int brom_scDaa(void)	dump: bit 2 of 0xA01C0060
+FFF06602	brom_scSla	unsigned int brom_scSla(void)	dump: bit 3 of 0xA01C0060
+FFF06622	brom_scKeyIdxA	unsigned int brom_scKeyIdxA(void)	dump: bits 0-1 of 0xA01C0130
+FFF0662E	brom_scKeyIdxB	unsigned int brom_scKeyIdxB(void)	dump: bit 7 of 0xA01C0130
+FFF0663A	brom_scOne	unsigned int brom_scOne(void)	dump: returns 1
+FFF0663E	brom_scBit6	unsigned int brom_scBit6(void)	dump: 1, else bit 6 of 0xA01C0060
+FFF06656	brom_scField9	unsigned int brom_scField9(void)	dump: bits 9-13 of 0xA01C0060
+FFF0666A	brom_scB5	unsigned int brom_scB5(void)	dump: bit 5 of 0xA01C0130
+FFF0668A	brom_scB9	unsigned int brom_scB9(void)	dump: bit 9 of 0xA01C0130
+FFF06512	brom_secKeyLoad	void __fastcall brom_secKeyLoad(const unsigned int *key)	dump: 8 words to 0xA0110060
+FFF06528	brom_secKeyClear	void brom_secKeyClear(void)	dump: clears 0xA0110060..7C
+FFF0653C	brom_secCtlBit4	void brom_secCtlBit4(void)	dump: 0xA0110000 |= 0x10
+FFF065A4	brom_secCtlBit8	void __fastcall brom_secCtlBit8(unsigned int on)	dump: 0xA0110000 bit 8
+FFF065C8	brom_secCtlBit9	void brom_secCtlBit9(void)	dump: 0xA0110000 |= 0x200
+FFF064C8	brom_secCtlBit9b	void brom_secCtlBit9b(void)	dump: branch to brom_secCtlBit9
+FFF063B4	brom_secCtlBit9c	void brom_secCtlBit9c(void)	dump: calls brom_secCtlBit9b
+FFF06490	brom_rebootWait	void brom_rebootWait(void)	dump: control bit 8 then wait 0x32DD ticks
+FFF06398	brom_reboot	void __fastcall brom_reboot(unsigned int unused)	dump: flag 0x700043B8 = 1, brom_rebootWait
+FFF063C2	brom_ftRebootCheck	void __fastcall brom_ftRebootCheck(const unsigned char *rec, const unsigned char *dev, const unsigned char *cfg)	dump: function table entry 7
+FFF0669C	brom_secNeed16	unsigned int __fastcall brom_secNeed16(unsigned int n, unsigned int *need)	dump: 0x6027
+FFF066B0	brom_secArgInit	unsigned int __fastcall brom_secArgInit(void *arg, unsigned int buf, unsigned int len, unsigned int a3, unsigned int a4)	dump: 0x6021/0x6022/0x6023/0x6026
+FFF06704	brom_secNeedWorkB	unsigned int __fastcall brom_secNeedWorkB(unsigned int n, unsigned int *need)	dump: 0xE60, 0x602A
+FFF067D0	brom_secNeedWorkA	unsigned int __fastcall brom_secNeedWorkA(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6029
+FFF0671C	brom_xorWords	void __fastcall brom_xorWords(unsigned int *dst, unsigned int len, const unsigned int *src, const unsigned int *key, unsigned int key_len)	dump: XOR with a repeating key
+FFF0678A	brom_secTabA	const unsigned int *brom_secTabA(void)	dump: 0xFFF0BC34
+FFF0678E	brom_secTabAWord	unsigned int brom_secTabAWord(void)	dump: *0xFFF0BC34
+FFF06794	brom_secTabB	const unsigned int *brom_secTabB(void)	dump: 0xFFF0BC1C
+FFF06798	brom_secTabC	const unsigned int *brom_secTabC(void)	dump: 0xFFF0BC44
+FFF0679C	brom_secTabCWord	unsigned int brom_secTabCWord(void)	dump: *0xFFF0BC44
+FFF067A2	brom_secEngineKick	unsigned int __fastcall brom_secEngineKick(unsigned int which)	dump: 1 to 0xA0010324 or 0xA0010314
+FFF067BA	brom_secZero2	unsigned int brom_secZero2(void)	dump: returns 0

@@ -47,8 +47,10 @@ class Box:
         self.uart = []; self.mmio = []; self.log = []; self.timer = timer; self.tick = tick; self.budget = budget
         u.mem_write(0xA0080014, struct.pack("<I", 0x20))       # UART LSR default: tx empty (a test may override)
         for a, b in mem_init.items(): u.mem_write(a, b)
+        self.reads = 0
         def rd(uc, access, addr, size, val, ud):
             if addr == 0xA00C002C:
+                self.reads += 1
                 uc.mem_write(addr, struct.pack("<I", self.timer & 0xFFFFFFFF)); self.timer += self.tick
         def wr(uc, access, addr, size, val, ud):
             if addr == 0xA0080000: self.uart.append(val & 0xFF)
@@ -132,18 +134,18 @@ def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, bu
     a = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo); b = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo)
     ra = a.call(orig, thumb, args); rb = b.call(s[name][0], s[name][1], args)
     if post: post(b)                                    # e.g. map reconstructed code addresses back to ROM ones
-    return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished),
-            (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished))
+    return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished, a.reads),
+            (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished, b.reads))
 
 def main():
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
     s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}
-    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None):
+    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None, ticks=False):
         nonlocal bad, n
         if ONLY and label.split()[0] not in ONLY: return     # ONLY=name1,name2 runs a subset
         o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo); n += 1
         hung = o[5] is False and m[5] is False                # both cut off by the budget: r0 is arbitrary
-        ok = (o[0] == m[0] or not cmp_ret or hung) and o[1:] == m[1:]
+        ok = (o[0] == m[0] or not cmp_ret or hung) and o[1:6] == m[1:6] and (not ticks or o[6] == m[6])   # ticks: compare timer reads
         per.setdefault(label.split()[0], [0, 0, 0]); per[label.split()[0]][0] += 1
         if isinstance(o[5], str): per[label.split()[0]][2] += 1      # original faulted
         if not ok:
@@ -155,6 +157,7 @@ def main():
                     where = 0x70000000 + i if i < 0x8000 else (0xA0530000 + i - 0x8000 if i < 0x8100 else 0xA0540000 + i - 0x8100)
                     parts.append("first mem diff at 0x%08X (orig %02X mine %02X)" % (where, o[1][i], m[1][i]))
                 if o[5] != m[5]: parts.append("outcome orig %r mine %r" % (o[5], m[5]))
+                if ticks and o[6] != m[6]: parts.append("timer reads orig %d mine %d" % (o[6], m[6]))
                 if o[4] != m[4]:
                     k = next((k for k in range(min(len(o[4]), len(m[4]))) if o[4][k] != m[4][k]), min(len(o[4]), len(m[4])))
                     parts.append("first call diff at #%d: orig %r mine %r" % (k, o[4][k:k + 2], m[4][k:k + 2]))
@@ -358,6 +361,7 @@ def main():
     batch3(check, R, edge, only, s)
     batch4(check, R, edge, only, s)
     batch5(check, R, edge, only, s)
+    batch6(check, R, edge, only, s)
     for k, (c, b, f) in per.items():
         print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
     print("cases %d, mismatches %d" % (n, bad)); return bad
@@ -1246,7 +1250,7 @@ def batch5(check, R, edge, only, s):
         args.extend([box.r3] + stk(box, 1)); return V["r"]
     sec_hooks = {ROM_BASE + 0x6BD6: ("s6BD6", bd6), ROM_BASE + 0x5EC2: ("s5EC2", only(2, val("r"))),
                  ROM_BASE + 0x6DC6: ("s6DC6", dc6), ROM_BASE + 0x7E7E: ("s7E7E", only(1, val("r"))),
-                 ROM_BASE + 0x67A2: ("s67A2", only(1, val("r"))), ROM_BASE + 0x7EBA: ("s7EBA", eba)}
+                 ROM_BASE + 0x7EBA: ("s7EBA", eba)}
     for _ in range(80):
         V["r"] = pick([0, 1, 0xFF, 0x7000, R.getrandbits(32)])
         a, b, c, d, e, f, g = [R.getrandbits(32) for _ in range(7)]
@@ -1486,5 +1490,81 @@ def batch5(check, R, edge, only, s):
         m = world(); m.update(io(be32(TGT) + be32(ln) + be32(R.getrandbits(32)) + be32(R.getrandbits(32)) + rb(0x40)))
         m[TGT] = rb(0x80)
         check("cmdSendEpp", "brom_cmdSendEpp", ROM_BASE + 0x9570, th(0x9570), [], m, 0, hooks=H, budget=200000)
+
+
+# ---------------------------------------------------------------------------
+# Batch 6: security configuration bits, key registers, reboot path,
+# crypto size checks and table accessors (0xFFF06398 .. 0xFFF067E8).
+# ---------------------------------------------------------------------------
+def batch6(check, R, edge, only, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    th = lambda a: (ROM_BASE + a) not in FARM
+    def cfgregs():
+        return {0xA01C0060: rb(4), 0xA01C0130: rb(4), 0xA0110000: rb(0x80)}
+    getters = [("scBit5", "brom_scBit5", ROM_BASE + 0x65E4), ("scSbc", "brom_scSbc", ROM_BASE + 0x65EE), ("scDaa", "brom_scDaa", ROM_BASE + 0x65F8),
+               ("scSla", "brom_scSla", ROM_BASE + 0x6602), ("scKeyIdxA", "brom_scKeyIdxA", ROM_BASE + 0x6622), ("scKeyIdxB", "brom_scKeyIdxB", ROM_BASE + 0x662E),
+               ("scOne", "brom_scOne", ROM_BASE + 0x663A), ("scBit6", "brom_scBit6", ROM_BASE + 0x663E), ("scField9", "brom_scField9", ROM_BASE + 0x6656),
+               ("scB5", "brom_scB5", ROM_BASE + 0x666A), ("scB9", "brom_scB9", ROM_BASE + 0x668A), ("secTab", "brom_secTabA", ROM_BASE + 0x678A),
+               ("secTab", "brom_secTabAWord", ROM_BASE + 0x678E), ("secTab", "brom_secTabB", ROM_BASE + 0x6794), ("secTab", "brom_secTabC", ROM_BASE + 0x6798),
+               ("secTab", "brom_secTabCWord", ROM_BASE + 0x679C), ("secZero2", "brom_secZero2", ROM_BASE + 0x67BA)]
+    for _ in range(60):
+        m = cfgregs()
+        for label, name, a in getters:
+            check(label, name, a, a not in FARM, [], m, 0)
+        ctl = [("secCtl", "brom_secCtlBit4", ROM_BASE + 0x653C), ("secCtl", "brom_secCtlBit9", ROM_BASE + 0x65C8), ("secCtl", "brom_secCtlBit9b", ROM_BASE + 0x64C8),
+               ("secCtl", "brom_secCtlBit9c", ROM_BASE + 0x63B4), ("secKeyClear", "brom_secKeyClear", ROM_BASE + 0x6528)]
+        for label, name, a in ctl:
+            check(label, name, a, a not in FARM, [], m, 0, cmp_ret=False)
+        check("secCtl", "brom_secCtlBit8", ROM_BASE + 0x65A4, th(0x65A4), [pick([0, 1, 2, 0x100, 0xFFFFFFFF])], m, 0, cmp_ret=False)
+        m2 = dict(m); m2[0x70007C00] = rb(32)
+        check("secKeyLoad", "brom_secKeyLoad", ROM_BASE + 0x6512, th(0x6512), [0x70007C00], m2, 0, cmp_ret=False)
+        check("secEngineKick", "brom_secEngineKick", ROM_BASE + 0x67A2, th(0x67A2), [pick([0, 1, 2, 0xFFFFFFFF])], m, 0)
+    for tick in (500, 2000, 13000, 0x196E, 0x196F, 0x32DC, 0x32DD, 0x32DE):
+        check("rebootWait", "brom_rebootWait", ROM_BASE + 0x6490, th(0x6490), [], cfgregs(), R.getrandbits(32),
+              cmp_ret=False, tick=tick, budget=300000, ticks=True)
+        check("reboot", "brom_reboot", ROM_BASE + 0x6398, th(0x6398), [pick([0, 1, 7])], cfgregs(), R.getrandbits(32),
+              cmp_ret=False, tick=tick, budget=300000, ticks=True)
+    check("rebootWait", "brom_rebootWait", ROM_BASE + 0x6490, th(0x6490), [], cfgregs(), 0, cmp_ret=False, budget=5000)
+    PARB, REC, DEV, CFG = 0x70007800, 0x70007900, 0x70007A00, 0x70007B00
+    for _ in range(600):
+        m = cfgregs()
+        m[0xA01C0060] = U32(R.getrandbits(32) & ~pick([0, 0x2, 0x20, 0x22, 0x22, 0x22]))
+        m[0x70004214] = U32(pick([0, 0, PARB]))
+        m[PARB] = rb(0x40) + U32(R.getrandbits(32) & ~pick([0, 4, 4]) | pick([0, 0x10]))
+        m[REC] = rb(13) + bytes([pick([0, 1, 2, 3, 4, 4, 5, 6, 0xFF])]) + U16(pick([0, 0xFE, 0xFF, 0x100, 0xFFFF])) + rb(4)
+        m[DEV] = rb(8) + bytes([pick([0, 0, 1]), pick([0, 0, 1])]) + rb(6)
+        m[CFG] = rb(8) + U32(R.getrandbits(32) & ~pick([0, 1, 2, 3])) + rb(4)
+        m[0x70004764] = rb(0x18); m[0xA0530000] = rb(0x40); m[0x70004090] = bytes([pick([0, 1])])
+        args = [pick([0, REC, REC, REC]), pick([0, DEV, DEV]), pick([0, CFG, CFG])]
+        check("ftRebootCheck", "brom_ftRebootCheck", ROM_BASE + 0x63C2, th(0x63C2), args, m, R.getrandbits(32),
+              cmp_ret=False, tick=4000, budget=300000)
+    for _ in range(200):                          # second path: SBC or bit 5 set, loaded image, cfg flag 0x1
+        m = cfgregs(); m[0xA01C0060] = U32(R.getrandbits(32) | pick([0x2, 0x20, 0x22]))
+        m[0x70004214] = U32(0)
+        m[REC] = rb(13) + bytes([pick([2, 3, 4, 5])]) + U16(pick([0, 0xFE, 0xFF])) + rb(4)
+        m[CFG] = rb(8) + U32(R.getrandbits(32) | 1) + rb(4)
+        m[0x70004764] = rb(0x18); m[0xA0530000] = rb(0x40); m[0x70004090] = bytes([pick([0, 1])])
+        check("ftRebootCheck", "brom_ftRebootCheck", ROM_BASE + 0x63C2, th(0x63C2), [REC, DEV, CFG], m, R.getrandbits(32),
+              cmp_ret=False, tick=4000, budget=300000)
+    OUT = 0x70007E00
+    for n in edge + [15, 16, 17, 0xE5F, 0xE60, 0xE61, 0x1000] + [R.getrandbits(13) for _ in range(20)]:
+        for out in (0, OUT):
+            m = {OUT: rb(4)}
+            check("secNeed", "brom_secNeed16", ROM_BASE + 0x669C, th(0x669C), [n, out], m, 0)
+            check("secNeed", "brom_secNeedWorkB", ROM_BASE + 0x6704, th(0x6704), [n, out], m, 0)
+            check("secNeed", "brom_secNeedWorkA", ROM_BASE + 0x67D0, th(0x67D0), [n, out], m, 0)
+    for _ in range(300):
+        arg = pick([0, OUT, OUT, OUT])
+        buf = pick([0, 0, 0x70005000, 0x70005001, 0x70005002, R.getrandbits(32)])
+        ln = pick([0, 1, 255, 256, 257, 0xFFFFFFFF, R.getrandbits(32)])
+        check("secArgInit", "brom_secArgInit", ROM_BASE + 0x66B0, th(0x66B0),
+              [arg, buf, ln, R.getrandbits(32), R.getrandbits(32)], {OUT: rb(16)}, 0)
+    for _ in range(200):
+        ln = pick([0, 3, 4, 8, 16, 63, 64, R.randrange(65)])
+        kl = pick([4, 8, 12, 16, 20, 64, 5, 7, R.randrange(4, 65)])
+        m = {0x70007C00: rb(0x40), 0x70007D00: rb(0x40), 0x70007E00: rb(0x40)}
+        check("xorWords", "brom_xorWords", ROM_BASE + 0x671C, th(0x671C), [0x70007C00, ln, 0x70007D00, 0x70007E00, kl], m, 0,
+              cmp_ret=False, budget=100000)
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

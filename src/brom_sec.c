@@ -29,6 +29,7 @@
 #include "brom_log.h"
 #include "usb_hw.h"
 #include "brom_sec.h"
+#include "brom_seccfg.h"
 
 #define BROM_A0710_BASE          (0xA0710000)
 #define BROM_A0710_KEY           (BROM_A0710_BASE + 0x68)   /* half-word */
@@ -132,14 +133,14 @@ kal_uint32 brom_a0710Lock(void)
 /**********************************************************
 Description : Secure boot (SBC) enabled?
 Input       : None
-Output      : sub_FFF065EE(), or 0 when the parameter block clears it
+Output      : brom_scSbc(), or 0 when the parameter block clears it
 Assumptions : was sub_FFF04ED4 (0xFFF04ED4).  Flag 0x8 of the parameter
               block switches it off.  Meaning from the public protocol
               [guess].
 ***********************************************************/
 kal_uint32 brom_secSbc(void)
 {
-   kal_uint32 r = sub_FFF065EE();
+   kal_uint32 r = brom_scSbc();
    kal_uint8 *p = g_brom_sec_param;
 
    if ((0 != p) && (0 != (BROM_SEC_PARAM_FLAGS(p) & 8)))
@@ -153,14 +154,14 @@ kal_uint32 brom_secSbc(void)
 /**********************************************************
 Description : SLA (authentication of the host) required?
 Input       : None
-Output      : sub_FFF06602(), or 0
+Output      : brom_scSla(), or 0
 Assumptions : was sub_FFF04EEC (0xFFF04EEC).  Off when flag 0x1 of the
               parameter block or flag 0x1 of the authentication record
               is set.  [guess] meaning.
 ***********************************************************/
 kal_uint32 brom_secSla(void)
 {
-   kal_uint32 r = sub_FFF06602();
+   kal_uint32 r = brom_scSla();
    kal_uint8 *p = g_brom_sec_param;
 
    if ((0 != p) && (0 != (BROM_SEC_PARAM_FLAGS(p) & 1)))
@@ -181,13 +182,13 @@ kal_uint32 brom_secSla(void)
 /**********************************************************
 Description : DAA (download agent authentication) required?
 Input       : None
-Output      : sub_FFF065F8(), or 0
+Output      : brom_scDaa(), or 0
 Assumptions : was sub_FFF04F12 (0xFFF04F12).  Off with flag 0x2 of the
               parameter block.  [guess] meaning.
 ***********************************************************/
 kal_uint32 brom_secDaa(void)
 {
-   kal_uint32 r = sub_FFF065F8();
+   kal_uint32 r = brom_scDaa();
    kal_uint8 *p = g_brom_sec_param;
 
    if ((0 != p) && (0 != (BROM_SEC_PARAM_FLAGS(p) & 2)))
@@ -199,7 +200,7 @@ kal_uint32 brom_secDaa(void)
 }
 
 /**********************************************************
-Description : Entry of ROM table A picked by sub_FFF06622().
+Description : Entry of ROM table A picked by brom_scKeyIdxA().
 Input       : None
 Output      : 0xFFF0B54C + 272 * index
 Assumptions : was sub_FFF04F40 (0xFFF04F40).  Contents [unknown]
@@ -207,23 +208,23 @@ Assumptions : was sub_FFF04F40 (0xFFF04F40).  Contents [unknown]
 ***********************************************************/
 const kal_uint8 *brom_secKeyTabA(void)
 {
-   return (const kal_uint8 *)(BROM_SEC_KEYTAB_A + BROM_SEC_ENTRY_SIZE * sub_FFF06622());
+   return (const kal_uint8 *)(BROM_SEC_KEYTAB_A + BROM_SEC_ENTRY_SIZE * brom_scKeyIdxA());
 }
 
 /**********************************************************
-Description : Entry of ROM table B picked by sub_FFF0662E().
+Description : Entry of ROM table B picked by brom_scKeyIdxB().
 Input       : None
 Output      : 0xFFF0B98C + 272 * index
 Assumptions : was sub_FFF04F52 (0xFFF04F52).
 ***********************************************************/
 const kal_uint8 *brom_secKeyTabB(void)
 {
-   return (const kal_uint8 *)(BROM_SEC_KEYTAB_B + BROM_SEC_ENTRY_SIZE * sub_FFF0662E());
+   return (const kal_uint8 *)(BROM_SEC_KEYTAB_B + BROM_SEC_ENTRY_SIZE * brom_scKeyIdxB());
 }
 
 /**********************************************************
 Description : Call sub_FFF06BD6 with an argument block {a, 0x20C, four
-              words from sub_FFF0678A()}.
+              words from brom_secTabA()}.
 Input       : a, b
 Output      : its result
 Assumptions : was sub_FFF04F64 (0xFFF04F64).  Purpose [unknown].
@@ -235,7 +236,7 @@ kal_uint32 brom_secWrapA(kal_uint32 a, kal_uint32 b)
 
    blk[0] = a;
    blk[1] = 0x20C;
-   w = sub_FFF0678A();
+   w = brom_secTabA();
    blk[2] = w[0];
    blk[3] = w[1];
    blk[4] = w[2];
@@ -244,7 +245,7 @@ kal_uint32 brom_secWrapA(kal_uint32 a, kal_uint32 b)
 }
 
 /**********************************************************
-Description : sub_FFF05EC2(a, b) when sub_FFF0663E() is set.
+Description : sub_FFF05EC2(a, b) when brom_scBit6() is set.
 Input       : a, b
 Output      : its result, else 0
 Assumptions : was sub_FFF04F94 (0xFFF04F94).
@@ -253,7 +254,7 @@ kal_uint32 brom_secWrapB(kal_uint32 a, kal_uint32 b)
 {
    kal_uint32 r = 0;
 
-   if (0 != sub_FFF0663E())
+   if (0 != brom_scBit6())
    {
       r = sub_FFF05EC2(a, b);
    }
@@ -294,9 +295,9 @@ kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
    blk[5]     = f;
    blk[6]     = g;
    blk[7]     = 3;
-   sub_FFF06512(d);
+   brom_secKeyLoad((const kal_uint32 *)d);
    r = sub_FFF06E50(BROM_SEC_CTX_A, BROM_SEC_CTX_B2, blk);
-   sub_FFF06528(r);
+   brom_secKeyClear();
    return r;
 }
 
@@ -345,7 +346,7 @@ Input       : a -- unused; ctx -- 48-byte area; cfg
 Output      : 0
 Assumptions : was sub_FFF0806E (0xFFF0806E).  0x10: write 2 to
               0xA01100C0; 0x20: sub_FFF07E7E(0) and clear both halves of
-              ctx; flag 0x40 clear: sub_FFF067A2(0) and clear ctx.
+              ctx; flag 0x40 clear: brom_secEngineKick(0) and clear ctx.
 ***********************************************************/
 kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 {
@@ -365,7 +366,7 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 
    if (0 == (*(volatile const kal_uint32 *)(cfg + 16) & 0x40))
    {
-      sub_FFF067A2(0);
+      brom_secEngineKick(0);
       __rt_memclr(ctx, 48);
    }
 

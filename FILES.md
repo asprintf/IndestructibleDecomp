@@ -16,6 +16,7 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/brom_ftab.c, inc/brom_ftab.h | function table at 0x70004060: wrappers and entries 0, 2..5 (clock set-up) (9) | ours | [dump] tested |
 | src/brom_dacmd.c, inc/brom_dacmd.h | download-agent and security commands: SEND_DA, JUMP_DA, JUMP_BL, SEND_CERT, SEND_AUTH, SEND_EPP, 0x88, 0xDA, 0xE3..0xE6, DA block list (15) | ours | [dump] tested |
 | src/brom_imghdr.c, inc/brom_imghdr.h | image header checks (FILE_INFO / MMM sections), image range list, scrub before a DA runs, EPP_PARAM probe (12) | ours | [dump] tested |
+| src/brom_seccfg.c, inc/brom_seccfg.h | security configuration bits (0xA01C0060/0130), key registers and control word (0xA0110000), reboot path (function table entry 7), crypto size checks (33) | ours | [dump] tested |
 | src/brom_sec.c, inc/brom_sec.h | security helpers: SBC/SLA/DAA flags, 0xA0710 lock, key tables, crypto call wrappers (20) | ours | [dump] tested |
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
 | src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |

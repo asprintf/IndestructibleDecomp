@@ -161,6 +161,14 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 - JUMP_BL, JUMP_DA, SEND_DA and 0x88 return nothing meaningful (r0 is whatever the last callee left), so they are void in C.
 - Harness: stubs clobber r3, so `Box` keeps the caller's r3 (`box.r3`) for 4-argument callees; mismatch output names the first differing call.
 
+## Security configuration (batch 6)
+
+- 0xA01C0060: bit 1 SBC, bit 2 DAA, bit 3 SLA (what GET_TARGET_CONFIG reports, unless the parameter block at *0x70004214 clears it), plus bits 5, 6 and 9..13 with unknown meaning. 0xA01C0130 bits 0-1 / 7 pick the entry of the two 272-byte key tables. All read-only here.
+- 0xA0110000: bits 0-3 boot configuration field; bit 4, bit 8 (set before the reboot wait) and bit 9 are set by the security code. Eight key words at 0xA0110060 are loaded around the 0xFFF06DC6 engine call and cleared after it.
+- Function table entry 7 (0xFFF063C2) decides after a boot attempt whether to reboot: flag 0x700043B8 = 1, control bit 8, then a ~0x32DD-tick wait (the reset presumably hits during it). It stops and restarts the protection unit around that.
+- 0xFFF0671C XORs words with a repeating key; it takes the remainder from the ARM library divide (r1 of `brom_udiv`), so the C reads that routine's result as 64 bits.
+- Harness: `check(..., ticks=True)` also compares the number of timer reads, for wait loops whose only effect is how long they wait.
+
 ## Open questions / next steps
 1. Callees of the boot logic still in ROM: image load `0xFFF0A5C8` (and `0xFFF0A078`, `0xFFF0A3B2`, `0xFFF0A57E`),
    `0xFFF0A878`, UART host check `0xFFF09880`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,

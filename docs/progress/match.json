@@ -1,0 +1,2018 @@
+{
+ "compiler": "ARM ADS 1.2 [Build 805], armcc/tcc -O1 -cpu ARM926EJ-S -apcs /interwork",
+ "generated_by": "tools/match_c.py",
+ "functions": {
+  "FFF00140": {
+   "name": "brom_haltIfMpuEnabled",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0014E": {
+   "name": "brom_mpuStart",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00172": {
+   "name": "brom_mpuStop",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00186": {
+   "name": "brom_mpuIsActive",
+   "status": "differs",
+   "score": 0.625
+  },
+  "FFF0019A": {
+   "name": "brom_mpuRestartOpenAddr0",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF001B2": {
+   "name": "brom_mpuModeBIfOn_1B2",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF001CA": {
+   "name": "brom_mpuModeBAIfOn",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF001E2": {
+   "name": "brom_mpuModeBIfOn_1E2",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00200": {
+   "name": "brom_mpuProgramRegions",
+   "status": "differs",
+   "score": 0.806
+  },
+  "FFF00242": {
+   "name": "brom_mpuHookBefore",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00244": {
+   "name": "brom_mpuHookAfter",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00246": {
+   "name": "brom_mpuUnprotectAddr0",
+   "status": "differs",
+   "score": 0.824
+  },
+  "FFF00266": {
+   "name": "brom_mpuCheck",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0026E": {
+   "name": "brom_mpuSetupRegions",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF002C4": {
+   "name": "brom_mpuDisableRegions",
+   "status": "differs",
+   "score": 0.85
+  },
+  "FFF0031A": {
+   "name": "brom_mpuModeB_31A",
+   "status": "differs",
+   "score": 0.0
+  },
+  "FFF00322": {
+   "name": "brom_mpuModeBA",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF0032E": {
+   "name": "brom_mpuModeB_32E",
+   "status": "differs",
+   "score": 0.0
+  },
+  "FFF00340": {
+   "name": "brom_mpuSetMode3",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00348": {
+   "name": "brom_mpuSetMode13",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00350": {
+   "name": "brom_mpuClearStatus",
+   "status": "differs",
+   "score": 0.1
+  },
+  "FFF00366": {
+   "name": "brom_mpuSetRegion",
+   "status": "differs",
+   "score": 0.964
+  },
+  "FFF0039E": {
+   "name": "brom_mpuEnableRegion",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF003CC": {
+   "name": "brom_mpuClearRegions",
+   "status": "differs",
+   "score": 0.913
+  },
+  "FFF003FA": {
+   "name": "brom_mpuInit",
+   "status": "differs",
+   "score": 0.444
+  },
+  "FFF00422": {
+   "name": "brom_mpuIsEnabled",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00432": {
+   "name": "brom_mpuEnable",
+   "status": "differs",
+   "score": 0.4
+  },
+  "FFF0044C": {
+   "name": "brom_mpuReset",
+   "status": "differs",
+   "score": 0.471
+  },
+  "FFF0047C": {
+   "name": "brom_uartClock",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF00488": {
+   "name": "brom_uartReinit",
+   "status": "differs",
+   "score": 0.867
+  },
+  "FFF004AC": {
+   "name": "brom_ftabCall3",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF004B8": {
+   "name": "brom_ftabCall5",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF004C4": {
+   "name": "brom_ftUartClock",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF004E0": {
+   "name": "brom_ftClockSwitch",
+   "status": "differs",
+   "score": 0.713
+  },
+  "FFF00554": {
+   "name": "brom_ftZero",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00558": {
+   "name": "brom_ftClockBit12",
+   "status": "differs",
+   "score": 0.6
+  },
+  "FFF00578": {
+   "name": "bl_timeStampClear",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF00590": {
+   "name": "bl_timeStampInit",
+   "status": "differs",
+   "score": 0.467
+  },
+  "FFF005EC": {
+   "name": "bl_timeStampMark",
+   "status": "differs",
+   "score": 0.136
+  },
+  "FFF0061C": {
+   "name": "bl_timeStampSetInfo",
+   "status": "differs",
+   "score": 0.857
+  },
+  "FFF00646": {
+   "name": "bl_timeStampConvert",
+   "status": "differs",
+   "score": 0.481
+  },
+  "FFF006BC": {
+   "name": "bl_getTimeStamp",
+   "status": "differs",
+   "score": 0.0
+  },
+  "FFF006C4": {
+   "name": "bl_timeStampToUs",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF006CC": {
+   "name": "bl_timeStampToMs",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF03340": {
+   "name": "usbdl_linkUp",
+   "status": "differs",
+   "score": 0.65
+  },
+  "FFF03368": {
+   "name": "usbdl_linkDown",
+   "status": "differs",
+   "score": 0.538
+  },
+  "FFF03382": {
+   "name": "usbdl_log_print",
+   "status": "differs",
+   "score": 0.917
+  },
+  "FFF033D2": {
+   "name": "usbdl_waitStartCmd",
+   "status": "differs",
+   "score": 0.637
+  },
+  "FFF034AC": {
+   "name": "usbdl_initState",
+   "status": "differs",
+   "score": 0.576
+  },
+  "FFF0355E": {
+   "name": "usbdl_cableIn",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF03566": {
+   "name": "usbdl_wdtFlag",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0357A": {
+   "name": "usbdl_detect",
+   "status": "differs",
+   "score": 0.364
+  },
+  "FFF035FE": {
+   "name": "usbdl_hostWait",
+   "status": "differs",
+   "score": 0.444
+  },
+  "FFF03638": {
+   "name": "usbdl_readBytes",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF03652": {
+   "name": "usbdl_writeBytes",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0366C": {
+   "name": "usbdl_comModePin",
+   "status": "differs",
+   "score": 0.933
+  },
+  "FFF0368C": {
+   "name": "usbdl_getComMode",
+   "status": "differs",
+   "score": 0.875
+  },
+  "FFF036BC": {
+   "name": "usbdl_getDeviceIds",
+   "status": "differs",
+   "score": 0.581
+  },
+  "FFF0377C": {
+   "name": "usbdl_evtSeq",
+   "status": "differs",
+   "score": 0.167
+  },
+  "FFF03786": {
+   "name": "usbdl_evtLog",
+   "status": "differs",
+   "score": 0.25
+  },
+  "FFF037C4": {
+   "name": "usbdl_evtLogInit",
+   "status": "differs",
+   "score": 0.842
+  },
+  "FFF037FC": {
+   "name": "usbdl_getDevInfo",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF03800": {
+   "name": "usbdl_getStrTable",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF03802": {
+   "name": "usbdl_addr20",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF03806": {
+   "name": "usbdl_getInfoFns",
+   "status": "differs",
+   "score": 0.0
+  },
+  "FFF0380C": {
+   "name": "usbdl_hookUp",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0380E": {
+   "name": "usbdl_hookDown",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF03814": {
+   "name": "usbd_clearState",
+   "status": "differs",
+   "score": 0.479
+  },
+  "FFF038CE": {
+   "name": "usbd_setEp0RxCb",
+   "status": "differs",
+   "score": 0.25
+  },
+  "FFF038D4": {
+   "name": "usbd_ep0Send",
+   "status": "differs",
+   "score": 0.636
+  },
+  "FFF038EA": {
+   "name": "usbd_resetEps",
+   "status": "differs",
+   "score": 0.093
+  },
+  "FFF039C2": {
+   "name": "usbd_ep0TxData",
+   "status": "differs",
+   "score": 0.274
+  },
+  "FFF03A14": {
+   "name": "usbd_getStatus",
+   "status": "differs",
+   "score": 0.517
+  },
+  "FFF03A88": {
+   "name": "usbd_feature",
+   "status": "differs",
+   "score": 0.327
+  },
+  "FFF03AFC": {
+   "name": "usbd_getInterface",
+   "status": "differs",
+   "score": 0.286
+  },
+  "FFF03B0E": {
+   "name": "usbd_getConfiguration",
+   "status": "differs",
+   "score": 0.273
+  },
+  "FFF03B42": {
+   "name": "usbd_setInterface",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF03B4E": {
+   "name": "usbd_setConfiguration",
+   "status": "differs",
+   "score": 0.172
+  },
+  "FFF03B8E": {
+   "name": "usbd_getDescriptor",
+   "status": "differs",
+   "score": 0.267
+  },
+  "FFF03C18": {
+   "name": "usbd_setAddress",
+   "status": "differs",
+   "score": 0.531
+  },
+  "FFF03C5A": {
+   "name": "usbd_stdRequest",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF03D10": {
+   "name": "usbd_setup",
+   "status": "differs",
+   "score": 0.322
+  },
+  "FFF03D8A": {
+   "name": "usbd_ep0RxData",
+   "status": "differs",
+   "score": 0.3
+  },
+  "FFF03DA2": {
+   "name": "usbd_ep0Isr",
+   "status": "differs",
+   "score": 0.727
+  },
+  "FFF03E34": {
+   "name": "usbd_onReset",
+   "status": "differs",
+   "score": 0.271
+  },
+  "FFF03EB0": {
+   "name": "usbd_init",
+   "status": "differs",
+   "score": 0.815
+  },
+  "FFF03F0C": {
+   "name": "usbhw_assert",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF03F0E": {
+   "name": "usbhw_resetCallbacks",
+   "status": "differs",
+   "score": 0.226
+  },
+  "FFF03F42": {
+   "name": "usbhw_clearHalts",
+   "status": "differs",
+   "score": 0.444
+  },
+  "FFF03F66": {
+   "name": "usbhw_setCallback",
+   "status": "differs",
+   "score": 0.118
+  },
+  "FFF03FA8": {
+   "name": "usbhw_isHalted",
+   "status": "differs",
+   "score": 0.688
+  },
+  "FFF03FCA": {
+   "name": "usbhw_setPullup",
+   "status": "differs",
+   "score": 0.929
+  },
+  "FFF03FE6": {
+   "name": "usbhw_power",
+   "status": "differs",
+   "score": 0.951
+  },
+  "FFF0404A": {
+   "name": "usbhw_powerViaTable",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF04056": {
+   "name": "usbhw_pullupOn",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF0405A": {
+   "name": "usbhw_setPowerReg",
+   "status": "differs",
+   "score": 0.75
+  },
+  "FFF04062": {
+   "name": "usbhw_enableEp0Intr",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF04070": {
+   "name": "usbhw_resetIntrEnables",
+   "status": "differs",
+   "score": 0.875
+  },
+  "FFF04080": {
+   "name": "usbhw_reinit",
+   "status": "differs",
+   "score": 0.909
+  },
+  "FFF0409A": {
+   "name": "usbhw_setAddress",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF040A4": {
+   "name": "usbhw_cfgTxEp",
+   "status": "differs",
+   "score": 0.75
+  },
+  "FFF040B4": {
+   "name": "usbhw_cfgRxEp",
+   "status": "differs",
+   "score": 0.75
+  },
+  "FFF040C4": {
+   "name": "usbhw_txEpEnable",
+   "status": "differs",
+   "score": 0.129
+  },
+  "FFF040FC": {
+   "name": "usbhw_rxEpEnable",
+   "status": "differs",
+   "score": 0.129
+  },
+  "FFF0415E": {
+   "name": "usbhw_readFifo",
+   "status": "differs",
+   "score": 0.714
+  },
+  "FFF04162": {
+   "name": "usbhw_writeFifo",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0418C": {
+   "name": "usbhw_setHalt",
+   "status": "differs",
+   "score": 0.22
+  },
+  "FFF04208": {
+   "name": "usbhw_ep0Status",
+   "status": "differs",
+   "score": 0.154
+  },
+  "FFF04230": {
+   "name": "usbhw_ep0Ctrl",
+   "status": "differs",
+   "score": 0.432
+  },
+  "FFF04278": {
+   "name": "usbhw_ep0RxCount",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF0428E": {
+   "name": "usbhw_txReady",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF042C4": {
+   "name": "usbhw_rxCount",
+   "status": "differs",
+   "score": 0.588
+  },
+  "FFF042E8": {
+   "name": "usbhw_rxClear",
+   "status": "differs",
+   "score": 0.786
+  },
+  "FFF04306": {
+   "name": "usbhw_latchTxIntr",
+   "status": "differs",
+   "score": 0.286
+  },
+  "FFF04314": {
+   "name": "usbhw_isr",
+   "status": "differs",
+   "score": 0.422
+  },
+  "FFF04370": {
+   "name": "usbhw_clockOff",
+   "status": "differs",
+   "score": 0.75
+  },
+  "FFF04378": {
+   "name": "usbhw_clockOn",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF04382": {
+   "name": "usbhw_phyHook",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF04388": {
+   "name": "usbd_addInterface",
+   "status": "differs",
+   "score": 0.167
+  },
+  "FFF043A6": {
+   "name": "usbd_setDevClass",
+   "status": "differs",
+   "score": 0.273
+  },
+  "FFF043BA": {
+   "name": "usbd_clearInterfaces",
+   "status": "differs",
+   "score": 0.6
+  },
+  "FFF043C2": {
+   "name": "usbd_clearDevClass",
+   "status": "differs",
+   "score": 0.4
+  },
+  "FFF043CC": {
+   "name": "usbd_allocIntrEp",
+   "status": "differs",
+   "score": 0.2
+  },
+  "FFF043E6": {
+   "name": "usbd_allocInEp",
+   "status": "differs",
+   "score": 0.231
+  },
+  "FFF04402": {
+   "name": "usbd_allocOutEp",
+   "status": "differs",
+   "score": 0.231
+  },
+  "FFF0441E": {
+   "name": "usbd_allocIface",
+   "status": "differs",
+   "score": 0.286
+  },
+  "FFF0443C": {
+   "name": "usbd_addString",
+   "status": "differs",
+   "score": 0.353
+  },
+  "FFF04464": {
+   "name": "usbd_buildConfDesc",
+   "status": "differs",
+   "score": 0.13
+  },
+  "FFF044E2": {
+   "name": "usbd_clearCounts",
+   "status": "differs",
+   "score": 0.143
+  },
+  "FFF044EC": {
+   "name": "usbd_buildDescriptors",
+   "status": "differs",
+   "score": 0.296
+  },
+  "FFF045EA": {
+   "name": "usbd_enableInterfaces",
+   "status": "differs",
+   "score": 0.7
+  },
+  "FFF0462C": {
+   "name": "usbdl_hostAlive",
+   "status": "differs",
+   "score": 0.294
+  },
+  "FFF04654": {
+   "name": "usbdl_powerUp",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF04666": {
+   "name": "usbdl_registerAcm",
+   "status": "differs",
+   "score": 0.582
+  },
+  "FFF046FE": {
+   "name": "usbdl_usbStart",
+   "status": "differs",
+   "score": 0.554
+  },
+  "FFF0478E": {
+   "name": "usbdl_usbStop",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF047BA": {
+   "name": "usbdl_poll",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF047C2": {
+   "name": "usbdl_rxReset",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF047F4": {
+   "name": "usbdl_sendByte",
+   "status": "differs",
+   "score": 0.676
+  },
+  "FFF04844": {
+   "name": "usbdl_flush",
+   "status": "differs",
+   "score": 0.432
+  },
+  "FFF0488C": {
+   "name": "usbdl_rxPop",
+   "status": "differs",
+   "score": 0.13
+  },
+  "FFF048BA": {
+   "name": "usbdl_recvByteBlocking",
+   "status": "differs",
+   "score": 0.778
+  },
+  "FFF048E6": {
+   "name": "usbdl_recvBytePoll",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF04960": {
+   "name": "usbacm_lineCodingToUart",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF04974": {
+   "name": "usbacm_setLineCodingDone",
+   "status": "differs",
+   "score": 0.682
+  },
+  "FFF049A8": {
+   "name": "usbacm_classRequest",
+   "status": "differs",
+   "score": 0.548
+  },
+  "FFF04A00": {
+   "name": "usbacm_commInit",
+   "status": "differs",
+   "score": 0.13
+  },
+  "FFF04AF6": {
+   "name": "usbacm_commEnable",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF04B02": {
+   "name": "usbacm_commHook",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF04B04": {
+   "name": "usbacm_dataRxReset",
+   "status": "differs",
+   "score": 0.4
+  },
+  "FFF04B16": {
+   "name": "usbacm_dataRx",
+   "status": "differs",
+   "score": 0.522
+  },
+  "FFF04B48": {
+   "name": "usbacm_dataTxReset",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF04B5A": {
+   "name": "usbacm_dataTxDone",
+   "status": "differs",
+   "score": 0.6
+  },
+  "FFF04B64": {
+   "name": "usbacm_dataInit",
+   "status": "differs",
+   "score": 0.303
+  },
+  "FFF04C42": {
+   "name": "usbacm_dataEnable",
+   "status": "differs",
+   "score": 0.367
+  },
+  "FFF04C7E": {
+   "name": "usbacm_dataHook",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF04C80": {
+   "name": "usbacm_vcomRxReset",
+   "status": "differs",
+   "score": 0.3
+  },
+  "FFF04C92": {
+   "name": "usbacm_vcomTxReset",
+   "status": "differs",
+   "score": 0.4
+  },
+  "FFF04CA4": {
+   "name": "usbacm_vcomInit",
+   "status": "differs",
+   "score": 0.543
+  },
+  "FFF04DA0": {
+   "name": "usbacm_vcomEnable",
+   "status": "differs",
+   "score": 0.324
+  },
+  "FFF04DD2": {
+   "name": "usbacm_vcomHook",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF04DD4": {
+   "name": "usbacm_clearPtrs",
+   "status": "differs",
+   "score": 0.222
+  },
+  "FFF04DE4": {
+   "name": "usbacm_clearPtrs2",
+   "status": "differs",
+   "score": 0.222
+  },
+  "FFF04DF8": {
+   "name": "brom_waitA0710Idle",
+   "status": "differs",
+   "score": 0.947
+  },
+  "FFF04E24": {
+   "name": "brom_a0710Start",
+   "status": "differs",
+   "score": 0.714
+  },
+  "FFF04E44": {
+   "name": "brom_a0710WaitLong",
+   "status": "differs",
+   "score": 0.909
+  },
+  "FFF04E5C": {
+   "name": "brom_a0710Unlock",
+   "status": "differs",
+   "score": 0.7
+  },
+  "FFF04E8A": {
+   "name": "brom_a0710Lock",
+   "status": "differs",
+   "score": 0.733
+  },
+  "FFF04ED4": {
+   "name": "brom_secSbc",
+   "status": "differs",
+   "score": 0.818
+  },
+  "FFF04EEC": {
+   "name": "brom_secSla",
+   "status": "differs",
+   "score": 0.833
+  },
+  "FFF04F12": {
+   "name": "brom_secDaa",
+   "status": "differs",
+   "score": 0.818
+  },
+  "FFF04F40": {
+   "name": "brom_secKeyTabA",
+   "status": "differs",
+   "score": 0.875
+  },
+  "FFF04F52": {
+   "name": "brom_secKeyTabB",
+   "status": "differs",
+   "score": 0.875
+  },
+  "FFF04F64": {
+   "name": "brom_secWrapA",
+   "status": "differs",
+   "score": 0.423
+  },
+  "FFF04F94": {
+   "name": "brom_secWrapB",
+   "status": "differs",
+   "score": 0.923
+  },
+  "FFF04FB2": {
+   "name": "brom_secWrapC",
+   "status": "differs",
+   "score": 0.486
+  },
+  "FFF050E6": {
+   "name": "brom_secInit",
+   "status": "differs",
+   "score": 0.556
+  },
+  "FFF06398": {
+   "name": "brom_reboot",
+   "status": "differs",
+   "score": 0.0
+  },
+  "FFF063B4": {
+   "name": "brom_secCtlBit9c",
+   "status": "differs",
+   "score": 0.0
+  },
+  "FFF063C2": {
+   "name": "brom_ftRebootCheck",
+   "status": "differs",
+   "score": 0.44
+  },
+  "FFF06490": {
+   "name": "brom_rebootWait",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF064C8": {
+   "name": "brom_secCtlBit9b",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF064CC": {
+   "name": "brom_nullsub_64CC",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF064D4": {
+   "name": "brom_a0700Bit5Set",
+   "status": "differs",
+   "score": 0.625
+  },
+  "FFF064E6": {
+   "name": "brom_a0700NotOne",
+   "status": "differs",
+   "score": 0.625
+  },
+  "FFF064F8": {
+   "name": "brom_a0700Bit5",
+   "status": "differs",
+   "score": 0.4
+  },
+  "FFF06508": {
+   "name": "brom_one",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06510": {
+   "name": "brom_secNull",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06512": {
+   "name": "brom_secKeyLoad",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06528": {
+   "name": "brom_secKeyClear",
+   "status": "differs",
+   "score": 0.9
+  },
+  "FFF0653C": {
+   "name": "brom_secCtlBit4",
+   "status": "differs",
+   "score": 0.143
+  },
+  "FFF065A4": {
+   "name": "brom_secCtlBit8",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF065C8": {
+   "name": "brom_secCtlBit9",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF065E0": {
+   "name": "brom_secZero",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF065E4": {
+   "name": "brom_scBit5",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF065EE": {
+   "name": "brom_scSbc",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF065F8": {
+   "name": "brom_scDaa",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF06602": {
+   "name": "brom_scSla",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06616": {
+   "name": "brom_hwCfg130Bit10",
+   "status": "differs",
+   "score": 0.6
+  },
+  "FFF06622": {
+   "name": "brom_scKeyIdxA",
+   "status": "differs",
+   "score": 0.833
+  },
+  "FFF0662E": {
+   "name": "brom_scKeyIdxB",
+   "status": "differs",
+   "score": 0.833
+  },
+  "FFF0663A": {
+   "name": "brom_scOne",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0663E": {
+   "name": "brom_scBit6",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06656": {
+   "name": "brom_scField9",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF0666A": {
+   "name": "brom_scB5",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0668A": {
+   "name": "brom_scB9",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0669C": {
+   "name": "brom_secNeed16",
+   "status": "differs",
+   "score": 0.9
+  },
+  "FFF066B0": {
+   "name": "brom_secArgInit",
+   "status": "differs",
+   "score": 0.108
+  },
+  "FFF06704": {
+   "name": "brom_secNeedWorkB",
+   "status": "differs",
+   "score": 0.769
+  },
+  "FFF0671C": {
+   "name": "brom_xorWords",
+   "status": "differs",
+   "score": 0.708
+  },
+  "FFF0678A": {
+   "name": "brom_secTabA",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF0678E": {
+   "name": "brom_secTabAWord",
+   "status": "differs",
+   "score": 0.25
+  },
+  "FFF06794": {
+   "name": "brom_secTabB",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF06798": {
+   "name": "brom_secTabC",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF0679C": {
+   "name": "brom_secTabCWord",
+   "status": "differs",
+   "score": 0.25
+  },
+  "FFF067A2": {
+   "name": "brom_secEngineKick",
+   "status": "differs",
+   "score": 0.833
+  },
+  "FFF067BA": {
+   "name": "brom_secZero2",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF067D0": {
+   "name": "brom_secNeedWorkA",
+   "status": "differs",
+   "score": 0.769
+  },
+  "FFF06E64": {
+   "name": "brom_rsaStart",
+   "status": "differs",
+   "score": 0.299
+  },
+  "FFF06F4A": {
+   "name": "brom_rsaNop",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06F4E": {
+   "name": "brom_rsaUnsupported",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06F54": {
+   "name": "brom_rsaRun",
+   "status": "differs",
+   "score": 0.638
+  },
+  "FFF06FB8": {
+   "name": "brom_bnCopy",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06FC8": {
+   "name": "brom_bnBit",
+   "status": "differs",
+   "score": 0.593
+  },
+  "FFF06FF4": {
+   "name": "brom_bnBitLen",
+   "status": "differs",
+   "score": 0.487
+  },
+  "FFF07042": {
+   "name": "brom_bnFill",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0704E": {
+   "name": "brom_bnCmpN",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF07076": {
+   "name": "brom_bnSubN",
+   "status": "differs",
+   "score": 0.938
+  },
+  "FFF070B6": {
+   "name": "brom_bnMulLimb",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF070D6": {
+   "name": "brom_bnAddN",
+   "status": "differs",
+   "score": 0.933
+  },
+  "FFF070F4": {
+   "name": "brom_rsaQuotDigit",
+   "status": "differs",
+   "score": 0.404
+  },
+  "FFF07296": {
+   "name": "brom_bnSigLen",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF072AE": {
+   "name": "brom_bnCmp",
+   "status": "differs",
+   "score": 0.953
+  },
+  "FFF07308": {
+   "name": "brom_rsaDivMod",
+   "status": "differs",
+   "score": 0.726
+  },
+  "FFF07430": {
+   "name": "brom_rsaModExp",
+   "status": "differs",
+   "score": 0.237
+  },
+  "FFF0752E": {
+   "name": "brom_rsaSetMod",
+   "status": "differs",
+   "score": 0.2
+  },
+  "FFF075BE": {
+   "name": "brom_rsaExp",
+   "status": "differs",
+   "score": 0.488
+  },
+  "FFF07770": {
+   "name": "brom_rsaEngInit",
+   "status": "differs",
+   "score": 0.12
+  },
+  "FFF077B0": {
+   "name": "brom_bnMul",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF0786C": {
+   "name": "brom_rsaMontMul",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF07A68": {
+   "name": "brom_sha1Start",
+   "status": "differs",
+   "score": 0.714
+  },
+  "FFF07A96": {
+   "name": "brom_sha1Nop",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF07A9A": {
+   "name": "brom_sha1Run",
+   "status": "differs",
+   "score": 0.769
+  },
+  "FFF07ABC": {
+   "name": "brom_sha1Init",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF07AF0": {
+   "name": "brom_sha1Update",
+   "status": "differs",
+   "score": 0.776
+  },
+  "FFF07B54": {
+   "name": "brom_sha1Pad",
+   "status": "differs",
+   "score": 0.417
+  },
+  "FFF07BBE": {
+   "name": "brom_sha1Output",
+   "status": "differs",
+   "score": 0.826
+  },
+  "FFF07BF0": {
+   "name": "brom_sha1Final",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF07C4C": {
+   "name": "brom_sha1Block",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF07E4C": {
+   "name": "brom_desKeyPart",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF07E7E": {
+   "name": "brom_desSetKeys",
+   "status": "differs",
+   "score": 0.966
+  },
+  "FFF07EBA": {
+   "name": "brom_desRun",
+   "status": "differs",
+   "score": 0.193
+  },
+  "FFF07F58": {
+   "name": "brom_desStart",
+   "status": "differs",
+   "score": 0.366
+  },
+  "FFF0806E": {
+   "name": "brom_secCleanup",
+   "status": "differs",
+   "score": 0.733
+  },
+  "FFF080B4": {
+   "name": "brom_secCallEnc",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF080C6": {
+   "name": "brom_secCallDec",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF080E0": {
+   "name": "brom_keyParts",
+   "status": "differs",
+   "score": 0.118
+  },
+  "FFF08104": {
+   "name": "brom_keyCopy3",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF08148": {
+   "name": "brom_main",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF08160": {
+   "name": "brom_rangeCheck",
+   "status": "differs",
+   "score": 0.897
+  },
+  "FFF081D4": {
+   "name": "brom_rangeCheckGroups",
+   "status": "differs",
+   "score": 0.96
+  },
+  "FFF08208": {
+   "name": "brom_sramInit",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF08234": {
+   "name": "brom_rangeCheckAll",
+   "status": "differs",
+   "score": 0.702
+  },
+  "FFF08274": {
+   "name": "brom_rangeAddExtra",
+   "status": "differs",
+   "score": 0.214
+  },
+  "FFF082B0": {
+   "name": "brom_rangeGetRomTable",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF082C0": {
+   "name": "brom_jumpViaTable",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF082CC": {
+   "name": "brom_retryCount",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF082D2": {
+   "name": "brom_retryArmed",
+   "status": "differs",
+   "score": 0.375
+  },
+  "FFF082EC": {
+   "name": "brom_retryActive",
+   "status": "differs",
+   "score": 0.833
+  },
+  "FFF08306": {
+   "name": "brom_retryReset",
+   "status": "differs",
+   "score": 0.727
+  },
+  "FFF08322": {
+   "name": "brom_retryDelayRunning",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF0835C": {
+   "name": "brom_logTime",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF08376": {
+   "name": "brom_logImageInfo",
+   "status": "differs",
+   "score": 0.529
+  },
+  "FFF0839C": {
+   "name": "brom_logUsbInfo",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF083B8": {
+   "name": "brom_logSummary",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF083C8": {
+   "name": "brom_protectionOff",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF083D0": {
+   "name": "brom_bootFail",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF08422": {
+   "name": "brom_retryInit",
+   "status": "differs",
+   "score": 0.322
+  },
+  "FFF08472": {
+   "name": "brom_retryClear",
+   "status": "differs",
+   "score": 0.32
+  },
+  "FFF084A8": {
+   "name": "brom_bootCheck",
+   "status": "differs",
+   "score": 0.698
+  },
+  "FFF08526": {
+   "name": "brom_nullsub_8526",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF08528": {
+   "name": "brom_bootPrelude",
+   "status": "differs",
+   "score": 0.804
+  },
+  "FFF085A0": {
+   "name": "brom_bootMain",
+   "status": "differs",
+   "score": 0.377
+  },
+  "FFF0863E": {
+   "name": "brom_prepareHandoff",
+   "status": "differs",
+   "score": 0.081
+  },
+  "FFF08734": {
+   "name": "brom_jump",
+   "status": "differs",
+   "score": 0.81
+  },
+  "FFF08768": {
+   "name": "brom_retryDisable",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF08778": {
+   "name": "brom_logWrite",
+   "status": "differs",
+   "score": 0.476
+  },
+  "FFF087A6": {
+   "name": "brom_logWriteLine",
+   "status": "differs",
+   "score": 0.7
+  },
+  "FFF087BA": {
+   "name": "brom_hexDigit",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF087CA": {
+   "name": "brom_hexFormat",
+   "status": "differs",
+   "score": 0.85
+  },
+  "FFF087F4": {
+   "name": "brom_logFormat",
+   "status": "differs",
+   "score": 0.561
+  },
+  "FFF0887A": {
+   "name": "brom_logError",
+   "status": "differs",
+   "score": 0.778
+  },
+  "FFF08890": {
+   "name": "brom_waitHwReady",
+   "status": "differs",
+   "score": 0.825
+  },
+  "FFF088F4": {
+   "name": "brom_getBootCfgChecked",
+   "status": "differs",
+   "score": 0.929
+  },
+  "FFF08918": {
+   "name": "brom_logFlush",
+   "status": "differs",
+   "score": 0.417
+  },
+  "FFF08930": {
+   "name": "brom_logPuts",
+   "status": "differs",
+   "score": 0.875
+  },
+  "FFF08940": {
+   "name": "brom_logF",
+   "status": "differs",
+   "score": 0.545
+  },
+  "FFF08956": {
+   "name": "brom_logTagged3",
+   "status": "differs",
+   "score": 0.545
+  },
+  "FFF0896C": {
+   "name": "brom_logTagged",
+   "status": "differs",
+   "score": 0.364
+  },
+  "FFF08994": {
+   "name": "brom_clearStatus",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF089B8": {
+   "name": "bl_watchdogEnable",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF089D4": {
+   "name": "bl_watchdogSwReset",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF089DC": {
+   "name": "bl_watchdogKick",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF089E4": {
+   "name": "bl_watchdogWasReset",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF089F6": {
+   "name": "bl_watchdogRewriteMode",
+   "status": "differs",
+   "score": 0.143
+  },
+  "FFF08A10": {
+   "name": "brom_getTransport",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF08A16": {
+   "name": "brom_selectTransport",
+   "status": "differs",
+   "score": 0.235
+  },
+  "FFF08A54": {
+   "name": "brom_recvByte",
+   "status": "differs",
+   "score": 0.75
+  },
+  "FFF08A6A": {
+   "name": "brom_sendByte",
+   "status": "differs",
+   "score": 0.765
+  },
+  "FFF08A8A": {
+   "name": "brom_recvWord16",
+   "status": "differs",
+   "score": 0.241
+  },
+  "FFF08AC0": {
+   "name": "brom_sendWord16",
+   "status": "differs",
+   "score": 0.606
+  },
+  "FFF08B00": {
+   "name": "brom_recvWord32",
+   "status": "differs",
+   "score": 0.346
+  },
+  "FFF08B32": {
+   "name": "brom_sendWord32",
+   "status": "differs",
+   "score": 0.355
+  },
+  "FFF08B72": {
+   "name": "brom_ioReadBuf",
+   "status": "differs",
+   "score": 0.618
+  },
+  "FFF08BB6": {
+   "name": "brom_ioWriteBuf",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF08BE8": {
+   "name": "brom_checkBlockList",
+   "status": "differs",
+   "score": 0.737
+  },
+  "FFF08C0E": {
+   "name": "brom_checkAccess",
+   "status": "differs",
+   "score": 0.675
+  },
+  "FFF08C6C": {
+   "name": "brom_cmdWrite",
+   "status": "differs",
+   "score": 0.729
+  },
+  "FFF08D90": {
+   "name": "brom_cmdRead",
+   "status": "differs",
+   "score": 0.978
+  },
+  "FFF08E54": {
+   "name": "brom_cmdResvBuf",
+   "status": "differs",
+   "score": 0.607
+  },
+  "FFF08F02": {
+   "name": "brom_cmdJumpBl",
+   "status": "differs",
+   "score": 0.635
+  },
+  "FFF08FA0": {
+   "name": "brom_daCheckJump",
+   "status": "differs",
+   "score": 0.391
+  },
+  "FFF08FEE": {
+   "name": "brom_cmdJumpDa",
+   "status": "differs",
+   "score": 0.833
+  },
+  "FFF09044": {
+   "name": "brom_daCheckArgs",
+   "status": "differs",
+   "score": 0.737
+  },
+  "FFF09094": {
+   "name": "brom_daAddBlock",
+   "status": "differs",
+   "score": 0.203
+  },
+  "FFF090C8": {
+   "name": "brom_cmdSendDa",
+   "status": "differs",
+   "score": 0.783
+  },
+  "FFF091A8": {
+   "name": "brom_cmdSendCert",
+   "status": "differs",
+   "score": 0.615
+  },
+  "FFF0920A": {
+   "name": "brom_cmdSendAuth",
+   "status": "differs",
+   "score": 0.615
+  },
+  "FFF0926C": {
+   "name": "brom_cmd88",
+   "status": "differs",
+   "score": 0.877
+  },
+  "FFF0930E": {
+   "name": "brom_cmdGetMeId",
+   "status": "differs",
+   "score": 0.643
+  },
+  "FFF09358": {
+   "name": "brom_cmdGetTargetConfig",
+   "status": "differs",
+   "score": 0.868
+  },
+  "FFF093B6": {
+   "name": "brom_cmdE3",
+   "status": "differs",
+   "score": 0.694
+  },
+  "FFF0948A": {
+   "name": "brom_cmdE4",
+   "status": "differs",
+   "score": 0.962
+  },
+  "FFF094CA": {
+   "name": "brom_cmdE5",
+   "status": "differs",
+   "score": 0.683
+  },
+  "FFF0952C": {
+   "name": "brom_cmdE6",
+   "status": "differs",
+   "score": 0.821
+  },
+  "FFF09570": {
+   "name": "brom_cmdSendEpp",
+   "status": "differs",
+   "score": 0.725
+  },
+  "FFF09640": {
+   "name": "brom_cmdUart1LogEn",
+   "status": "differs",
+   "score": 0.273
+  },
+  "FFF0965A": {
+   "name": "brom_cmdSetBaud",
+   "status": "differs",
+   "score": 0.727
+  },
+  "FFF096AA": {
+   "name": "brom_cmdGetBromLog",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF096BE": {
+   "name": "brom_cmdInit",
+   "status": "differs",
+   "score": 0.778
+  },
+  "FFF096D8": {
+   "name": "brom_commandLoop",
+   "status": "differs",
+   "score": 0.492
+  },
+  "FFF09860": {
+   "name": "bl_uartGetChar",
+   "status": "differs",
+   "score": 0.625
+  },
+  "FFF09870": {
+   "name": "bl_uartPutChar",
+   "status": "differs",
+   "score": 0.286
+  },
+  "FFF0990E": {
+   "name": "bl_uartReadBytes",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF09928": {
+   "name": "bl_uartWriteBytes",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF09942": {
+   "name": "bl_uartWaitTxEmpty",
+   "status": "differs",
+   "score": 0.941
+  },
+  "FFF0996A": {
+   "name": "bl_uartSetBaud",
+   "status": "differs",
+   "score": 0.452
+  },
+  "FFF099CC": {
+   "name": "bl_uartBaudHook",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF099D0": {
+   "name": "brom_imgFindSection",
+   "status": "differs",
+   "score": 0.404
+  },
+  "FFF09A5A": {
+   "name": "brom_imgFindFirst",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF09A9C": {
+   "name": "brom_imgCheckFileInfo",
+   "status": "differs",
+   "score": 0.951
+  },
+  "FFF09AF0": {
+   "name": "brom_imgCheckLayout",
+   "status": "differs",
+   "score": 0.78
+  },
+  "FFF09BC8": {
+   "name": "brom_imgCheckBlocks",
+   "status": "differs",
+   "score": 0.871
+  },
+  "FFF09C0C": {
+   "name": "brom_imgCheckCert",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF09C48": {
+   "name": "brom_imgCheckAgbd",
+   "status": "differs",
+   "score": 0.455
+  },
+  "FFF09C84": {
+   "name": "brom_isEppParam",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF09D04": {
+   "name": "brom_imgAddRange",
+   "status": "differs",
+   "score": 0.2
+  },
+  "FFF09D2E": {
+   "name": "brom_imgCheckRange",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF0A60E": {
+   "name": "brom_ftNull",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0A638": {
+   "name": "brom_bootImgStatus",
+   "status": "differs",
+   "score": 0.75
+  },
+  "FFF0A648": {
+   "name": "brom_bootImgRecord",
+   "status": "differs",
+   "score": 0.808
+  },
+  "FFF0A67E": {
+   "name": "brom_bootImgSetRecords",
+   "status": "differs",
+   "score": 0.286
+  },
+  "FFF0A68C": {
+   "name": "brom_bootImgEntry",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF0A6B0": {
+   "name": "brom_imgScrub",
+   "status": "differs",
+   "score": 0.362
+  },
+  "FFF0A7CC": {
+   "name": "brom_eppParamPresent",
+   "status": "differs",
+   "score": 0.765
+  },
+  "FFF0A7F6": {
+   "name": "brom_bootImgStatus2",
+   "status": "differs",
+   "score": 0.375
+  },
+  "FFF0A940": {
+   "name": "brom_hwCfgRequest",
+   "status": "differs",
+   "score": 0.833
+  },
+  "FFF0A94C": {
+   "name": "brom_hwCfgReady",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF0A956": {
+   "name": "brom_hwCfgBit5",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0A988": {
+   "name": "brom_hwCfg20Bit2Clear",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF0A99A": {
+   "name": "brom_hwCfg20Bit3",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0A9A4": {
+   "name": "brom_hwCfg30Lo16",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF0A9AE": {
+   "name": "brom_hwCfg38Lo16",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0A9D0": {
+   "name": "brom_hwCfgBit7",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0A9DA": {
+   "name": "brom_hwCfgBit8",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF0A9EC": {
+   "name": "brom_getBootCfg",
+   "status": "differs",
+   "score": 0.826
+  },
+  "FFF0AA30": {
+   "name": "brom_handoffTables",
+   "status": "differs",
+   "score": 0.256
+  },
+  "FFF0AA94": {
+   "name": "brom_nullsub_AA94",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0AA98": {
+   "name": "bl_timerStart",
+   "status": "differs",
+   "score": 0.444
+  },
+  "FFF0AABC": {
+   "name": "bl_timerStop",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0AACC": {
+   "name": "bl_timerInit",
+   "status": "differs",
+   "score": 0.909
+  },
+  "FFF0AAF8": {
+   "name": "bl_getTick",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF0AB04": {
+   "name": "bl_isTimeout",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF0AB40": {
+   "name": "bl_ticksToUs",
+   "status": "differs",
+   "score": 0.333
+  },
+  "FFF0AB4C": {
+   "name": "bl_usToTicks",
+   "status": "differs",
+   "score": 0.75
+  },
+  "FFF0AB88": {
+   "name": "bl_ticksToMs",
+   "status": "differs",
+   "score": 0.429
+  },
+  "FFF0AB98": {
+   "name": "bl_msToTicks",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF0ABD8": {
+   "name": "bl_delayUs",
+   "status": "differs",
+   "score": 0.364
+  },
+  "FFF0AC04": {
+   "name": "bl_delayMs",
+   "status": "differs",
+   "score": 0.364
+  },
+  "FFF0AC94": {
+   "name": "memcmp",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0ACEC": {
+   "name": "srand",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AD18": {
+   "name": "_rand_init",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AD48": {
+   "name": "rand",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AD98": {
+   "name": "__rt_memclr",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0ADE0": {
+   "name": "__rt_memclr_w",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AE3C": {
+   "name": "__rt_memcpy",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AEF4": {
+   "name": "__rt_memcpy_w",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AF64": {
+   "name": "__rt_memset",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AF7C": {
+   "name": "__rt_sdiv",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B054": {
+   "name": "__rt_udiv",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B11C": {
+   "name": "strcmp",
+   "status": "library",
+   "score": 1.0
+  }
+ },
+ "assembly": [
+  "FFF0003C",
+  "FFF000E4",
+  "FFF0B3AC",
+  "FFF0B3E4",
+  "FFF0B3F8"
+ ]
+}

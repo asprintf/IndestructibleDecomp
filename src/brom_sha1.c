@@ -24,6 +24,7 @@
  *============================================================================
  ****************************************************************************/
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_boot.h"
 #include "brom_seccfg.h"
 #include "brom_sha1.h"
@@ -41,7 +42,7 @@ Assumptions : was sub_FFF07A68 (0xFFF07A68).  The first argument is not
 kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in)
 {
    (void)unused;
-   __rt_memclr(ctx, sizeof(brom_sha1_ctx_t));
+   __rt_memclr_w(ctx, sizeof(brom_sha1_ctx_t));
    if (0 != (in->buf & 3))
    {
       return BROM_SHA1_ERR_ALIGN;

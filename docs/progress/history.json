@@ -12,23 +12,27 @@
    "reconstructed": 0,
    "named": 1742,
    "unidentified": 37932,
-   "total": 43784
-  }
+   "total": 43784,
+   "matched": 344
+  },
+  "matched": 5
  },
  {
   "day": "2026-12-12",
   "sha": "worktree",
-  "tested": 392,
+  "tested": 406,
   "reconstructed": 0,
-  "named": 12,
-  "unidentified": 240,
-  "total": 644,
+  "named": 11,
+  "unidentified": 229,
+  "total": 646,
   "bytes": {
-   "tested": 21582,
+   "tested": 22854,
    "reconstructed": 0,
-   "named": 1156,
-   "unidentified": 21074,
-   "total": 43812
-  }
+   "named": 376,
+   "unidentified": 20642,
+   "total": 43872,
+   "matched": 3032
+  },
+  "matched": 102
  }
 ]

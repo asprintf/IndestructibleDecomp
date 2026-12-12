@@ -7,6 +7,9 @@ A function is classified from the project's own files (never hand-edited):
   reconstructed address in a src/*.c comment (0xFFFxxxxx)
   named         listed in decomp/names.tsv
   unidentified  only in decomp/funcs_rebased.txt
+Separately, "byte-matched" counts reconstructed functions whose ADS 1.2 build equals the ROM:
+the C functions recorded as matching in docs/progress/match.json (written by tools/match_c.py --write,
+which needs ADS) plus the assembly files (byte-identical, tests/match_asm.sh).
 
 usage: progress.py [--ref GITREF] [--out DIR] [--checklist FILE]
        (default: working tree, output docs/progress)
@@ -72,7 +75,18 @@ def measure(src):
     counts["total"] = len(funcs)
     counts["bytes"] = {k: sum(sizes[a] for a in funcs if status[a] == k) for k in STAGES}
     counts["bytes"]["total"] = sum(sizes.values())
-    return {"counts": counts, "status": status, "funcs": funcs, "sizes": sizes, "named": named,
+    matched = set()
+    mj = src.text("docs/progress/match.json")
+    if mj:
+        for a, r in json.loads(mj).get("functions", {}).items():
+            if r.get("status") in ("match", "library"):
+                matched.add(int(a, 16))
+    for f in src.list("src", ".S"):
+        matched |= addrs(src.text(f))
+    matched = {a for a in matched if status.get(a) in ("tested", "reconstructed")}
+    counts["matched"] = len(matched)
+    counts["bytes"]["matched"] = sum(sizes[a] for a in matched)
+    return {"counts": counts, "status": status, "matched": matched, "funcs": funcs, "sizes": sizes, "named": named,
             "outside_list": sorted((set(named) | recon) - set(funcs))}
 
 def byte_percent(c):
@@ -137,8 +151,9 @@ def progress_svg(m):
         top = 13 if gw > 70 and gh > 30 else 0
         for a, x, y, w, h in squarify([(a, max(sizes[a], 1)) for a in fs], gx + 1, gy + 1 + top, gw - 2, gh - 2 - top):
             nm = named.get(a, ("sub_%08X" % a, ""))[0]
-            out.append('<rect class="%s sep1" x="%.1f" y="%.1f" width="%.1f" height="%.1f"><title>%s %s, %d bytes, %s</title></rect>'
-                       % (CLASS[st[a]], x, y, w, h, "%08X" % a, nm, sizes[a], LABEL[st[a]]))
+            out.append('<rect class="%s sep1" x="%.1f" y="%.1f" width="%.1f" height="%.1f"><title>%s %s, %d bytes, %s%s</title></rect>'
+                       % (CLASS[st[a]], x, y, w, h, "%08X" % a, nm, sizes[a], LABEL[st[a]],
+                          ", byte-matched (ADS 1.2)" if a in m.get("matched", ()) else ""))
         if top: out.append('<text class="m" font-size="10" x="%.1f" y="%.1f">%s</text>' % (gx + 4, gy + 11, lab))
         out.append('</g>')
     ty = tm_y + tm_h + 26
@@ -148,7 +163,7 @@ def progress_svg(m):
             '<text x="%d" y="26" font-size="15" font-weight="600">BROM: %d/%d functions reconstructed (%.1f%%, %d tested), %.1f%% of code bytes (%d/%d)</text>'
             % (pad, c["tested"] + c["reconstructed"], c["total"], percent(c), c["tested"], byte_percent(c),
                c["bytes"]["tested"] + c["bytes"]["reconstructed"], c["bytes"]["total"]),
-            '<text class="m" font-size="11" x="%d" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes.</text>' % pad]
+            '<text class="m" font-size="11" x="%d" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes. %d functions byte-match the ROM with ADS 1.2.</text>' % (pad, c.get("matched", 0))]
     lx = pad
     for name in STAGES:
         head.append('<rect class="%s" x="%d" y="55" width="11" height="11" rx="2"/><text font-size="12" x="%d" y="65">%s <tspan class="m">%d</tspan></text>'
@@ -180,12 +195,14 @@ def checklist_md(m):
            "- [x] tested = C written and differentially tested against the ROM",
            "- [x] written, untested = C written, not yet tested (tested functions are not counted here again)",
            "- [ ] named = identified and named, C not written yet",
-           "- unidentified = still an IDA `sub_` function (listed at the bottom)", "",
-           "**Progress: %d / %d functions reconstructed (%d tested), %d named only, %d unidentified.**"
-           % (c["tested"] + c["reconstructed"], c["total"], c["tested"], c["named"], c["unidentified"]), ""]
+           "- unidentified = still an IDA `sub_` function (listed at the bottom)",
+           "- (ADS match) = the ADS 1.2 build of the function is byte-identical to the ROM (tools/match_c.py)", "",
+           "**Progress: %d / %d functions reconstructed (%d tested), %d named only, %d unidentified; %d byte-match the ROM (ADS 1.2).**"
+           % (c["tested"] + c["reconstructed"], c["total"], c["tested"], c["named"], c["unidentified"], c.get("matched", 0)), ""]
     def line(a, box):
         nm, ev = named.get(a, ("sub_%08X" % a, ""))
-        return "- [%s] `%08X` %s (%s)%s" % (box, a, nm, funcs[a], " -- " + ev if ev else "")
+        return "- [%s] `%08X` %s (%s)%s%s" % (box, a, nm, funcs[a], " (ADS match)" if a in m.get("matched", ()) else "",
+                                            " -- " + ev if ev else "")
     for title, key, box in (("Tested", "tested", "x"), ("Written, untested", "reconstructed", "x"),
                             ("Named, C not written", "named", " ")):
         items = sorted(a for a in funcs if st[a] == key)
@@ -206,13 +223,16 @@ def main(argv=None):
     m = measure(GitRef(a.ref) if a.ref else WorkTree(ROOT))
     a.out.mkdir(parents=True, exist_ok=True)
     c = m["counts"]
-    (a.out / "progress.json").write_text(json.dumps({"counts": c, "percent_reconstructed": round(percent(c), 2), "percent_bytes": round(byte_percent(c), 2)}, indent=1) + "\n")
+    (a.out / "progress.json").write_text(json.dumps({"counts": c, "percent_reconstructed": round(percent(c), 2), "percent_bytes": round(byte_percent(c), 2),
+                                                     "percent_matched": round(100.0 * c["matched"] / c["total"], 2) if c["total"] else 0.0}, indent=1) + "\n")
     (a.out / "progress.svg").write_text(progress_svg(m))
     (a.out / "badge.svg").write_text(badge_svg("functions", "%d/%d (%.1f%%)" % (c["tested"] + c["reconstructed"], c["total"], percent(c)), pct_color(percent(c))))
     (a.out / "badge-bytes.svg").write_text(badge_svg("code bytes", "%.1f%%" % byte_percent(c), pct_color(byte_percent(c))))
+    (a.out / "badge-match.svg").write_text(badge_svg("ADS byte match", "%d/%d" % (c["matched"], c["total"]),
+                                                     pct_color(100.0 * c["matched"] / c["total"] if c["total"] else 0)))
     if a.checklist: a.checklist.write_text(checklist_md(m))
-    print("%d/%d reconstructed (%.1f%%), %d tested, %d named, %d unidentified"
-          % (c["tested"] + c["reconstructed"], c["total"], percent(c), c["tested"], c["named"], c["unidentified"]))
+    print("%d/%d reconstructed (%.1f%%), %d tested, %d named, %d unidentified, %d byte-matched (ADS 1.2)"
+          % (c["tested"] + c["reconstructed"], c["total"], percent(c), c["tested"], c["named"], c["unidentified"], c["matched"]))
 
 if __name__ == "__main__":
     main()

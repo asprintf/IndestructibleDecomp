@@ -24,6 +24,7 @@
 #include "bl_UART_SW.h"
 #include "bl_time_stamp_util.h"
 #include "brom_timer.h"
+#include "brom_clib.h"
 
 /**********************************************************
 Description : Blocking receive of one byte on the UART.
@@ -149,9 +150,9 @@ void bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud)
    bl_uartBaudHook();
    DRV_WriteReg8(BROM_UART_LCR, 3);
    DRV_WriteReg8(BROM_UART_HIGHSPEED, 3);
-   count = brom_udiv(baud, (baud >> 1) + clock);
+   count = BROM_UDIV(baud, (baud >> 1) + clock);
    div   = (count + 255) >> 8;
-   step  = brom_udiv(div, count) - 1;
+   step  = BROM_UDIV(div, count) - 1;
    DRV_WriteReg8(BROM_UART_SAMPLE_COUNT, step);
    DRV_WriteReg8(BROM_UART_SAMPLE_POINT, step >> 1);
    lcr = DRV_Reg8(BROM_UART_LCR);

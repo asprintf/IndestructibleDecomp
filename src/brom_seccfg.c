@@ -26,6 +26,7 @@
  *============================================================================
  ****************************************************************************/
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_regs.h"
 #include "brom_mpu.h"
 #include "brom_timer.h"
@@ -40,15 +41,10 @@
 #define BROM_SEC_KICK_ON         (0xA0010324)   /* half-word */
 #define BROM_SEC_KICK_OFF        (0xA0010314)   /* half-word */
 
-/* The ARM library divide returns the quotient in r0 and the remainder in
- * r1; read both as a 64-bit result.  [dump] */
-typedef unsigned long long (*brom_udivmod_fn)(kal_uint32 divisor, kal_uint32 dividend);
-
+/* remainder of the library divide (divisor first)  [dump] */
 static kal_uint32 brom_umod(kal_uint32 n, kal_uint32 d)
 {
-   brom_udivmod_fn fn = (brom_udivmod_fn)(void *)brom_udiv;
-
-   return (kal_uint32)(fn(d, n) >> 32);
+   return BROM_DIV_REM(__rt_udiv(d, n));
 }
 
 /**********************************************************
@@ -168,6 +164,18 @@ void brom_secCtlBit9b(void)
 void brom_secCtlBit9c(void)
 {
    brom_secCtlBit9b();
+}
+
+/**********************************************************
+Description : Empty function, called from the reset code right after
+              bl_regionInit (ARM in the ROM).
+Input       : None
+Output      : None
+Assumptions : was brom_nullsub_64CC (0xFFF064CC).  [guess] a hook left
+              empty in this ROM.
+***********************************************************/
+void brom_nullsub_64CC(void)
+{
 }
 
 /**********************************************************

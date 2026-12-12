@@ -24,6 +24,7 @@
  ****************************************************************************/
 #include "brom_io.h"
 #include "brom_log.h"
+#include "brom_clib.h"
 
 /**********************************************************
 Description : Append bytes to the log buffer; whatever does not fit in

@@ -23,7 +23,7 @@
 ;****************************************************************************
 
         AREA    |.text.regioninit|, CODE, READONLY
-        ARM
+        CODE32                          ; ARM state (ADS 1.2 spelling; RVCT accepts it too)
 
         EXPORT  bl_regionInit
         EXPORT  bl_copyWords

@@ -24,6 +24,7 @@
 #include "brom_regs.h"
 #include "brom_timer.h"
 #include "bl_time_stamp_util.h"
+#include "brom_clib.h"
 
 /**********************************************************
 Description : Start the counter.
@@ -55,11 +56,22 @@ void bl_timerStop(void)
 }
 
 /**********************************************************
+Description : Empty function (ARM in the ROM); bl_timerInit calls it with 1.
+Input       : arg -- ignored
+Output      : None
+Assumptions : was brom_nullsub_AA94 (0xFFF0AA94).
+***********************************************************/
+void brom_nullsub_AA94(kal_int32 arg)
+{
+   (void)arg;
+}
+
+/**********************************************************
 Description : Reset the counter and restart it when `enable` is set.
 Input       : enable -- reset code calls this with 1
 Output      : None
-Assumptions : was sub_FFF0AACC (0xFFF0AACC).  The original first calls an
-              empty ROM function (0xFFF0AA94) with r0 = 1; kept here.
+Assumptions : was sub_FFF0AACC (0xFFF0AACC).  The original first calls the
+              empty brom_nullsub_AA94 with r0 = 1; kept here.
 ***********************************************************/
 void bl_timerInit(kal_int32 enable)
 {
@@ -80,7 +92,7 @@ Assumptions : was sub_FFF0AB40 (0xFFF0AB40).  ARM code in the ROM.
 ***********************************************************/
 kal_uint32 bl_ticksToUs(kal_uint32 ticks)
 {
-   return brom_udiv(26, ticks + 25);
+   return BROM_UDIV(26, ticks + 25);
 }
 
 /**********************************************************
@@ -99,7 +111,7 @@ kal_uint32 bl_usToTicks(kal_uint32 us)
       return 0x9D49518;
    }
 
-   return brom_udiv(1000, 2 * (21 * us) + 999) + 2 * (13 * us);
+   return BROM_UDIV(1000, 2 * (21 * us) + 999) + 2 * (13 * us);
 }
 
 /**********************************************************
@@ -110,7 +122,7 @@ Assumptions : was sub_FFF0AB88 (0xFFF0AB88).  ARM code.
 ***********************************************************/
 kal_uint32 bl_ticksToMs(kal_uint32 ticks)
 {
-   return brom_udiv(26041, ticks + 26040);
+   return BROM_UDIV(26041, ticks + 26040);
 }
 
 /**********************************************************

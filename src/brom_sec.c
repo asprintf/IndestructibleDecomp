@@ -24,6 +24,7 @@
  *============================================================================
  ****************************************************************************/
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_regs.h"
 #include "brom_boot.h"
 #include "brom_log.h"
@@ -285,7 +286,7 @@ kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
    kal_uint32 blk[8];
    kal_uint32 r;
 
-   __rt_memclr(blk, sizeof(blk));
+   __rt_memclr_w(blk, sizeof(blk));
    blk[0]     = a;
    blk[1]     = b;
    blk[2]     = (kal_uint32)&small;
@@ -361,14 +362,14 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
    if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x20))
    {
       brom_desSetKeys(0);
-      __rt_memclr(ctx, 24);
-      __rt_memclr(ctx + 24, 24);
+      __rt_memclr_w(ctx, 24);
+      __rt_memclr_w(ctx + 24, 24);
    }
 
    if (0 == (*(volatile const kal_uint32 *)(cfg + 16) & 0x40))
    {
       brom_secEngineKick(0);
-      __rt_memclr(ctx, 48);
+      __rt_memclr_w(ctx, 48);
    }
 
    return 0;

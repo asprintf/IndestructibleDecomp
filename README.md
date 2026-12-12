@@ -4,7 +4,9 @@ Clean-room, behaviour-equivalent C reconstruction of the MT6260A boot ROM
 (Nokia 3310 2G, 2017).
 
 - ROM base: `0xFFF00000`, ARMv5TEJ, mixed ARM/Thumb.
-- Not byte-matching: no original ARM compiler; built with `arm-none-eabi-gcc`.
+- Compiler: ARM ADS 1.2, the ROM's own (see `docs/NOTES.md`, "Compiler"), with `arm-none-eabi-gcc` as the
+  fallback when ADS is not installed. The C behaves like the ROM in both builds; byte matching with ADS is
+  under way (see Progress).
 - **This repository does not contain the ROM.** Dump your own with a BROM
   dumper (e.g. the `mtk_dump` tool) and keep it out of version control.
 
@@ -18,7 +20,7 @@ Early: function discovery and naming in progress.
 
 ## Progress
 
-![functions](docs/progress/badge.svg) ![code bytes](docs/progress/badge-bytes.svg) ![last 7 days](docs/progress/badge-week.svg)
+![functions](docs/progress/badge.svg) ![code bytes](docs/progress/badge-bytes.svg) ![ADS byte match](docs/progress/badge-match.svg) ![last 7 days](docs/progress/badge-week.svg)
 
 ![progress](docs/progress/progress.svg)
 
@@ -36,12 +38,20 @@ A function counts as *tested* when its address is in `tests/difftest.py` and in 
 `decomp/names.tsv`. History is rebuilt from `git log --first-parent` (last commit of each
 UTC day), so it needs no stored state; add `--worktree` to include uncommitted work.
 
+## Building
+```
+python3 tools/build.py out/        # writes out/recon.elf and out/recon.elf.bin; no ROM needed
+```
+It uses ARM ADS 1.2 when `tcc -vsn` reports ADS1.2 (on PATH, or in the folder named by `ADS_BIN`), otherwise
+the free `arm-none-eabi-gcc`; `BROM_CC=ads` or `BROM_CC=gcc` forces one. ADS is commercial and not included:
+without it everything still builds and tests with GNU tools, only the byte match needs it.
+
 ## Testing
 ```
 pip install unicorn
 PYTHON=python3 tests/run.sh path/to/your/brom.bin
 ```
-`tests/run.sh` links the reconstruction against the ROM for functions that are not
+`tests/run.sh` builds (as above) and links the reconstruction against the ROM for functions that are not
 reconstructed yet (`tools/gen_rom_syms.py`), then runs `tests/difftest.py`: every
 reconstructed function is run next to the original ROM code in Unicorn with identical
 inputs, mocked timer/UART, and identical stubs for callees, and the result, SRAM,
@@ -56,3 +66,8 @@ differential tests.
 If you have the ARM RVCT toolchain on your PATH, `tests/match_asm_rvct.sh path/to/your/brom.bin`
 repeats the byte check with armasm/armlink on the armasm-syntax copies in `src/armasm/`.
 It is optional and skips itself when RVCT is not installed; everything else needs only GNU tools.
+
+`tools/match_c.py path/to/your/brom.bin [-v] [NAME ...]` compiles the C with ADS 1.2 and compares every function
+with the ROM instruction by instruction (`--write` records the result for the progress chart).
+`tools/match_lib.py path/to/your/brom.bin [ADS_LIB_DIR]` checks the ROM's C library area byte for byte against
+the library archives of an ARM ADS 1.2 installation (default `$ADS12_LIB`); it skips itself without them.

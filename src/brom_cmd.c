@@ -37,6 +37,7 @@
 #include "brom_imghdr.h"
 #include "brom_dacmd.h"
 #include "brom_cmd.h"
+#include "brom_clib.h"
 
 /**********************************************************
 Description : Check [addr, addr + len) against the run-time block list.
@@ -438,7 +439,7 @@ Assumptions : was sub_FFF096BE (0xFFF096BE).
 ***********************************************************/
 void brom_cmdInit(void)
 {
-   __rt_memclr((void *)BROM_CMD_STATE_ADDR, BROM_CMD_STATE_SIZE);
+   __rt_memclr_w((void *)BROM_CMD_STATE_ADDR, BROM_CMD_STATE_SIZE);
    brom_mpuRestartOpenAddr0();
    brom_secInit();
    brom_retryDisable();

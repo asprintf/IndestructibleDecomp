@@ -20,6 +20,10 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/brom_sec.c, inc/brom_sec.h | security helpers: SBC/SLA/DAA flags, 0xA0710 lock, key tables, crypto call wrappers (20) | ours | [dump] tested |
 | src/brom_sha1.c, inc/brom_sha1.h | SHA-1 (hash descriptor 0xFFF0BC34): start/run ops, init, update, pad, final, compression (ARM in ROM) (9) | ours | [dump] tested; matches hashlib |
 | src/brom_rsa.c, inc/brom_rsa.h | RSA engine (descriptor 0xFFF0BC1C): 16-bit-limb big numbers, long division, Montgomery multiplication, modexp, block runner, start/run ops (22) | ours | [dump] tested; matches Python pow for 1024/2048 bits |
+| src/brom_clib.c, inc/brom_clib.h | C library routines of the ROM (ADS 1.2 library names): `memcmp`, `srand`, `_rand_init`, `rand`, `__rt_memclr(_w)`, `__rt_memcpy(_w)`, `__rt_memset`, `__rt_sdiv`, `__rt_udiv`, `strcmp` (14) | [dump] ADS 1.2 library object names (tools/match_lib.py) | [dump] tested; the ROM bytes match the ADS 1.2 library |
+| tools/match_lib.py | optional byte match of the ROM library area against an ADS 1.2 installation (skips without it) | n/a | [dump] 1892 bytes identical |
+| tools/build.py | build the reconstruction: ADS 1.2 when installed (armcc/tcc -O1, armlink, ADS library), else gcc | n/a | n/a |
+| tools/match_c.py | per-function byte match of the C with ADS 1.2 against the ROM; `--write` records docs/progress/match.json | n/a | n/a |
 | src/brom_des.c, inc/brom_des.h | block cipher engine at 0xA01100BC (descriptor 0xFFF0BC44): start op, key loading, block loop (4); triple DES is a [guess] | ours | [dump] tested |
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
 | src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |

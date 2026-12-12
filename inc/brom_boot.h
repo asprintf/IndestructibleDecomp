@@ -97,6 +97,5 @@ extern kal_uint32 sub_FFF0A5C8(void);
 extern kal_uint32 sub_FFF0A878(void);
 extern void       sub_FFF0AA20(void);
 extern void       brom_handoffTables(void);          /* sub_FFF0AA30 */
-extern void       __rt_memclr(void *dst, kal_uint32 n);   /* 0xFFF0ADE0, ARM library [guess] */
 
 #endif /* __BROM_BOOT_H__ */

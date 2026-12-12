@@ -24,6 +24,7 @@
  *============================================================================
  ****************************************************************************/
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_log.h"
 #include "usb_hw.h"
 #include "brom_boot.h"
@@ -56,22 +57,22 @@ void usbd_clearState(void)
 
    for (i = 0; i < 3; i++)
    {
-      __rt_memclr(&g_usbd.iface[i], sizeof(usbd_iface_t));
+      __rt_memclr_w(&g_usbd.iface[i], sizeof(usbd_iface_t));
    }
 
    for (i = 0; i < 2; i++)
    {
-      __rt_memclr(&g_usbd.ep_in[i], sizeof(usbd_ep_t));
+      __rt_memclr_w(&g_usbd.ep_in[i], sizeof(usbd_ep_t));
    }
 
    for (i = 0; i < 3; i++)
    {
-      __rt_memclr(&g_usbd.ep_out[i], sizeof(usbd_ep_t));
+      __rt_memclr_w(&g_usbd.ep_out[i], sizeof(usbd_ep_t));
    }
 
    for (i = 0; i < 1; i++)
    {
-      __rt_memclr(&g_usbd.ep_intr[i], sizeof(usbd_ep_t));
+      __rt_memclr_w(&g_usbd.ep_intr[i], sizeof(usbd_ep_t));
    }
 
    for (i = 0; i < 10; i++)

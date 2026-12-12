@@ -103,8 +103,12 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 - Write C in `src/` + `inc/` (3-space indent, Allman, C89, KAL types, header template in `STYLE.md`).
   Put `was <name> (0xFFFxxxxx)` in each function comment (the progress tool reads it); assembly files carry an
   `Original IDA functions covered: 0x... 0x...` line and are listed in `tests/asm_match.txt`.
+- Write the C so that ADS 1.2 compiles it to the ROM's bytes (see "Compiler"): check each function with
+  `tools/match_c.py brom.bin NAME` (instruction diff against the ROM) and prefer the source shape that matches.
 - Verify every batch:
-  - `PYTHON=<venv with unicorn> tests/run.sh brom.bin` (differential tests vs the ROM in Unicorn)
+  - `PYTHON=<venv with unicorn> tests/run.sh brom.bin` (differential tests vs the ROM in Unicorn; builds with
+    ADS 1.2 when it is installed, else gcc; `BROM_CC=gcc` / `BROM_CC=ads` forces one: run both before a commit)
+  - `tools/match_c.py brom.bin --write` (per-function byte match with ADS, recorded for the progress chart)
   - `tests/match_asm.sh brom.bin` (assembly must be byte-identical)
   - optional: `tests/match_asm_rvct.sh brom.bin` does the same with ARM RVCT (armasm/armlink/fromelf) on the
     armasm-syntax copies in `src/armasm/`; it skips (exit 0) when RVCT is not on PATH. gcc stays primary:
@@ -124,7 +128,8 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
   The summary shows how many cases end in a fault: equal faults on both sides prove little, so check them.
   `ONLY=label1,label2` runs a subset; `post=fn(box)` edits the reconstructed side's state before the compare
   (used to map stored code pointers back to ROM addresses). Two traps found in batch 3: a stub must only return
-  values the real callee can return when gcc can see that callee (same file: gcc folds impossible results away),
+  values the real callee can return when gcc can see that callee (same file: gcc folds impossible results away;
+  the ADS build does not, which exposed a wrong `(kal_uint8)r` test in `usbdl_detect`),
   and a stub must log only the callee's real parameters (other registers hold leftovers that differ by build).
 - Reconstructed code may call not-yet-reconstructed functions: `tools/gen_rom_syms.py` links them to their real
   ROM addresses (`tests/run.sh` does this).
@@ -180,9 +185,91 @@ ROM quirks reproduced: the quotient-digit search reads table entry 0 (never writ
 
 Harness: `check(..., canon=[addr])` for words the ROM fills with a pointer to a caller's local structure (`brom_rsaSetMod` keeps a pointer to `brom_rsaExp`'s local modulus): on both sides such a stack pointer is replaced by the words it points to before the memory comparison.
 
-## ARM C library left as ROM calls
+## Compiler (identified 2026-12-13)
 
-Not counted in the USB download scope (`tools/usb_scope.py`, `LIB`): `__rt_memclr` 0xFFF0ADE0, `__rt_memcpy` 0xFFF0AE3C, `memcpy` 0xFFF0AEF4, `strcmp` 0xFFF0B11C, `brom_udiv` 0xFFF0B054 (r0 quotient, r1 remainder), and since batch 6 also `memcmp` 0xFFF0AC94, `srand` 0xFFF0ACEC / `rand` 0xFFF0AD48 (the additive generator: 55-word table, indices 23 and 54, result >> 1), `memset` 0xFFF0AF64 (copies the byte into a word, then the fill loop at 0xFFF0AD9C) and the signed divide 0xFFF0AF7C (r0 quotient, r1 remainder).
+The ROM was built with **ARM ADS 1.2 [Build 805]**:
+
+```
+tcc   -O1 -cpu ARM926EJ-S -apcs /interwork     Thumb code (most of the ROM)
+armcc -O1 -cpu ARM926EJ-S -apcs /interwork     ARM code
+C library: ADS 1.2 armlib
+```
+
+Since 2026-12-13 ADS 1.2 is the **main compiler**, with gcc as the fallback for anyone without it (ADS is
+commercial and cannot be shipped). Nothing needs a ROM dump to build; the dump is only the reference for tests.
+- `tools/build.py OUTDIR` builds with ADS when `tcc -vsn` reports ADS1.2 (on PATH, or in `$ADS_BIN`), else with
+  gcc; `BROM_CC=ads|gcc` forces one. `tests/run.sh` uses it, so the differential tests run on whichever build.
+- ADS build: a file whose functions are all ARM in the ROM goes to `armcc`, any other file to `tcc` (ADS 1.2 has
+  no `#pragma arm`); assembly from the armasm copies in `src/armasm/` (they use `CODE32`, which both ADS and RVCT
+  accept); linked with `armlink` against the ROM symbols (symdefs) and the ADS library `c_t__un.l`, which also
+  replaces `src/brom_clib.c` (the library is byte-identical to the ROM's, so the gcc stand-in is left out).
+  A scatter file puts the code at 0x20000000 and the library's `rand` state (its only ZI data) at 0x70004680,
+  where the ROM keeps it. GNU ld cannot link ADS objects: it refuses the library's old EABI version and
+  misreads the Thumb symbols.
+- Differences the ADS build exposed (the gcc build passed them): `usbdl_detect` tested `(kal_uint8)r` where the
+  ROM tests the whole word (gcc dropped the cast because it could see the callee); and the harness patched a
+  Thumb stub over reconstructed callees compiled as ARM (`bl_delayUs`): the stub's mode now comes from the
+  reconstructed symbol, not from the ROM function list.
+  Old ADS ELF marks Thumb code with `$t` mapping symbols instead of bit 0; `tests/difftest.py` reads both.
+- `tools/match_c.py brom.bin [-v] [NAME ...] [--write]` compares every C function with the ROM, instruction by
+  instruction (calls by callee name, literals by value or target name, ADR by register), and gives a score
+  for those that differ; `--write` stores the result in `docs/progress/match.json` for `tools/progress.py`.
+  First run (2026-12-13, before any reshaping): 95 of 401 C functions match (83 compiled, 12 library), 11 are
+  ARM in the ROM but sit in mixed files (compiled as Thumb: move them to an ARM-only file to match), the rest
+  differ (most score 20-90 %: statement order and types). `brom_rsa.c` pulls `_ll_to_l` and `_ll_ushift_r`
+  from the ADS library, which the ROM does not contain: its 64-bit code needs a different shape.
+
+Evidence found in the ROM, before any ADS build was tried:
+- Old ADS calling convention for the helpers: every compiled division passes the **divisor in r0**
+  (`mov r0,#1000; bl __rt_udiv` in `bl_usToTicks` 0xFFF0AB4C; `__rt_sdiv(blk, len + blk - 1)` at 0xFFF07662).
+  EABI compilers call `__aeabi_uidivmod(x, 1000)` instead. 64-bit helpers are the `_ll_` kind (0xFFF0AC58,
+  0xFFF0AC4C wrap the 64x64 multiply 0xFFF0B1BC and return in r0:r1; 0xFFF0AC6C is a 64-bit shift left).
+- No 8-byte stack alignment (not AAPCS): non-leaf Thumb functions with a bare `push {lr}` (0xFFF0044C, 0xFFF082EC;
+  34 odd frames spread over every module). An earlier note claiming "8-byte frames, so RVCT 2.x" was wrong.
+- Pre-UAL Thumb moves: `ADDS rd, rn, #0` (0x1Cxx) almost everywhere, never `MOVS` encoded as `LSLS #0`.
+
+Ruled out: RVCT 3.1 (builds 569 and 1055) and RVCT 2.2 (build 593), also with its deprecated
+`--apcs /adsabi`: they emit `MOVS` = `LSLS #0`, `__aeabi_uidivmod`, and `push {r4,lr}` padding frames.
+
+Confirmed with ADS 1.2 (local test files, not in the repo):
+- Library: searching the ADS 1.2 library archives for the ROM's library code (pool words and branches leaving
+  a routine masked) finds `memcmp` 0xFFF0AC94, `srand` 0xFFF0ACEC, a second `srand` with seed 1 at 0xFFF0AD18
+  (start-up initialisation), `rand` 0xFFF0AD48, `_ll_muluu` 0xFFF0AC58, the 64-bit shift 0xFFF0AC6C, `sys_wrch`
+  0xFFF0B398 and `callvia` 0xFFF0B26C identical. `__rt_sdiv`, `__rt_udiv`, `__rt_memclr(_w)`, `__rt_memcpy`,
+  `memcpy`, `strcmp`, `__raise` (0xFFF0B208) and the default signal handler (0xFFF0B278) differ only at link-time
+  placeholders (branch offsets and pool words that the linker fills in). RVCT 2.2 and 3.1 libraries match only
+  partly, and neither contains the classic `__rt_udiv` / `__rt_sdiv`.
+- Code: compiled at `-O1`, these match the ROM byte for byte apart from link-time offsets: `brom_mpuStop`
+  (its `push {r7, lr}` is plain `tcc` output), `brom_mpuReset` (bare `push {lr}`; `mode` stays in r2 across calls
+  to functions defined earlier in the same file), `brom_mpuClearStatus`, `brom_mpuSetMode3`, `brom_mpuSetMode13`,
+  `bl_watchdogKick`, `brom_hexFormat`, `brom_hexDigit` and, with `armcc`, `bl_usToTicks`. `-O2` and `-Otime`
+  give different code (e.g. `popcs` instead of the ROM's branch to a shared exit).
+- Source shape matters: the remaining differences came from statement order, not from the compiler.
+  `brom_hexFormat` matches once `i = 0` is set after the clamp (`for (i = 0; digits != 0; ...)`), and
+  `brom_hexDigit` once it returns a single local (`c = ...; return (unsigned char)c;`) instead of two returns.
+
+## C library (ADS 1.2)
+
+The ROM's library area `0xFFF0AC48..0xFFF0B3AC` is 22 objects of the ADS 1.2 C library (`c_t__se.l` mostly;
+`rand.o` from `c_t__sn.l`; `__raise.o`, `defsig.o`, `sys_wrch.o` from `c_t__ue.l`), placed in this order:
+`llmullu llmuluu llshl memcmp rand rt_memclr rt_memclr_w rt_memcpy rt_memcpy_w rt_memset rt_sdiv rt_udiv strcmp
+llmul3m rt_div0 rt_raise __raise sys_exit callvia defsig use_semi sys_wrch`. Each Thumb-callable ARM routine starts
+with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM entry (`__32name`).
+- Byte match (optional): `tools/match_lib.py brom.bin [ADS_LIB_DIR]` (default `$ADS12_LIB`) finds each object at its
+  address, applies its relocations and compares every byte: all 1892 bytes are identical. It needs only the
+  library archives of an ADS 1.2 installation and skips (exit 0) without them; nothing of the library is copied
+  into the repository. Data the objects refer to: `rand`'s state at 0x70004680 (`j`, `k`, 55 words) and `defsig`'s
+  message strings at 0x00000BD0 (outside the 64 KB ROM, so not in the dump).
+- gcc build: `src/brom_clib.c` gives the same behaviour in C (`memcmp`, `srand`, `_rand_init`, `rand`,
+  `__rt_memclr(_w)`, `__rt_memcpy(_w)`, `__rt_memset`, `__rt_sdiv`, `__rt_udiv`, `strcmp`), tested against the ROM.
+  The memory routines return `dst + n`; the divides take the divisor first and return a 64-bit quotient |
+  remainder << 32 (`BROM_UDIV`, `BROM_DIV_REM`, ...); division by zero goes to the ROM's `__rt_div0` (signal
+  handler, semihosting `SYS_WRITEC`, `_sys_exit`); strcmp's word loop returns `(no borrow) << 31 | diff >> 1`.
+- Still without C (byte-matched only): `_ll_mullu` 0xFFF0AC4C, `_ll_muluu` 0xFFF0AC58, `_ll_shift_l` 0xFFF0AC6C,
+  `_ll_mul` 0xFFF0B1BC, `__rt_div0` 0xFFF0B1DC, `__32__rt_raise` 0xFFF0B1EC, `__raise` 0xFFF0B208, `_sys_exit`
+  0xFFF0B250, `__call_via_r2` 0xFFF0B26C, `__default_signal_handler` 0xFFF0B278, `_ttywrch` 0xFFF0B398.
+- Negative control: 26 mutants, 24 caught; the two survivors are equivalent (an `n <= 2` fast-path bound in
+  `__rt_memcpy`, and a misaligned `_memset` start that Unicorn's unaligned word stores fill with the same bytes).
 
 ## Open questions / next steps
 0. Remaining crypto drivers (batch 8): signature-scheme code `0xFFF067E8..0xFFF06E57` (descriptor table at
@@ -203,3 +290,5 @@ Not counted in the USB download scope (`tools/usb_scope.py`, `LIB`): `__rt_memcl
    `0xA0010224` bit 6) is.
 4. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): meaning unknown.
 5. Look for other data-as-code false functions in the function list (large sizes are suspicious).
+6. Byte matching with ADS 1.2: reshape the existing C until `tools/match_c.py` reports a match for every function
+   (11 ARM functions in mixed files must move to ARM-only files; then statement order and types).

@@ -34,3 +34,4 @@ datasheets/
 
 # Local handoff notes (not for publishing)
 *.local.md
+/out/

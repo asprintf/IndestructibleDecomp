@@ -72,6 +72,5 @@ extern void      brom_logTagged(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_ch
 extern void      brom_clearStatus(kal_uint32 which);                      /* sub_FFF08994 */
 
 /* ARM C library copy routine in the ROM (not reconstructed). [guess] name */
-extern void     *__rt_memcpy(void *dst, const void *src, kal_uint32 n);   /* 0xFFF0AE3C */
 
 #endif /* __BROM_LOG_H__ */

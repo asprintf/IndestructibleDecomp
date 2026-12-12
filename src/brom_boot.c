@@ -35,6 +35,7 @@
 #include "brom_retry.h"
 #include "brom_boot.h"
 #include "brom_cmd.h"
+#include "brom_clib.h"
 
 /**********************************************************
 Description : SRAM set-up before the boot: clear the "RESV" area unless
@@ -50,11 +51,11 @@ void brom_sramInit(void)
 
    if (BROM_RESV_SIG != *resv)
    {
-      __rt_memclr((void *)BROM_RESV_ADDR, BROM_RESV_SIZE);
+      __rt_memclr_w((void *)BROM_RESV_ADDR, BROM_RESV_SIZE);
       *resv = BROM_RESV_SIG;
    }
 
-   __rt_memclr((void *)BROM_SCRATCH_ADDR, BROM_SCRATCH_SIZE);
+   __rt_memclr_w((void *)BROM_SCRATCH_ADDR, BROM_SCRATCH_SIZE);
    brom_rangeGetRomTable((const brom_range_group_t **)0x700044FC, (kal_uint32 *)0x70004500);
 }
 

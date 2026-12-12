@@ -25,6 +25,7 @@
  *============================================================================
  ****************************************************************************/
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_regs.h"
 #include "brom_boot.h"
 #include "brom_log.h"
@@ -32,7 +33,6 @@
 #include "brom_seccfg.h"
 #include "brom_des.h"
 
-extern void *memcpy(void *dst, const void *src, unsigned int n);   /* 0xFFF0AEF4, ARM library */
 
 /**********************************************************
 Description : Widen a 7-byte key part to 8 bytes: the 7 bytes and a
@@ -201,7 +201,7 @@ kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t
    }
    if (0 == (flags & 4))
    {
-      __rt_memclr(ctx, 48);
+      __rt_memclr_w(ctx, 48);
       brom_secEngineKick(1);
    }
    mode = (0 != key->chained) ? 6 : 4;
@@ -223,7 +223,7 @@ kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t
       else
       {
          brom_keyCopy3(key->key, key->key_len, ctx);
-         memcpy(ctx + 24, ctx, 21);
+         __rt_memcpy_w(ctx + 24, ctx, 21);
          brom_desSetKeys(ctx);
       }
    }

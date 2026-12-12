@@ -85,7 +85,5 @@ extern kal_uint32 brom_imgScrub(void);                                         /
 extern kal_uint32 brom_eppParamPresent(const kal_uint8 **out);                 /* sub_FFF0A7CC */
 
 /* ARM C library in ROM */
-extern void      *brom_memset(void *dst, kal_int32 c, kal_uint32 n);           /* 0xFFF0AF64 */
-extern kal_int32  brom_findString(const void *p, const char *s);               /* 0xFFF0B11C, strcmp */
 
 #endif /* __BROM_IMGHDR_H__ */

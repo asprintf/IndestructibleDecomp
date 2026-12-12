@@ -23,7 +23,7 @@
 ;****************************************************************************
 
         AREA    |.text.boot|, CODE, READONLY
-        ARM
+        CODE32                          ; ARM state (ADS 1.2 spelling; RVCT accepts it too)
 
         IMPORT  bl_timerInit                ; 0xFFF0AACC, ARM
         IMPORT  bl_regionInit               ; 0xFFF0B3AC, ARM

@@ -5,7 +5,7 @@ usage: difftest.py <brom.bin> <reconstructed.elf>
 The ROM is mapped at 0xFFF00000.  Timer (0xA00C002C) and UART (0xA0080000)
 are mocked.  Not shipped with the ROM; supply your own dump.
 """
-import os, random, struct, subprocess, sys
+import bisect, os, random, struct, subprocess, sys
 from unicorn import *
 from unicorn.arm_const import *
 
@@ -22,13 +22,19 @@ FARM = {int(l.split()[0], 16) for l in open(os.path.join(_DECOMP, "funcs_rebased
 STUB_LEN = lambda h: 28 if h in FARM else ((h + 12 + 3) & ~3) + 4 - h
 
 def syms(elf):
-    """name -> (address, is_thumb) from the ELF symbol table (Thumb functions have bit 0 set)."""
+    """name -> (address, is_thumb) from the ELF symbol table. Thumb functions have bit 0 set (gcc);
+    in an ADS 1.2 image (old ELF, EABI version 2) the mode comes from the $a/$t mapping symbols."""
     out = subprocess.check_output(["arm-none-eabi-readelf", "-sW", elf]).decode()
     res = {}
+    marks = sorted((int(p[1], 16), p[7] == "$t") for p in (l.split() for l in out.splitlines())
+                   if len(p) >= 8 and p[7] in ("$a", "$t") and p[6] != "ABS")
+    def mode(v):                                        # last $a/$t at or before v
+        i = bisect.bisect_right(marks, (v, True)) - 1
+        return i >= 0 and marks[i][1]
     for l in out.splitlines():
         p = l.split()
-        if len(p) >= 8 and p[3] == "FUNC":
-            v = int(p[1], 16); res[p[7]] = (v & ~1, bool(v & 1), int(p[2]))
+        if len(p) >= 8 and p[3] == "FUNC" and not p[7].startswith("$"):
+            v = int(p[1], 16); res[p[7]] = (v & ~1, bool(v & 1) or (p[6] != "ABS" and mode(v)), int(p[2]))
         elif len(p) >= 8 and p[3] == "OBJECT" and p[7] not in res:
             res[p[7]] = (int(p[1], 16), False, int(p[2]))
     return res
@@ -66,16 +72,16 @@ class Box:
         # Stubbed callees: a tiny Thumb stub is patched over each hooked function.
         # It stores r0-r2 into a magic block (the third store traps into Python),
         # loads the result Python wrote back and returns.  Identical for both sides.
-        # hooks: {address: (name, fn(box, args)->r0)}.  alias: {ROM address: reconstructed
-        # address}; the same stub (same slot) is patched over the reconstructed copy too, so a
+        # hooks: {address: (name, fn(box, args)->r0)}.  alias: {ROM address: (reconstructed
+        # address, is ARM)}; the same stub (same slot) is patched over the reconstructed copy too, so a
         # reconstructed caller sees exactly what the ROM caller sees.
         MAGIC = 0x50000000
         u.mem_map(MAGIC, 0x1000); u.mem_map(0x41000000, 0x1000)
         slots = {}
         for idx, h in enumerate((hooks or {})):
             base = MAGIC + 16 * idx; slots[base + 8] = (base, hooks[h])
-            for at in [h] + ([alias[h]] if alias and h in alias else []):
-                if at in FARM:            # ARM-mode callee: same stub in ARM code, literal at +24
+            for at, arm in [(h, h in FARM)] + ([alias[h]] if alias and h in alias else []):
+                if arm:                   # ARM-mode callee: same stub in ARM code, literal at +24
                     u.mem_write(at, struct.pack("<7I", 0xE59F3010, 0xE5830000, 0xE5831004, 0xE5832008,
                                                 0xE593000C, 0xE12FFF1E, base))
                     continue
@@ -95,7 +101,7 @@ class Box:
         self.r3 = 0
         def keep_r3(uc, addr, size, ud): self.r3 = uc.reg_read(UC_ARM_REG_R3)
         for h in (hooks or {}):
-            for at in [h] + ([alias[h]] if alias and h in alias else []):
+            for at, _ in [(h, 0)] + ([alias[h]] if alias and h in alias else []):
                 u.hook_add(UC_HOOK_CODE, keep_r3, begin=at, end=at)
 
     def call(self, addr, thumb, args):
@@ -110,13 +116,15 @@ class Box:
             self.finished = (u.reg_read(UC_ARM_REG_PC) & ~1) == TRAP     # False: hung / ran out of budget
         except UcError as e:
             self.finished = "fault: %s" % e                               # compared like any other outcome
+        self.r1 = u.reg_read(UC_ARM_REG_R1)
         return u.reg_read(UC_ARM_REG_R0)
     def sram(self):
         return (bytes(self.uc.mem_read(0x70000000, 0x8000)) + bytes(self.uc.mem_read(0xA0530000, 0x100))
                 + bytes(self.uc.mem_read(0xA0540000, 0x100)))
 
 def aliases(s, hooks):
-    """ROM address -> reconstructed copy, for hooked callees that are already reconstructed."""
+    """ROM address -> (reconstructed copy, is ARM), for hooked callees that are already reconstructed.
+    The copy's instruction set comes from its own symbol: the ADS build compiles some files as ARM."""
     out = {}
     for h in hooks or {}:
         if ROM_BASE <= h < ROM_BASE + 0x10000:
@@ -124,9 +132,10 @@ def aliases(s, hooks):
                 raise SystemExit("stub for 0x%08X (%d bytes) would overwrite the next function" % (h, FSIZE.get(h, 0)))
             n = NAMES.get(h, "sub_%08X" % h)
             if n in s and CODE_BASE <= s[n][0] < CODE_BASE + 0x10000:
-                if s[n][2] < STUB_LEN(s[n][0]):
+                need = ((s[n][0] + 12 + 3) & ~3) + 4 - s[n][0] if s[n][1] else 28
+                if s[n][2] < need:
                     raise SystemExit("stub for reconstructed %s (%d bytes) does not fit" % (n, s[n][2]))
-                out[h] = s[n][0]
+                out[h] = (s[n][0], not s[n][1])
     return out
 
 def canonical(box, addrs):
@@ -139,10 +148,15 @@ def canonical(box, addrs):
             w0, w1 = struct.unpack("<II", bytes(box.uc.mem_read(p, 8)))
             box.uc.mem_write(at, struct.pack("<I", (w0 * 0x9E3779B1 ^ w1 ^ 0x5A5A0000) & 0xFFFFFFFF))
 
-def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000, post=None, fifo=None, canon=None):
+def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000, post=None, fifo=None, canon=None, ret64=False):
     al = aliases(s, hooks)
     a = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo); b = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo)
     ra = a.call(orig, thumb, args); rb = b.call(s[name][0], s[name][1], args)
+    if ret64:                                           # 64-bit result: r1 is part of the return value
+        for box in (a, b):                              # a stack pointer in r1 (e.g. the character of a semihosting
+            if STACK_TOP - 0x10000 <= box.r1 < STACK_TOP:   # write at a fault): compare the byte it points to
+                box.r1 = 0x5A000000 | box.uc.mem_read(box.r1, 1)[0]
+        ra |= a.r1 << 32; rb |= b.r1 << 32
     if post: post(b)                                    # e.g. map reconstructed code addresses back to ROM ones
     canonical(a, canon); canonical(b, canon)
     return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished, a.reads),
@@ -151,10 +165,10 @@ def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, bu
 def main():
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
     s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}
-    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None, ticks=False, canon=None):
+    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None, ticks=False, canon=None, ret64=False):
         nonlocal bad, n
         if ONLY and label.split()[0] not in ONLY: return     # ONLY=name1,name2 runs a subset
-        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo, canon); n += 1
+        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo, canon, ret64); n += 1
         hung = o[5] is False and m[5] is False                # both cut off by the budget: r0 is arbitrary
         ok = (o[0] == m[0] or not cmp_ret or hung) and o[1:6] == m[1:6] and (not ticks or o[6] == m[6])   # ticks: compare timer reads
         per.setdefault(label.split()[0], [0, 0, 0]); per[label.split()[0]][0] += 1
@@ -374,6 +388,7 @@ def main():
     batch5(check, R, edge, only, s)
     batch6(check, R, edge, only, s)
     batch7(check, R, edge, only, s)
+    clib(check, R, edge, s)
     for k, (c, b, f) in per.items():
         print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
     print("cases %d, mismatches %d" % (n, bad)); return bad
@@ -1810,5 +1825,71 @@ def batch7_des(check, R, edge, s):
                   ARG: U32(IN + pick([0, 0, 0, 2]), n, OUT + pick([0, 0, 0, 1]), out_len, flags, pick([KD, KD, KD, 0]))})
         check("desStart", "brom_desStart", ROM_BASE + 0x7F58, th(0x7F58), [R.getrandbits(32), CTX, ARG, OPT], m, 0)
 
+
+# ---------------------------------------------------------------------------
+# C library (ADS 1.2 routines, src/brom_clib.c) and the two empty functions.
+# ---------------------------------------------------------------------------
+def clib(check, R, edge, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    th = lambda a: (ROM_BASE + a) not in FARM
+    A, B = 0x70006800, 0x70007000                 # two work areas of 0x400 bytes
+    def areas(): return {A: rb(0x400), B: rb(0x400)}
+    check("nullsub", "brom_nullsub_64CC", ROM_BASE + 0x64CC, False, [], {}, 0, cmp_ret=False)
+    for v in (0, 1, 0xFFFFFFFF):
+        check("nullsub", "brom_nullsub_AA94", ROM_BASE + 0xAA94, False, [v], {}, 0)
+    # memory routines: return dst + n; _w variants with aligned pointers
+    sizes = list(range(0, 70)) + [127, 128, 129, 255, 256, 257, 0x3F0]
+    for _ in range(3):
+        for n in sizes:
+            for da in range(4):
+                m = areas()
+                check("memclr", "__rt_memclr", ROM_BASE + 0xAD98, False, [A + 0x10 + da, n], m, 0, budget=60000)
+                check("memset", "__rt_memset", ROM_BASE + 0xAF64, False, [A + 0x10 + da, pick([0, 0x5A, 0xFF, 0x1234, -1, R.getrandbits(32)]), n], m, 0, budget=60000)
+                for sa in range(4):
+                    check("memcpy", "__rt_memcpy", ROM_BASE + 0xAE3C, False, [A + 0x10 + da, B + 0x10 + sa, n], m, 0, budget=60000)
+            m = areas()
+            check("memclrW", "__rt_memclr_w", ROM_BASE + 0xADE0, False, [A + 0x10, n], m, 0, budget=60000)
+            check("memcpyW", "__rt_memcpy_w", ROM_BASE + 0xAEF4, False, [A + 0x10, B + 0x10, n], m, 0, budget=60000)
+    # memcmp: equal prefixes of every length, then one differing byte
+    for _ in range(1500):
+        n = pick([0, 1, 2, 3, 4, 5, 7, 8, 9, 16, 31, 32, 33, R.randrange(200)])
+        da, sa = pick([0, 0, 1, 2, 3]), pick([0, 0, 1, 2, 3])
+        base = rb(n + 8); other = bytearray(base)
+        if n and R.random() < 0.8:
+            i = R.randrange(n); other[i] = pick([other[i] ^ 0x80, (other[i] + 1) & 0xFF, R.getrandbits(8)])
+        m = {A + da: base, B + sa: bytes(other)}
+        check("memcmp", "memcmp", ROM_BASE + 0xAC94, True, [A + da, B + sa, n], m, 0, budget=60000)
+    # strcmp: word path (both aligned) and byte path; zero bytes at every position
+    for _ in range(3000):
+        la = R.randrange(0, 24); s1 = bytearray(R.randrange(1, 256) for _ in range(la)) + b"\0"
+        s2 = bytearray(s1)
+        r_ = R.random()
+        if r_ < 0.4 and la:
+            i = R.randrange(la + 1); s2[i] = pick([0, 1, 0x7F, 0x80, 0xFF, R.getrandbits(8)])
+        elif r_ < 0.6:
+            s2 = s2[:-1] + bytearray(R.randrange(1, 256) for _ in range(R.randrange(1, 5))) + b"\0"
+        elif r_ < 0.7:
+            s2 = bytearray(R.randrange(0, 256) for _ in range(R.randrange(0, 8))) + b"\0"
+        da, sa = pick([0, 0, 0, 1, 2, 3]), pick([0, 0, 0, 1, 2, 3])
+        m = {A + da: bytes(s1) + rb(8), B + sa: bytes(s2) + rb(8)}
+        check("strcmp", "strcmp", ROM_BASE + 0xB11C, False, [A + da, B + sa], m, 0, budget=60000)
+    # divides: divisor first, quotient and remainder (r1) compared
+    vals = edge + [3, 7, 10, 26, 1000, 26041, 0x10000, 0xFFFF, 0x80000001, 0x7FFFFFFE]
+    for _ in range(4000):
+        d = pick(vals + [R.getrandbits(R.randrange(1, 33)) for _ in range(3)])
+        x = pick(vals + [R.getrandbits(R.randrange(1, 33)) for _ in range(3)])
+        if d == 0 and R.random() < 0.9: d = 1 + R.getrandbits(8)
+        check("udiv", "__rt_udiv", ROM_BASE + 0xB054, False, [d, x], {}, 0, ret64=True, budget=60000)
+        check("sdiv", "__rt_sdiv", ROM_BASE + 0xAF7C, False, [d, x], {}, 0, ret64=True, budget=60000)
+    # rand / srand / _rand_init: state block 0x70004680 (j, k, 55 words)
+    ST = 0x70004680
+    for seed in edge + [R.getrandbits(32) for _ in range(30)]:
+        check("srand", "srand", ROM_BASE + 0xACEC, True, [seed], {ST: rb(0xE4)}, 0, cmp_ret=False)
+    check("srand", "_rand_init", ROM_BASE + 0xAD18, True, [], {ST: rb(0xE4)}, 0, cmp_ret=False)
+    for _ in range(600):
+        j, k = pick([0, 1, 23, 30, 53, 54, 0, -1, R.randrange(55)]), pick([0, 1, 30, 54, 54, 0, -1, -2, R.randrange(55)])
+        m = {ST: struct.pack("<ii", j, k) + rb(55 * 4)}
+        check("rand", "rand", ROM_BASE + 0xAD48, True, [], m, 0)
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

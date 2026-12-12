@@ -5,13 +5,13 @@ FFF0AB04	bl_isTimeout	int __fastcall bl_isTimeout(unsigned int start, unsigned i
 FFF0AB98	bl_msToTicks	unsigned int __fastcall bl_msToTicks(unsigned int ms)	dump: ms*26041.67 rounded; saturates at 0x2843E (quirk)
 FFF03382	usbdl_log_print	void __fastcall usbdl_log_print(const char *text)	dump: prints text + 0x0A 0x0D
 FFF035FE	usbdl_hostWait	int usbdl_hostWait(void)	dump: logs reminder, tests wait timeout
-FFF0AEF4	memcpy	void *__fastcall memcpy(void *dst, const void *src, unsigned int n)	dump: ldm/stm copy loop (ARM rt)
-FFF0B054	brom_udiv	unsigned int __fastcall brom_udiv(unsigned int divisor, unsigned int dividend)	guess: division helper, called as (1000, x)
+FFF0AEF4	__rt_memcpy_w	void *__fastcall __rt_memcpy_w(void *dst, const void *src, unsigned int n)	dump: ADS 1.2 rt_memcpy_w.o; word-aligned copy, returns dst+n
+FFF0B054	__rt_udiv	unsigned __int64 __fastcall __rt_udiv(unsigned int divisor, unsigned int dividend)	dump: ADS 1.2 rt_udiv.o; r0 quotient, r1 remainder
 FFF047F4	usbdl_sendByte	int __fastcall usbdl_sendByte(int b)	dump: Queue a byte for the host; a full 64-byte packet is sent at once and waited for.
 FFF048BA	usbdl_recvByteBlocking	int usbdl_recvByteBlocking(void)	dump: Wait for a byte from the host.
 FFF048E6	usbdl_recvBytePoll	int __fastcall usbdl_recvBytePoll(unsigned char *out)	dump: Poll once, then take a byte if one is there.
 FFF033D2	usbdl_waitStartCmd	int usbdl_waitStartCmd(void)	dump: Wait for the start command A0 0A 50 05.  Each matching byte is answered with its complement, a wrong one with byte+1 (and the match starts over).
-FFF0B11C	brom_findString	int __fastcall brom_findString(void *p, const char *s)	guess: called with MSDC_BOOT/SF_BOOT/BRLYT
+FFF0B11C	strcmp	int __fastcall strcmp(const char *a, const char *b)	dump: ADS 1.2 strcmp.o
 FFF089DC	bl_watchdogKick	void bl_watchdogKick(void)	dump: writes 0x1971 to 0xA0030008 (watchdog restart key)
 FFF08B32	brom_sendWord32	int __fastcall brom_sendWord32(unsigned int value, int flush)	dump: sends 4 bytes big-endian via write ptr, optional flush ptr
 FFF08A16	brom_selectTransport	int __fastcall brom_selectTransport(int mode)	guess: fills I/O pointers at 0x70004558 (0=UART, 1=USB)
@@ -124,8 +124,8 @@ FFF08528	brom_bootPrelude	void brom_bootPrelude(void)	dump: boot cfg check, SRAM
 FFF0863E	brom_prepareHandoff	void __fastcall brom_prepareHandoff(unsigned int *addr, unsigned int *size)	dump: hand-over block 0x70002040, 0x8F4 bytes
 FFF08734	brom_jump	void __fastcall brom_jump(unsigned int entry, unsigned int arg)	dump: hand-over and jump via brom_reset_tail
 FFF047BA	usbdl_poll	void usbdl_poll(void)	dump: wrapper of sub_FFF04314
-FFF0AE3C	__rt_memcpy	void *__fastcall __rt_memcpy(void *d, const void *s, unsigned int n)	guess: ARM library memcpy
-FFF0ADE0	__rt_memclr	void __fastcall __rt_memclr(void *d, unsigned int n)	guess: ARM library memory clear
+FFF0AE3C	__rt_memcpy	void *__fastcall __rt_memcpy(void *dst, const void *src, unsigned int n)	dump: ADS 1.2 rt_memcpy.o; returns dst+n
+FFF0ADE0	__rt_memclr_w	void *__fastcall __rt_memclr_w(void *dst, unsigned int n)	dump: ADS 1.2 rt_memclr_w.o; word-aligned clear, returns dst+n
 FFF0AB4C	bl_usToTicks	unsigned int __fastcall bl_usToTicks(unsigned int us)	dump: (42us+999)/1000 + 26us = microseconds to ticks, rounded up
 FFF0AB88	bl_ticksToMs	unsigned int __fastcall bl_ticksToMs(unsigned int t)	dump: Counter ticks to milliseconds, rounded up.
 FFF08A54	brom_recvByte	unsigned char brom_recvByte(void)	dump: read(&b,1,-1) via g_brom_io
@@ -330,11 +330,11 @@ FFF093B6	brom_cmdE3	unsigned int brom_cmdE3(void)	dump: command 0xE3, challenge 
 FFF0948A	brom_cmdE4	unsigned int brom_cmdE4(void)	dump: command 0xE4, 4 bytes from sub_FFF05914
 FFF094CA	brom_cmdE5	unsigned int brom_cmdE5(void)	dump: command 0xE5, block to 0x70003640
 FFF0952C	brom_cmdE6	unsigned int brom_cmdE6(void)	dump: command 0xE6, 48 bytes and a word
-FFF0AC94	brom_memcmp	int __fastcall brom_memcmp(const void *a, const void *b, unsigned int n)	guess: ARM library memcmp
-FFF0ACEC	brom_srand	void __fastcall brom_srand(unsigned int seed)	guess: ARM library srand
-FFF0AD48	brom_rand	int brom_rand(void)	guess: ARM library rand
-FFF0AF64	brom_memset	void *__fastcall brom_memset(void *d, int c, unsigned int n)	guess: ARM library memset
-FFF0AF7C	brom_sdiv	int __fastcall brom_sdiv(int a, int b)	guess: ARM library signed divide
+FFF0AC94	memcmp	int __fastcall memcmp(const void *a, const void *b, unsigned int n)	dump: ADS 1.2 memcmp.o
+FFF0ACEC	srand	void __fastcall srand(unsigned int seed)	dump: ADS 1.2 rand.o
+FFF0AD48	rand	int rand(void)	dump: ADS 1.2 rand.o, state at 0x70004680
+FFF0AF64	__rt_memset	void *__fastcall __rt_memset(void *dst, int c, unsigned int n)	dump: ADS 1.2 rt_memset.o; returns dst+n
+FFF0AF7C	__rt_sdiv	__int64 __fastcall __rt_sdiv(int divisor, int dividend)	dump: ADS 1.2 rt_sdiv.o; r0 quotient, r1 remainder
 FFF065E4	brom_scBit5	unsigned int brom_scBit5(void)	dump: bit 5 of 0xA01C0060
 FFF065EE	brom_scSbc	unsigned int brom_scSbc(void)	dump: bit 1 of 0xA01C0060
 FFF065F8	brom_scDaa	unsigned int brom_scDaa(void)	dump: bit 2 of 0xA01C0060
@@ -403,3 +403,16 @@ FFF07E4C	brom_desKeyPart	void __fastcall brom_desKeyPart(const unsigned char *pa
 FFF07E7E	brom_desSetKeys	void __fastcall brom_desSetKeys(const unsigned char *keys)	dump: key registers 0xA01100D8..EF, NULL clears
 FFF07EBA	brom_desRun	unsigned int __fastcall brom_desRun(unsigned int unused, unsigned char *ctx, const void *arg, unsigned int encrypt, unsigned int opts)	dump: 8-byte blocks through 0xA01100C8/F0, key chaining
 FFF07F58	brom_desStart	unsigned int __fastcall brom_desStart(unsigned int unused, unsigned char *ctx, const void *arg, const unsigned int *opts)	dump: cipher descriptor op 1, checks, mode 4/6, keys, IV
+FFF0AC4C	_ll_mullu	unsigned __int64 __fastcall _ll_mullu(unsigned __int64 a, unsigned int b)	dump: ADS 1.2 llmullu.o
+FFF0AC58	_ll_muluu	unsigned __int64 __fastcall _ll_muluu(unsigned int a, unsigned int b)	dump: ADS 1.2 llmuluu.o
+FFF0AC6C	_ll_shift_l	unsigned __int64 __fastcall _ll_shift_l(unsigned __int64 v, unsigned int n)	dump: ADS 1.2 llshl.o
+FFF0AD18	_rand_init	void _rand_init(void)	dump: ADS 1.2 rand.o; srand(1), not called
+FFF0AD98	__rt_memclr	void *__fastcall __rt_memclr(void *dst, unsigned int n)	dump: ADS 1.2 rt_memclr.o; any alignment, returns dst+n
+FFF0B1BC	_ll_mul	__int64 __fastcall _ll_mul(__int64 a, __int64 b)	dump: ADS 1.2 llmul3m.o
+FFF0B1DC	__rt_div0	void __rt_div0(void)	dump: ADS 1.2 rt_div0.o; division by zero -> __rt_raise(2, 2)
+FFF0B1EC	__32__rt_raise	void __fastcall __32__rt_raise(int sig, int type)	dump: ADS 1.2 rt_raise.o (ARM entry)
+FFF0B208	__raise	int __fastcall __raise(int sig, int type)	dump: ADS 1.2 __raise.o
+FFF0B250	_sys_exit	void __fastcall _sys_exit(int code)	dump: ADS 1.2 sys_exit.o; semihosting exit
+FFF0B26C	__call_via_r2	void __call_via_r2(void)	dump: ADS 1.2 callvia.o (bx r2)
+FFF0B278	__default_signal_handler	void __fastcall __default_signal_handler(int sig, int type)	dump: ADS 1.2 defsig.o
+FFF0B398	_ttywrch	void __fastcall _ttywrch(int ch)	dump: ADS 1.2 sys_wrch.o; semihosting

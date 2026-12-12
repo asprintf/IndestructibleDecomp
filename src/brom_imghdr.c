@@ -26,6 +26,7 @@
  *============================================================================
  ****************************************************************************/
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_boot.h"
 #include "brom_bootimg.h"
 #include "brom_range.h"
@@ -132,7 +133,7 @@ kal_uint32 brom_imgCheckFileInfo(const kal_uint8 *img)
 
    if ((BROM_IMG_MAGIC != (BROM_IMG_U32(img, 0) & 0xFFFFFF))
        || (0 != BROM_IMG_U16(img, 6))
-       || (0 != brom_findString(img + 8, "FILE_INFO")))
+       || (0 != strcmp((const kal_char *)(img + 8), "FILE_INFO")))
    {
       return BROM_IMG_ERR_HEADER;
    }
@@ -325,7 +326,7 @@ Assumptions : was sub_FFF09C84 (0xFFF09C84).
 ***********************************************************/
 kal_uint32 brom_isEppParam(const kal_uint8 *p)
 {
-   if ((0 != p) && (0 == brom_findString(p, "EPP_PARAM")))
+   if ((0 != p) && (0 == strcmp((const kal_char *)p, "EPP_PARAM")))
    {
       return 1;
    }
@@ -399,7 +400,7 @@ kal_uint32 brom_imgScrub(void)
 
    if (0 == g_brom_img_scrubbed)
    {
-      __rt_memclr((void *)BROM_IMG_RANGES, BROM_IMG_RANGE_AREA);
+      __rt_memclr_w((void *)BROM_IMG_RANGES, BROM_IMG_RANGE_AREA);
 
       for (i = 0; i < BROM_IMG_REC_COUNT; i++)
       {
@@ -415,7 +416,7 @@ kal_uint32 brom_imgScrub(void)
             }
             else
             {
-               brom_memset((void *)BROM_IMG_U32(rec, 0), 0x42, BROM_IMG_U32(rec, 4));
+               __rt_memset((void *)BROM_IMG_U32(rec, 0), 0x42, BROM_IMG_U32(rec, 4));
                *(volatile kal_uint16 *)(rec + 14) = BROM_IMG_ERR_SCRUBBED;
             }
          }

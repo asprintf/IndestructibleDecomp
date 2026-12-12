@@ -24,6 +24,7 @@
  *============================================================================
  ****************************************************************************/
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_io.h"
 #include "brom_log.h"
 #include "brom_mpu.h"
@@ -372,7 +373,7 @@ void brom_cmdSendDa(void)
    return;
 
 wipe:
-   brom_memset((void *)addr, 0x44, len);
+   __rt_memset((void *)addr, 0x44, len);
 fail:
    brom_sendWord16((kal_uint16)status, 1);
    brom_bootFail(0);

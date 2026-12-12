@@ -27,6 +27,7 @@
  ****************************************************************************/
 #include <stddef.h>
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_boot.h"
 #include "brom_timer.h"
 #include "brom_rsa.h"
@@ -43,17 +44,12 @@ RSA_OFFSET_CHECK(rsa_chk_tmp,  brom_rsa_eng_t, tmp,      0xC34);
 RSA_OFFSET_CHECK(rsa_chk_eng,  brom_rsa_ctx_t, eng,      0x2C);
 typedef char rsa_chk_size[(sizeof(brom_rsa_eng_t) == 0xE34) ? 1 : -1];
 
-/* The ARM library divides take the divisor first and return the quotient
- * in r0 and the remainder in r1.  [dump] */
-extern kal_int32 brom_sdiv(kal_int32 divisor, kal_int32 dividend);    /* 0xFFF0AF7C, ARM library */
-typedef unsigned long long (*rsa_divmod_fn)(kal_int32 divisor, kal_int32 dividend);
-
+/* the library divide takes the divisor first and returns both results  [dump] */
 static kal_int32 rsa_srem(kal_int32 divisor, kal_int32 dividend, kal_int32 *rem)
 {
-   rsa_divmod_fn fn = (rsa_divmod_fn)(void *)brom_sdiv;
-   unsigned long long r = fn(divisor, dividend);
+   brom_divres_t r = __rt_sdiv(divisor, dividend);
 
-   *rem = (kal_int32)(r >> 32);
+   *rem = (kal_int32)BROM_DIV_REM(r);
    return (kal_int32)r;
 }
 
@@ -75,7 +71,7 @@ kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_
    kal_uint16 *mod;
 
    (void)unused;
-   __rt_memclr(ctx, 0x24);
+   __rt_memclr_w(ctx, 0x24);
    ctx->out.len = 0;
    ctx->out.d = 0;
    if (0 == arg->key)
@@ -193,7 +189,7 @@ kal_uint32 brom_rsaRun(kal_uint32 unused, brom_rsa_ctx_t *ctx)
          return BROM_RSA_ERR_IN_2048;
       }
    }
-   if (brom_udiv(mod_len, in_len) * blk > out_len)
+   if (BROM_UDIV(mod_len, in_len) * blk > out_len)
    {
       return BROM_RSA_ERR_OUT_SMALL;
    }
@@ -434,12 +430,12 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
 
    eng->qd_depth++;
    top2 = ((kal_uint32)win[0] << 16) + win[1];
-   hi = brom_udiv(ntop[0], top2 + 1) + 2;
+   hi = BROM_UDIV(ntop[0], top2 + 1) + 2;
    if (hi > 0x10000)
    {
       hi = 0x10000;
    }
-   lo = (kal_uint16)brom_udiv(ntop[0] + 1, top2);
+   lo = (kal_uint16)BROM_UDIV(ntop[0] + 1, top2);
    cur = RSA_MID(hi, lo);
    eng->div_iter = 0;
    prev = cur;
@@ -779,7 +775,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
          brom_rsaSetMod(eng, &mod, job->n0inv);
          if (0 != job->mode)
          {
-            q = brom_sdiv(blk, job->in_len + blk - 1);
+            q = BROM_SDIV(blk, job->in_len + blk - 1);
             if (n * q > out->len)
             {
                ret = BROM_RSA_EXP_OUT_SMALL;

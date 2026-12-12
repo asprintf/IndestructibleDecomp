@@ -24,6 +24,7 @@
  *============================================================================
  ****************************************************************************/
 #include "brom_types.h"
+#include "brom_clib.h"
 #include "brom_regs.h"
 #include "bl_UART_SW.h"
 #include "bl_time_stamp_util.h"
@@ -35,7 +36,6 @@
 #include "usb_core.h"
 #include "usbdl_usb.h"
 
-extern void *memcpy(void *dst, const void *src, unsigned int n);
 extern void  bl_watchdogKick(void);
 
 /* Interface names handed to usbd_addInterface.  [dump] strings */
@@ -68,7 +68,7 @@ void usbdl_log_print(const kal_char *text)
 
       if ((0 != (param->flags & USBDL_PARAM_F_LOG_MSG)) && (0 != param->msg[0]))
       {
-         memcpy(buf, param->msg, 64);
+         __rt_memcpy_w(buf, param->msg, 64);
          buf[63] = 0;
          text = buf;
       }
@@ -298,7 +298,7 @@ void usbdl_initState(void)
    kal_uint32 secs;
    volatile usbdl_state_t *st = &g_usbdl_state;
 
-   __rt_memclr((void *)st, 0x2C);
+   __rt_memclr_w((void *)st, 0x2C);
    param = (usbdl_param_t *)brom_bootImgRecord(7);
    st->mode = 7;
 
@@ -437,7 +437,7 @@ kal_uint32 usbdl_detect(void)
    r = usbdl_usbStart();
    g_usbdl_state.link_ok = (kal_uint8)r;
 
-   if (0 != (kal_uint8)r)
+   if (0 != r)                                   /* [dump] the whole word is tested, not the stored byte */
    {
       brom_selectTransport(1);
       g_usbdl_state.status = 1;
@@ -593,7 +593,7 @@ void usbdl_evtLogInit(void)
    if ((0 != buf) && (USBDL_EVT_SIG0 == sig[0]) && (USBDL_EVT_SIG1 == sig[1]))
    {
       g_usbdl_evt_log = buf;
-      __rt_memclr(buf, USBDL_EVT_LOG_SIZE);
+      __rt_memclr_w(buf, USBDL_EVT_LOG_SIZE);
    }
 }
 

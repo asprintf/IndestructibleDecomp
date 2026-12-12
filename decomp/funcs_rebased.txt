@@ -623,6 +623,7 @@ fff0ac58 0 16
 fff0ac6c 0 40
 fff0ac94 1 86
 fff0acec 1 44
+fff0ad18 1 48
 fff0ad48 1 62
 fff0ad98 0 68
 fff0ade0 0 88
@@ -633,6 +634,7 @@ fff0af7c 0 212
 fff0b054 0 192
 fff0b11c 0 156
 fff0b1bc 0 28
+fff0b1dc 0 12
 fff0b1ec 0 28
 fff0b208 1 58
 fff0b250 0 16

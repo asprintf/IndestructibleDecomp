@@ -69,6 +69,7 @@ extern void       brom_secCtlBit8(kal_uint32 on);     /* sub_FFF065A4, ARM */
 extern void       brom_secCtlBit9(void);              /* sub_FFF065C8, ARM */
 extern void       brom_secCtlBit9b(void);             /* sub_FFF064C8, ARM */
 extern void       brom_secCtlBit9c(void);             /* sub_FFF063B4 */
+extern void       brom_nullsub_64CC(void);            /* 0xFFF064CC, ARM, empty */
 extern void       brom_rebootWait(void);              /* sub_FFF06490, ARM */
 extern void       brom_reboot(kal_uint32 unused);     /* sub_FFF06398 */
 extern void       brom_ftRebootCheck(const kal_uint8 *rec, const kal_uint8 *dev, const kal_uint8 *cfg); /* sub_FFF063C2, entry 7 */

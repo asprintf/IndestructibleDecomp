@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="656" role="img" aria-label="Reconstruction progress: 41.3% of functions, 28.9% of code bytes">
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="656" role="img" aria-label="Reconstruction progress: 50.3% of functions, 37.2% of code bytes">
 <style>
 .bg{fill:#fff}.sep{stroke:#fff;stroke-width:2}.sep1{stroke:#fff;stroke-width:1}text{font-family:system-ui,sans-serif;fill:#191919}.m{fill:#666}
 .f1{fill:#0f4a96}.f2{fill:#257de0}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
@@ -7,13 +7,13 @@
 .f1{fill:#9dc8f7}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>
 <rect class="bg" width="820" height="656" rx="8"/>
-<text x="20" y="26" font-size="15" font-weight="600">BROM: 266/644 functions reconstructed (41.3%, 266 tested), 28.9% of code bytes (12668/43812)</text>
+<text x="20" y="26" font-size="15" font-weight="600">BROM: 324/644 functions reconstructed (50.3%, 324 tested), 37.2% of code bytes (16286/43812)</text>
 <text class="m" font-size="11" x="20" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes.</text>
-<rect class="f1" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">tested <tspan class="m">266</tspan></text>
+<rect class="f1" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">tested <tspan class="m">324</tspan></text>
 <rect class="f2" x="195" y="55" width="11" height="11" rx="2"/><text font-size="12" x="211" y="65">written, untested <tspan class="m">0</tspan></text>
-<rect class="f3" x="370" y="55" width="11" height="11" rx="2"/><text font-size="12" x="386" y="65">named <tspan class="m">14</tspan></text>
-<rect class="f4" x="545" y="55" width="11" height="11" rx="2"/><text font-size="12" x="561" y="65">unidentified <tspan class="m">364</tspan></text>
-<g><title>0xFFF05000: 0 of 44 functions reconstructed</title>
+<rect class="f3" x="370" y="55" width="11" height="11" rx="2"/><text font-size="12" x="386" y="65">named <tspan class="m">12</tspan></text>
+<rect class="f4" x="545" y="55" width="11" height="11" rx="2"/><text font-size="12" x="561" y="65">unidentified <tspan class="m">308</tspan></text>
+<g><title>0xFFF05000: 1 of 44 functions reconstructed</title>
 <rect class="f4 sep1" x="21.0" y="88.0" width="53.9" height="40.4"><title>FFF05FDC sub_FFF05FDC, 412 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="74.9" y="88.0" width="51.8" height="40.4"><title>FFF05178 sub_FFF05178, 396 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="126.6" y="88.0" width="43.9" height="40.4"><title>FFF055E6 sub_FFF055E6, 336 bytes, unidentified</title></rect>
@@ -48,7 +48,7 @@
 <rect class="f4 sep1" x="139.8" y="206.7" width="10.8" height="12.7"><title>FFF05146 sub_FFF05146, 26 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="150.6" y="206.7" width="10.0" height="12.7"><title>FFF05160 sub_FFF05160, 24 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="160.6" y="206.7" width="10.0" height="12.7"><title>FFF05E1C sub_FFF05E1C, 24 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="139.8" y="219.4" width="10.4" height="11.1"><title>FFF050E6 sub_FFF050E6, 22 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="139.8" y="219.4" width="10.4" height="11.1"><title>FFF050E6 brom_secInit, 22 bytes, tested</title></rect>
 <rect class="f4 sep1" x="139.8" y="230.5" width="10.4" height="11.1"><title>FFF05304 sub_FFF05304, 22 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="150.2" y="219.4" width="10.7" height="10.9"><title>FFF05E5E sub_FFF05E5E, 22 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="160.9" y="219.4" width="9.7" height="10.9"><title>FFF05E08 sub_FFF05E08, 20 bytes, unidentified</title></rect>
@@ -58,9 +58,9 @@
 <rect class="f4 sep1" x="166.6" y="230.3" width="4.0" height="8.0"><title>FFF058D8 sub_FFF058D8, 6 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="161.3" y="238.3" width="6.2" height="3.4"><title>FFF05E04 sub_FFF05E04, 4 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="167.5" y="238.3" width="3.1" height="3.4"><title>FFF0500A sub_FFF0500A, 2 bytes, unidentified</title></rect>
-<text class="m" font-size="10" x="24.0" y="85.0">FFF05000  0/44</text>
+<text class="m" font-size="10" x="24.0" y="85.0">FFF05000  1/44</text>
 </g>
-<g><title>0xFFF00000: 39 of 71 functions reconstructed</title>
+<g><title>0xFFF00000: 46 of 71 functions reconstructed</title>
 <rect class="f4 sep1" x="21.0" y="256.7" width="48.5" height="60.9"><title>FFF006D4 sub_FFF006D4, 562 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="21.0" y="317.6" width="48.5" height="44.0"><title>FFF00B32 sub_FFF00B32, 406 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="21.0" y="361.6" width="48.5" height="41.4"><title>FFF00FDC sub_FFF00FDC, 382 bytes, unidentified</title></rect>
@@ -68,9 +68,9 @@
 <rect class="f1 sep1" x="114.7" y="256.7" width="31.1" height="28.4"><title>FFF0003C brom_reset, 168 bytes, tested</title></rect>
 <rect class="f4 sep1" x="145.8" y="256.7" width="24.8" height="28.4"><title>FFF00D9C sub_FFF00D9C, 134 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="69.5" y="285.1" width="27.1" height="22.9"><title>FFF00D26 sub_FFF00D26, 118 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="96.6" y="285.1" width="26.6" height="22.9"><title>FFF004E0 sub_FFF004E0, 116 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="96.6" y="285.1" width="26.6" height="22.9"><title>FFF004E0 brom_ftClockSwitch, 116 bytes, tested</title></rect>
 <rect class="f4 sep1" x="123.3" y="285.1" width="23.9" height="22.9"><title>FFF00F74 sub_FFF00F74, 104 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="147.2" y="285.1" width="23.4" height="22.9"><title>FFF00646 sub_FFF00646, 102 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="147.2" y="285.1" width="23.4" height="22.9"><title>FFF00646 bl_timeStampConvert, 102 bytes, tested</title></rect>
 <rect class="f4 sep1" x="69.5" y="308.0" width="20.6" height="25.5"><title>FFF00E56 sub_FFF00E56, 100 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="69.5" y="333.5" width="20.6" height="24.0"><title>FFF00CC8 sub_FFF00CC8, 94 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="69.5" y="357.5" width="20.6" height="23.5"><title>FFF00590 bl_timeStampInit, 92 bytes, tested</title></rect>
@@ -106,10 +106,10 @@
 <rect class="f4 sep1" x="122.2" y="384.3" width="11.8" height="9.8"><title>FFF00F02 sub_FFF00F02, 22 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="122.2" y="394.1" width="11.8" height="8.9"><title>FFF00172 brom_mpuStop, 20 bytes, tested</title></rect>
 <rect class="f1 sep1" x="134.0" y="363.9" width="9.9" height="10.6"><title>FFF00186 brom_mpuIsActive, 20 bytes, tested</title></rect>
-<rect class="f4 sep1" x="143.9" y="363.9" width="9.9" height="10.6"><title>FFF004C4 sub_FFF004C4, 20 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="143.9" y="363.9" width="9.9" height="10.6"><title>FFF004C4 brom_ftUartClock, 20 bytes, tested</title></rect>
 <rect class="f4 sep1" x="153.8" y="363.9" width="8.9" height="10.6"><title>FFF00A22 sub_FFF00A22, 18 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="162.7" y="363.9" width="7.9" height="10.6"><title>FFF00422 brom_mpuIsEnabled, 16 bytes, tested</title></rect>
-<rect class="f4 sep1" x="134.0" y="374.5" width="8.1" height="10.4"><title>FFF00558 sub_FFF00558, 16 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="134.0" y="374.5" width="8.1" height="10.4"><title>FFF00558 brom_ftClockBit12, 16 bytes, tested</title></rect>
 <rect class="f1 sep1" x="134.0" y="384.9" width="8.1" height="9.1"><title>FFF00140 brom_haltIfMpuEnabled, 14 bytes, tested</title></rect>
 <rect class="f4 sep1" x="134.0" y="393.9" width="8.1" height="9.1"><title>FFF00AA8 sub_FFF00AA8, 14 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="142.1" y="374.5" width="7.1" height="8.9"><title>FFF00322 brom_mpuModeBA, 12 bytes, tested</title></rect>
@@ -124,15 +124,15 @@
 <rect class="f1 sep1" x="150.2" y="396.5" width="6.4" height="6.5"><title>FFF00340 brom_mpuSetMode3, 8 bytes, tested</title></rect>
 <rect class="f1 sep1" x="156.6" y="383.4" width="7.0" height="6.0"><title>FFF00348 brom_mpuSetMode13, 8 bytes, tested</title></rect>
 <rect class="f1 sep1" x="163.6" y="383.4" width="7.0" height="6.0"><title>FFF006BC bl_getTimeStamp, 8 bytes, tested</title></rect>
-<rect class="f4 sep1" x="156.6" y="389.4" width="6.2" height="6.8"><title>FFF006C4 sub_FFF006C4, 8 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="156.6" y="396.2" width="6.2" height="6.8"><title>FFF006CC sub_FFF006CC, 8 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="156.6" y="389.4" width="6.2" height="6.8"><title>FFF006C4 bl_timeStampToUs, 8 bytes, tested</title></rect>
+<rect class="f1 sep1" x="156.6" y="396.2" width="6.2" height="6.8"><title>FFF006CC bl_timeStampToMs, 8 bytes, tested</title></rect>
 <rect class="f4 sep1" x="162.8" y="389.4" width="7.7" height="5.4"><title>FFF00EDC sub_FFF00EDC, 8 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="162.8" y="394.9" width="5.2" height="4.1"><title>FFF00554 sub_FFF00554, 4 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="162.8" y="394.9" width="5.2" height="4.1"><title>FFF00554 brom_ftZero, 4 bytes, tested</title></rect>
 <rect class="f1 sep1" x="168.0" y="394.9" width="2.6" height="4.1"><title>FFF00242 brom_mpuHookBefore, 2 bytes, tested</title></rect>
 <rect class="f1 sep1" x="162.8" y="398.9" width="2.6" height="4.1"><title>FFF00244 brom_mpuHookAfter, 2 bytes, tested</title></rect>
 <rect class="f4 sep1" x="165.4" y="398.9" width="2.6" height="4.1"><title>FFF00E54 sub_FFF00E54, 2 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="168.0" y="398.9" width="2.6" height="4.1"><title>FFF00EBE sub_FFF00EBE, 2 bytes, unidentified</title></rect>
-<text class="m" font-size="10" x="24.0" y="253.7">FFF00000  39/71</text>
+<text class="m" font-size="10" x="24.0" y="253.7">FFF00000  46/71</text>
 </g>
 <g><title>0xFFF07000: 0 of 28 functions reconstructed</title>
 <rect class="f4 sep1" x="172.6" y="88.0" width="50.4" height="53.1"><title>FFF0786C sub_FFF0786C, 508 bytes, unidentified</title></rect>
@@ -275,55 +275,55 @@
 <rect class="f1 sep1" x="453.1" y="234.9" width="3.0" height="3.5"><title>FFF03F0C usbhw_assert, 2 bytes, tested</title></rect>
 <text class="m" font-size="10" x="319.9" y="85.0">FFF03000  49/67</text>
 </g>
-<g><title>0xFFF09000: 12 of 45 functions reconstructed</title>
+<g><title>0xFFF09000: 35 of 45 functions reconstructed</title>
 <rect class="f1 sep1" x="316.9" y="253.4" width="55.9" height="36.9"><title>FFF096D8 brom_commandLoop, 392 bytes, tested</title></rect>
 <rect class="f4 sep1" x="372.9" y="253.4" width="51.6" height="36.9"><title>FFF09EE4 sub_FFF09EE4, 362 bytes, unidentified</title></rect>
-<rect class="f3 sep1" x="424.5" y="253.4" width="31.7" height="36.9"><title>FFF090C8 brom_cmdSendDa, 222 bytes, named</title></rect>
+<rect class="f1 sep1" x="424.5" y="253.4" width="31.7" height="36.9"><title>FFF090C8 brom_cmdSendDa, 222 bytes, tested</title></rect>
 <rect class="f4 sep1" x="316.9" y="290.3" width="30.0" height="39.0"><title>FFF09D4C sub_FFF09D4C, 222 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="316.9" y="329.3" width="30.0" height="37.2"><title>FFF093B6 sub_FFF093B6, 212 bytes, unidentified</title></rect>
-<rect class="f3 sep1" x="316.9" y="366.5" width="30.0" height="36.5"><title>FFF09570 brom_cmdSendEpp, 208 bytes, named</title></rect>
-<rect class="f4 sep1" x="346.9" y="290.3" width="29.3" height="28.7"><title>FFF0926C sub_FFF0926C, 160 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="316.9" y="329.3" width="30.0" height="37.2"><title>FFF093B6 brom_cmdE3, 212 bytes, tested</title></rect>
+<rect class="f1 sep1" x="316.9" y="366.5" width="30.0" height="36.5"><title>FFF09570 brom_cmdSendEpp, 208 bytes, tested</title></rect>
+<rect class="f1 sep1" x="346.9" y="290.3" width="29.3" height="28.7"><title>FFF0926C brom_cmd88, 160 bytes, tested</title></rect>
 <rect class="f4 sep1" x="376.2" y="290.3" width="28.6" height="28.7"><title>FFF09E2A sub_FFF09E2A, 156 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="404.8" y="290.3" width="26.0" height="28.7"><title>FFF09880 sub_FFF09880, 142 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="430.9" y="290.3" width="25.3" height="28.7"><title>FFF099D0 sub_FFF099D0, 138 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="346.9" y="319.0" width="24.7" height="21.3"><title>FFF09AF0 sub_FFF09AF0, 100 bytes, unidentified</title></rect>
-<rect class="f3 sep1" x="346.9" y="340.3" width="24.7" height="20.9"><title>FFF091A8 brom_cmdSendCert, 98 bytes, named</title></rect>
-<rect class="f3 sep1" x="346.9" y="361.2" width="24.7" height="20.9"><title>FFF0920A brom_cmdSendAuth, 98 bytes, named</title></rect>
-<rect class="f4 sep1" x="346.9" y="382.1" width="24.7" height="20.9"><title>FFF094CA sub_FFF094CA, 98 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="430.9" y="290.3" width="25.3" height="28.7"><title>FFF099D0 brom_imgFindSection, 138 bytes, tested</title></rect>
+<rect class="f1 sep1" x="346.9" y="319.0" width="24.7" height="21.3"><title>FFF09AF0 brom_imgCheckLayout, 100 bytes, tested</title></rect>
+<rect class="f1 sep1" x="346.9" y="340.3" width="24.7" height="20.9"><title>FFF091A8 brom_cmdSendCert, 98 bytes, tested</title></rect>
+<rect class="f1 sep1" x="346.9" y="361.2" width="24.7" height="20.9"><title>FFF0920A brom_cmdSendAuth, 98 bytes, tested</title></rect>
+<rect class="f1 sep1" x="346.9" y="382.1" width="24.7" height="20.9"><title>FFF094CA brom_cmdE5, 98 bytes, tested</title></rect>
 <rect class="f1 sep1" x="371.6" y="319.0" width="22.3" height="22.2"><title>FFF09358 brom_cmdGetTargetConfig, 94 bytes, tested</title></rect>
-<rect class="f3 sep1" x="371.6" y="341.2" width="22.3" height="21.2"><title>FFF0996A bl_uartSetBaud, 90 bytes, named</title></rect>
+<rect class="f1 sep1" x="371.6" y="341.2" width="22.3" height="21.2"><title>FFF0996A bl_uartSetBaud, 90 bytes, tested</title></rect>
 <rect class="f4 sep1" x="371.6" y="362.4" width="22.3" height="20.8"><title>FFF09B68 sub_FFF09B68, 88 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="371.6" y="383.2" width="22.3" height="19.8"><title>FFF09A9C sub_FFF09A9C, 84 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="393.9" y="319.0" width="21.9" height="19.3"><title>FFF09044 sub_FFF09044, 80 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="371.6" y="383.2" width="22.3" height="19.8"><title>FFF09A9C brom_imgCheckFileInfo, 84 bytes, tested</title></rect>
+<rect class="f1 sep1" x="393.9" y="319.0" width="21.9" height="19.3"><title>FFF09044 brom_daCheckArgs, 80 bytes, tested</title></rect>
 <rect class="f1 sep1" x="415.8" y="319.0" width="21.9" height="19.3"><title>FFF0965A brom_cmdSetBaud, 80 bytes, tested</title></rect>
-<rect class="f4 sep1" x="437.6" y="319.0" width="18.6" height="19.3"><title>FFF0952C sub_FFF0952C, 68 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="393.9" y="338.3" width="18.1" height="18.6"><title>FFF0948A sub_FFF0948A, 64 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="412.0" y="338.3" width="17.0" height="18.6"><title>FFF09BC8 sub_FFF09BC8, 60 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="429.0" y="338.3" width="14.7" height="18.6"><title>FFF09094 sub_FFF09094, 52 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="443.7" y="338.3" width="12.5" height="18.6"><title>FFF09C0C sub_FFF09C0C, 44 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="393.9" y="356.8" width="14.4" height="16.1"><title>FFF09C48 sub_FFF09C48, 44 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="393.9" y="373.0" width="14.4" height="15.4"><title>FFF09D04 sub_FFF09D04, 42 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="437.6" y="319.0" width="18.6" height="19.3"><title>FFF0952C brom_cmdE6, 68 bytes, tested</title></rect>
+<rect class="f1 sep1" x="393.9" y="338.3" width="18.1" height="18.6"><title>FFF0948A brom_cmdE4, 64 bytes, tested</title></rect>
+<rect class="f1 sep1" x="412.0" y="338.3" width="17.0" height="18.6"><title>FFF09BC8 brom_imgCheckBlocks, 60 bytes, tested</title></rect>
+<rect class="f1 sep1" x="429.0" y="338.3" width="14.7" height="18.6"><title>FFF09094 brom_daAddBlock, 52 bytes, tested</title></rect>
+<rect class="f1 sep1" x="443.7" y="338.3" width="12.5" height="18.6"><title>FFF09C0C brom_imgCheckCert, 44 bytes, tested</title></rect>
+<rect class="f1 sep1" x="393.9" y="356.8" width="14.4" height="16.1"><title>FFF09C48 brom_imgCheckAgbd, 44 bytes, tested</title></rect>
+<rect class="f1 sep1" x="393.9" y="373.0" width="14.4" height="15.4"><title>FFF09D04 brom_imgAddRange, 42 bytes, tested</title></rect>
 <rect class="f1 sep1" x="393.9" y="388.3" width="14.4" height="14.7"><title>FFF09942 bl_uartWaitTxEmpty, 40 bytes, tested</title></rect>
 <rect class="f4 sep1" x="408.3" y="356.8" width="12.1" height="16.5"><title>FFF09CCA sub_FFF09CCA, 38 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="408.3" y="373.4" width="12.1" height="14.8"><title>FFF0930E brom_cmdGetMeId, 34 bytes, tested</title></rect>
 <rect class="f4 sep1" x="408.3" y="388.2" width="12.1" height="14.8"><title>FFF09A6C sub_FFF09A6C, 34 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="420.4" y="356.8" width="13.0" height="13.8"><title>FFF09CA8 sub_FFF09CA8, 34 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="433.3" y="356.8" width="11.4" height="13.8"><title>FFF09D2E sub_FFF09D2E, 30 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="433.3" y="356.8" width="11.4" height="13.8"><title>FFF09D2E brom_imgCheckRange, 30 bytes, tested</title></rect>
 <rect class="f4 sep1" x="444.7" y="356.8" width="11.4" height="13.8"><title>FFF09EC6 sub_FFF09EC6, 30 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="420.4" y="370.7" width="12.7" height="10.8"><title>FFF09640 brom_cmdUart1LogEn, 26 bytes, tested</title></rect>
 <rect class="f1 sep1" x="420.4" y="381.4" width="12.7" height="10.8"><title>FFF096BE brom_cmdInit, 26 bytes, tested</title></rect>
 <rect class="f1 sep1" x="420.4" y="392.2" width="12.7" height="10.8"><title>FFF0990E bl_uartReadBytes, 26 bytes, tested</title></rect>
 <rect class="f1 sep1" x="433.1" y="370.7" width="12.0" height="11.4"><title>FFF09928 bl_uartWriteBytes, 26 bytes, tested</title></rect>
-<rect class="f4 sep1" x="445.1" y="370.7" width="11.1" height="11.4"><title>FFF09C84 sub_FFF09C84, 24 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="445.1" y="370.7" width="11.1" height="11.4"><title>FFF09C84 brom_isEppParam, 24 bytes, tested</title></rect>
 <rect class="f1 sep1" x="433.1" y="382.1" width="10.1" height="10.5"><title>FFF096AA brom_cmdGetBromLog, 20 bytes, tested</title></rect>
 <rect class="f4 sep1" x="433.1" y="392.5" width="10.1" height="10.5"><title>FFF09CF0 sub_FFF09CF0, 20 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="443.1" y="382.1" width="13.1" height="7.3"><title>FFF09A5A sub_FFF09A5A, 18 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="443.1" y="382.1" width="13.1" height="7.3"><title>FFF09A5A brom_imgFindFirst, 18 bytes, tested</title></rect>
 <rect class="f1 sep1" x="443.1" y="389.3" width="6.5" height="12.9"><title>FFF09860 bl_uartGetChar, 16 bytes, tested</title></rect>
 <rect class="f1 sep1" x="449.6" y="389.3" width="6.5" height="12.9"><title>FFF09870 bl_uartPutChar, 16 bytes, tested</title></rect>
-<rect class="f4 sep1" x="443.1" y="402.2" width="13.1" height="0.8"><title>FFF099CC sub_FFF099CC, 2 bytes, unidentified</title></rect>
-<text class="m" font-size="10" x="319.9" y="250.4">FFF09000  12/45</text>
+<rect class="f1 sep1" x="443.1" y="402.2" width="13.1" height="0.8"><title>FFF099CC bl_uartBaudHook, 2 bytes, tested</title></rect>
+<text class="m" font-size="10" x="319.9" y="250.4">FFF09000  35/45</text>
 </g>
-<g><title>0xFFF04000: 71 of 85 functions reconstructed</title>
+<g><title>0xFFF04000: 83 of 85 functions reconstructed</title>
 <rect class="f1 sep1" x="458.2" y="88.0" width="34.6" height="38.6"><title>FFF044EC usbd_buildDescriptors, 254 bytes, tested</title></rect>
 <rect class="f1 sep1" x="492.8" y="88.0" width="34.4" height="38.6"><title>FFF04CA4 usbacm_vcomInit, 252 bytes, tested</title></rect>
 <rect class="f1 sep1" x="527.2" y="88.0" width="33.5" height="38.6"><title>FFF04A00 usbacm_commInit, 246 bytes, tested</title></rect>
@@ -333,7 +333,7 @@
 <rect class="f1 sep1" x="458.2" y="187.1" width="25.7" height="25.8"><title>FFF04464 usbd_buildConfDesc, 126 bytes, tested</title></rect>
 <rect class="f1 sep1" x="458.2" y="212.9" width="25.7" height="25.4"><title>FFF0418C usbhw_setHalt, 124 bytes, tested</title></rect>
 <rect class="f1 sep1" x="483.9" y="126.6" width="23.2" height="20.0"><title>FFF049A8 usbacm_classRequest, 88 bytes, tested</title></rect>
-<rect class="f4 sep1" x="507.1" y="126.6" width="23.2" height="20.0"><title>FFF04FB2 sub_FFF04FB2, 88 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="507.1" y="126.6" width="23.2" height="20.0"><title>FFF04FB2 brom_secWrapC, 88 bytes, tested</title></rect>
 <rect class="f1 sep1" x="530.3" y="126.6" width="21.1" height="20.0"><title>FFF047F4 usbdl_sendByte, 80 bytes, tested</title></rect>
 <rect class="f1 sep1" x="551.4" y="126.6" width="20.6" height="20.0"><title>FFF04314 usbhw_isr, 78 bytes, tested</title></rect>
 <rect class="f1 sep1" x="572.0" y="126.6" width="19.0" height="20.0"><title>FFF04230 usbhw_ep0Ctrl, 72 bytes, tested</title></rect>
@@ -345,9 +345,9 @@
 <rect class="f1 sep1" x="500.9" y="146.6" width="15.5" height="16.9"><title>FFF047C2 usbdl_rxReset, 50 bytes, tested</title></rect>
 <rect class="f1 sep1" x="516.4" y="146.6" width="15.5" height="16.9"><title>FFF04B16 usbacm_dataRx, 50 bytes, tested</title></rect>
 <rect class="f1 sep1" x="532.0" y="146.6" width="15.5" height="16.9"><title>FFF04DA0 usbacm_vcomEnable, 50 bytes, tested</title></rect>
-<rect class="f4 sep1" x="547.5" y="146.6" width="14.9" height="16.9"><title>FFF04F64 sub_FFF04F64, 48 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="547.5" y="146.6" width="14.9" height="16.9"><title>FFF04F64 brom_secWrapA, 48 bytes, tested</title></rect>
 <rect class="f1 sep1" x="562.4" y="146.6" width="14.3" height="16.9"><title>FFF0488C usbdl_rxPop, 46 bytes, tested</title></rect>
-<rect class="f4 sep1" x="576.7" y="146.6" width="14.3" height="16.9"><title>FFF04E5C sub_FFF04E5C, 46 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="576.7" y="146.6" width="14.3" height="16.9"><title>FFF04E5C brom_a0710Unlock, 46 bytes, tested</title></rect>
 <rect class="f1 sep1" x="500.9" y="163.5" width="14.8" height="15.7"><title>FFF048BA usbdl_recvByteBlocking, 44 bytes, tested</title></rect>
 <rect class="f1 sep1" x="500.9" y="179.2" width="14.8" height="15.7"><title>FFF04DF8 brom_waitA0710Idle, 44 bytes, tested</title></rect>
 <rect class="f1 sep1" x="500.9" y="194.8" width="14.8" height="15.0"><title>FFF04162 usbhw_writeFifo, 42 bytes, tested</title></rect>
@@ -356,23 +356,23 @@
 <rect class="f1 sep1" x="515.7" y="163.5" width="13.7" height="15.4"><title>FFF045EA usbd_enableInterfaces, 40 bytes, tested</title></rect>
 <rect class="f1 sep1" x="515.7" y="178.9" width="13.7" height="15.4"><title>FFF0462C usbdl_hostAlive, 40 bytes, tested</title></rect>
 <rect class="f1 sep1" x="515.7" y="194.3" width="13.7" height="15.4"><title>FFF0478E usbdl_usbStop, 40 bytes, tested</title></rect>
-<rect class="f4 sep1" x="515.7" y="209.7" width="13.7" height="14.6"><title>FFF04EEC sub_FFF04EEC, 38 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="515.7" y="209.7" width="13.7" height="14.6"><title>FFF04EEC brom_secSla, 38 bytes, tested</title></rect>
 <rect class="f1 sep1" x="515.7" y="224.4" width="13.7" height="13.9"><title>FFF042C4 usbhw_rxCount, 36 bytes, tested</title></rect>
-<rect class="f4 sep1" x="529.3" y="163.5" width="13.4" height="13.3"><title>FFF04E8A sub_FFF04E8A, 34 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="542.8" y="163.5" width="12.6" height="13.3"><title>FFF04E24 sub_FFF04E24, 32 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="529.3" y="163.5" width="13.4" height="13.3"><title>FFF04E8A brom_a0710Lock, 34 bytes, tested</title></rect>
+<rect class="f1 sep1" x="542.8" y="163.5" width="12.6" height="13.3"><title>FFF04E24 brom_a0710Start, 32 bytes, tested</title></rect>
 <rect class="f1 sep1" x="555.4" y="163.5" width="11.9" height="13.3"><title>FFF0428E usbhw_txReady, 30 bytes, tested</title></rect>
 <rect class="f1 sep1" x="567.3" y="163.5" width="11.9" height="13.3"><title>FFF042E8 usbhw_rxClear, 30 bytes, tested</title></rect>
 <rect class="f1 sep1" x="579.1" y="163.5" width="11.9" height="13.3"><title>FFF04388 usbd_addInterface, 30 bytes, tested</title></rect>
 <rect class="f1 sep1" x="529.3" y="176.8" width="12.2" height="13.0"><title>FFF0441E usbd_allocIface, 30 bytes, tested</title></rect>
-<rect class="f4 sep1" x="529.3" y="189.8" width="12.2" height="13.0"><title>FFF04F94 sub_FFF04F94, 30 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="529.3" y="189.8" width="12.2" height="13.0"><title>FFF04F94 brom_secWrapB, 30 bytes, tested</title></rect>
 <rect class="f1 sep1" x="529.3" y="202.8" width="12.2" height="12.1"><title>FFF043E6 usbd_allocInEp, 28 bytes, tested</title></rect>
 <rect class="f1 sep1" x="529.3" y="214.9" width="12.2" height="12.1"><title>FFF04402 usbd_allocOutEp, 28 bytes, tested</title></rect>
 <rect class="f1 sep1" x="529.3" y="227.0" width="12.2" height="11.3"><title>FFF04080 usbhw_reinit, 26 bytes, tested</title></rect>
 <rect class="f1 sep1" x="541.5" y="176.8" width="13.1" height="10.4"><title>FFF043CC usbd_allocIntrEp, 26 bytes, tested</title></rect>
-<rect class="f4 sep1" x="554.6" y="176.8" width="12.1" height="10.4"><title>FFF04E44 sub_FFF04E44, 24 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="554.6" y="176.8" width="12.1" height="10.4"><title>FFF04E44 brom_a0710WaitLong, 24 bytes, tested</title></rect>
 <rect class="f4 sep1" x="566.7" y="176.8" width="12.1" height="10.4"><title>FFF04EBC sub_FFF04EBC, 24 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="578.9" y="176.8" width="12.1" height="10.4"><title>FFF04ED4 sub_FFF04ED4, 24 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="541.5" y="187.2" width="11.0" height="11.5"><title>FFF04F12 sub_FFF04F12, 24 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="578.9" y="176.8" width="12.1" height="10.4"><title>FFF04ED4 brom_secSbc, 24 bytes, tested</title></rect>
+<rect class="f1 sep1" x="541.5" y="187.2" width="11.0" height="11.5"><title>FFF04F12 brom_secDaa, 24 bytes, tested</title></rect>
 <rect class="f1 sep1" x="552.5" y="187.2" width="10.1" height="11.5"><title>FFF04278 usbhw_ep0RxCount, 22 bytes, tested</title></rect>
 <rect class="f4 sep1" x="562.6" y="187.2" width="10.1" height="11.5"><title>FFF04F2A sub_FFF04F2A, 22 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="572.7" y="187.2" width="9.2" height="11.5"><title>FFF043A6 usbd_setDevClass, 20 bytes, tested</title></rect>
@@ -382,8 +382,8 @@
 <rect class="f1 sep1" x="541.5" y="218.5" width="9.6" height="9.9"><title>FFF04B48 usbacm_dataTxReset, 18 bytes, tested</title></rect>
 <rect class="f1 sep1" x="541.5" y="228.4" width="9.6" height="9.9"><title>FFF04C80 usbacm_vcomRxReset, 18 bytes, tested</title></rect>
 <rect class="f1 sep1" x="551.1" y="198.7" width="9.3" height="10.2"><title>FFF04C92 usbacm_vcomTxReset, 18 bytes, tested</title></rect>
-<rect class="f4 sep1" x="551.1" y="208.9" width="9.3" height="10.2"><title>FFF04F40 sub_FFF04F40, 18 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="551.1" y="219.1" width="9.3" height="10.2"><title>FFF04F52 sub_FFF04F52, 18 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="551.1" y="208.9" width="9.3" height="10.2"><title>FFF04F40 brom_secKeyTabA, 18 bytes, tested</title></rect>
+<rect class="f1 sep1" x="551.1" y="219.1" width="9.3" height="10.2"><title>FFF04F52 brom_secKeyTabB, 18 bytes, tested</title></rect>
 <rect class="f1 sep1" x="551.1" y="229.2" width="9.3" height="9.0"><title>FFF04070 usbhw_resetIntrEnables, 16 bytes, tested</title></rect>
 <rect class="f1 sep1" x="560.4" y="198.7" width="10.2" height="8.3"><title>FFF040A4 usbhw_cfgTxEp, 16 bytes, tested</title></rect>
 <rect class="f1 sep1" x="570.6" y="198.7" width="10.2" height="8.3"><title>FFF040B4 usbhw_cfgRxEp, 16 bytes, tested</title></rect>
@@ -409,27 +409,27 @@
 <rect class="f1 sep1" x="583.2" y="235.6" width="3.9" height="2.7"><title>FFF04B02 usbacm_commHook, 2 bytes, tested</title></rect>
 <rect class="f1 sep1" x="587.1" y="232.9" width="3.9" height="2.7"><title>FFF04C7E usbacm_dataHook, 2 bytes, tested</title></rect>
 <rect class="f1 sep1" x="587.1" y="235.6" width="3.9" height="2.7"><title>FFF04DD2 usbacm_vcomHook, 2 bytes, tested</title></rect>
-<text class="m" font-size="10" x="461.2" y="85.0">FFF04000  71/85</text>
+<text class="m" font-size="10" x="461.2" y="85.0">FFF04000  83/85</text>
 </g>
-<g><title>0xFFF0A000: 26 of 70 functions reconstructed</title>
+<g><title>0xFFF0A000: 30 of 70 functions reconstructed</title>
 <rect class="f4 sep1" x="458.2" y="253.3" width="63.0" height="38.4"><title>FFF0A3B2 sub_FFF0A3B2, 460 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="521.2" y="253.3" width="37.0" height="38.4"><title>FFF0A298 sub_FFF0A298, 270 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="558.1" y="253.3" width="32.9" height="38.4"><title>FFF0A078 sub_FFF0A078, 240 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="458.2" y="291.7" width="27.3" height="40.8"><title>FFF0AF7C sub_FFF0AF7C, 212 bytes, unidentified</title></rect>
+<rect class="f3 sep1" x="458.2" y="291.7" width="27.3" height="40.8"><title>FFF0AF7C brom_sdiv, 212 bytes, named</title></rect>
 <rect class="f4 sep1" x="458.2" y="332.5" width="27.3" height="35.8"><title>FFF0A1DE sub_FFF0A1DE, 186 bytes, unidentified</title></rect>
 <rect class="f3 sep1" x="458.2" y="368.3" width="27.3" height="34.7"><title>FFF0AE3C __rt_memcpy, 180 bytes, named</title></rect>
 <rect class="f4 sep1" x="485.5" y="291.7" width="32.1" height="21.6"><title>FFF0A878 sub_FFF0A878, 132 bytes, unidentified</title></rect>
 <rect class="f3 sep1" x="517.6" y="291.7" width="26.3" height="21.6"><title>FFF0AEF4 memcpy, 108 bytes, named</title></rect>
-<rect class="f4 sep1" x="543.8" y="291.7" width="25.8" height="21.6"><title>FFF0A6B0 sub_FFF0A6B0, 106 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="543.8" y="291.7" width="25.8" height="21.6"><title>FFF0A6B0 brom_imgScrub, 106 bytes, tested</title></rect>
 <rect class="f3 sep1" x="569.6" y="291.7" width="21.4" height="21.6"><title>FFF0ADE0 __rt_memclr, 88 bytes, named</title></rect>
-<rect class="f4 sep1" x="485.5" y="313.3" width="22.2" height="20.4"><title>FFF0AC94 sub_FFF0AC94, 86 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="485.5" y="333.7" width="22.2" height="18.0"><title>FFF0AA30 sub_FFF0AA30, 76 bytes, unidentified</title></rect>
+<rect class="f3 sep1" x="485.5" y="313.3" width="22.2" height="20.4"><title>FFF0AC94 brom_memcmp, 86 bytes, named</title></rect>
+<rect class="f1 sep1" x="485.5" y="333.7" width="22.2" height="18.0"><title>FFF0AA30 brom_handoffTables, 76 bytes, tested</title></rect>
 <rect class="f4 sep1" x="485.5" y="351.8" width="22.2" height="17.6"><title>FFF0A57E sub_FFF0A57E, 74 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="485.5" y="369.3" width="22.2" height="17.1"><title>FFF0A168 sub_FFF0A168, 72 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="485.5" y="386.4" width="22.2" height="16.6"><title>FFF0A5C8 sub_FFF0A5C8, 70 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="507.7" y="313.3" width="18.0" height="19.8"><title>FFF0AD98 sub_FFF0AD98, 68 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="525.7" y="313.3" width="17.0" height="19.8"><title>FFF0AB98 bl_msToTicks, 64 bytes, tested</title></rect>
-<rect class="f4 sep1" x="542.7" y="313.3" width="16.5" height="19.8"><title>FFF0AD48 sub_FFF0AD48, 62 bytes, unidentified</title></rect>
+<rect class="f3 sep1" x="542.7" y="313.3" width="16.5" height="19.8"><title>FFF0AD48 brom_rand, 62 bytes, named</title></rect>
 <rect class="f1 sep1" x="559.1" y="313.3" width="15.9" height="19.8"><title>FFF0AB04 bl_isTimeout, 60 bytes, tested</title></rect>
 <rect class="f1 sep1" x="575.1" y="313.3" width="15.9" height="19.8"><title>FFF0AB4C bl_usToTicks, 60 bytes, tested</title></rect>
 <rect class="f4 sep1" x="507.7" y="333.2" width="15.4" height="19.9"><title>FFF0A728 sub_FFF0A728, 58 bytes, unidentified</title></rect>
@@ -441,8 +441,8 @@
 <rect class="f1 sep1" x="557.4" y="333.2" width="16.8" height="13.8"><title>FFF0AACC bl_timerInit, 44 bytes, tested</title></rect>
 <rect class="f1 sep1" x="574.2" y="333.2" width="16.8" height="13.8"><title>FFF0ABD8 bl_delayUs, 44 bytes, tested</title></rect>
 <rect class="f1 sep1" x="523.0" y="346.9" width="16.0" height="14.5"><title>FFF0AC04 bl_delayMs, 44 bytes, tested</title></rect>
-<rect class="f4 sep1" x="523.0" y="361.5" width="16.0" height="14.5"><title>FFF0ACEC sub_FFF0ACEC, 44 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="523.0" y="376.0" width="16.0" height="13.8"><title>FFF0A7CC sub_FFF0A7CC, 42 bytes, unidentified</title></rect>
+<rect class="f3 sep1" x="523.0" y="361.5" width="16.0" height="14.5"><title>FFF0ACEC brom_srand, 44 bytes, named</title></rect>
+<rect class="f1 sep1" x="523.0" y="376.0" width="16.0" height="13.8"><title>FFF0A7CC brom_eppParamPresent, 42 bytes, tested</title></rect>
 <rect class="f4 sep1" x="523.0" y="389.8" width="16.0" height="13.2"><title>FFF0A78A sub_FFF0A78A, 40 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="539.0" y="346.9" width="13.9" height="15.2"><title>FFF0AC6C sub_FFF0AC6C, 40 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="552.9" y="346.9" width="13.2" height="15.2"><title>FFF0A762 sub_FFF0A762, 38 bytes, unidentified</title></rect>
@@ -451,7 +451,7 @@
 <rect class="f4 sep1" x="539.0" y="362.1" width="11.6" height="11.8"><title>FFF0A7B2 sub_FFF0A7B2, 26 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="539.0" y="373.9" width="11.6" height="10.9"><title>FFF0A9B8 sub_FFF0A9B8, 24 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="539.0" y="384.8" width="11.6" height="9.1"><title>FFF0A82E sub_FFF0A82E, 20 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="539.0" y="393.9" width="11.6" height="9.1"><title>FFF0AF64 sub_FFF0AF64, 20 bytes, unidentified</title></rect>
+<rect class="f3 sep1" x="539.0" y="393.9" width="11.6" height="9.1"><title>FFF0AF64 brom_memset, 20 bytes, named</title></rect>
 <rect class="f4 sep1" x="550.6" y="362.1" width="10.7" height="8.9"><title>FFF0A81C sub_FFF0A81C, 18 bytes, unidentified</title></rect>
 <rect class="f1 sep1" x="561.3" y="362.1" width="10.7" height="8.9"><title>FFF0A988 brom_hwCfg20Bit2Clear, 18 bytes, tested</title></rect>
 <rect class="f1 sep1" x="572.0" y="362.1" width="9.5" height="8.9"><title>FFF0A638 brom_bootImgStatus, 16 bytes, tested</title></rect>
@@ -478,30 +478,30 @@
 <rect class="f4 sep1" x="575.4" y="397.9" width="8.3" height="5.1"><title>FFF0AC4C sub_FFF0AC4C, 8 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="583.6" y="391.6" width="3.7" height="5.7"><title>FFF0A932 sub_FFF0A932, 4 bytes, unidentified</title></rect>
 <rect class="f3 sep1" x="587.3" y="391.6" width="3.7" height="5.7"><title>FFF0AA94 brom_nullsub_AA94, 4 bytes, named</title></rect>
-<rect class="f4 sep1" x="583.6" y="397.3" width="3.7" height="2.9"><title>FFF0A60E sub_FFF0A60E, 2 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="583.6" y="397.3" width="3.7" height="2.9"><title>FFF0A60E brom_ftNull, 2 bytes, tested</title></rect>
 <rect class="f4 sep1" x="583.6" y="400.1" width="3.7" height="2.9"><title>FFF0A788 sub_FFF0A788, 2 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="587.3" y="397.3" width="3.7" height="2.9"><title>FFF0A86E sub_FFF0A86E, 2 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="587.3" y="400.1" width="3.7" height="2.9"><title>FFF0AA20 sub_FFF0AA20, 2 bytes, unidentified</title></rect>
-<text class="m" font-size="10" x="461.2" y="250.3">FFF0A000  26/70</text>
+<text class="m" font-size="10" x="461.2" y="250.3">FFF0A000  30/70</text>
 </g>
-<g><title>0xFFF08000: 61 of 72 functions reconstructed</title>
+<g><title>0xFFF08000: 70 of 72 functions reconstructed</title>
 <rect class="f1 sep1" x="593.0" y="88.0" width="36.8" height="39.6"><title>FFF08C6C brom_cmdWrite, 292 bytes, tested</title></rect>
 <rect class="f1 sep1" x="593.0" y="127.6" width="36.8" height="26.6"><title>FFF08D90 brom_cmdRead, 196 bytes, tested</title></rect>
-<rect class="f4 sep1" x="593.0" y="154.2" width="36.8" height="23.6"><title>FFF08E54 sub_FFF08E54, 174 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="593.0" y="154.2" width="36.8" height="23.6"><title>FFF08E54 brom_cmdResvBuf, 174 bytes, tested</title></rect>
 <rect class="f1 sep1" x="629.7" y="88.0" width="23.1" height="34.1"><title>FFF085A0 brom_bootMain, 158 bytes, tested</title></rect>
 <rect class="f1 sep1" x="629.7" y="122.1" width="23.1" height="28.9"><title>FFF087F4 brom_logFormat, 134 bytes, tested</title></rect>
 <rect class="f1 sep1" x="629.7" y="151.0" width="23.1" height="26.8"><title>FFF084A8 brom_bootCheck, 124 bytes, tested</title></rect>
 <rect class="f1 sep1" x="652.8" y="88.0" width="25.0" height="23.9"><title>FFF08528 brom_bootPrelude, 120 bytes, tested</title></rect>
 <rect class="f1 sep1" x="652.8" y="111.9" width="25.0" height="23.1"><title>FFF08160 brom_rangeCheck, 116 bytes, tested</title></rect>
-<rect class="f3 sep1" x="652.8" y="135.1" width="25.0" height="22.7"><title>FFF08F02 brom_cmdJumpBl, 114 bytes, named</title></rect>
+<rect class="f1 sep1" x="652.8" y="135.1" width="25.0" height="22.7"><title>FFF08F02 brom_cmdJumpBl, 114 bytes, tested</title></rect>
 <rect class="f1 sep1" x="652.8" y="157.8" width="25.0" height="20.0"><title>FFF08890 brom_waitHwReady, 100 bytes, tested</title></rect>
 <rect class="f1 sep1" x="677.8" y="88.0" width="18.8" height="25.0"><title>FFF08C0E brom_checkAccess, 94 bytes, tested</title></rect>
-<rect class="f3 sep1" x="677.8" y="113.0" width="18.8" height="22.3"><title>FFF08FEE brom_cmdJumpDa, 84 bytes, named</title></rect>
+<rect class="f1 sep1" x="677.8" y="113.0" width="18.8" height="22.3"><title>FFF08FEE brom_cmdJumpDa, 84 bytes, tested</title></rect>
 <rect class="f1 sep1" x="677.8" y="135.3" width="18.8" height="21.3"><title>FFF083D0 brom_bootFail, 80 bytes, tested</title></rect>
 <rect class="f1 sep1" x="677.8" y="156.5" width="18.8" height="21.3"><title>FFF08422 brom_retryInit, 80 bytes, tested</title></rect>
 <rect class="f1 sep1" x="696.6" y="88.0" width="20.0" height="20.0"><title>FFF0863E brom_prepareHandoff, 80 bytes, tested</title></rect>
-<rect class="f4 sep1" x="696.6" y="108.0" width="20.0" height="19.5"><title>FFF08FA0 sub_FFF08FA0, 78 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="696.6" y="127.4" width="20.0" height="17.5"><title>FFF0806E sub_FFF0806E, 70 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="696.6" y="108.0" width="20.0" height="19.5"><title>FFF08FA0 brom_daCheckJump, 78 bytes, tested</title></rect>
+<rect class="f1 sep1" x="696.6" y="127.4" width="20.0" height="17.5"><title>FFF0806E brom_secCleanup, 70 bytes, tested</title></rect>
 <rect class="f1 sep1" x="696.6" y="144.9" width="20.0" height="17.0"><title>FFF08B72 brom_ioReadBuf, 68 bytes, tested</title></rect>
 <rect class="f1 sep1" x="696.6" y="161.8" width="20.0" height="16.0"><title>FFF08234 brom_rangeCheckAll, 64 bytes, tested</title></rect>
 <rect class="f1 sep1" x="716.6" y="88.0" width="17.5" height="18.3"><title>FFF08AC0 brom_sendWord16, 64 bytes, tested</title></rect>
@@ -516,10 +516,10 @@
 <rect class="f1 sep1" x="731.1" y="106.3" width="15.0" height="15.3"><title>FFF08778 brom_logWrite, 46 bytes, tested</title></rect>
 <rect class="f1 sep1" x="746.1" y="106.3" width="14.4" height="15.3"><title>FFF08208 brom_sramInit, 44 bytes, tested</title></rect>
 <rect class="f1 sep1" x="760.5" y="106.3" width="13.7" height="15.3"><title>FFF087CA brom_hexFormat, 42 bytes, tested</title></rect>
-<rect class="f4 sep1" x="774.2" y="106.3" width="12.4" height="15.3"><title>FFF08104 sub_FFF08104, 38 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="774.2" y="106.3" width="12.4" height="15.3"><title>FFF08104 brom_keyCopy3, 38 bytes, tested</title></rect>
 <rect class="f1 sep1" x="786.6" y="106.3" width="12.4" height="15.3"><title>FFF08376 brom_logImageInfo, 38 bytes, tested</title></rect>
 <rect class="f1 sep1" x="731.1" y="121.5" width="12.4" height="15.3"><title>FFF08BE8 brom_checkBlockList, 38 bytes, tested</title></rect>
-<rect class="f4 sep1" x="731.1" y="136.8" width="12.4" height="14.5"><title>FFF080E0 sub_FFF080E0, 36 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="731.1" y="136.8" width="12.4" height="14.5"><title>FFF080E0 brom_keyParts, 36 bytes, tested</title></rect>
 <rect class="f1 sep1" x="731.1" y="151.3" width="12.4" height="13.7"><title>FFF088F4 brom_getBootCfgChecked, 34 bytes, tested</title></rect>
 <rect class="f1 sep1" x="731.1" y="164.9" width="12.4" height="12.9"><title>FFF08A6A brom_sendByte, 32 bytes, tested</title></rect>
 <rect class="f1 sep1" x="743.5" y="121.5" width="11.6" height="12.9"><title>FFF08274 brom_rangeAddExtra, 30 bytes, tested</title></rect>
@@ -539,8 +539,8 @@
 <rect class="f1 sep1" x="776.9" y="134.5" width="11.6" height="9.5"><title>FFF08BB6 brom_ioWriteBuf, 22 bytes, tested</title></rect>
 <rect class="f1 sep1" x="788.5" y="134.5" width="10.5" height="9.5"><title>FFF08148 brom_main, 20 bytes, tested</title></rect>
 <rect class="f1 sep1" x="765.4" y="144.0" width="9.1" height="11.0"><title>FFF087A6 brom_logWriteLine, 20 bytes, tested</title></rect>
-<rect class="f4 sep1" x="774.5" y="144.0" width="8.2" height="11.0"><title>FFF080B4 sub_FFF080B4, 18 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="782.6" y="144.0" width="8.2" height="11.0"><title>FFF080C6 sub_FFF080C6, 18 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="774.5" y="144.0" width="8.2" height="11.0"><title>FFF080B4 brom_secCallEnc, 18 bytes, tested</title></rect>
+<rect class="f1 sep1" x="782.6" y="144.0" width="8.2" height="11.0"><title>FFF080C6 brom_secCallDec, 18 bytes, tested</title></rect>
 <rect class="f1 sep1" x="790.8" y="144.0" width="8.2" height="11.0"><title>FFF089E4 bl_watchdogWasReset, 18 bytes, tested</title></rect>
 <rect class="f1 sep1" x="765.4" y="154.9" width="10.5" height="7.6"><title>FFF083B8 brom_logSummary, 16 bytes, tested</title></rect>
 <rect class="f1 sep1" x="765.4" y="162.6" width="10.5" height="7.6"><title>FFF087BA brom_hexDigit, 16 bytes, tested</title></rect>
@@ -557,7 +557,7 @@
 <rect class="f1 sep1" x="792.1" y="167.7" width="6.9" height="4.3"><title>FFF082CC brom_retryCount, 6 bytes, tested</title></rect>
 <rect class="f1 sep1" x="792.1" y="172.0" width="5.2" height="5.8"><title>FFF08A10 brom_getTransport, 6 bytes, tested</title></rect>
 <rect class="f1 sep1" x="797.3" y="172.0" width="1.7" height="5.8"><title>FFF08526 brom_nullsub_8526, 2 bytes, tested</title></rect>
-<text class="m" font-size="10" x="596.0" y="85.0">FFF08000  61/72</text>
+<text class="m" font-size="10" x="596.0" y="85.0">FFF08000  70/72</text>
 </g>
 <g><title>0xFFF01000: 0 of 35 functions reconstructed</title>
 <rect class="f4 sep1" x="593.0" y="192.8" width="55.8" height="40.0"><title>FFF0130C sub_FFF0130C, 418 bytes, unidentified</title></rect>
@@ -597,7 +597,7 @@
 <rect class="f4 sep1" x="692.2" y="376.0" width="3.6" height="6.0"><title>FFF01CF0 sub_FFF01CF0, 4 bytes, unidentified</title></rect>
 <text class="m" font-size="10" x="596.0" y="189.8">FFF01000  0/35</text>
 </g>
-<g><title>0xFFF06000: 5 of 78 functions reconstructed</title>
+<g><title>0xFFF06000: 7 of 78 functions reconstructed</title>
 <rect class="f4 sep1" x="697.8" y="192.8" width="56.8" height="46.4"><title>FFF067E8 sub_FFF067E8, 494 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="754.6" y="192.8" width="44.4" height="46.4"><title>FFF06C44 sub_FFF06C44, 386 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="697.8" y="239.2" width="52.1" height="35.4"><title>FFF069E8 sub_FFF069E8, 346 bytes, unidentified</title></rect>
@@ -665,7 +665,7 @@
 <rect class="f4 sep1" x="779.8" y="367.0" width="4.3" height="5.0"><title>FFF064C8 sub_FFF064C8, 4 bytes, unidentified</title></rect>
 <rect class="f3 sep1" x="779.8" y="372.0" width="4.3" height="5.0"><title>FFF064CC brom_nullsub_64CC, 4 bytes, named</title></rect>
 <rect class="f1 sep1" x="779.8" y="377.0" width="4.3" height="5.0"><title>FFF06508 brom_one, 4 bytes, tested</title></rect>
-<rect class="f4 sep1" x="784.0" y="367.0" width="5.0" height="4.3"><title>FFF065E0 sub_FFF065E0, 4 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="784.0" y="367.0" width="5.0" height="4.3"><title>FFF065E0 brom_secZero, 4 bytes, tested</title></rect>
 <rect class="f4 sep1" x="789.0" y="367.0" width="5.0" height="4.3"><title>FFF0663A sub_FFF0663A, 4 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="794.0" y="367.0" width="5.0" height="4.3"><title>FFF0678A sub_FFF0678A, 4 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="784.0" y="371.3" width="4.0" height="5.4"><title>FFF06794 sub_FFF06794, 4 bytes, unidentified</title></rect>
@@ -675,8 +675,8 @@
 <rect class="f4 sep1" x="792.0" y="371.3" width="3.5" height="6.1"><title>FFF06E50 sub_FFF06E50, 4 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="795.5" y="371.3" width="3.5" height="6.1"><title>FFF06E54 sub_FFF06E54, 4 bytes, unidentified</title></rect>
 <rect class="f4 sep1" x="792.0" y="377.4" width="4.7" height="4.6"><title>FFF06F4A sub_FFF06F4A, 4 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="796.7" y="377.4" width="2.3" height="4.6"><title>FFF06510 sub_FFF06510, 2 bytes, unidentified</title></rect>
-<text class="m" font-size="10" x="700.8" y="189.8">FFF06000  5/78</text>
+<rect class="f1 sep1" x="796.7" y="377.4" width="2.3" height="4.6"><title>FFF06510 brom_secNull, 2 bytes, tested</title></rect>
+<text class="m" font-size="10" x="700.8" y="189.8">FFF06000  7/78</text>
 </g>
 <g><title>0xFFF0B000: 3 of 12 functions reconstructed</title>
 <rect class="f3 sep1" x="593.0" y="384.0" width="53.2" height="19.0"><title>FFF0B054 brom_udiv, 192 bytes, named</title></rect>

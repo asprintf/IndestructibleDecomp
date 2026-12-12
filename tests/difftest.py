@@ -89,6 +89,12 @@ class Box:
             uc.mem_write(base + 12, struct.pack("<I", ret))
         for addr in slots:
             u.hook_add(UC_HOOK_MEM_WRITE, trap, begin=addr, end=addr)
+        # the stub uses r3 as its scratch register: keep the caller's r3 (4th argument) for the hook
+        self.r3 = 0
+        def keep_r3(uc, addr, size, ud): self.r3 = uc.reg_read(UC_ARM_REG_R3)
+        for h in (hooks or {}):
+            for at in [h] + ([alias[h]] if alias and h in alias else []):
+                u.hook_add(UC_HOOK_CODE, keep_r3, begin=at, end=at)
 
     def call(self, addr, thumb, args):
         u = self.uc
@@ -149,6 +155,9 @@ def main():
                     where = 0x70000000 + i if i < 0x8000 else (0xA0530000 + i - 0x8000 if i < 0x8100 else 0xA0540000 + i - 0x8100)
                     parts.append("first mem diff at 0x%08X (orig %02X mine %02X)" % (where, o[1][i], m[1][i]))
                 if o[5] != m[5]: parts.append("outcome orig %r mine %r" % (o[5], m[5]))
+                if o[4] != m[4]:
+                    k = next((k for k in range(min(len(o[4]), len(m[4]))) if o[4][k] != m[4][k]), min(len(o[4]), len(m[4])))
+                    parts.append("first call diff at #%d: orig %r mine %r" % (k, o[4][k:k + 2], m[4][k:k + 2]))
                 print("  differs:", ", ".join(parts))
             if bad <= 10: print("MISMATCH", label, [hex(x) for x in args], hex(timer),
                                 "orig", hex(o[0]), o[2][:20], o[3][:3], o[4][:3], "mine", hex(m[0]), m[2][:20], m[3][:3], m[4][:3])
@@ -348,6 +357,7 @@ def main():
     batch2(check, R, edge, only, regs, tables0)
     batch3(check, R, edge, only, s)
     batch4(check, R, edge, only, s)
+    batch5(check, R, edge, only, s)
     for k, (c, b, f) in per.items():
         print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
     print("cases %d, mismatches %d" % (n, bad)); return bad
@@ -736,7 +746,7 @@ def batch3(check, R, edge, only, s):
         m = io(); blk = bytearray(rb(0x34)); struct.pack_into("<I", blk, 4, R.choice([0, 1, 0x2FF, 0x300, R.randrange(0x301)]))
         m[LOG] = bytes(blk); m[LOGBUF - 0x10] = rb(0x320)
         check("cmdGetBromLog", "brom_cmdGetBromLog", ROM_BASE + 0x96AA, True, [], m, 0, hooks=io_hooks)
-    init_hooks = {ROM_BASE + 0x019A: ("mpuRestart", only(0, lambda box, args: 0)), ROM_BASE + 0x50E6: ("s50E6", only(0, lambda box, args: 0))}
+    init_hooks = {ROM_BASE + 0x019A: ("mpuRestart", only(0, lambda box, args: 0))}     # brom_secInit (0x50E6) runs for real
     for _ in range(20):
         check("cmdInit", "brom_cmdInit", ROM_BASE + 0x96BE, True, [], {0x70004400: rb(0x400), RETRY: rb(0x20)}, 0, cmp_ret=False, hooks=init_hooks)
 
@@ -1117,5 +1127,364 @@ def batch4(check, R, edge, only, s):
         for tick in (1000, 26042, 400000):
             check("delay", "bl_delayUs", ROM_BASE + 0xABD8, False, [v], {}, R.getrandbits(32), cmp_ret=False, tick=tick, budget=200000)
             check("delay", "bl_delayMs", ROM_BASE + 0xAC04, False, [v // 50], {}, R.getrandbits(32), cmp_ret=False, tick=tick * 20, budget=200000)
+
+
+# ---------------------------------------------------------------------------
+# Batch 5: download-agent and security commands, image header checks, the
+# security helpers, the rest of the function table, time-stamp conversion,
+# UART baud set-up and the hand-over table pointers.
+# ---------------------------------------------------------------------------
+def batch5(check, R, edge, only, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    th = lambda a: (ROM_BASE + a) not in FARM
+    be32 = lambda v: struct.pack(">I", v & 0xFFFFFFFF)
+    def stk(box, k):                      # the first k stack arguments of a stubbed callee
+        sp = box.uc.reg_read(UC_ARM_REG_SP)
+        return list(struct.unpack("<%dI" % k, bytes(box.uc.mem_read(sp, 4 * k))))
+    def rd32(box, a, k=1): return list(struct.unpack("<%dI" % k, bytes(box.uc.mem_read(a, 4 * k))))
+    V = {}
+    def val(k): return lambda box, args: V[k]
+    def seq(name, k):                     # i-th call returns V[k][i]
+        return lambda box, args: V[k][min(sum(1 for e in box.log if e[0] == name), len(V[k]) - 1)]
+    # host I/O through the g_brom_io function pointers (as in batch 3)
+    RD, WR, FL, DR, JMP = 0x41000000, 0x41000010, 0x41000020, 0x41000030, 0x41000040
+    FT = lambda e: 0x41000080 + 16 * (e - 2)
+    def io(stream=b"", flush=None):
+        fl = pick([True, True, False]) if flush is None else flush
+        m = {IO: U32(pick([0, 1, 0x101]), RD | 1, WR | 1, (FL | 1) if fl else 0, DR | 1)}
+        m[0x70007000] = U32(len(stream)) + stream
+        return m
+    def rd_fn(box, args):
+        pos = sum(e[1][0] for e in box.log if e[0] == "read")
+        total = rd32(box, 0x70007000)[0]
+        data = bytes(box.uc.mem_read(0x70007004, 0x700))[:total] + b"\x5A" * 0x1000
+        box.uc.mem_write(args[0], data[pos:pos + args[1]])
+        args[0] = args[1]; args[1] = args[2]; args[2] = 0
+        return 0
+    def wr_fn(box, args):
+        data = bytes(box.uc.mem_read(args[0], min(args[1], 0x300)))
+        args[0] = hash(data) & 0xFFFFFFFF; return 3
+    io_hooks = {RD: ("read", rd_fn), WR: ("write", wr_fn), FL: ("flush", only(0, lambda box, args: 9)),
+                DR: ("drain", only(0, lambda box, args: 0))}
+    FTAB = {0x70004060: U32(0, JMP | 1, FT(2) | 1, FT(3) | 1, FT(4) | 1, FT(5) | 1, FT(6) | 1, 0)}
+
+    # ---- function table entries 0, 2..5
+    check("ftNull", "brom_ftNull", ROM_BASE + 0xA60E, th(0xA60E), [], {}, 0, cmp_ret=False)
+    ft_hooks = {FT(3): ("ft3", only(0, val("ft3")))}
+    for v in (0, 1, 2, 0xFFFFFFFF, 26000000):
+        V["ft3"] = v
+        check("ftUartClock", "brom_ftUartClock", ROM_BASE + 0x4C4, th(0x4C4), [], dict(FTAB), 0, hooks=ft_hooks)
+    dl_hooks = {ROM_BASE + 0xABD8: ("delayUs", only(1, lambda box, args: 0))}
+    for on in (0, 1, 2, 0xFFFFFFFF, 0x100, 0, 1):
+        for _ in range(12):
+            m = {0xA0170140: rb(4), 0xA0010108: rb(4)}
+            check("ftClockSwitch", "brom_ftClockSwitch", ROM_BASE + 0x4E0, th(0x4E0), [on], m, 0, hooks=dl_hooks)
+    for a in edge:
+        check("ftZero", "brom_ftZero", ROM_BASE + 0x554, th(0x554), [a], {}, 0)
+    for v in [0, 0x1000, 0xEFFF, 0xFFFF] + [R.getrandbits(16) for _ in range(20)]:
+        check("ftClockBit12", "brom_ftClockBit12", ROM_BASE + 0x558, th(0x558), [], {0xA0010108: U32(v | (R.getrandbits(16) << 16))}, 0)
+
+    # ---- time stamps: unit conversion of the whole table
+    for t in edge + [R.getrandbits(32) for _ in range(60)]:
+        check("tsToUs", "bl_timeStampToUs", ROM_BASE + 0x6C4, th(0x6C4), [t], {}, 0)
+        check("tsToMs", "bl_timeStampToMs", ROM_BASE + 0x6CC, th(0x6CC), [t], {}, 0)
+    TS, TAB = 0x70004764, 0x70004900
+    for _ in range(120):
+        tab = bytearray(rb(4 + 45 * 24))
+        tab[0] = pick([0, 0, 0, 1, 2, R.getrandbits(8)])
+        for i in range(45):
+            if R.random() < 0.3: struct.pack_into("<I", tab, 4 + 24 * i + 16, 0)
+            if R.random() < 0.3: struct.pack_into("<I", tab, 4 + 24 * i + 20, 0)
+        ctl = U32(R.getrandbits(32), R.getrandbits(32), R.getrandbits(32)) + bytes([pick([0, 1, 2, 2, 1, 3, 0xFF])]) + rb(3)
+        ctl += U32(TAB, pick([0x83B0CDF4, 0x83B0CDF4, 0x83B0CDF4, 0, R.getrandbits(32)]))
+        check("tsConvert", "bl_timeStampConvert", ROM_BASE + 0x646, th(0x646), [], {TS: ctl, TAB: bytes(tab)}, 0,
+              cmp_ret=False, budget=400000)
+
+    # ---- UART baud set-up
+    check("uartBaudHook", "bl_uartBaudHook", ROM_BASE + 0x99CC, th(0x99CC), [], {}, 0, cmp_ret=False)
+    for _ in range(150):
+        clk = pick([26000000, 26000000, 52000000, 13000000, 1, 0x7FFFFFFF, R.getrandbits(28)])
+        baud = pick([110, 9600, 19200, 57600, 115200, 230400, 460800, 921600, 1, 3, R.getrandbits(22) + 1])
+        check("uartSetBaud", "bl_uartSetBaud", ROM_BASE + 0x996A, th(0x996A), [clk, baud], {0xA0080000: rb(0x30)}, 0,
+              cmp_ret=False, budget=100000)
+
+    # ---- security helpers
+    def secreg(): return {0xA01C0060: rb(4), 0xA01C0130: rb(4)}
+    PARB, AUTHB = 0x70007800, 0x70007900
+    def secmem(p=None, a=None):
+        m = secreg()
+        p = pick([0, PARB]) if p is None else p; a = pick([0, AUTHB]) if a is None else a
+        m[0x70004214] = U32(p); m[0x70004220] = U32(a)
+        m[PARB] = rb(0x80); m[AUTHB] = rb(0x100)
+        m[AUTHB + 0x380] = U32(R.getrandbits(32), pick([64, 128, 64, 128, 32, 0, 256, R.getrandbits(32)]))
+        return m
+    wi = {ROM_BASE + 0x4DF8: ("waitIdle", only(1, seq("waitIdle", "wi")))}
+    for _ in range(40):
+        V["wi"] = [pick([0, 1, 1, 2]) for _ in range(3)]
+        n = pick([0, 1, 2, 5, 0xFFFFFFFF, R.getrandbits(32)])
+        check("a0710Start", "brom_a0710Start", ROM_BASE + 0x4E24, th(0x4E24), [n], {0xA0710068: rb(16)}, 0, hooks=wi)
+        check("a0710WaitLong", "brom_a0710WaitLong", ROM_BASE + 0x4E44, th(0x4E44), [], {}, 0, hooks=wi)
+        check("a0710Unlock", "brom_a0710Unlock", ROM_BASE + 0x4E5C, th(0x4E5C), [], {0xA0710068: rb(16)}, 0, hooks=wi)
+        key = pick([0x9136, 0x9136, 0, 0x586A, 0x19136 & 0xFFFF, R.getrandbits(16)])
+        check("a0710Lock", "brom_a0710Lock", ROM_BASE + 0x4E8A, th(0x4E8A), [], {0xA0710068: U16(key) + rb(14)}, 0, hooks=wi)
+    for _ in range(150):
+        m = secmem()
+        check("secSbc", "brom_secSbc", ROM_BASE + 0x4ED4, th(0x4ED4), [], m, 0)
+        check("secSla", "brom_secSla", ROM_BASE + 0x4EEC, th(0x4EEC), [], m, 0)
+        check("secDaa", "brom_secDaa", ROM_BASE + 0x4F12, th(0x4F12), [], m, 0)
+        check("secKeyTab", "brom_secKeyTabA", ROM_BASE + 0x4F40, th(0x4F40), [], m, 0)
+        check("secKeyTab", "brom_secKeyTabB", ROM_BASE + 0x4F52, th(0x4F52), [], m, 0)
+    def bd6(box, args):                   # (ctx_a, ctx_b, blk[6], b, 0): log the block contents and both extra args
+        blk = rd32(box, args[2], 6); args[2] = hash(tuple(blk)) & 0xFFFFFFFF
+        args.extend([box.r3] + stk(box, 1)); return V["r"]
+    def dc6(box, args):                   # sub_FFF06E50 -> 0xFFF06DC6 (ctx_a, ctx_b2, blk[8]); blk[2] -> small block
+        blk = rd32(box, args[2], 8)
+        sm = bytes(box.uc.mem_read(blk[2] + 4, 9)); blk[2] = hash(sm) & 0xFFFFFFFF
+        args[2] = hash(tuple(blk)) & 0xFFFFFFFF; return V["r"]
+    def eba(box, args):
+        args.extend([box.r3] + stk(box, 1)); return V["r"]
+    sec_hooks = {ROM_BASE + 0x6BD6: ("s6BD6", bd6), ROM_BASE + 0x5EC2: ("s5EC2", only(2, val("r"))),
+                 ROM_BASE + 0x6DC6: ("s6DC6", dc6), ROM_BASE + 0x7E7E: ("s7E7E", only(1, val("r"))),
+                 ROM_BASE + 0x67A2: ("s67A2", only(1, val("r"))), ROM_BASE + 0x7EBA: ("s7EBA", eba)}
+    for _ in range(80):
+        V["r"] = pick([0, 1, 0xFF, 0x7000, R.getrandbits(32)])
+        a, b, c, d, e, f, g = [R.getrandbits(32) for _ in range(7)]
+        m = secmem(); m[0x70007C00] = rb(0x40)
+        check("secWrapA", "brom_secWrapA", ROM_BASE + 0x4F64, th(0x4F64), [a, b], m, 0, hooks=sec_hooks)
+        check("secWrapB", "brom_secWrapB", ROM_BASE + 0x4F94, th(0x4F94), [a, b], m, 0, hooks=sec_hooks)
+        check("secWrapC", "brom_secWrapC", ROM_BASE + 0x4FB2, th(0x4FB2), [a, b, c, 0x70007C00, e, f, g], m, 0, hooks=sec_hooks)
+        check("secInit", "brom_secInit", ROM_BASE + 0x50E6, th(0x50E6), [], {0x70004540: rb(16)}, 0, cmp_ret=False)
+        check("secZero", "brom_secZero", ROM_BASE + 0x65E0, th(0x65E0), [], {}, 0)
+        check("secNull", "brom_secNull", ROM_BASE + 0x6510, th(0x6510), [], {}, 0, cmp_ret=False)
+        CTX, CFG = 0x70007A00, 0x70007B00
+        fl = pick([0, 0x10, 0x20, 0x40, 0x30, 0x50, 0x60, 0x70, R.getrandbits(32)])
+        m2 = {CTX: rb(0x40), CFG: rb(16) + U32(fl) + rb(8)}
+        check("secCleanup", "brom_secCleanup", ROM_BASE + 0x806E, th(0x806E), [a, CTX, CFG], m2, 0, hooks=sec_hooks)
+        m3 = {0x70007C00: rb(8)}
+        check("secCall", "brom_secCallEnc", ROM_BASE + 0x80B4, th(0x80B4), [a, b, c, 0x70007C00], m3, 0, hooks=sec_hooks)
+        check("secCall", "brom_secCallDec", ROM_BASE + 0x80C6, th(0x80C6), [a, b, c, 0x70007C00], m3, 0, hooks=sec_hooks)
+    for ln in [0, 1, 7, 13, 14, 15, 20, 21, 22, 28, 0xFFFFFFFF, 14 + 0x100] + [R.getrandbits(5) for _ in range(10)]:
+        m = {0x70007C00: rb(0x40), 0x70007D00: rb(0x40)}
+        check("keyParts", "brom_keyParts", ROM_BASE + 0x80E0, th(0x80E0), [0x70007C00, ln, 0x70007D00], m, 0, cmp_ret=False)
+        check("keyCopy3", "brom_keyCopy3", ROM_BASE + 0x8104, th(0x8104), [0x70007C00, ln, 0x70007D00], m, 0, cmp_ret=False)
+
+    # ---- image header: a FILE_INFO section followed by "MMM" sections, "EEEE" at the end
+    IMGB, OUT = 0x70005000, 0x70007E00
+    def image():
+        n = R.randrange(0, 7)
+        secs = []
+        hl = pick([0x40, 0x40, 0x34, 0x80, 4, 6])
+        for _ in range(n):
+            ln = pick([8, 12, 0x10, 0x20, 0x40, 0x10, R.randrange(0, 0x40) & ~1])
+            secs.append((pick([0, 1, 2, 9, 10, 9, 0x100, R.getrandbits(16)]), ln))
+        body = bytearray()
+        for t, ln in secs:
+            mg = pick([0x4D4D4D, 0x4D4D4D, 0x4D4D4D, 0x4D4D4C]) | (R.getrandbits(8) << 24)
+            sec = bytearray(rb(max(ln, 8))); struct.pack_into("<IHH", sec, 0, mg, ln, t)
+            body += sec[:max(ln, 8)] if ln >= 8 else sec
+        if R.random() < 0.7: body += U32(0x45454545)
+        hdr = bytearray(rb(max(hl, 0x40)))
+        struct.pack_into("<IHH", hdr, 0, pick([0x4D4D4D, 0x4D4D4D, 0x4D4D4D, 0x4D4D4E]) | (R.getrandbits(8) << 24), hl,
+                         pick([0, 0, 0, 0, 1]))
+        name = pick([b"FILE_INFO\0", b"FILE_INFO\0", b"FILE_INFO\0", b"FILE_INFOX", b"FILE_INF\0\0"])
+        hdr[8:18] = name
+        tot = hl + len(body)
+        total = pick([tot, tot, tot, tot - 4, tot + 4, 0, 0x100000, 0x100001, R.getrandbits(12)])
+        mx = pick([0x100000, total, total + 1, max(total - 1, 0), 0, 0x80000000, 0x80000001])
+        struct.pack_into("<III", hdr, 0x20, mx, R.getrandbits(32), total)
+        return bytes(hdr[:hl] if hl >= 0x40 else hdr) + bytes(body[:0x800]), secs
+    for _ in range(500):
+        img, secs = image()
+        base = pick([IMGB, IMGB, IMGB, IMGB + 2, IMGB + 1])
+        types = [t for t, _ in secs] + [0, 9, 10, 1]
+        m = {IMGB - 4: rb(4) + img[:0x900] + rb(0x40), OUT: rb(8)}
+        t = pick(types); idx = pick([0, 0, 1, 2, 0xFFFFFFFF])
+        check("imgFindSection", "brom_imgFindSection", ROM_BASE + 0x99D0, th(0x99D0), [base, pick([0, 1, 2]), t, OUT, idx], m, 0)
+        check("imgFindFirst", "brom_imgFindFirst", ROM_BASE + 0x9A5A, th(0x9A5A), [base, t, OUT], m, 0)
+    def fileinfo():
+        hdr = bytearray(rb(0x40))
+        struct.pack_into("<IHH", hdr, 0, pick([0x4D4D4D, 0x4D4D4D, 0x4D4D4D, 0x4D4D4E]) | (R.getrandbits(8) << 24), 0x40,
+                         pick([0, 0, 0, 0, 2]))
+        hdr[8:18] = pick([b"FILE_INFO\0", b"FILE_INFO\0", b"FILE_INFO\0", b"FILE_INFOX"])
+        mx = pick([0x100000, 0x200000, 0x80000000, 0x80000001, 0, 1, 0x1000, R.getrandbits(32)])
+        tot = pick([1, 0x100, 0x1000, 0x100000, 0x100001, 0, mx, mx + 1, max(mx - 1, 0), R.getrandbits(20)])
+        v2c = pick([0, 0, 1, 0x100, mx, mx - 1, mx - tot, mx - tot + 1, max(mx - tot - 1, 0), R.getrandbits(32)])
+        v30 = pick([0, 0, tot, tot - 1, tot + 1, mx - v2c, mx - v2c - 1, mx - v2c + 1, R.getrandbits(32)])
+        v24 = pick([0xFFFFFFFF, 0xFFFFFFFF, mx, mx - 1, mx + 1, 0, R.getrandbits(32)])
+        hdr[0x1B] = pick([0, 0, 1, 0xFF])
+        struct.pack_into("<IIIII", hdr, 0x20, mx & 0xFFFFFFFF, v24 & 0xFFFFFFFF, tot & 0xFFFFFFFF, v2c & 0xFFFFFFFF, v30 & 0xFFFFFFFF)
+        return bytes(hdr)
+    for _ in range(1200):
+        m = {IMGB: fileinfo()}
+        check("imgCheckFileInfo", "brom_imgCheckFileInfo", ROM_BASE + 0x9A9C, th(0x9A9C), [IMGB], m, 0)
+        check("imgCheckLayout", "brom_imgCheckLayout", ROM_BASE + 0x9AF0, th(0x9AF0), [IMGB], m, 0)
+    SB = 0x70005800
+    for _ in range(300):
+        n = pick([0, 1, 2, 9, 10, 11, 0xFFFFFFFF, R.getrandbits(32)])
+        mn = pick([0, 1, n, n - 1, n + 1, R.getrandbits(32)]) & 0xFFFFFFFF
+        blk = rb(0x28) + U32(R.getrandbits(32) | pick([0, 1]), mn, n) + rb(0x10)
+        img, sec = pick([0, IMGB, IMGB]), pick([0, SB, SB, SB])
+        check("imgCheckBlocks", "brom_imgCheckBlocks", ROM_BASE + 0x9BC8, th(0x9BC8), [img, sec], {IMGB: rb(16), SB: blk}, 0)
+        w1 = pick([0x4C544353, 0x4C544353, 0x44424741, 0x44424741, R.getrandbits(32)])
+        w2 = pick([0x54524543, 0x54524543, 0x4D544B5F, 0x4D544B5F, R.getrandbits(32)])
+        m = {IMGB: rb(16), SB: rb(8) + U32(w1, w2) + rb(8)}
+        check("imgCheckCert", "brom_imgCheckCert", ROM_BASE + 0x9C0C, th(0x9C0C), [img, sec], m, 0)
+        check("imgCheckAgbd", "brom_imgCheckAgbd", ROM_BASE + 0x9C48, th(0x9C48), [img, sec], m, 0)
+    for txt in (b"EPP_PARAM\0", b"EPP_PARAM\0", b"EPP_PARAM1", b"EPP_PARA\0", b"epp_param\0", b"\0", b"EPP_PARAM\0x"):
+        for p in (0, SB):
+            check("isEppParam", "brom_isEppParam", ROM_BASE + 0x9C84, th(0x9C84), [p], {SB: txt + rb(4)}, 0)
+        for out in (0, OUT):
+            check("eppParamPresent", "brom_eppParamPresent", ROM_BASE + 0xA7CC, th(0xA7CC), [out],
+                  {0x70002648: txt + rb(4), OUT: rb(4)}, 0)
+    IR = 0x700064E4
+    for _ in range(200):
+        cnt = R.randrange(0, 8)
+        m = {IR: rb(0x80) + U32(cnt), OUT: U32(R.getrandbits(32), R.getrandbits(32), OUT + 0x40) + rb(4), OUT + 0x40: rb(16)}
+        check("imgAddRange", "brom_imgAddRange", ROM_BASE + 0x9D04, th(0x9D04), [OUT], m, 0, cmp_ret=False)
+        tab = b""
+        for _ in range(8):
+            st = pick([0x70005000, 0x70005800, 0x10000000, R.getrandbits(32)]); tab += U32(st, st + pick([0, 1, 0x100, 0x1000, R.getrandbits(32)]))
+        cnt = pick([0, 1, 2, 5, 8, R.randrange(0, 9)])
+        addr = pick([0x70005000, 0x70005800, 0x70005010, 0x10000000, 0x70004FFF, R.getrandbits(32)])
+        ln = pick([0, 1, 0x10, 0x100, 0x1000, 0xFFFFFFFF, R.getrandbits(32)])
+        check("imgCheckRange", "brom_imgCheckRange", ROM_BASE + 0x9D2E, th(0x9D2E), [addr, ln], {IR: tab + rb(0x40) + U32(cnt)}, 0)
+    RECS, DESC, DST = 0x70002848, 0x70005C00, 0x70005E00
+    for _ in range(120):
+        recs = b""
+        for i in range(8):
+            ln = pick([0, 1, 7, 0x20, 0x40])
+            recs += U32(DST + 0x40 * i, ln, DESC + 16 * i) + bytes([R.getrandbits(8), pick([0, 1, 2, 3, 3, 4, 0xFF])]) + rb(6)
+        desc = b"".join(rb(6) + U16(pick([9, 10, 9, 10, 0, 1, 11, 0x109])) + rb(8) for _ in range(8))
+        m = {RECS: recs, DESC: desc, DST: rb(0x200), IR: rb(0x84), 0x70004670: bytes([pick([0, 0, 0, 1, 2])]), IMG: rb(0x20)}
+        check("imgScrub", "brom_imgScrub", ROM_BASE + 0xA6B0, th(0xA6B0), [], m, 0, budget=200000)
+
+    # ---- hand-over table pointers
+    for dev in list(range(0, 12)) + [0xFF, R.getrandbits(8)]:
+        m = {0x700064D4: U32(OUT), OUT: bytes([dev]) + rb(3), 0x70002040 + 0x8C0: rb(0x40)}
+        check("handoffTables", "brom_handoffTables", ROM_BASE + 0xAA30, th(0xAA30), [], m, 0, cmp_ret=False)
+
+    # ---- download-agent block list
+    BLK = 0x70004574
+    def da_state(cnt=None):
+        cnt = pick([0, 1, 2, 5, 9, 10, 10, 11]) if cnt is None else cnt
+        blocks = b""
+        for _ in range(10):
+            a = pick([0x70005000, 0x70005800, 0x10000000, R.getrandbits(32) & ~1]) + 0x10 * R.randrange(16)
+            ln = pick([0x10, 0x100, 0x1000, R.getrandbits(16)]); sg = pick([0, 0x10, R.getrandbits(8)])
+            blocks += U32(a, ln, (a + ln - sg) & 0xFFFFFFFF, sg)
+        st = U32(cnt) + blocks + rb(0x50) + rb(0x20)
+        return {BLK: st, 0x7000456C: bytes([pick([0, 0, 1, 2])] + [pick([0, 0, 0, 1]) for _ in range(7)])}
+    for _ in range(300):
+        m = da_state(); m.update(secmem())
+        addr = pick([0x70005000, 0x70005008, 0x70005800, 0x7000580F, 0x10000000, R.getrandbits(32)]) + R.randrange(0x40)
+        if R.random() < 0.5:                      # block boundaries: start, start - 1, code end, code end - 1
+            b = 4 + 16 * R.randrange(10); a_, _, e_, _ = struct.unpack_from("<4I", m[BLK], b)
+            addr = pick([a_, a_ - 1, e_, e_ - 1])
+        check("daCheckJump", "brom_daCheckJump", ROM_BASE + 0x8FA0, th(0x8FA0), [addr & 0xFFFFFFFF], m, 0)
+    ck_hooks = {ROM_BASE + 0x4F12: ("daa", only(0, val("daa"))), ROM_BASE + 0x8234: ("rangeAll", only(3, val("all")))}
+    for _ in range(300):
+        V.update({"daa": pick([0, 1, 2]), "all": pick([0, 1, 1, 1, 2, 0xFE, 0xFF, 0x706A, 0xFFFFFFFF])})
+        ln = pick([0, 1, 2, 0x10, 0x100, R.getrandbits(32)])
+        sg = pick([0, 0, ln, ln - 1, ln + 1, 0x10, R.getrandbits(32)]) & 0xFFFFFFFF
+        addr = pick([0x70005000, 0x70005001, 0x70005002, R.getrandbits(32)])
+        check("daCheckArgs", "brom_daCheckArgs", ROM_BASE + 0x9044, th(0x9044), [addr, ln, sg], {}, 0, hooks=ck_hooks)
+        m = da_state(pick([0, 1, 5, 9, 10, 11, 0xFFFFFFFF, 0x80000000]))
+        check("daAddBlock", "brom_daAddBlock", ROM_BASE + 0x9094, th(0x9094), [R.getrandbits(32), R.getrandbits(32), R.getrandbits(32)], m, 0)
+
+    # ---- the commands: host I/O real, security / crypto callees stubbed
+    def entry_fn(box, args):
+        box.uc.mem_write(args[0], U32(V["entry"])); args[:] = [0, 0, 0]; return V["imgret"]
+    def chal_fn(box, args):                       # sub_FFF053D8(&chal, &len)
+        box.uc.mem_write(args[0], U32(0x70007800)); box.uc.mem_write(args[1], U32(V["clen"]))
+        args[:] = [0, 0, 0]; return V["c1"]
+    def sig_fn(box, args):                        # sub_FFF05448(sig, n): log the signature, not its stack address
+        args[0] = hash(bytes(box.uc.mem_read(args[0], min(args[1], 0x110)))) & 0xFFFFFFFF; args[2] = 0; return V["c2"]
+    def val_fn(box, args):                        # sub_FFF05914(&value)
+        box.uc.mem_write(args[0], U32(V["val"])); args[:] = [0, 0, 0]; return V["c1"]
+    def e6_fn(box, args):                         # sub_FFF05E74(&data, &word)
+        box.uc.mem_write(args[0], U32(0x70007800)); box.uc.mem_write(args[1], U32(V["val"]))
+        args[:] = [0, 0, 0]; return V["c1"]
+    def r3_fn(k):
+        def f(box, args): args.append(box.r3); return V[k]
+        return f
+    def epp_fn(box, args):                        # sub_FFF0577E(addr, len, a3, a4, &out)
+        box.uc.mem_write(stk(box, 1)[0], U32(V["val"])); args.append(box.r3); return V["c2"]
+    H = dict(io_hooks)
+    H.update({ROM_BASE + 0x4EEC: ("sla", only(0, val("sla"))), ROM_BASE + 0x4F12: ("daa", only(0, val("daa"))),
+              ROM_BASE + 0xA6B0: ("scrub", only(0, val("scrub"))), ROM_BASE + 0x8BE8: ("blockList", only(2, val("blk"))),
+              ROM_BASE + 0x8234: ("rangeAll", only(3, val("all"))),
+              ROM_BASE + 0x83D0: ("bootFail", only(1, lambda box, args: 0)), ROM_BASE + 0xA68C: ("imgEntry", entry_fn),
+              JMP: ("jump", only(2, lambda box, args: 0)),
+              ROM_BASE + 0x54EC: ("s54EC", r3_fn("c1")), ROM_BASE + 0x5160: ("s5160", only(1, val("c1"))),
+              ROM_BASE + 0x5178: ("s5178", only(1, val("c2"))), ROM_BASE + 0x5304: ("s5304", only(1, val("c1"))),
+              ROM_BASE + 0x531A: ("s531A", only(1, val("c2"))), ROM_BASE + 0x55CA: ("s55CA", only(2, val("c1"))),
+              ROM_BASE + 0x55E6: ("s55E6", only(1, val("c2"))), ROM_BASE + 0x53D8: ("s53D8", chal_fn),
+              ROM_BASE + 0x5448: ("s5448", sig_fn), ROM_BASE + 0x5914: ("s5914", val_fn),
+              ROM_BASE + 0x5E5E: ("s5E5E", only(1, val("c1"))), ROM_BASE + 0x5FDC: ("s5FDC", only(2, val("c2"))),
+              ROM_BASE + 0x5E74: ("s5E74", e6_fn), ROM_BASE + 0x5736: ("s5736", r3_fn("c1")),
+              ROM_BASE + 0x577E: ("s577E", epp_fn)})
+    st_vals = [0, 0, 0, 1, 0xFE, 0xFF, 0x100, 0x7017, 0xFFFFFFFF]
+    blk_vals = [0, 0, 0, 0xFF, 0x1D0E, 0xFFFFFFFF]       # brom_checkBlockList returns 0 or >= 0xFF only
+    def world():
+        V.update({"sla": pick([0, 0, 1, 2]), "daa": pick([0, 0, 1]), "scrub": pick([0x1016, R.getrandbits(32)]),
+                  "blk": pick(blk_vals), "all": pick([1, 1, 1, 0, 2, 0xFF, 0x706A]), "entry": R.getrandbits(32),
+                  "imgret": pick(st_vals), "c1": pick(st_vals), "c2": pick(st_vals), "clen": pick([0, 1, 16, 64]),
+                  "val": R.getrandbits(32)})
+        m = da_state(); m.update(secmem()); m.update(FTAB)
+        m[0x70004538] = rb(16)                          # boot status words, auth_ok, ME ID start
+        m[0x70004545] = bytes([pick([0, 0, 1, 2])])
+        m[0x70002000] = rb(0x40); m[0x70007800] = rb(0x100)
+        return m
+    TGT = 0x70005800
+    for _ in range(500):
+        fl = pick([0, 1, 2, 3, 1, 2, R.getrandbits(32)]); bs = 44 if fl & 2 else 16
+        off = pick([0, 1, bs - 1, bs, bs + 1, R.randrange(bs), R.getrandbits(32)])
+        ln = pick([0, 1, bs, bs + 1, bs - off, bs - off + 1, R.randrange(1, bs + 1), R.getrandbits(32)]) & 0xFFFFFFFF
+        m = world(); m.update(io(be32(fl) + be32(off) + be32(ln) + rb(48)))
+        check("cmdResvBuf", "brom_cmdResvBuf", ROM_BASE + 0x8E54, th(0x8E54), [], m, 0, hooks=H, budget=100000)
+    for _ in range(300):
+        m = world(); m.update(io())
+        check("cmdJumpBl", "brom_cmdJumpBl", ROM_BASE + 0x8F02, th(0x8F02), [], m, 0, cmp_ret=False, hooks=H, budget=100000)
+        addr = pick([0x70005000, 0x70005800, R.getrandbits(32)]) + R.randrange(0x40)
+        m = world(); m.update(io(be32(addr)))
+        check("cmdJumpDa", "brom_cmdJumpDa", ROM_BASE + 0x8FEE, th(0x8FEE), [], m, 0, cmp_ret=False, hooks=H, budget=100000)
+    for _ in range(600):
+        m = world()
+        ln = pick([0, 1, 2, 0x10, 0x20, 0x40, R.randrange(0x41)]); sg = pick([0, 0, 0x10, ln, ln - 1 if ln else 0, 0x40])
+        addr = pick([TGT, TGT, TGT + 1, TGT + 2])
+        if R.random() < 0.1: addr, V["all"] = R.getrandbits(32), pick([0, 2, 0xFF])
+        m.update(io(be32(addr) + be32(ln) + be32(sg) + rb(0x48)))
+        m[TGT] = rb(0x80)
+        check("cmdSendDa", "brom_cmdSendDa", ROM_BASE + 0x90C8, th(0x90C8), [], m, 0, cmp_ret=False, hooks=H, budget=200000)
+    for _ in range(300):
+        ln = pick([0, 1, 4, 0x40, 0x100])
+        m = world(); m.update(io(be32(ln) + rb(0x100))); m[0x70002940] = rb(0x100); m[0x70002D40] = rb(0x100)
+        check("cmdSendCert", "brom_cmdSendCert", ROM_BASE + 0x91A8, th(0x91A8), [], m, 0, hooks=H, budget=200000)
+        check("cmdSendAuth", "brom_cmdSendAuth", ROM_BASE + 0x920A, th(0x920A), [], m, 0, hooks=H, budget=200000)
+        m[0x70003640] = rb(0x100)
+        check("cmdE5", "brom_cmdE5", ROM_BASE + 0x94CA, th(0x94CA), [], m, 0, hooks=H, budget=200000)
+        m = world(); m.update(io())
+        check("cmdE4", "brom_cmdE4", ROM_BASE + 0x948A, th(0x948A), [], m, 0, hooks=H, budget=100000)
+        check("cmdE6", "brom_cmdE6", ROM_BASE + 0x952C, th(0x952C), [], m, 0, hooks=H, budget=100000)
+    MAG = bytes([0xC4, 0x08, 0x11, 0xA9])
+    for _ in range(300):
+        mg = bytearray(MAG)
+        if R.random() < 0.3: mg[R.randrange(4)] ^= 1 << R.randrange(8)
+        ln = pick([0, 1, 0x10, 0x40])
+        m = world(); m.update(io(bytes(mg) + be32(TGT) + be32(ln) + rb(0x40))); m[TGT] = rb(0x80)
+        check("cmd88", "brom_cmd88", ROM_BASE + 0x926C, th(0x926C), [], m, 0, cmp_ret=False, hooks=H, budget=200000)
+    for _ in range(500):
+        m = world()
+        kl = pick([64, 128, 64, 128, 32, 0, 256])
+        m[AUTHB + 0x384] = U32(kl)
+        n = pick([2 * kl, 2 * kl, 128, 256, 0, 2 * kl + 1])
+        m.update(io(be32(n) + rb(0x110)))
+        check("cmdE3", "brom_cmdE3", ROM_BASE + 0x93B6, th(0x93B6), [], m, 0, hooks=H, budget=200000)
+    for _ in range(400):
+        ln = pick([0, 1, 0x10, 0x40])
+        m = world(); m.update(io(be32(TGT) + be32(ln) + be32(R.getrandbits(32)) + be32(R.getrandbits(32)) + rb(0x40)))
+        m[TGT] = rb(0x80)
+        check("cmdSendEpp", "brom_cmdSendEpp", ROM_BASE + 0x9570, th(0x9570), [], m, 0, hooks=H, budget=200000)
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

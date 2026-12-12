@@ -14,7 +14,8 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF0AAF8, 0xFFF0AB04, 0xFFF0AB98, 0xFFF006BC, 0xFFF005EC, 0xFFF0061C
+ *   ROM 0xFFF0AAF8, 0xFFF0AB04, 0xFFF0AB98, 0xFFF006BC, 0xFFF005EC, 0xFFF0061C,
+ *       0xFFF00646 .. 0xFFF006D3
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -22,6 +23,7 @@
  ****************************************************************************/
 #include "brom_regs.h"
 #include "bl_time_stamp_util.h"
+#include "brom_timer.h"
 
 #define TICKS_PER_MS_INT      (26041)   /* 0x65B9 */
 #define MS_SATURATE_LIMIT     (0x2843E)
@@ -206,6 +208,78 @@ void bl_timeStampInit(void)
       if ((0 != mode) && (1 != mode) && (2 != mode))
       {
          g_ts_ctrl.mode = 2;
+      }
+   }
+}
+
+/**********************************************************
+Description : Counter ticks to microseconds (wrapper).
+Input       : ticks
+Output      : bl_ticksToUs(ticks)
+Assumptions : was sub_FFF006C4 (0xFFF006C4).
+***********************************************************/
+kal_uint32 bl_timeStampToUs(kal_uint32 ticks)
+{
+   return bl_ticksToUs(ticks);
+}
+
+/**********************************************************
+Description : Counter ticks to milliseconds (wrapper).
+Input       : ticks
+Output      : bl_ticksToMs(ticks)
+Assumptions : was sub_FFF006CC (0xFFF006CC).
+***********************************************************/
+kal_uint32 bl_timeStampToMs(kal_uint32 ticks)
+{
+   return bl_ticksToMs(ticks);
+}
+
+/**********************************************************
+Description : Convert the time-stamp table from ticks to the unit of
+              the mode (1: microseconds, 2: milliseconds), once.
+Input       : None
+Output      : None
+Assumptions : was sub_FFF00646 (0xFFF00646).  Only when the table is set
+              up (TS_MAGIC) and its header byte is still 0; the header
+              byte then records the mode.  In millisecond mode the
+              duration (end - start, when both are non-zero) goes to the
+              half-word at +2 of the entry.
+***********************************************************/
+void bl_timeStampConvert(void)
+{
+   kal_uint32 i;
+   volatile ts_entry_t *e;
+
+   if (TS_MAGIC != g_ts_ctrl.magic)
+   {
+      return;
+   }
+
+   if (0 != *(volatile kal_uint8 *)g_ts_ctrl.table)
+   {
+      return;
+   }
+
+   *(volatile kal_uint8 *)g_ts_ctrl.table = g_ts_ctrl.mode;
+
+   for (i = 0; i < TS_MAX_ID; i++)
+   {
+      e = &g_ts_ctrl.table->entry[i];
+
+      if (1 == g_ts_ctrl.mode)
+      {
+         e->start = bl_timeStampToUs(e->start);
+         e->end   = bl_timeStampToUs(e->end);
+      }
+      else if (2 == g_ts_ctrl.mode)
+      {
+         e->start = bl_timeStampToMs(e->start);
+         e->end   = bl_timeStampToMs(e->end);
+
+         if ((0 != e->start) && (0 != e->end))
+         {
+            *(volatile kal_uint16 *)&e->pad[1] = (kal_uint16)(e->end - e->start);
+         }
       }
    }
 }

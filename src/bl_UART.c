@@ -14,7 +14,7 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF09860 .. 0xFFF09969 (bl_uartSetBaud 0xFFF0996A still in ROM)
+ *   ROM 0xFFF09860 .. 0xFFF099CD
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -23,6 +23,7 @@
 #include "brom_regs.h"
 #include "bl_UART_SW.h"
 #include "bl_time_stamp_util.h"
+#include "brom_timer.h"
 
 /**********************************************************
 Description : Blocking receive of one byte on the UART.
@@ -115,4 +116,50 @@ void bl_uartWaitTxEmpty(void)
          break;
       }
    }
+}
+
+/**********************************************************
+Description : Hook called before the baud rate is changed (empty).
+Input       : None
+Output      : None
+Assumptions : was nullsub_13 (0xFFF099CC).
+***********************************************************/
+void bl_uartBaudHook(void)
+{
+}
+
+/**********************************************************
+Description : Program the UART for 8N1 at `baud` from input `clock`.
+Input       : clock -- UART input clock in Hz, baud
+Output      : None
+Assumptions : was sub_FFF0996A (0xFFF0996A).  The divisor is
+              round(clock / baud) / 256 rounded up, with a fractional
+              step count in +0x28/+0x2C.  DLAB is set around the
+              divisor writes and the old LCR written back; the FIFO is
+              set up with 0x47 then 0x97.  (IDA drops the DLAB steps and
+              the first FCR write.)
+***********************************************************/
+void bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud)
+{
+   kal_uint32 count;
+   kal_uint32 div;
+   kal_uint32 step;
+   kal_uint8  lcr;
+
+   bl_uartBaudHook();
+   DRV_WriteReg8(BROM_UART_LCR, 3);
+   DRV_WriteReg8(BROM_UART_HIGHSPEED, 3);
+   count = brom_udiv(baud, (baud >> 1) + clock);
+   div   = (count + 255) >> 8;
+   step  = brom_udiv(div, count) - 1;
+   DRV_WriteReg8(BROM_UART_SAMPLE_COUNT, step);
+   DRV_WriteReg8(BROM_UART_SAMPLE_POINT, step >> 1);
+   lcr = DRV_Reg8(BROM_UART_LCR);
+   DRV_WriteReg8(BROM_UART_LCR, lcr | 0x80);
+   DRV_WriteReg8(BROM_UART_DLL, div);
+   DRV_WriteReg8(BROM_UART_DLM, (div >> 8) & 0xFF);
+   DRV_WriteReg8(BROM_UART_LCR, lcr);
+   DRV_WriteReg8(BROM_UART_FCR, 0x47);
+   DRV_WriteReg8(BROM_UART_MCR, 3);
+   DRV_WriteReg8(BROM_UART_FCR, 0x97);
 }

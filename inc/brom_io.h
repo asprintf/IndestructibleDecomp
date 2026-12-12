@@ -65,6 +65,6 @@ extern void      brom_ioWriteBuf(const kal_uint8 *buf, kal_uint32 len, kal_uint3
 /* usbdl_readBytes / usbdl_writeBytes: see usbdl_usb.h */
 extern kal_int32  usbdl_flush(void);                                                            /* 0xFFF04844 */
 extern kal_uint32 brom_uartClock(void);         /* sub_FFF0047C: UART clock, entry 2 of the function table */
-extern void       bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud);                            /* 0xFFF0996A [guess] */
+extern void       bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud);                            /* sub_FFF0996A, bl_UART.c */
 
 #endif /* __BROM_IO_H__ */

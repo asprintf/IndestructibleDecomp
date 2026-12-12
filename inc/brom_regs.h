@@ -38,6 +38,13 @@
 #define BROM_UART_THR            (BROM_UART_BASE + 0x00)   /* tx holding */
 #define BROM_UART_RBR            (BROM_UART_BASE + 0x00)   /* rx buffer (read)       [guess] */
 #define BROM_UART_FCR            (BROM_UART_BASE + 0x08)   /* FIFO control (write)   [guess] */
+#define BROM_UART_DLL            (BROM_UART_BASE + 0x00)   /* divisor low, DLAB = 1  [guess] */
+#define BROM_UART_DLM            (BROM_UART_BASE + 0x04)   /* divisor high, DLAB = 1 [guess] */
+#define BROM_UART_LCR            (BROM_UART_BASE + 0x0C)   /* line control, 0x80 = DLAB [guess] */
+#define BROM_UART_MCR            (BROM_UART_BASE + 0x10)   /* modem control          [guess] */
+#define BROM_UART_HIGHSPEED      (BROM_UART_BASE + 0x24)   /* [guess] */
+#define BROM_UART_SAMPLE_COUNT   (BROM_UART_BASE + 0x28)   /* [guess] */
+#define BROM_UART_SAMPLE_POINT   (BROM_UART_BASE + 0x2C)   /* [guess] */
 #define BROM_UART_LSR            (BROM_UART_BASE + 0x14)   /* line status */
 #define BROM_UART_LSR_THRE       (0x20)                    /* tx empty    */
 #define BROM_UART_LSR_DR         (0x01)                    /* rx data ready          [guess] */
@@ -73,6 +80,10 @@
  * 0xA01C0120 bit 7: protection wrappers do nothing when set (sub_FFF0A9D0);
  *            bit 8: read by sub_FFF0A9DA.
  * 0xA0110000 bits 0-3: boot configuration field (sub_FFF0A9EC). */
+/* Clock registers used by the function-table entries (src/brom_ftab.c).  [dump] addresses, meaning [guess] */
+#define BROM_CLK_A0010108        (0xA0010108)
+#define BROM_CLK_A0170140        (0xA0170140)
+
 #define BROM_HWCFG_BASE          (0xA01C0000)   /* bit 0: ready, bit 2: request (sub_FFF0A94C/A940) */
 #define BROM_HWCFG_020           (BROM_HWCFG_BASE + 0x020)   /* bit 5 read by sub_FFF0A956 */
 #define BROM_HWCFG_120           (BROM_HWCFG_BASE + 0x120)

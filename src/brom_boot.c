@@ -165,7 +165,7 @@ void brom_bootFail(kal_int32 print)
    }
 
    bl_timeStampMark(0, 0);
-   sub_FFF00646();
+   bl_timeStampConvert();
 
    while (KAL_FALSE != brom_retryDelayRunning())
    {
@@ -265,7 +265,7 @@ void brom_bootPrelude(void)
       }
    }
 
-   v = sub_FFF04E44();
+   v = brom_a0710WaitLong();
    if (v >= 0xFF)
    {
       brom_logError(v & 0xFFFF, 0);
@@ -374,7 +374,7 @@ void brom_prepareHandoff(kal_uint32 *addr_ptr, kal_uint32 *size_ptr)
       copy[i] = src[i];
    }
 
-   sub_FFF0AA30();
+   brom_handoffTables();
 
    *addr_ptr = BROM_HANDOFF_ADDR;
    *size_ptr = BROM_HANDOFF_SIZE;
@@ -398,11 +398,51 @@ void brom_jump(kal_uint32 entry, kal_uint32 arg)
    brom_prepareHandoff(&addr, &size);
    g_brom_io.drain();
    bl_timeStampMark(0, 1);
-   sub_FFF00646();
+   bl_timeStampConvert();
    brom_reset_tail(entry, addr, size);
 
    while (1)
    {
       /* not reached */
+   }
+}
+
+/**********************************************************
+Description : Put the addresses of three ROM tables into the hand-over
+              block, and the index of the boot device's entry.
+Input       : None
+Output      : None
+Assumptions : was sub_FFF0AA30 (0xFFF0AA30).  Block +0x8DC = 0xFFF0BBCC,
+              +0x8E0 = 0xFFF0BD94, +0x8F0 = 0xFFF0BE34 (pairs, ended by
+              a first word of 10).  For the pair whose first word is the
+              first byte of *0x700064D4, +0x8EC gets the index of its
+              second word in the list at 0xFFF0BE4C (0-terminated).
+              Contents of the tables [unknown].
+***********************************************************/
+void brom_handoffTables(void)
+{
+   volatile kal_uint32 *blk = (volatile kal_uint32 *)(BROM_HANDOFF_ADDR + BROM_HANDOFF_TABLES_OFS);
+   const kal_uint32 *pairs = (const kal_uint32 *)0xFFF0BE34;
+   const kal_uint32 *list  = (const kal_uint32 *)0xFFF0BE4C;
+   const kal_uint8 *dev    = *(const kal_uint8 *volatile *)0x700064D4;
+   kal_uint32 i;
+   kal_uint32 j;
+
+   blk[7]  = 0xFFF0BBCC;
+   blk[8]  = 0xFFF0BD94;
+   blk[12] = 0xFFF0BE34;
+
+   for (i = 0; 10 != pairs[2 * i]; i++)
+   {
+      if (pairs[2 * i] == *dev)
+      {
+         for (j = 0; 0 != list[j]; j++)
+         {
+            if (pairs[2 * i + 1] == list[j])
+            {
+               blk[11] = j;
+            }
+         }
+      }
    }
 }

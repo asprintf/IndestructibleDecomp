@@ -149,9 +149,9 @@ FFF0990E	bl_uartReadBytes	int __fastcall bl_uartReadBytes(unsigned char *buf, un
 FFF09928	bl_uartWriteBytes	int __fastcall bl_uartWriteBytes(const unsigned char *buf, unsigned int count)	dump: UART transport write
 FFF09942	bl_uartWaitTxEmpty	void bl_uartWaitTxEmpty(void)	dump: waits LSR bit6, 3 ms timeout
 FFF0996A	bl_uartSetBaud	void __fastcall bl_uartSetBaud(unsigned int clock, unsigned int baud)	guess: divisor from clock/baud, called with 115200
-FFF08FEE	brom_cmdJumpDa	unsigned int brom_cmdJumpDa(void)	guess: command D5 (host tool name)
-FFF08F02	brom_cmdJumpBl	unsigned int brom_cmdJumpBl(void)	guess: command D6 (host tool name)
-FFF090C8	brom_cmdSendDa	unsigned int brom_cmdSendDa(void)	guess: command D7 (host tool name)
+FFF08FEE	brom_cmdJumpDa	void brom_cmdJumpDa(void)	guess: command D5 (host tool name)
+FFF08F02	brom_cmdJumpBl	void brom_cmdJumpBl(void)	guess: command D6 (host tool name)
+FFF090C8	brom_cmdSendDa	void brom_cmdSendDa(void)	guess: command D7 (host tool name)
 FFF09570	brom_cmdSendEpp	unsigned int brom_cmdSendEpp(void)	guess: command D9 (host tool name)
 FFF091A8	brom_cmdSendCert	unsigned int brom_cmdSendCert(void)	guess: command E0 (host tool name)
 FFF0920A	brom_cmdSendAuth	unsigned int brom_cmdSendAuth(void)	guess: command E2 (host tool name)
@@ -279,3 +279,59 @@ FFF0A9AE	brom_hwCfg38Lo16	unsigned int brom_hwCfg38Lo16(void)	dump: Low half-wor
 FFF0AB40	bl_ticksToUs	unsigned int bl_ticksToUs(unsigned int ticks)	dump: Counter ticks to microseconds, rounded up.
 FFF0ABD8	bl_delayUs	void bl_delayUs(unsigned int us)	dump: Busy-wait for a number of microseconds.
 FFF0AC04	bl_delayMs	void bl_delayMs(unsigned int ms)	dump: Busy-wait for a number of milliseconds.
+FFF0A60E	brom_ftNull	void brom_ftNull(void)	dump: bx lr; entry 0 of the function table 0xFFF0B4E8
+FFF004C4	brom_ftUartClock	unsigned int brom_ftUartClock(void)	dump: calls table entry 3, returns 26000000
+FFF004E0	brom_ftClockSwitch	unsigned int __fastcall brom_ftClockSwitch(unsigned int on)	dump: 0xA0170140/0xA0010108 sequence with delays; entry 4
+FFF00554	brom_ftZero	unsigned int __fastcall brom_ftZero(unsigned int arg)	dump: returns 0; entry 5
+FFF00558	brom_ftClockBit12	unsigned int brom_ftClockBit12(void)	dump: bit 12 of 0xA0010108; entry 3
+FFF006C4	bl_timeStampToUs	unsigned int __fastcall bl_timeStampToUs(unsigned int ticks)	dump: ticks conversion helper
+FFF006CC	bl_timeStampToMs	unsigned int __fastcall bl_timeStampToMs(unsigned int ticks)	dump: ticks conversion helper
+FFF00646	bl_timeStampConvert	void bl_timeStampConvert(void)	dump: converts the 45 time stamp entries in place
+FFF099CC	bl_uartBaudHook	void bl_uartBaudHook(void)	dump: bx lr, called first by bl_uartSetBaud
+FFF04E24	brom_a0710Start	unsigned int __fastcall brom_a0710Start(unsigned int n)	dump: 0xA0710074 = 1, wait 30n+90, 0x7039
+FFF04E44	brom_a0710WaitLong	unsigned int brom_a0710WaitLong(void)	dump: wait 840, 0x7035
+FFF04E5C	brom_a0710Unlock	unsigned int brom_a0710Unlock(void)	dump: keys 0x586A/0x9136 to 0xA0710068
+FFF04E8A	brom_a0710Lock	unsigned int brom_a0710Lock(void)	dump: 0xA0710068 = 0 when unlocked, 0x7038
+FFF04ED4	brom_secSbc	unsigned int brom_secSbc(void)	dump: GET_TARGET_CONFIG bit 0
+FFF04EEC	brom_secSla	unsigned int brom_secSla(void)	dump: GET_TARGET_CONFIG bit 1
+FFF04F12	brom_secDaa	unsigned int brom_secDaa(void)	dump: GET_TARGET_CONFIG bit 2
+FFF04F40	brom_secKeyTabA	const unsigned char *brom_secKeyTabA(void)	dump: 0xFFF0B54C
+FFF04F52	brom_secKeyTabB	const unsigned char *brom_secKeyTabB(void)	dump: 0xFFF0B98C
+FFF04F64	brom_secWrapA	unsigned int __fastcall brom_secWrapA(unsigned int a, unsigned int b)	dump: block of 6 words to sub_FFF06BD6
+FFF04F94	brom_secWrapB	unsigned int __fastcall brom_secWrapB(unsigned int a, unsigned int b)	dump: wrapper of sub_FFF06BD6
+FFF04FB2	brom_secWrapC	unsigned int __fastcall brom_secWrapC(unsigned int a, unsigned int b, unsigned int c, unsigned int d, unsigned int e, unsigned int f, unsigned int g)	dump: block of 8 words to sub_FFF06E50
+FFF050E6	brom_secInit	void brom_secInit(void)	dump: clears the authenticated flag
+FFF065E0	brom_secZero	unsigned int brom_secZero(void)	dump: returns 0
+FFF06510	brom_secNull	void brom_secNull(void)	dump: bx lr
+FFF0806E	brom_secCleanup	unsigned int __fastcall brom_secCleanup(unsigned int a, unsigned char *ctx, const unsigned char *cfg)	dump: flags at cfg+16
+FFF080B4	brom_secCallEnc	unsigned int __fastcall brom_secCallEnc(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: sub_FFF07EBA(...,1,*d)
+FFF080C6	brom_secCallDec	unsigned int __fastcall brom_secCallDec(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: sub_FFF07EBA(...,0,*d)
+FFF080E0	brom_keyParts	void __fastcall brom_keyParts(const unsigned char *key, unsigned int len, const unsigned char **out)	dump: three 7-byte parts for lengths 14/21
+FFF08104	brom_keyCopy3	void __fastcall brom_keyCopy3(const unsigned char *key, unsigned int len, unsigned char *dst)	dump: copies the three parts
+FFF099D0	brom_imgFindSection	unsigned int __fastcall brom_imgFindSection(const unsigned char *img, unsigned int unused, unsigned int type, const unsigned char **out, unsigned int index)	dump: MMM section walk
+FFF09A5A	brom_imgFindFirst	unsigned int __fastcall brom_imgFindFirst(const unsigned char *img, unsigned int type, const unsigned char **out)	dump: FindSection(img,0,type,out,0)
+FFF09A9C	brom_imgCheckFileInfo	unsigned int __fastcall brom_imgCheckFileInfo(const unsigned char *img)	dump: FILE_INFO header
+FFF09AF0	brom_imgCheckLayout	unsigned int __fastcall brom_imgCheckLayout(const unsigned char *img)	dump: 0x8008/0x8009/0x800A
+FFF09BC8	brom_imgCheckBlocks	unsigned int __fastcall brom_imgCheckBlocks(const unsigned char *img, const unsigned char *auth)	dump: 0x8107/0x8108/0x8109
+FFF09C0C	brom_imgCheckCert	unsigned int __fastcall brom_imgCheckCert(const unsigned char *img, const unsigned char *cert)	dump: SCTLCERT
+FFF09C48	brom_imgCheckAgbd	unsigned int __fastcall brom_imgCheckAgbd(const unsigned char *img, const unsigned char *sec)	dump: AGBD_KTM
+FFF09C84	brom_isEppParam	unsigned int __fastcall brom_isEppParam(const unsigned char *p)	dump: strcmp with EPP_PARAM
+FFF09D04	brom_imgAddRange	void __fastcall brom_imgAddRange(const unsigned int *rec)	dump: appends to 0x700064E4
+FFF09D2E	brom_imgCheckRange	unsigned int __fastcall brom_imgCheckRange(unsigned int addr, unsigned int len)	dump: brom_rangeCheck over 0x700064E4, 0x100B
+FFF0A6B0	brom_imgScrub	unsigned int brom_imgScrub(void)	dump: fills loaded images with 0x42, returns 0x1016
+FFF0A7CC	brom_eppParamPresent	unsigned int __fastcall brom_eppParamPresent(const unsigned char **out)	dump: EPP_PARAM at 0x70002648
+FFF0AA30	brom_handoffTables	void brom_handoffTables(void)	dump: ROM table pointers into the hand-over block
+FFF08E54	brom_cmdResvBuf	unsigned int brom_cmdResvBuf(void)	dump: command 0xDA, buffers at 0x70002004/0x70002030
+FFF08FA0	brom_daCheckJump	unsigned int __fastcall brom_daCheckJump(unsigned int addr)	dump: 0x1D16/0x1D17/0x1D0F
+FFF09044	brom_daCheckArgs	unsigned int __fastcall brom_daCheckArgs(unsigned int addr, unsigned int len, unsigned int sig_len)	dump: 0x1D11..0x1D15
+FFF09094	brom_daAddBlock	unsigned int __fastcall brom_daAddBlock(unsigned int addr, unsigned int len, unsigned int sig_len)	dump: 0x70004578 + 16n
+FFF0926C	brom_cmd88	void brom_cmd88(void)	dump: command 0x88, magic c4 08 11 a9
+FFF093B6	brom_cmdE3	unsigned int brom_cmdE3(void)	dump: command 0xE3, challenge and signature
+FFF0948A	brom_cmdE4	unsigned int brom_cmdE4(void)	dump: command 0xE4, 4 bytes from sub_FFF05914
+FFF094CA	brom_cmdE5	unsigned int brom_cmdE5(void)	dump: command 0xE5, block to 0x70003640
+FFF0952C	brom_cmdE6	unsigned int brom_cmdE6(void)	dump: command 0xE6, 48 bytes and a word
+FFF0AC94	brom_memcmp	int __fastcall brom_memcmp(const void *a, const void *b, unsigned int n)	guess: ARM library memcmp
+FFF0ACEC	brom_srand	void __fastcall brom_srand(unsigned int seed)	guess: ARM library srand
+FFF0AD48	brom_rand	int brom_rand(void)	guess: ARM library rand
+FFF0AF64	brom_memset	void *__fastcall brom_memset(void *d, int c, unsigned int n)	guess: ARM library memset
+FFF0AF7C	brom_sdiv	int __fastcall brom_sdiv(int a, int b)	guess: ARM library signed divide

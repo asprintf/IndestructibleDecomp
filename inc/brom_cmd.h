@@ -61,7 +61,7 @@
 #define BROM_ERR_WRITE32_ALIGN     (0x1D01)
 #define BROM_ERR_WRITE_DENIED      (0x1D02)   /* outside the allowed ROM ranges     */
 #define BROM_ERR_WRITE_BLOCKED     (0x1D03)   /* hits the run-time block list       */
-#define BROM_ERR_WRITE_CHECK       (0x1D04)   /* refused by sub_FFF09D2E            */
+#define BROM_ERR_WRITE_CHECK       (0x1D04)   /* refused by brom_imgCheckRange      */
 #define BROM_ERR_WRITE_EMPTY       (0x1D05)
 #define BROM_ERR_READ16_ALIGN      (0x1D06)
 #define BROM_ERR_READ32_ALIGN      (0x1D07)
@@ -114,28 +114,10 @@ extern kal_uint32 brom_cmdUart1LogEn(void);                                     
 extern kal_uint32 brom_cmdSetBaud(void);                                                 /* sub_FFF0965A */
 extern kal_uint32 brom_cmdGetBromLog(void);                                              /* sub_FFF096AA */
 
-/* Handlers still in ROM.  Names from the host tool where it has the command. */
-extern kal_uint32 brom_cmdJumpDa(void);       /* 0xFFF08FEE */
-extern kal_uint32 brom_cmdJumpBl(void);       /* 0xFFF08F02 */
-extern kal_uint32 brom_cmdSendDa(void);       /* 0xFFF090C8 */
-extern kal_uint32 brom_cmdSendEpp(void);      /* 0xFFF09570 */
-extern kal_uint32 brom_cmdSendCert(void);     /* 0xFFF091A8 */
-extern kal_uint32 brom_cmdSendAuth(void);     /* 0xFFF0920A */
-extern kal_uint32 sub_FFF08E54(void);         /* command 0xDA */
-extern kal_uint32 sub_FFF0926C(void);         /* command 0x88 */
-extern kal_uint32 sub_FFF093B6(void);         /* command 0xE3 */
-extern kal_uint32 sub_FFF0948A(void);         /* command 0xE4 */
-extern kal_uint32 sub_FFF094CA(void);         /* command 0xE5 */
-extern kal_uint32 sub_FFF0952C(void);         /* command 0xE6 */
+/* The download-agent and security handlers are in brom_dacmd.h. */
 
 /* Other callees still in ROM. */
-extern kal_uint32 sub_FFF09D2E(kal_uint32 addr, kal_uint32 len);   /* extra access check */
-extern void       sub_FFF050E6(void);
-extern kal_uint32 sub_FFF04ED4(void);
-extern kal_uint32 sub_FFF04EEC(void);
-extern kal_uint32 sub_FFF04F12(void);
 extern kal_uint32 sub_FFF05E34(void);
 extern kal_uint32 sub_FFF05E08(void);
-extern kal_uint32 sub_FFF0A7CC(kal_uint32 arg);
 
 #endif /* __BROM_CMD_H__ */

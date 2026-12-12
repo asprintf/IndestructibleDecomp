@@ -33,6 +33,7 @@
 #define BROM_HANDOFF_FLAGS_OFS   (0x8A8)
 #define BROM_HANDOFF_COPY_OFS    (0x8AC)    /* 16 bytes copied from 0x70004548 */
 #define BROM_HANDOFF_WORDS_OFS   (0x8BC)    /* 6 words, see brom_prepareHandoff */
+#define BROM_HANDOFF_TABLES_OFS  (0x8C0)    /* ROM table pointers, see brom_handoffTables */
 #define g_brom_handoff_flags     (*(volatile kal_uint32 *)(BROM_HANDOFF_ADDR + BROM_HANDOFF_FLAGS_OFS))
 #define BROM_HANDOFF_F_IMAGE     (0x01)     /* image found (set by sub_FFF0A5C8)  [dump] */
 #define BROM_HANDOFF_F_USBDL     (0x02)     /* start command received, entering the command loop */
@@ -84,10 +85,10 @@ extern void brom_jump(kal_uint32 entry, kal_uint32 arg);           /* sub_FFF087
 extern void       brom_reset_tail(kal_uint32 entry, kal_uint32 r4, kal_uint32 r5); /* 0xFFF000E4, src/bl_BOOTARM.S */
 /* brom_commandLoop: see brom_cmd.h */
 extern kal_int32  usbdl_waitStartCmd(void);         /* sub_FFF033D2 */
-extern void       sub_FFF00646(void);
+extern void       bl_timeStampConvert(void);         /* sub_FFF00646 */
 extern kal_uint32 usbdl_comModePin(void);          /* sub_FFF0366C */
 extern kal_uint32 usbdl_detect(void);              /* sub_FFF0357A */
-extern kal_uint32 sub_FFF04E44(void);
+extern kal_uint32 brom_a0710WaitLong(void);        /* sub_FFF04E44, brom_sec.c */
 extern void       sub_FFF05080(void);
 extern void       sub_FFF050FC(kal_uint32 arg);
 extern kal_uint32 sub_FFF09880(void);
@@ -95,7 +96,7 @@ extern void       sub_FFF09CCA(void);
 extern kal_uint32 sub_FFF0A5C8(void);
 extern kal_uint32 sub_FFF0A878(void);
 extern void       sub_FFF0AA20(void);
-extern void       sub_FFF0AA30(void);
+extern void       brom_handoffTables(void);          /* sub_FFF0AA30 */
 extern void       __rt_memclr(void *dst, kal_uint32 n);   /* 0xFFF0ADE0, ARM library [guess] */
 
 #endif /* __BROM_BOOT_H__ */

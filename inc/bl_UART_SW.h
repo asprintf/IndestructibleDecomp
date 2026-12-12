@@ -29,6 +29,8 @@ extern kal_uint8 bl_uartGetChar(void);                                     /* su
 extern void      bl_uartPutChar(kal_uint8 ch);                             /* sub_FFF09870 */
 extern kal_int32 bl_uartReadBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout);        /* sub_FFF0990E */
 extern kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 timeout); /* sub_FFF09928 */
+extern void      bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud);        /* sub_FFF0996A */
+extern void      bl_uartBaudHook(void);                                    /* nullsub_13 (0xFFF099CC) */
 extern void      bl_uartWaitTxEmpty(void);                                 /* sub_FFF09942 */
 
 #define BL_UART_TX_WAIT_MS   (3)     /* bl_uartWaitTxEmpty gives up after 3 ms  [dump] */

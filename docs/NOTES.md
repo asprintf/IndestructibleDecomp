@@ -151,6 +151,16 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 - `tools/usb_scope.py brom.bin [--todo]` measures the USB download path: call graph from the roots (BL/BLX,
   code pointers in literal pools, pointer tables in ROM data and `.data`, the function table via `0xFFF0B4E8`).
 
+## Download-agent and security commands (batch 5)
+
+- All command handlers are now C (`src/brom_dacmd.c`). The crypto checks they call (`sub_FFF05xxx`) are still ROM; tests stub them.
+- One-shot flags after `g_brom_cmd_wrote` (0x7000456C): +1 SEND_CERT, +2 SEND_AUTH, +3 0x88, +4 0xE3, +5 0xE5, +6 SEND_EPP. A repeat gets 0x1D0C.
+- DA blocks: count at 0x70004574, then 10 × {addr, len, addr+len-sig, sig} at 0x70004578; their ranges also go to 0x70004618 (the list the memory commands check). JUMP_DA must land in [addr, code_end).
+- SEND_DA / SEND_EPP first run `brom_imgScrub` (0xFFF0A6B0): loaded images of type 9/10 go to the range list at 0x700064E4, every other loaded image is filled with 0x42; the result (always 0x1016) goes to the boot status word.
+- 0x88 starts with the magic c4 08 11 a9, each byte echoed. 0xE3 is a challenge/response with a 128- or 256-byte signature; success sets 0x70004545 (authenticated), which lifts the SLA refusal (0x1D0D).
+- JUMP_BL, JUMP_DA, SEND_DA and 0x88 return nothing meaningful (r0 is whatever the last callee left), so they are void in C.
+- Harness: stubs clobber r3, so `Box` keeps the caller's r3 (`box.r3`) for 4-argument callees; mismatch output names the first differing call.
+
 ## Open questions / next steps
 1. Callees of the boot logic still in ROM: image load `0xFFF0A5C8` (and `0xFFF0A078`, `0xFFF0A3B2`, `0xFFF0A57E`),
    `0xFFF0A878`, UART host check `0xFFF09880`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,

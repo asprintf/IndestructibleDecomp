@@ -33,6 +33,9 @@
 #include "brom_retry.h"
 #include "brom_boot.h"
 #include "bl_UART_SW.h"
+#include "brom_sec.h"
+#include "brom_imghdr.h"
+#include "brom_dacmd.h"
 #include "brom_cmd.h"
 
 /**********************************************************
@@ -72,7 +75,7 @@ Input       : addr, len, is_read -- nonzero for a read
 Output      : a value below 0xFF when allowed, otherwise an error
 Assumptions : was sub_FFF08C0E (0xFFF08C0E).  Order of checks: the ROM
               range table (mask 0x19F) must report no overlap, then
-              sub_FFF09D2E, then (writes only) the block list.  A block
+              brom_imgCheckRange, then (writes only) the block list.  A block
               list error is reported as BROM_ERR_WRITE_BLOCKED.
 ***********************************************************/
 kal_uint32 brom_checkAccess(kal_uint32 addr, kal_uint32 len, kal_int32 is_read)
@@ -89,7 +92,7 @@ kal_uint32 brom_checkAccess(kal_uint32 addr, kal_uint32 len, kal_int32 is_read)
       return is_read ? BROM_ERR_READ_DENIED : BROM_ERR_WRITE_DENIED;
    }
 
-   result = sub_FFF09D2E(addr, len);
+   result = brom_imgCheckRange(addr, len);
    if (BROM_STATUS_IS_ERROR(result))
    {
       return is_read ? BROM_ERR_READ_CHECK : BROM_ERR_WRITE_CHECK;
@@ -344,15 +347,15 @@ kal_uint32 brom_cmdGetTargetConfig(void)
 {
    kal_uint32 cfg = 0;
 
-   if (0 != sub_FFF04ED4())
+   if (0 != brom_secSbc())
    {
       cfg = BROM_CFG_SBC;
    }
-   if (0 != sub_FFF04EEC())
+   if (0 != brom_secSla())
    {
       cfg |= BROM_CFG_SLA;
    }
-   if (0 != sub_FFF04F12())
+   if (0 != brom_secDaa())
    {
       cfg |= BROM_CFG_DAA;
    }
@@ -360,7 +363,7 @@ kal_uint32 brom_cmdGetTargetConfig(void)
    {
       cfg |= BROM_CFG_BIT4;
    }
-   if (0 != sub_FFF0A7CC(0))
+   if (0 != brom_eppParamPresent(0))
    {
       cfg |= BROM_CFG_BIT3;
    }
@@ -437,7 +440,7 @@ void brom_cmdInit(void)
 {
    __rt_memclr((void *)BROM_CMD_STATE_ADDR, BROM_CMD_STATE_SIZE);
    brom_mpuRestartOpenAddr0();
-   sub_FFF050E6();
+   brom_secInit();
    brom_retryDisable();
 }
 
@@ -483,15 +486,15 @@ void brom_commandLoop(void)
          case BROM_CMD_GET_BROM_LOG:      brom_cmdGetBromLog();       break;
          case BROM_CMD_GET_ME_ID:         brom_cmdGetMeId();          break;
          case BROM_CMD_SEND_AUTH:         brom_cmdSendAuth();         break;
-         case BROM_CMD_UNK_E3:            sub_FFF093B6();             break;
-         case BROM_CMD_UNK_E4:            sub_FFF0948A();             break;
-         case BROM_CMD_UNK_E6:            sub_FFF0952C();             break;
+         case BROM_CMD_UNK_E3:            brom_cmdE3();               break;
+         case BROM_CMD_UNK_E4:            brom_cmdE4();               break;
+         case BROM_CMD_UNK_E6:            brom_cmdE6();               break;
          case BROM_CMD_UNK_DA:
-            sub_FFF08E54();
+            brom_cmdResvBuf();
             brom_mpuModeBIfOn_1B2();
             break;
          case BROM_CMD_UNK_88:
-            sub_FFF0926C();
+            brom_cmd88();
             brom_mpuModeBIfOn_1B2();
             break;
          case BROM_CMD_UART1_LOG_EN:
@@ -503,7 +506,7 @@ void brom_commandLoop(void)
             brom_mpuModeBIfOn_1B2();
             break;
          case BROM_CMD_UNK_E5:
-            sub_FFF094CA();
+            brom_cmdE5();
             brom_mpuModeBIfOn_1B2();
             break;
          default:

@@ -72,5 +72,8 @@ extern void       bl_timeStampInit(void);                              /* sub_FF
 extern kal_uint32 bl_getTimeStamp(void);                              /* sub_FFF006BC */
 extern void       bl_timeStampMark(kal_uint32 id, kal_int32 isEnd);   /* sub_FFF005EC */
 extern void       bl_timeStampSetInfo(kal_uint32 id, kal_uint32 a, kal_uint32 b, kal_uint32 c); /* sub_FFF0061C */
+extern void       bl_timeStampConvert(void);                           /* sub_FFF00646 */
+extern kal_uint32 bl_timeStampToUs(kal_uint32 ticks);                  /* sub_FFF006C4 */
+extern kal_uint32 bl_timeStampToMs(kal_uint32 ticks);                  /* sub_FFF006CC */
 
 #endif /* __BL_TIME_STAMP_UTIL_H__ */

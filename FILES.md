@@ -13,7 +13,10 @@ Original MediaTek file names are used as hints only. Evidence levels:
 | src/usb_hw.c, inc/usb_hw.h | USB controller access: power, endpoints, FIFOs, EP0 control, `usbhw_isr` (33) | ours | [dump] tested |
 | src/usb_core.c, inc/usb_core.h | USB device core: EP0 standard requests, descriptor building, interface/endpoint allocation (32) | ours | [dump] tested |
 | src/usb_acm.c | CDC-ACM function: class requests, communication/data/vendor interfaces (20) | ours | [dump] tested |
-| src/brom_ftab.c | wrappers calling through the function table at 0x70004060 (4) | ours | [dump] tested |
+| src/brom_ftab.c, inc/brom_ftab.h | function table at 0x70004060: wrappers and entries 0, 2..5 (clock set-up) (9) | ours | [dump] tested |
+| src/brom_dacmd.c, inc/brom_dacmd.h | download-agent and security commands: SEND_DA, JUMP_DA, JUMP_BL, SEND_CERT, SEND_AUTH, SEND_EPP, 0x88, 0xDA, 0xE3..0xE6, DA block list (15) | ours | [dump] tested |
+| src/brom_imghdr.c, inc/brom_imghdr.h | image header checks (FILE_INFO / MMM sections), image range list, scrub before a DA runs, EPP_PARAM probe (12) | ours | [dump] tested |
+| src/brom_sec.c, inc/brom_sec.h | security helpers: SBC/SLA/DAA flags, 0xA0710 lock, key tables, crypto call wrappers (20) | ours | [dump] tested |
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |
 | src/drv_comm_bl.c | `bl_watchdogKick` | [guess] | [dump] tested |
 | src/brom_io.c, inc/brom_io.h | transport layer: `brom_selectTransport`, byte/16/32-bit send and receive (big-endian), `brom_ioReadBuf` (XOR-16 checksum), `brom_ioWriteBuf`, I/O pointer block at 0x70004558 (11) | ours | [dump] tested |

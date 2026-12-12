@@ -52,3 +52,7 @@ links each file listed in `tests/asm_match.txt` at its original address against 
 ROM's own symbols and requires the bytes to be identical (vectors and reset code, and the
 RAM region init). The assembly that is position independent is also run through the
 differential tests.
+
+If you have the ARM RVCT toolchain on your PATH, `tests/match_asm_rvct.sh path/to/your/brom.bin`
+repeats the byte check with armasm/armlink on the armasm-syntax copies in `src/armasm/`.
+It is optional and skips itself when RVCT is not installed; everything else needs only GNU tools.

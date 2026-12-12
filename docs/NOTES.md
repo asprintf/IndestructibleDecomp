@@ -91,6 +91,10 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 - Verify every batch:
   - `PYTHON=<venv with unicorn> tests/run.sh brom.bin` (differential tests vs the ROM in Unicorn)
   - `tests/match_asm.sh brom.bin` (assembly must be byte-identical)
+  - optional: `tests/match_asm_rvct.sh brom.bin` does the same with ARM RVCT (armasm/armlink/fromelf) on the
+    armasm-syntax copies in `src/armasm/`; it skips (exit 0) when RVCT is not on PATH. gcc stays primary:
+    edit `src/*.S` first and keep the `src/armasm/*.s` copy in step. Known equivalent mutant: `BL` to a Thumb
+    symbol is turned into `BLX` by armlink, so that source change cannot show up in the bytes.
   - then a negative control: inject bugs into a scratch copy and confirm the tests catch them.
     (This has found real gaps: rounding at 4 KB boundaries, hang vs return, loop-back targets.)
 - Refresh progress: `python3 tools/progress.py --checklist CHECKLIST.md && python3 tools/progress_history.py --worktree`.

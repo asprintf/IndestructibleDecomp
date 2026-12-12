@@ -136,7 +136,8 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
    `0xFFF09D2E`; target-config sources `0xFFF04ED4/04EEC/04F12/05E34/05E08/0A7CC`; UART baud `0xFFF0996A`
    (divider via `brom_udiv`); UART clock = entry 2 of the function table at 0x70004060.
    The run-time block list (0x70004574 count, ranges at 0x70004618) is filled by one of these handlers: find which.
-3. USB driver: `0xFFF047F4` send byte, `0xFFF048BA` blocking receive, `0xFFF048E6` poll receive, `0xFFF04844` flush,
+3. USB driver: where do the USB IDs `0421:069C` seen live come from (ROM default `0x0E8D` at `0xFFF0B484`)?
+   `0xFFF047F4` send byte, `0xFFF048BA` blocking receive, `0xFFF048E6` poll receive, `0xFFF04844` flush,
    `0xFFF047C2` rx reset, `0xFFF04314` poll.
 4. `usbdl_waitStartCmd` (`0xFFF033D2`) once its helpers are named.
 5. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): meaning unknown.

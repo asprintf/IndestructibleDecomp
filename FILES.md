@@ -20,10 +20,10 @@ file names the user provided (names only; the contents are ours).
 | src/br_GFH_file_info.c | FILE_INFO, layout, area, block, certificate and AGBD section checks (6) | [hint] | [dump] tested |
 | src/br_GFH_epp_param.c | EPP_PARAM section test and probe (2) | [hint] | [dump] tested |
 | src/br_imgrange.c, inc/br_imgrange.h | image range list for the memory commands, scrub before a DA runs (3) | ours | [dump] tested |
-| src/br_seccfg.c, inc/br_seccfg.h | security configuration bits (0xA01C0060/0130), key registers and control word (0xA0110000), reboot path (function table entry 7), crypto size checks (33) | ours | [dump] tested |
-| src/br_sec.c, inc/br_sec.h | security helpers: SBC/SLA/DAA flags, 0xA0710 lock, key tables, crypto call wrappers (20) | ours | [dump] tested |
+| src/br_seccfg.c, inc/br_seccfg.h | security configuration bits (0xA01C0060/0130), key registers and control word (0xA0110000), reboot path (function table entry 7), crypto size checks, more configuration/control bits (45) | ours | [dump] tested |
+| src/br_sec.c, inc/br_sec.h | security helpers: SBC/SLA/DAA flags, 0xA0710 lock, key tables, crypto call wrappers, boot set-up and ME ID derivation (26) | ours | [dump] tested |
 | src/br_secsvc.c, inc/br_secsvc.h | signature service (table 0xFFF0BBCC): signature verify, cipher jobs and key ladder, hash job, image verify, hardware-key cipher (16) | ours | [dump] tested |
-| src/br_secflow.c, inc/br_secflow.h | check flows of the security commands: certificate, auth record, challenge/response, DA blocks, 0x88 and EPP images, counter block 0xA0710200, RC record, hand-off set-up (34) | ours | [dump] tested |
+| src/br_secflow.c, inc/br_secflow.h | check flows of the security commands: certificate, auth record, challenge/response, DA blocks, 0x88 and EPP images, counter block 0xA0710200, RC record, hand-off set-up, kind-9 patch image, RC record and section-2 decryption checks (41) | ours | [dump] tested |
 | inc/br_shared_flash_drv.h | boot-device descriptor (table 0xFFF0BDA4), progress callback, hand-over slot `g_brom_bdev_slot` | [hint] | [dump] |
 | inc/br_header_block.h | header block (0x804 bytes), layout "BRLYT" entry, image record | [hint] | [dump] |
 | inc/br_sd_flash_spi_nand.h | SPI-NAND types handed to the next stage: "NFIINFO" record, device context, ops table 0xFFF0B440 | [hint] | [dump] |
@@ -35,7 +35,7 @@ file names the user provided (names only; the contents are ours).
 | src/sfnor.c, inc/sfnor.h | serial NOR boot device (type 1, controller 0xA0140000, flash window at 0): header/image/load, READ ID, pins (25); `brom_flashMapOn/Off` in src/br_main.c | ours | [dump] tested (chip model) |
 | src/br_sha1.c, inc/br_sha1.h | SHA-1 (hash descriptor 0xFFF0BC34): start/run ops, init, update, pad, final, compression (ARM in ROM) (9) | ours | [dump] tested; matches hashlib |
 | src/br_rsa.c, inc/br_rsa.h | RSA engine (descriptor 0xFFF0BC1C): 16-bit-limb big numbers, long division, Montgomery multiplication, modexp, block runner, start/run ops (22) | ours | [dump] tested; matches Python pow for 1024/2048 bits |
-| src/br_clib.c, inc/br_clib.h | C library routines of the ROM (ADS 1.2 library names): `memcmp`, `srand`, `_rand_init`, `rand`, `__rt_memclr(_w)`, `__rt_memcpy(_w)`, `__rt_memset`, `__rt_sdiv`, `__rt_udiv`, `strcmp` (14) | [dump] ADS 1.2 library object names (tools/match_lib.py) | [dump] tested; the ROM bytes match the ADS 1.2 library |
+| src/br_clib.c, inc/br_clib.h | C library routines of the ROM (ADS 1.2 library names): `memcmp`, `srand`, `_rand_init`, `rand`, `__rt_memclr(_w)`, `__rt_memcpy(_w)`, `__rt_memset`, `__rt_sdiv`, `__rt_udiv`, `strcmp`, 64-bit helpers `_ll_*`, the signal path (`__rt_div0` .. `_sys_exit`, semihosting), `__call_via_r2` (25) | [dump] ADS 1.2 library object names (tools/match_lib.py) | [dump] tested; the ROM bytes match the ADS 1.2 library |
 | tools/match_lib.py | optional byte match of the ROM library area against an ADS 1.2 installation (skips without it) | n/a | [dump] 1892 bytes identical |
 | tools/build.py | build the reconstruction: ADS 1.2 when installed (armcc/tcc -O1, armlink, ADS library), else gcc | n/a | n/a |
 | tools/match_c.py | per-function byte match of the C with ADS 1.2 against the ROM; `--write` records docs/progress/match.json | n/a | n/a |

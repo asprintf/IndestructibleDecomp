@@ -25,11 +25,15 @@
  *   - strcmp's word loop (both strings word aligned) returns
  *     (borrow-free << 31) | (difference << 23): the sign is right, the
  *     magnitude is not a byte difference;
- *   - rand is the additive generator x[k] += x[j] over a 55-word table.
+ *   - rand is the additive generator x[k] += x[j] over a 55-word table;
+ *   - the signal path (division by zero) prints the library's message with
+ *     semihosting calls and ends in a semihosting exit (SVC instructions,
+ *     written as inline assembly).
  *
  * Source:
  * -------
- *   ROM 0xFFF0AC94 .. 0xFFF0B1B7
+ *   ROM 0xFFF0AC4C .. 0xFFF0AC93, 0xFFF0AC94 .. 0xFFF0B1B7,
+ *       0xFFF0B1BC .. 0xFFF0B3AB
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -477,4 +481,230 @@ kal_int32 strcmp(const kal_char *a, const kal_char *b)
    } while ((0 != w1) && (w1 == w2));
 
    return (kal_int32)(w1 - w2);
+}
+
+/* ARM shift by a register: the count's low byte, 0 from 32 on */
+static kal_uint32 brom_armLsl(kal_uint32 v, kal_uint32 n)
+{
+   n &= 0xFF;
+   return (n >= 32) ? 0 : (v << n);
+}
+
+static kal_uint32 brom_armLsr(kal_uint32 v, kal_uint32 n)
+{
+   n &= 0xFF;
+   return (n >= 32) ? 0 : (v >> n);
+}
+
+/**********************************************************
+Description : 64-bit helpers of the compiler: products and a left shift.
+              The products keep the low 64 bits.
+Input       : _ll_mul: a, b; _ll_mullu: a (64 bit), b (32 bit);
+              _ll_muluu: a, b (32 bit); _ll_shift_l: a, n
+Output      : the 64-bit result (r0 low, r1 high)
+Assumptions : was _ll_mul (0xFFF0B1BC), was _ll_mullu (0xFFF0AC4C), was
+              _ll_muluu (0xFFF0AC58), was _ll_shift_l (0xFFF0AC6C).  The
+              ROM's _ll_mullu / _ll_muluu just widen their arguments and
+              branch to _ll_mul.  _ll_shift_l shifts with ARM register
+              shifts: only the low byte of a count is used and 32 or more
+              gives 0; a count whose n - 32 is negative as a signed word
+              (below 32, or 0x80000020 and up) takes the "small" path.
+***********************************************************/
+kal_uint64 _ll_mul(kal_uint64 a, kal_uint64 b)
+{
+   return a * b;
+}
+
+kal_uint64 _ll_mullu(kal_uint64 a, kal_uint32 b)
+{
+   return _ll_mul(a, (kal_uint64)b);
+}
+
+kal_uint64 _ll_muluu(kal_uint32 a, kal_uint32 b)
+{
+   return _ll_mul((kal_uint64)a, (kal_uint64)b);
+}
+
+kal_uint64 _ll_shift_l(kal_uint64 a, kal_uint32 n)
+{
+   kal_uint32 lo = (kal_uint32)a;
+   kal_uint32 hi = (kal_uint32)(a >> 32);
+
+   if ((kal_int32)(n - 32) >= 0)
+   {
+      hi = brom_armLsl(lo, n - 32);
+      lo = 0;
+   }
+   else
+   {
+      hi = brom_armLsl(hi, n) | brom_armLsr(lo, 32 - n);
+      lo = brom_armLsl(lo, n);
+   }
+
+   return ((kal_uint64)hi << 32) | lo;
+}
+
+/**********************************************************
+Description : Semihosting: write one character (SYS_WRITEC, Thumb
+              SVC 0xAB) / report the end of the program (SYS_EXIT with
+              ADP_Stopped_ApplicationExit, ARM SVC 0x123456).
+Input       : ch; code -- ignored, the ROM always reports 0x20026
+Output      : None (_sys_exit returns only when the debugger resumes)
+Assumptions : was _ttywrch (0xFFF0B398), was _sys_exit (0xFFF0B250).  No
+              debugger is attached on the phone: the SVC goes to the
+              exception vector.
+***********************************************************/
+void _ttywrch(kal_int32 ch)
+{
+   kal_uint8 c = (kal_uint8)ch;
+#ifdef __GNUC__
+   register kal_uint32 op __asm__("r0") = BROM_SH_WRITEC;
+   register kal_uint8 *arg __asm__("r1") = &c;
+
+   __asm__ volatile ("svc 0xAB" : "+r" (op) : "r" (arg) : "memory");
+#endif
+   (void)c;
+}
+
+#ifdef __GNUC__
+__attribute__((target("arm")))
+#endif
+void _sys_exit(kal_int32 code)
+{
+#ifdef __GNUC__
+   register kal_uint32 op __asm__("r0") = BROM_SH_EXIT;
+   register kal_uint32 arg __asm__("r1") = BROM_SH_APP_EXIT;
+
+   __asm__ volatile ("svc 0x123456" : "+r" (op) : "r" (arg) : "memory");
+#endif
+   (void)code;
+}
+
+/* write a string with _ttywrch */
+static void brom_ttyPuts(const kal_char *s)
+{
+   while (0 != *s)
+   {
+      _ttywrch(*s++);
+   }
+}
+
+/**********************************************************
+Description : Default signal handler: prints a new line, the message for
+              the signal, a detail, and a new line with _ttywrch.
+Input       : sig -- 1..13 (else "Unknown signal"); type -- detail:
+              SIGFPE (2): the exception bits (bit 26 invalid operation,
+              bits 27 / 1 divide by zero, 28 overflow, 29 underflow, 30
+              inexact); signal 8: a string; signal 9 with type 1: the
+              text becomes ": Heap memory corrupted"
+Output      : 1
+Assumptions : was __default_signal_handler (0xFFF0B278).  The texts are the
+              library's, read from the ROM (table of 23-byte entries at
+              0xFFF0BE5C, details at 0xFFF0B318 ..).
+***********************************************************/
+kal_int32 __default_signal_handler(kal_int32 sig, kal_uint32 type)
+{
+   const kal_char *msg;
+   const kal_char *detail = BROM_SIG_EMPTY;
+
+   if ((kal_uint32)(sig - 1) >= BROM_SIG_COUNT)
+   {
+      msg = BROM_SIG_UNKNOWN;
+   }
+   else
+   {
+      msg = BROM_SIG_MSG + BROM_SIG_MSG_LEN * (sig - 1);
+
+      if (2 == sig)
+      {
+         if (0 != (type & 0x04000000))
+         {
+            detail = BROM_SIG_FPE_INVALID;
+         }
+         else if (0 != (type & 0x08000002))
+         {
+            detail = BROM_SIG_FPE_DIV0;
+         }
+         else if (0 != (type & 0x10000000))
+         {
+            detail = BROM_SIG_FPE_OVERFLOW;
+         }
+         else if (0 != (type & 0x20000000))
+         {
+            detail = BROM_SIG_FPE_UNDERFLOW;
+         }
+         else if (0 != (type & 0x40000000))
+         {
+            detail = BROM_SIG_FPE_INEXACT;
+         }
+      }
+      else if (8 == sig)
+      {
+         detail = (const kal_char *)type;
+      }
+      else if ((9 == sig) && (1 == type))
+      {
+         msg = BROM_SIG_HEAP_BAD;
+      }
+   }
+
+   _ttywrch('\n');
+   brom_ttyPuts(msg);
+   brom_ttyPuts(detail);
+   _ttywrch('\n');
+   return 1;
+}
+
+/**********************************************************
+Description : Raise a signal: run its handler.
+Input       : sig, type
+Output      : the default handler's result (1)
+Assumptions : was __raise (0xFFF0B208).  The ROM asks for the installed
+              handler through a call the linker resolved to the next
+              instruction (no signal() in the image), so the "handler" is
+              always the default marker and __default_signal_handler
+              runs; the branches for an ignored signal (returns 0) and a
+              user handler (via __call_via_r2) are never taken.
+***********************************************************/
+kal_int32 __raise(kal_int32 sig, kal_uint32 type)
+{
+   return __default_signal_handler(sig, type);
+}
+
+/**********************************************************
+Description : Raise a run-time error; stop the program when the handler
+              returns non-zero.
+Input       : sig, type
+Output      : None (returns when the handler returned 0)
+Assumptions : was __32__rt_raise (0xFFF0B1EC), the ARM entry of
+              __rt_raise, and was __rt_div0 (0xFFF0B1DC), which raises
+              SIGFPE with type 2 (divide by zero).
+***********************************************************/
+void __32__rt_raise(kal_int32 sig, kal_uint32 type)
+{
+   if (0 != __raise(sig, type))
+   {
+      _sys_exit(1);
+   }
+}
+
+void __rt_div0(void)
+{
+   __32__rt_raise(2, 2);
+}
+
+/**********************************************************
+Description : Call the function in r2, the first two arguments passed on
+              (an interworking helper of the compiler: bx r2).
+Input       : a, b; fn; d
+Output      : fn's result
+Assumptions : was __call_via_r2 (0xFFF0B26C).  The callee also sees its
+              own address in r2, as with bx r2.  gcc makes this a real call
+              (blx r2) rather than the ROM's jump: a callee with stack
+              arguments would see them moved; the ROM never calls it (only
+              a branch of __raise that cannot be taken).
+***********************************************************/
+kal_uint64 __call_via_r2(kal_uint32 a, kal_uint32 b, brom_via_fn_t fn, kal_uint32 d)
+{
+   return fn(a, b, fn, d);
 }

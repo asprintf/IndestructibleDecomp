@@ -312,13 +312,13 @@ entry are fine. Success sets hand-over flag 1.
   each of kind 1 (boot image: `g_brom_bootimg.desc`), 9 (`desc2`) and 10 (RC data, 0x70006594); kinds 9/10 are not
   counted. `brom_bdevLoadRec` (time stamp 0x15 + 2i): driver lookup, RC data goes to 0x70003640 (refused while the RC
   area is locked), range groups 0x1F (result must be 1) and 0x20 (must be 3), overlap check, range added, driver load.
-- Checks (`brom_imgVerifyAll`): `sub_FFF05D34`; RC data from 0x70003640 when the RC area is locked (else
-  `sub_FFF061A8`); a certificate marked valid at 0x700051C8; per loaded record `brom_imgVerifyRec` (time stamp
+- Checks (`brom_imgVerifyAll`): `brom_patchRecCheck` (batch 12); RC data from 0x70003640 when the RC area is locked (else
+  `brom_rcRecCheck`); a certificate marked valid at 0x700051C8; per loaded record `brom_imgVerifyRec` (time stamp
   0x16 + 2i): GFH sections 0 (FILE_INFO, its type +0x18 = partition kind), 2, 7 (needed for kind 1), 8 and 3 (needed
-  under secure boot), `sub_FFF06234`, signature type +0x1B (kind 3: 2; SBC: 3; else 1 or 3), key = the ROM key when
+  under secure boot), `brom_imgDecryptCheck`, signature type +0x1B (kind 3: 2; SBC: 3; else 1 or 3), key = the ROM key when
   the boot configuration is 2 (request flag 8) or section 3 + 8 (`brom_secWrapB`), then `brom_imgVerify` with the
-  BROM's handle; then an AGBD image marked at 0x700051D0; `sub_FFF06476` (function table entry 7) with the boot
-  records; hand-over flag 8 when `sub_FFF06660` or (`sub_FFF0657C` and not `sub_FFF063BC`). Log tags: L (load),
+  BROM's handle; then an AGBD image marked at 0x700051D0; `brom_ftabCall7` (function table entry 7) with the boot
+  records; hand-over flag 8 when `brom_scBit0` or (`brom_secCtlBit16` and not `brom_rebootFlag`). Log tags: L (load),
   V (verify), R (RC), S (certificate), M (AGBD).
 - `brom_clockUp` / `brom_clockDown` call `brom_uartReinit(1/0)` (function table entry 4, as when USB comes up)
   around the checks, unless bit 6 of 0xA01C0130 is clear or entry 3 says it is already done; that this is a clock
@@ -412,24 +412,60 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
   address, applies its relocations and compares every byte: all 1892 bytes are identical. It needs only the
   library archives of an ADS 1.2 installation and skips (exit 0) without them; nothing of the library is copied
   into the repository. Data the objects refer to: `rand`'s state at 0x70004680 (`j`, `k`, 55 words) and `defsig`'s
-  message strings at 0x00000BD0 (outside the 64 KB ROM, so not in the dump).
+  message table at 0xFFF0BE5C (13 entries of 23 bytes; an earlier note said 0x00000BD0, but that word is the
+  PC-relative offset to the table), details at 0xFFF0B318..0xFFF0B38F.
 - gcc build: `src/br_clib.c` gives the same behaviour in C (`memcmp`, `srand`, `_rand_init`, `rand`,
-  `__rt_memclr(_w)`, `__rt_memcpy(_w)`, `__rt_memset`, `__rt_sdiv`, `__rt_udiv`, `strcmp`), tested against the ROM.
-  The memory routines return `dst + n`; the divides take the divisor first and return a 64-bit quotient |
-  remainder << 32 (`BROM_UDIV`, `BROM_DIV_REM`, ...); division by zero goes to the ROM's `__rt_div0` (signal
-  handler, semihosting `SYS_WRITEC`, `_sys_exit`); strcmp's word loop returns `(no borrow) << 31 | diff >> 1`.
-- Still without C (byte-matched only): `_ll_mullu` 0xFFF0AC4C, `_ll_muluu` 0xFFF0AC58, `_ll_shift_l` 0xFFF0AC6C,
-  `_ll_mul` 0xFFF0B1BC, `__rt_div0` 0xFFF0B1DC, `__32__rt_raise` 0xFFF0B1EC, `__raise` 0xFFF0B208, `_sys_exit`
-  0xFFF0B250, `__call_via_r2` 0xFFF0B26C, `__default_signal_handler` 0xFFF0B278, `_ttywrch` 0xFFF0B398.
+  `__rt_memclr(_w)`, `__rt_memcpy(_w)`, `__rt_memset`, `__rt_sdiv`, `__rt_udiv`, `strcmp`, and since batch 12 the
+  64-bit helpers `_ll_mul` / `_ll_mullu` / `_ll_muluu` / `_ll_shift_l` and the signal path `__rt_div0`,
+  `__32__rt_raise`, `__raise`, `__default_signal_handler`, `_ttywrch`, `_sys_exit`, `__call_via_r2`), tested against
+  the ROM. The memory routines return `dst + n`; the divides take the divisor first and return a 64-bit quotient |
+  remainder << 32 (`BROM_UDIV`, `BROM_DIV_REM`, ...); strcmp's word loop returns `(no borrow) << 31 | diff >> 1`.
+  `_ll_shift_l` uses ARM register-shift rules (low byte of the count, 0 from 32 on).
+- Division by zero: `__rt_div0` -> `__rt_raise(2, 2)` -> `__raise`, whose handler lookup is a call the linker
+  resolved to the next instruction (no `signal()` linked), so `__default_signal_handler` always runs: it prints
+  "\nArithmetic exception: Divide By Zero\n" with semihosting `SYS_WRITEC` (Thumb SVC 0xAB) and returns 1, then
+  `_sys_exit` does `SYS_EXIT` (ARM SVC 0x123456, reason 0x20026). On the phone no debugger answers, so the SVC goes
+  to the exception vector. The two SVCs are inline assembly in the gcc build. The difftest harness models
+  semihosting (UC_HOOK_INTR): characters and the exit are logged and compared, the run ends with outcome "exit".
 - Negative control: 26 mutants, 24 caught; the two survivors are equivalent (an `n <= 2` fast-path bound in
   `__rt_memcpy`, and a misaligned `_memset` start that Unicorn's unaligned word stores fill with the same bytes).
+
+## Security-area leftovers (batch 12)
+
+`src/br_sec.c` (6), `src/br_secflow.c` (7), `src/br_seccfg.c` (12).
+- Boot set-up `brom_secBootInit` (0xFFF05080, from the boot prelude): fills the eight buffers of the `.data` table
+  at 0x70004020 ({pointer, byte length}: 0x700042A0/40, 0x700042E0/20, 0x70004300/30, 0x70004230/10,
+  0x70004240/10, 0x70004250/20, 0x70004270/30, 0x70004330/80) with `rand()` after `srand(entry number)`, so their
+  contents are the same on every chip; then `brom_rcInit`, the public-key argument block at 0x70005248 (buffer
+  0x700060B8, 256 bytes, callbacks `bl_timeStampMark` / `bl_timeStampSetInfo`), `brom_secEngineSetup` (seed
+  registers 0xA0110080..88 for boot configurations 1 and 3, control bit 6) and `brom_meIdDerive`: the ME ID
+  (0x70004548) is the engine's decryption of the 16 bytes at 0x70004230 (`brom_secWrapC`, key 0x70004250, IV
+  0x70004240). Since the inputs are fixed, the chip-unique part must come from the engine's own key [guess].
+  `brom_secSramSum` (0xFFF0500C) returns 0x70002940 + 0x70002D40 and is passed to `brom_rcInit`, which ignores it.
+- Kind-9 image = patch image [guess]: `brom_patchRecCheck` (first step of `brom_imgVerifyAll`) checks the loaded
+  kind-9 record with `brom_patchCheck`: sections 0, 14 (optional), 10 (descriptor {hdr, flags, count, getter}) and
+  15 (one mark byte per entry), kind 9, signature type 2, signature with ROM key table B (request flag 8), then
+  `brom_patchApply`: for each entry i < 8 marked 'P' the image's getter `get(i, &fn)` (which must lie in the
+  image's code) returns an address in the image that is written to entry i of the function table at 0x70004060.
+  So a signed kind-9 partition can replace any of the eight table entries (UART clock, clock switch, USB power,
+  the reboot check of entry 7 ...). Section pointers kept at 0x70006584..0x70006590; the image is added to the
+  extra range. Errors 0x704B..0x7053, 0x8114..0x8118, 0x1020.
+- `brom_rcRecCheck` (0xFFF061A8): the kind-10 record goes through `brom_rcLoad(addr, 0)`; without one, 0x7055 when
+  `brom_secCfgActive`.
+- `brom_imgDecryptCheck` (0xFFF06234), per checked record: section 2 bytes +8 / +9 ([guess] "signed" /
+  "encrypted"), +12 offset, +16 length. With secure boot off through the parameter block (flag 8) or boot
+  configuration 2 both must be 0 (0x7008). Else +8 must equal `brom_secZero()` (always 0) (0x7000), bit 5 of
+  0xA01C0060 needs +9 (0x7001), and a kind-1 image without section 2 is refused when either is on (0x8101).
+  Encrypted areas (load address + list offset + offset) are decrypted in place by the engine with the ROM key
+  0xFFF0B4EC loaded into the key registers (time stamp 15; 0x7002 on failure).
+- Not called in this ROM: `brom_rebootCancel` (0xFFF063A6), `brom_secCtlBit8Get` (0xFFF06590), `brom_secNeedAll`
+  (0xFFF06754).
 
 ## Open questions / next steps
 0. The USB download path is complete (400/400 functions tested, `tools/usb_scope.py`). Unknown: the meaning of
    the 0xA0710000 block (counter, seed registers), the EPP table at 0xFFF0BD94, and RC sections 3 / 11 words 0-1.
-1. Callees of the boot logic still in ROM: `0xFFF05080`; the security-area helpers the image checks call
-   (`0xFFF05D34`, `0xFFF061A8`, `0xFFF06234`, `0xFFF06476`, `0xFFF0657C`, `0xFFF063BC`, `0xFFF0660C`, `0xFFF06660`,
-   `0xFFF06676`; batch 12); function-table entry `0xFFF063C2`.
+1. Every ROM function now has C (batch 12 finished the security area and the last 11 library pieces).
+   Open: what the kind-9 patch images are used for in practice, and the meaning of the section-2 flags.
 2. Boot devices: drivers and dispatch are done (batch 11). Open: who sets the header/load callbacks at
    0x700064D8..0x700064E3 (nothing in the ROM does). The run-time block list (0x70004574 count, ranges at
    0x70004618): which code fills it is still open.

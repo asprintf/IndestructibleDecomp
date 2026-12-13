@@ -62,6 +62,9 @@ extern kal_uint32 brom_scBit6(void);                  /* sub_FFF0663E */
 extern kal_uint32 brom_scField9(void);                /* sub_FFF06656 */
 extern kal_uint32 brom_scB5(void);                    /* sub_FFF0666A */
 extern kal_uint32 brom_scB9(void);                    /* sub_FFF0668A */
+extern kal_uint32 brom_scBit8(void);                  /* sub_FFF0660C */
+extern kal_uint32 brom_scBit0(void);                  /* sub_FFF06660 */
+extern kal_uint32 brom_scB6Clear(void);               /* sub_FFF06676 */
 extern void       brom_secKeyLoad(const kal_uint32 *key);  /* sub_FFF06512 */
 extern void       brom_secKeyClear(void);             /* sub_FFF06528 */
 extern void       brom_secCtlBit4(void);              /* sub_FFF0653C */
@@ -69,11 +72,20 @@ extern void       brom_secCtlBit8(kal_uint32 on);     /* sub_FFF065A4, ARM */
 extern void       brom_secCtlBit9(void);              /* sub_FFF065C8, ARM */
 extern void       brom_secCtlBit9b(void);             /* sub_FFF064C8, ARM */
 extern void       brom_secCtlBit9c(void);             /* sub_FFF063B4 */
+extern void       brom_secCtlBit8Off(void);           /* sub_FFF064C0, ARM */
+extern void       brom_secCtlBit6(void);              /* sub_FFF0654A */
+extern kal_uint32 brom_secCtlBit16(void);             /* sub_FFF0657C, ARM */
+extern kal_uint32 brom_secCtlBit8Get(void);           /* sub_FFF06590, ARM */
+extern void       brom_secSetSeed(void);              /* sub_FFF06558 */
 extern void       brom_nullsub_64CC(void);            /* 0xFFF064CC, ARM, empty */
 extern void       brom_rebootWait(void);              /* sub_FFF06490, ARM */
 extern void       brom_reboot(kal_uint32 unused);     /* sub_FFF06398 */
 extern void       brom_ftRebootCheck(const kal_uint8 *rec, const kal_uint8 *dev, const kal_uint8 *cfg); /* sub_FFF063C2, entry 7 */
+extern void       brom_rebootCancel(void);            /* sub_FFF063A6 */
+extern kal_uint32 brom_rebootFlag(void);              /* sub_FFF063BC */
+extern void       brom_ftabCall7(const kal_uint8 *rec, const kal_uint8 *dev, const kal_uint8 *cfg); /* sub_FFF06476 */
 extern kal_uint32 brom_secNeed16(kal_uint32 n, kal_uint32 *need);       /* sub_FFF0669C */
+extern kal_uint32 brom_secNeedAll(kal_uint32 *need);                    /* sub_FFF06754 */
 extern kal_uint32 brom_secArgInit(brom_sec_arg_t *arg, kal_uint32 buf, kal_uint32 len,
                                   kal_uint32 a3, kal_uint32 a4);        /* sub_FFF066B0 */
 extern kal_uint32 brom_secNeedWorkB(kal_uint32 n, kal_uint32 *need);    /* sub_FFF06704 */

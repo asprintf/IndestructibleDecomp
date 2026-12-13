@@ -278,7 +278,7 @@ void brom_bootPrelude(void)
    }
 
    brom_nullsub_AA20();
-   sub_FFF05080();
+   brom_secBootInit();
    brom_sramInit();
    brom_bdevInit();
    brom_mpuStart();

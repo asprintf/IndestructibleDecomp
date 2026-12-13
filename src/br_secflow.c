@@ -22,10 +22,15 @@
  *   run after their checks; 0xE4 programs the counter block at 0xA0710200;
  *   0xE5/0xE6 load and read the "RC" record.
  *
+ *   After loading from a boot device: the kind-9 image ("patch", [guess])
+ *   may replace entries of the function table, the kind-10 record is
+ *   checked as RC data, and section 2 of each image is checked and
+ *   decrypted.
+ *
  * Source:
  * -------
  *   ROM 0xFFF0505C .. 0xFFF0507F, 0xFFF050FC .. 0xFFF05A8F,
- *       0xFFF05DBC .. 0xFFF061A7
+ *       0xFFF05AAC .. 0xFFF06397
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -47,6 +52,9 @@
 #include "br_seccfg.h"
 #include "br_secsvc.h"
 #include "br_secflow.h"
+#include "br_des.h"
+#include "br_boot.h"
+#include "br_bootdev.h"
 
 #define BROM_SF_OK(s)            ((s) < 0xFF)
 #define BROM_SF_HANDLE           ((brom_sec_handle_t *)BROM_SEC_CTX_A)
@@ -54,6 +62,13 @@
 #define BROM_TS_CERT             (4)
 #define BROM_TS_AGBD             (5)
 #define BROM_TS_CHAL             (6)
+#define BROM_TS_PATCH            (2)
+#define BROM_BOOTCFG_ROMKEY      (2)        /* g_brom_bootcfg: images signed with the ROM key */
+#define BROM_TS_DECRYPT          (15)
+#define BROM_PATCH_FTAB          ((volatile kal_uint32 *)0x70004060)   /* the function table */
+#define BROM_DEC_KEY             ((const kal_uint32 *)0xFFF0B4EC)      /* 8 words  [dump] */
+#define BROM_DEC_IV              ((const kal_uint32 *)0xFFF0B50C)
+#define BROM_DEC_LADDER          ((const kal_uint32 *)0xFFF0B51C)      /* 3 x 16 bytes */
 #define BROM_RC_BUF_END          (0x70003A60)
 #define BROM_CTR_WAIT_MS         (10000)
 #define BROM_EPP_FILL            (0x45)
@@ -1049,6 +1064,334 @@ void brom_counterEnable(void)
 }
 
 /**********************************************************
+Description : Patch image sections: the descriptor (type 10) must give
+              1..255 entries and a getter, and the mark list (type 15)
+              must hold exactly that many bytes.
+Input       : desc, marks
+Output      : 0, or BROM_PATCH_ERR_DESC .. BROM_PATCH_ERR_SIZE
+Assumptions : was sub_FFF05AAC (0xFFF05AAC).
+***********************************************************/
+kal_uint32 brom_patchCheckSecs(const brom_patch_desc_t *desc, const kal_uint8 *marks)
+{
+   kal_uint32 r = 0;
+   kal_uint32 n;
+
+   if (0 == desc)
+   {
+      r = BROM_PATCH_ERR_DESC;
+   }
+   else
+   {
+      n = desc->count;
+
+      if ((0 == n) || (n > 0xFF))
+      {
+         r = BROM_PATCH_ERR_COUNT;
+      }
+      else if (0 == desc->get)
+      {
+         r = BROM_PATCH_ERR_GET;
+      }
+      else if (0 == marks)
+      {
+         r = BROM_PATCH_ERR_MARKS;
+      }
+      else if (n != (kal_uint32)(BROM_IMG_U16(marks, 4) - 8))
+      {
+         r = BROM_PATCH_ERR_SIZE;
+      }
+   }
+
+   return r;
+}
+
+/**********************************************************
+Description : Install the patches: for each entry i marked 'P' in the
+              mark list, ask the image's getter for a function address
+              and put it into entry i of the function table.  The getter
+              and every address must lie in the image's code (load
+              address + list offset .. load address + length - signature
+              length).  Each entry is logged (tag 'R', 25) unless the
+              descriptor's flag 0x1 hides warnings.
+Input       : fi -- FILE_INFO; desc; marks
+Output      : 0, 0x7050 (getter outside the image), or the last failure
+              (0x7051 no address, 0x7052 address outside, or the
+              getter's own status); a mark past entry 7 only warns (0xF2)
+Assumptions : was sub_FFF05AF0 (0xFFF05AF0).  The function table is the
+              one at 0x70004060 (entries 0..7).  [guess] that the kind-9
+              image is a ROM patch.
+***********************************************************/
+kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, const kal_uint8 *marks)
+{
+   kal_uint32       result = 0;
+   kal_uint32       lo;
+   kal_uint32       hi;
+   kal_uint32       n;
+   kal_uint32       fn;
+   kal_uint32       r;
+   kal_uint8        i;
+   brom_patch_get_t get;
+
+   lo  = BROM_IMG_U32(fi, 0x1C) + BROM_IMG_U32(fi, 0x28);
+   hi  = lo + (BROM_HDR_LEN(fi) - BROM_IMG_U32(fi, 0x28) - BROM_HDR_SIG_LEN(fi));
+   get = desc->get;
+
+   if ((lo > (kal_uint32)get) || (hi <= (kal_uint32)get))
+   {
+      result = BROM_PATCH_ERR_GET_RANGE;
+   }
+   else
+   {
+      n = desc->count;
+
+      for (i = 0; i < n; i++)
+      {
+         if ('P' != marks[8 + i])
+         {
+            continue;
+         }
+
+         if (i >= BROM_PATCH_ENTRIES)
+         {
+            r = BROM_PATCH_WARN_ENTRY;
+         }
+         else
+         {
+            fn = 0;
+            r = get(i, &fn);
+
+            if (0 == r)
+            {
+               if (0 == fn)
+               {
+                  r = BROM_PATCH_ERR_NO_FN;
+               }
+               else if ((lo > fn) || (hi <= fn))
+               {
+                  r = BROM_PATCH_ERR_FN_RANGE;
+               }
+               else
+               {
+                  BROM_PATCH_FTAB[i] = fn;
+               }
+            }
+         }
+
+         if ((0 == r) || (r >= 0xFF) || (0 == (desc->flags & 1)))
+         {
+            brom_logTagged((kal_uint16)r, i, 25, 'R');
+         }
+
+         if (r >= 0xFF)
+         {
+            result = r;
+         }
+      }
+   }
+
+   if ((0 != result) && (result < 0xFF))
+   {
+      result = 0;
+   }
+
+   return result;
+}
+
+/**********************************************************
+Description : Sections of a patch image: FILE_INFO (type 0, layout
+              checked), type 14 (optional), the descriptor (type 10) and
+              the mark list (type 15).
+Input       : img; fi, s14, desc, marks -- outputs, cleared first
+Output      : 0, the FILE_INFO lookup / layout status, 0x8114 (no type
+              10), 0x8117 (no type 15) or brom_patchCheckSecs's status
+Assumptions : was sub_FFF05BB0 (0xFFF05BB0).
+***********************************************************/
+kal_uint32 brom_patchSections(const kal_uint8 *img, const kal_uint8 **fi, const kal_uint8 **s14,
+                              const brom_patch_desc_t **desc, const kal_uint8 **marks)
+{
+   kal_uint32 r;
+
+   *fi    = 0;
+   *s14   = 0;
+   *desc  = 0;
+   *marks = 0;
+
+   r = brom_imgFindFirst(img, 0, fi);
+
+   if (r >= 0xFF)
+   {
+      return r;
+   }
+
+   r = brom_imgCheckLayout(*fi);
+
+   if (r >= 0xFF)
+   {
+      return r;
+   }
+
+   (void)brom_imgFindFirst(img, 14, s14);
+
+   if (brom_imgFindFirst(img, 10, (const kal_uint8 **)desc) >= 0xFF)
+   {
+      return BROM_PATCH_ERR_DESC;
+   }
+
+   if (brom_imgFindFirst(img, 15, marks) >= 0xFF)
+   {
+      return BROM_PATCH_ERR_MARKS;
+   }
+
+   r = brom_patchCheckSecs(*desc, *marks);
+
+   if (r >= 0xFF)
+   {
+      return r;
+   }
+
+   return 0;
+}
+
+/**********************************************************
+Description : Check a patch image (kind 9): sections, kind 9, signature
+              type 2, list and signature inside the image, the signature
+              with the key of ROM table B (flag 8), then install the
+              patches.  The four section pointers are kept at 0x70006584
+              (cleared on failure).
+Input       : img
+Output      : 0 or 0x704B .. 0x7053; the status of the failing step goes
+              to the detail word
+Assumptions : was sub_FFF05C30 (0xFFF05C30).  Time stamp 2.
+***********************************************************/
+kal_uint32 brom_patchCheck(const kal_uint8 *img)
+{
+   kal_uint32               result = 0;
+   kal_uint32               status;
+   const brom_patch_desc_t *desc;
+   const kal_uint8         *fi;
+   const kal_uint8         *s14;
+   const kal_uint8         *marks;
+   brom_imgv_req_t          req;
+
+   brom_clearStatus(2);
+   status = brom_patchSections(img, &fi, &s14, &desc, &marks);
+
+   if (!BROM_SF_OK(status))
+   {
+      result = BROM_PATCH_ERR_SECTIONS;
+   }
+   else if (BROM_PART_KIND9 != BROM_HDR_KIND(fi))
+   {
+      result = BROM_PATCH_ERR_KIND;
+   }
+   else if (BROM_IMG_SIG_RSA != BROM_HDR_SIG_TYPE(fi))
+   {
+      result = BROM_PATCH_ERR_TYPE;
+   }
+   else if ((BROM_HDR_LIST(fi) + BROM_HDR_SIG_LEN(fi)) >= BROM_HDR_LEN(fi))
+   {
+      result = BROM_PATCH_ERR_LAYOUT;
+   }
+   else
+   {
+      brom_imgvReqInit1(&req, img);
+      req.flags |= BROM_IMGV_MODE81;
+      req.key = brom_secKeyTabB();
+      bl_timeStampMark(BROM_TS_PATCH, 0);
+      status = brom_imgVerify(BROM_SF_HANDLE, BROM_SEC_CTX_B2, &req, 0);
+      bl_timeStampMark(BROM_TS_PATCH, 1);
+      bl_timeStampSetInfo(BROM_TS_PATCH, 0, BROM_HDR_LEN(fi), (kal_uint32)img);
+
+      if (!BROM_SF_OK(status))
+      {
+         result = BROM_PATCH_ERR_VERIFY;
+      }
+      else
+      {
+         status = brom_patchApply(fi, desc, marks);
+
+         if (!BROM_SF_OK(status))
+         {
+            result = BROM_PATCH_ERR_APPLY;
+         }
+         else
+         {
+            g_brom_bdev_state.patch_fi    = fi;
+            g_brom_bdev_state.patch_s14   = s14;
+            g_brom_bdev_state.patch_desc  = desc;
+            g_brom_bdev_state.patch_marks = marks;
+         }
+      }
+   }
+
+   g_brom_log.status_detail = status;
+
+   if (!BROM_SF_OK(result))
+   {
+      g_brom_bdev_state.patch_fi    = 0;
+      g_brom_bdev_state.patch_s14   = 0;
+      g_brom_bdev_state.patch_desc  = 0;
+      g_brom_bdev_state.patch_marks = 0;
+   }
+
+   return result;
+}
+
+/**********************************************************
+Description : Check the loaded kind-9 record (the patch image), if
+              there is one: raise the clock when its partition asks
+              (flag 0x2), brom_patchCheck, add the image to the extra
+              range on success.  The record ends in state 4.
+Input       : None
+Output      : 0, 0x1020 (record not loaded) or brom_patchCheck's result
+Assumptions : was sub_FFF05D34 (0xFFF05D34).  Time stamp 0x16 + 2 *
+              record number.  Called first by brom_imgVerifyAll.
+***********************************************************/
+kal_uint32 brom_patchRecCheck(void)
+{
+   kal_uint32       r = 0;
+   kal_uint8        ts;
+   brom_bdev_rec_t *rec;
+
+   brom_clearStatus(2);
+   rec = g_brom_bdev_state.rec_kind9;
+
+   if (0 != rec)
+   {
+      if ((rec->state < BROM_REC_LOADED) || (rec->status >= 0xFF))
+      {
+         return BROM_PATCH_ERR_NOT_LOADED;
+      }
+
+      if (0 != (rec->part->flags & 2))
+      {
+         brom_clockUp();
+      }
+
+      ts = BROM_TS_IMG_VERIFY(rec->index);
+      bl_timeStampMark(ts, 0);
+      r = brom_patchCheck((const kal_uint8 *)rec->load_addr);
+      bl_timeStampMark(ts, 1);
+      bl_timeStampSetInfo(ts, 0, rec->load_len, rec->load_addr);
+
+      if (BROM_SF_OK(r))
+      {
+         brom_rangeAddExtra(rec->load_addr, rec->load_len);
+      }
+
+      rec->state  = BROM_REC_CHECKED;
+      rec->status = (kal_uint16)r;
+
+      if (0 == rec->detail)
+      {
+         rec->detail = (kal_uint16)g_brom_log.status_detail;
+      }
+   }
+
+   return r;
+}
+
+/**********************************************************
 Description : RC layout check: section 11 lists 1..4 digests, and the
               image leaves room for them after the list offset and the
               signature.
@@ -1453,4 +1796,181 @@ done:
    }
 
    return result;
+}
+
+/**********************************************************
+Description : Check the loaded RC record (kind 10) with brom_rcLoad (not
+              locked).  Without one: 0x7055 when the security
+              configuration is active (brom_secCfgActive), else 0.
+Input       : None
+Output      : 0, 0x7055, 0x1024 (record not loaded) or brom_rcLoad's
+              result
+Assumptions : was sub_FFF061A8 (0xFFF061A8).  The record ends in state 4;
+              time stamp 0x16 + 2 * record number.
+***********************************************************/
+kal_uint32 brom_rcRecCheck(void)
+{
+   kal_uint32       r = 0;
+   kal_uint8        ts;
+   brom_bdev_rec_t *rec;
+
+   brom_clearStatus(2);
+   rec = g_brom_bdev_state.rec_rc;
+
+   if (0 == rec)
+   {
+      if (0 != brom_secCfgActive())
+      {
+         r = BROM_RC_ERR_MISSING;
+      }
+   }
+   else if ((rec->state < BROM_REC_LOADED) || (rec->status >= 0xFF))
+   {
+      r = BROM_RC_ERR_NOT_LOADED;
+   }
+   else
+   {
+      brom_clockUp();
+      ts = BROM_TS_IMG_VERIFY(rec->index);
+      bl_timeStampMark(ts, 0);
+      r = brom_rcLoad(rec->load_addr, 0);
+      bl_timeStampMark(ts, 1);
+      bl_timeStampSetInfo(ts, 0, rec->load_len, rec->load_addr);
+      rec->state  = BROM_REC_CHECKED;
+      rec->status = (kal_uint16)r;
+
+      if (0 == rec->detail)
+      {
+         rec->detail = (kal_uint16)g_brom_log.status_detail;
+      }
+   }
+
+   return r;
+}
+
+/**********************************************************
+Description : Section 2 of a boot-device image (bytes +8 "signed",
+              +9 "encrypted", +12 offset, +16 length): check it against
+              the configuration and decrypt the area with the engine.
+              When secure boot is off through the parameter block, or the
+              boot configuration is 2, neither flag may be set.
+              Otherwise brom_secZero() must equal "signed", bit 5 of the
+              configuration needs "encrypted", and without a section 2
+              a boot image (kind 1) is refused when either is on.  The
+              area (load address + list offset + offset, length) is
+              checked and, when encrypted, decrypted in place with the ROM
+              key 0xFFF0B4EC loaded.
+Input       : idx -- record number (time-stamp info); fi -- FILE_INFO;
+              s2 -- section 2 or NULL
+Output      : 0, 0x7008, 0x8101, 0x7000, 0x7001, brom_imgCheckArea's
+              status, or 0x7002 when the decryption fails (its status
+              goes to the detail word)
+Assumptions : was sub_FFF06234 (0xFFF06234).  Time stamp 15.  The first
+              word of the key block is left unset, as in brom_secWrapC.
+              [guess] meaning of the two flags.
+***********************************************************/
+kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_uint8 *s2)
+{
+   kal_uint32      mode = 0;
+   kal_uint32      r = 0;
+   kal_uint32      off = 0;
+   kal_uint32      zero;
+   kal_uint32      bit5;
+   brom_des_key_t  key;
+   brom_hwc_req_t  req;
+
+   if (0 != brom_secSbcOff())
+   {
+      off = 1;
+   }
+
+   if (BROM_BOOTCFG_ROMKEY == g_brom_bootcfg)
+   {
+      off = 1;
+   }
+
+   if (0 != off)
+   {
+      if ((0 != s2) && ((0 != BROM_IMG_U8(s2, 9)) || (0 != BROM_IMG_U8(s2, 8))))
+      {
+         r = BROM_DEC_ERR_NOT_ALLOWED;
+      }
+
+      return r;
+   }
+
+   zero = brom_secZero();
+   bit5 = brom_scBit5();
+
+   if (0 == s2)
+   {
+      if ((0 != (bit5 | zero)) && (BROM_PART_BOOT == BROM_HDR_KIND(fi)))
+      {
+         r = BROM_IMG_ERR_SEC_NULL;
+      }
+
+      return r;
+   }
+
+   if (((0 != zero) && (0 == BROM_IMG_U8(s2, 8))) || ((0 == zero) && (0 != BROM_IMG_U8(s2, 8))))
+   {
+      return BROM_DEC_ERR_SIGNED;
+   }
+
+   if ((0 != bit5) && (0 == BROM_IMG_U8(s2, 9)))
+   {
+      return BROM_DEC_ERR_ENCRYPTED;
+   }
+
+   if (0 != BROM_IMG_U8(s2, 8))
+   {
+      mode = 1;
+   }
+
+   if (0 != BROM_IMG_U8(s2, 9))
+   {
+      mode |= 2;
+   }
+
+   if (0 == mode)
+   {
+      return r;
+   }
+
+   r = brom_imgCheckArea(fi, s2);
+
+   if (!BROM_SF_OK(r))
+   {
+      return r;
+   }
+
+   __rt_memclr_w(&req, sizeof(req));
+   req.buf       = BROM_IMG_U32(fi, 0x1C) + BROM_HDR_LIST(fi) + BROM_IMG_U32(s2, 12);
+   req.len       = BROM_IMG_U32(s2, 16);
+   req.key       = &key;
+   key.iv        = BROM_DEC_IV;
+   key.key_len   = 0;
+   key.chained   = 1;
+   req.ladder[0] = BROM_DEC_LADDER;
+   req.ladder[1] = BROM_DEC_LADDER + 4;
+   req.ladder[2] = BROM_DEC_LADDER + 8;
+
+   if (0 != (mode & 2))
+   {
+      brom_secKeyLoad(BROM_DEC_KEY);
+      req.opt = 3;
+      bl_timeStampMark(BROM_TS_DECRYPT, 0);
+      r = brom_hwDecrypt(BROM_SF_HANDLE, BROM_SEC_CTX_B2, &req);
+      bl_timeStampMark(BROM_TS_DECRYPT, 1);
+      bl_timeStampSetInfo(BROM_TS_DECRYPT, idx, req.len, req.buf);
+      brom_secKeyClear();
+
+      if (!BROM_SF_OK(r))
+      {
+         g_brom_log.status_detail = r;
+         r = BROM_DEC_ERR_DECRYPT;
+      }
+   }
+
+   return r;
 }

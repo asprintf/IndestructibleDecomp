@@ -52,6 +52,44 @@
 #define BROM_AUTH_DIGESTS_OFS    (0x34)     /* 32 bytes per DA block */
 #define BROM_AGBD_MEID_OFS       (0x10)
 
+/* Patch image (kind 9): descriptor section (type 10) and mark list
+ * (type 15, one byte per function-table entry, 'P' = replace).  [dump]
+ * layout, "patch" [guess] */
+typedef kal_uint32 (*brom_patch_get_t)(kal_uint32 idx, kal_uint32 *fn);
+typedef struct
+{
+   kal_uint8        hdr[8];                  /* section header */
+   kal_uint32       flags;                   /* +0x08 bit 0: log only failures */
+   kal_uint32       count;                   /* +0x0C bytes in the mark list, 1..255 */
+   brom_patch_get_t get;                     /* +0x10 in the image's code */
+} brom_patch_desc_t;
+
+#define BROM_PATCH_ENTRIES       (8)
+#define BROM_PATCH_WARN_ENTRY    (0xF2)     /* mark past the last table entry (a warning) */
+#define BROM_PATCH_ERR_NOT_LOADED (0x1020)
+#define BROM_PATCH_ERR_LAYOUT    (0x704B)
+#define BROM_PATCH_ERR_SECTIONS  (0x704C)
+#define BROM_PATCH_ERR_KIND      (0x704D)
+#define BROM_PATCH_ERR_TYPE      (0x704E)
+#define BROM_PATCH_ERR_VERIFY    (0x704F)
+#define BROM_PATCH_ERR_GET_RANGE (0x7050)
+#define BROM_PATCH_ERR_NO_FN     (0x7051)
+#define BROM_PATCH_ERR_FN_RANGE  (0x7052)
+#define BROM_PATCH_ERR_APPLY     (0x7053)
+#define BROM_PATCH_ERR_DESC      (0x8114)
+#define BROM_PATCH_ERR_COUNT     (0x8115)
+#define BROM_PATCH_ERR_GET       (0x8116)
+#define BROM_PATCH_ERR_MARKS     (0x8117)
+#define BROM_PATCH_ERR_SIZE      (0x8118)
+
+/* RC record and section-2 decryption checks.  [dump] values, names [guess] */
+#define BROM_RC_ERR_NOT_LOADED   (0x1024)
+#define BROM_RC_ERR_MISSING      (0x7055)
+#define BROM_DEC_ERR_SIGNED      (0x7000)
+#define BROM_DEC_ERR_ENCRYPTED   (0x7001)
+#define BROM_DEC_ERR_DECRYPT     (0x7002)
+#define BROM_DEC_ERR_NOT_ALLOWED (0x7008)
+
 /* Security state in SRAM.  [dump] addresses, names [guess] */
 #define g_brom_cert_img          (*(volatile kal_uint32 *)0x70004218)
 #define g_brom_cert_len          (*(volatile kal_uint32 *)0x7000421C)
@@ -195,6 +233,15 @@ typedef struct
 #define BROM_RC_ERR_COUNT        (0x811A)
 #define BROM_RC_ERR_SPACE        (0x811B)
 
+extern kal_uint32 brom_patchCheckSecs(const brom_patch_desc_t *desc, const kal_uint8 *marks);    /* sub_FFF05AAC */
+extern kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc,
+                                  const kal_uint8 *marks);                                         /* sub_FFF05AF0 */
+extern kal_uint32 brom_patchSections(const kal_uint8 *img, const kal_uint8 **fi, const kal_uint8 **s14,
+                                     const brom_patch_desc_t **desc, const kal_uint8 **marks);     /* sub_FFF05BB0 */
+extern kal_uint32 brom_patchCheck(const kal_uint8 *img);                                           /* sub_FFF05C30 */
+extern kal_uint32 brom_patchRecCheck(void);                                                        /* sub_FFF05D34 */
+extern kal_uint32 brom_rcRecCheck(void);                                                           /* sub_FFF061A8 */
+extern kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_uint8 *s2);  /* sub_FFF06234 */
 extern void       brom_randFill(kal_uint32 *buf, kal_uint32 n, kal_uint32 seed, kal_uint32 reseed); /* sub_FFF0505C */
 extern void       brom_secHandoff(kal_uint32 mode);                                  /* sub_FFF050FC */
 extern kal_uint32 brom_checkMeId(const kal_uint8 *id);                               /* sub_FFF05146 */

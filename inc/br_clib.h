@@ -63,6 +63,37 @@ extern void         *__rt_memset(void *dst, kal_int32 c, kal_uint32 n);      /* 
 extern brom_divres_t __rt_sdiv(kal_int32 divisor, kal_int32 dividend);        /* 0xFFF0AF7C */
 extern brom_divres_t __rt_udiv(kal_uint32 divisor, kal_uint32 dividend);      /* 0xFFF0B054 */
 extern kal_int32     strcmp(const kal_char *a, const kal_char *b);            /* 0xFFF0B11C */
-extern void          __rt_div0(void);                                       /* 0xFFF0B1DC, ROM */
+extern void          __rt_div0(void);                                       /* 0xFFF0B1DC */
+
+/* Semihosting operations used by the library.  [dump] */
+#define BROM_SH_WRITEC            (0x03)
+#define BROM_SH_EXIT              (0x18)
+#define BROM_SH_APP_EXIT          (0x20026)  /* ADP_Stopped_ApplicationExit */
+
+/* Texts of the default signal handler, in the ROM.  [dump] addresses */
+#define BROM_SIG_COUNT            (13)
+#define BROM_SIG_MSG_LEN          (23)
+#define BROM_SIG_MSG              ((const kal_char *)0xFFF0BE5C)   /* 13 x 23 bytes, signals 1..13 */
+#define BROM_SIG_EMPTY            ((const kal_char *)0xFFF0B310)
+#define BROM_SIG_FPE_INVALID      ((const kal_char *)0xFFF0B318)
+#define BROM_SIG_FPE_DIV0         ((const kal_char *)0xFFF0B330)
+#define BROM_SIG_FPE_OVERFLOW     ((const kal_char *)0xFFF0B340)
+#define BROM_SIG_FPE_UNDERFLOW    ((const kal_char *)0xFFF0B34C)
+#define BROM_SIG_FPE_INEXACT      ((const kal_char *)0xFFF0B358)
+#define BROM_SIG_HEAP_BAD         ((const kal_char *)0xFFF0B368)
+#define BROM_SIG_UNKNOWN          ((const kal_char *)0xFFF0B380)
+
+typedef kal_uint64 (*brom_via_fn_t)();
+
+extern kal_uint64    _ll_mullu(kal_uint64 a, kal_uint32 b);                  /* 0xFFF0AC4C, ARM */
+extern kal_uint64    _ll_muluu(kal_uint32 a, kal_uint32 b);                  /* 0xFFF0AC58, ARM */
+extern kal_uint64    _ll_shift_l(kal_uint64 a, kal_uint32 n);                /* 0xFFF0AC6C, ARM */
+extern kal_uint64    _ll_mul(kal_uint64 a, kal_uint64 b);                    /* 0xFFF0B1BC, ARM */
+extern void          __32__rt_raise(kal_int32 sig, kal_uint32 type);          /* 0xFFF0B1EC, ARM */
+extern kal_int32     __raise(kal_int32 sig, kal_uint32 type);                 /* 0xFFF0B208 */
+extern void          _sys_exit(kal_int32 code);                              /* 0xFFF0B250, ARM */
+extern kal_uint64    __call_via_r2(kal_uint32 a, kal_uint32 b, brom_via_fn_t fn, kal_uint32 d); /* 0xFFF0B26C */
+extern kal_int32     __default_signal_handler(kal_int32 sig, kal_uint32 type); /* 0xFFF0B278 */
+extern void          _ttywrch(kal_int32 ch);                                 /* 0xFFF0B398 */
 
 #endif /* __BR_CLIB_H__ */

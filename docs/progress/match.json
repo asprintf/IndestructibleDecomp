@@ -1442,6 +1442,11 @@
    "status": "differs",
    "score": 0.867
   },
+  "FFF04EBC": {
+   "name": "brom_secEngineSetup",
+   "status": "differs",
+   "score": 0.8
+  },
   "FFF04ED4": {
    "name": "brom_secSbc",
    "status": "differs",
@@ -1454,6 +1459,11 @@
   },
   "FFF04F12": {
    "name": "brom_secDaa",
+   "status": "differs",
+   "score": 0.818
+  },
+  "FFF04F2A": {
+   "name": "brom_secSbcOff",
    "status": "differs",
    "score": 0.818
   },
@@ -1482,10 +1492,30 @@
    "status": "differs",
    "score": 0.541
   },
+  "FFF0500A": {
+   "name": "brom_secNull2",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0500C": {
+   "name": "brom_secSramSum",
+   "status": "differs",
+   "score": 0.0
+  },
+  "FFF05014": {
+   "name": "brom_meIdDerive",
+   "status": "differs",
+   "score": 0.293
+  },
   "FFF0505C": {
    "name": "brom_randFill",
    "status": "match",
    "score": 1.0
+  },
+  "FFF05080": {
+   "name": "brom_secBootInit",
+   "status": "differs",
+   "score": 0.761
   },
   "FFF050E6": {
    "name": "brom_secInit",
@@ -1597,6 +1627,31 @@
    "status": "match",
    "score": 1.0
   },
+  "FFF05AAC": {
+   "name": "brom_patchCheckSecs",
+   "status": "differs",
+   "score": 0.969
+  },
+  "FFF05AF0": {
+   "name": "brom_patchApply",
+   "status": "differs",
+   "score": 0.577
+  },
+  "FFF05BB0": {
+   "name": "brom_patchSections",
+   "status": "differs",
+   "score": 0.408
+  },
+  "FFF05C30": {
+   "name": "brom_patchCheck",
+   "status": "differs",
+   "score": 0.365
+  },
+  "FFF05D34": {
+   "name": "brom_patchRecCheck",
+   "status": "differs",
+   "score": 0.83
+  },
   "FFF05DBC": {
    "name": "brom_rcCheckLayout",
    "status": "differs",
@@ -1635,7 +1690,7 @@
   "FFF05E96": {
    "name": "brom_rcInit",
    "status": "differs",
-   "score": 0.476
+   "score": 0.55
   },
   "FFF05EC2": {
    "name": "brom_rcCheck",
@@ -1655,25 +1710,55 @@
   "FFF05FDC": {
    "name": "brom_rcLoad",
    "status": "differs",
-   "score": 0.558
+   "score": 0.42
+  },
+  "FFF061A8": {
+   "name": "brom_rcRecCheck",
+   "status": "differs",
+   "score": 0.887
+  },
+  "FFF06234": {
+   "name": "brom_imgDecryptCheck",
+   "status": "differs",
+   "score": 0.539
   },
   "FFF06398": {
    "name": "brom_reboot",
    "status": "differs",
    "score": 0.0
   },
+  "FFF063A6": {
+   "name": "brom_rebootCancel",
+   "status": "differs",
+   "score": 0.25
+  },
   "FFF063B4": {
    "name": "brom_secCtlBit9c",
    "status": "differs",
    "score": 0.0
+  },
+  "FFF063BC": {
+   "name": "brom_rebootFlag",
+   "status": "differs",
+   "score": 0.333
   },
   "FFF063C2": {
    "name": "brom_ftRebootCheck",
    "status": "differs",
    "score": 0.44
   },
+  "FFF06476": {
+   "name": "brom_ftabCall7",
+   "status": "differs",
+   "score": 0.833
+  },
   "FFF06490": {
    "name": "brom_rebootWait",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF064C0": {
+   "name": "brom_secCtlBit8Off",
    "status": "mode",
    "score": 0.0
   },
@@ -1727,6 +1812,26 @@
    "status": "differs",
    "score": 0.143
   },
+  "FFF0654A": {
+   "name": "brom_secCtlBit6",
+   "status": "differs",
+   "score": 0.143
+  },
+  "FFF06558": {
+   "name": "brom_secSetSeed",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0657C": {
+   "name": "brom_secCtlBit16",
+   "status": "mode",
+   "score": 0.0
+  },
+  "FFF06590": {
+   "name": "brom_secCtlBit8Get",
+   "status": "mode",
+   "score": 0.0
+  },
   "FFF065A4": {
    "name": "brom_secCtlBit8",
    "status": "mode",
@@ -1762,6 +1867,11 @@
    "status": "match",
    "score": 1.0
   },
+  "FFF0660C": {
+   "name": "brom_scBit8",
+   "status": "match",
+   "score": 1.0
+  },
   "FFF06616": {
    "name": "brom_hwCfg130Bit10",
    "status": "differs",
@@ -1792,8 +1902,18 @@
    "status": "match",
    "score": 1.0
   },
+  "FFF06660": {
+   "name": "brom_scBit0",
+   "status": "match",
+   "score": 1.0
+  },
   "FFF0666A": {
    "name": "brom_scB5",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF06676": {
+   "name": "brom_scB6Clear",
    "status": "match",
    "score": 1.0
   },
@@ -1821,6 +1941,11 @@
    "name": "brom_xorWords",
    "status": "differs",
    "score": 0.708
+  },
+  "FFF06754": {
+   "name": "brom_secNeedAll",
+   "status": "match",
+   "score": 1.0
   },
   "FFF0678A": {
    "name": "brom_secTabA",
@@ -2997,6 +3122,21 @@
    "status": "differs",
    "score": 0.364
   },
+  "FFF0AC4C": {
+   "name": "_ll_mullu",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AC58": {
+   "name": "_ll_muluu",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0AC6C": {
+   "name": "_ll_shift_l",
+   "status": "library",
+   "score": 1.0
+  },
   "FFF0AC94": {
    "name": "memcmp",
    "status": "library",
@@ -3054,6 +3194,36 @@
   },
   "FFF0B11C": {
    "name": "strcmp",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B1BC": {
+   "name": "_ll_mul",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B1DC": {
+   "name": "__rt_div0",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B1EC": {
+   "name": "__32__rt_raise",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B208": {
+   "name": "__raise",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B26C": {
+   "name": "__call_via_r2",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B278": {
+   "name": "__default_signal_handler",
    "status": "library",
    "score": 1.0
   }

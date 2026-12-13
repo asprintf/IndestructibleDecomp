@@ -16,7 +16,7 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF04E24 .. 0xFFF0500B, 0xFFF050E6, 0xFFF065E0, 0xFFF06510,
+ *   ROM 0xFFF04E24 .. 0xFFF0505B, 0xFFF05080 .. 0xFFF050FB, 0xFFF065E0, 0xFFF06510,
  *       0xFFF0806E .. 0xFFF08129
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
@@ -34,6 +34,8 @@
 #include "br_seccfg.h"
 #include "br_des.h"
 #include "br_secflow.h"
+#include "br_cmd.h"
+#include "bl_time_stamp_util.h"
 
 #define BROM_A0710_BASE          (0xA0710000)
 #define BROM_A0710_KEY           (BROM_A0710_BASE + 0x68)   /* half-word */
@@ -41,6 +43,7 @@
 #define BROM_A0710_UNLOCK1       (0x586A)
 #define BROM_A0710_UNLOCK2       (0x9136)
 #define BROM_A01100C0          (0xA01100C0)
+#define BROM_SEC_ARG_BUF         (0x700060B8)   /* = BROM_SEC_OUTBUF; the ROM loads it directly */
 
 /**********************************************************
 Description : Start an operation of the 0xA0710000 block and wait for
@@ -135,6 +138,26 @@ kal_uint32 brom_a0710Lock(void)
 }
 
 /**********************************************************
+Description : Set up the crypto engine before the ME ID is derived: the
+              seed registers for boot configurations 1 and 3, then
+              control bit 6.
+Input       : None
+Output      : None
+Assumptions : was sub_FFF04EBC (0xFFF04EBC).  Meaning of the bits [guess].
+***********************************************************/
+void brom_secEngineSetup(void)
+{
+   kal_uint8 cfg = g_brom_bootcfg;
+
+   if ((1 == cfg) || (3 == cfg))
+   {
+      brom_secSetSeed();
+   }
+
+   brom_secCtlBit6();
+}
+
+/**********************************************************
 Description : Secure boot (SBC) enabled?
 Input       : None
 Output      : brom_scSbc(), or 0 when the parameter block clears it
@@ -201,6 +224,25 @@ kal_uint32 brom_secDaa(void)
    }
 
    return r;
+}
+
+/**********************************************************
+Description : Does the parameter block switch secure boot off (flag 0x8)?
+Input       : None
+Output      : 1 or 0
+Assumptions : was sub_FFF04F2A (0xFFF04F2A).  The same test as in
+              brom_secSbc.
+***********************************************************/
+kal_uint32 brom_secSbcOff(void)
+{
+   kal_uint8 *p = g_brom_sec_param;
+
+   if ((0 != p) && (0 != (BROM_SEC_PARAM_FLAGS(p) & 8)))
+   {
+      return 1;
+   }
+
+   return 0;
 }
 
 /**********************************************************
@@ -304,6 +346,102 @@ kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
    r = brom_hwDecrypt((brom_sec_handle_t *)BROM_SEC_CTX_A, BROM_SEC_CTX_B2, (brom_hwc_req_t *)blk);
    brom_secKeyClear();
    return r;
+}
+
+/**********************************************************
+Description : Empty function, called once by brom_secBootInit.
+Input       : None
+Output      : None
+Assumptions : was nullsub_10 (0xFFF0500A).
+***********************************************************/
+void brom_secNull2(void)
+{
+}
+
+/**********************************************************
+Description : Sum of two SRAM addresses, 0x70002940 + 0x70002D40.
+Input       : None
+Output      : 0xE0005680
+Assumptions : was sub_FFF0500C (0xFFF0500C).  brom_secBootInit passes the
+              result in r0 to brom_rcInit, which takes no argument.
+              [guess] the start and end of a 1 KB area, added by mistake.
+***********************************************************/
+kal_uint32 brom_secSramSum(void)
+{
+   return (kal_uint32)BROM_SEC_SUM_A + BROM_SEC_SUM_B;
+}
+
+/**********************************************************
+Description : Derive the ME ID: decrypt the 16 bytes at 0x70004230 with
+              the engine (key 0x70004250, IV 0x70004240, three more
+              blocks at 0x70004270) into `id`.
+Input       : id -- 16 bytes out (0x70004548)
+Output      : brom_secWrapC's result, or 0x700C after a failure (the ID
+              is then zeroed and the failure goes to the detail word)
+Assumptions : was sub_FFF05014 (0xFFF05014).  The source blocks are
+              filled from rand() by brom_secBootInit, so the result
+              depends on the engine's own keys.  [guess]
+***********************************************************/
+kal_uint32 brom_meIdDerive(kal_uint32 *id)
+{
+   const volatile kal_uint32 *src = BROM_ME_SRC;
+   kal_uint32 r;
+
+   brom_clearStatus(2);
+   id[0] = src[0];
+   id[1] = src[1];
+   id[2] = src[2];
+   id[3] = src[3];
+   r = brom_secWrapC((kal_uint32)id, BROM_ME_ID_LEN, BROM_ME_IV, BROM_ME_KEY,
+                     BROM_ME_E, BROM_ME_F, BROM_ME_G);
+
+   if (r >= 0xFF)
+   {
+      id[0] = 0;
+      id[1] = 0;
+      id[2] = 0;
+      id[3] = 0;
+      g_brom_log.status_detail = r;
+      return BROM_SEC_ERR_ME_ID;
+   }
+
+   return r;
+}
+
+/**********************************************************
+Description : Security set-up of the boot prelude: fill the eight
+              buffers of the table at 0x70004020 from rand() (seed = the
+              entry number), RC record, the public-key argument block,
+              engine set-up and the ME ID.  A failure is logged.
+Input       : None
+Output      : None
+Assumptions : was sub_FFF05080 (0xFFF05080).  The argument block gets
+              bl_timeStampMark / bl_timeStampSetInfo as its callbacks.
+***********************************************************/
+void brom_secBootInit(void)
+{
+   kal_uint32 i;
+   kal_uint32 r;
+
+   for (i = 0; i < BROM_SEED_BUFS; i++)
+   {
+      brom_randFill(g_brom_seed_tab[i].buf, g_brom_seed_tab[i].len >> 2, i, 1);
+   }
+
+   (void)brom_secSramSum();
+   brom_rcInit();
+   brom_secNull2();
+   (void)brom_secArgInit((brom_sec_arg_t *)BROM_SEC_CTX_A, BROM_SEC_ARG_BUF,
+                         BROM_SEC_OUTBUF_LEN, (kal_uint32)bl_timeStampMark,
+                         (kal_uint32)bl_timeStampSetInfo);
+   brom_secEngineSetup();
+   r = brom_meIdDerive((kal_uint32 *)g_brom_me_id);
+
+   if (r >= 0xFF)
+   {
+      brom_logError((kal_uint16)r, (kal_uint16)g_brom_log.status_detail);
+      brom_clearStatus(2);
+   }
 }
 
 /**********************************************************

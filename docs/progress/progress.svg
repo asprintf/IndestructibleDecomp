@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="656" role="img" aria-label="Reconstruction progress: 94.5% of functions, 95.4% of code bytes">
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="656" role="img" aria-label="Reconstruction progress: 100.0% of functions, 100.0% of code bytes">
 <style>
 .bg{fill:#fff}.sep{stroke:#fff;stroke-width:2}.sep1{stroke:#fff;stroke-width:1}text{font-family:system-ui,sans-serif;fill:#191919}.m{fill:#666}
 .f0{fill:#f47230}.f1{fill:#0f4a96}.f2{fill:#257de0}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
@@ -8,35 +8,35 @@
 .s0{stroke:#e76624}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>
 <rect class="bg" width="820" height="656" rx="8"/>
-<text x="20" y="26" font-size="15" font-weight="600">BROM: 616/652 functions reconstructed (94.5%, 616 tested), 95.4% of code bytes (41920/43922)</text>
+<text x="20" y="26" font-size="15" font-weight="600">BROM: 652/652 functions reconstructed (100.0%, 652 tested), 100.0% of code bytes (43922/43922)</text>
 <text class="m" font-size="11" x="20" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes; byte-matched = identical with ADS 1.2.</text>
-<rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">233</tspan></text>
-<rect class="f1" x="178" y="55" width="11" height="11" rx="2"/><text font-size="12" x="194" y="65">tested, not matched <tspan class="m">383</tspan></text>
+<rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">248</tspan></text>
+<rect class="f1" x="178" y="55" width="11" height="11" rx="2"/><text font-size="12" x="194" y="65">tested, not matched <tspan class="m">404</tspan></text>
 <rect class="f2" x="336" y="55" width="11" height="11" rx="2"/><text font-size="12" x="352" y="65">written, untested <tspan class="m">0</tspan></text>
-<rect class="f3" x="494" y="55" width="11" height="11" rx="2"/><text font-size="12" x="510" y="65">named <tspan class="m">11</tspan></text>
-<rect class="f4" x="652" y="55" width="11" height="11" rx="2"/><text font-size="12" x="668" y="65">unidentified <tspan class="m">25</tspan></text>
-<g><title>0xFFF05000: 35 of 44 functions reconstructed</title>
+<rect class="f3" x="494" y="55" width="11" height="11" rx="2"/><text font-size="12" x="510" y="65">named <tspan class="m">0</tspan></text>
+<rect class="f4" x="652" y="55" width="11" height="11" rx="2"/><text font-size="12" x="668" y="65">unidentified <tspan class="m">0</tspan></text>
+<g><title>0xFFF05000: 44 of 44 functions reconstructed</title>
 <rect class="f1 sep1" x="21.0" y="88.0" width="53.8" height="40.3"><title>FFF05FDC brom_rcLoad, 412 bytes, tested</title></rect>
 <rect class="f1 sep1" x="74.8" y="88.0" width="51.7" height="40.3"><title>FFF05178 brom_certCheck, 396 bytes, tested</title></rect>
 <rect class="f1 sep1" x="126.5" y="88.0" width="43.9" height="40.3"><title>FFF055E6 brom_agbdRun, 336 bytes, tested</title></rect>
 <rect class="f1 sep1" x="21.0" y="128.3" width="33.5" height="39.3"><title>FFF0577E brom_eppRun, 250 bytes, tested</title></rect>
 <rect class="f1 sep1" x="21.0" y="167.6" width="33.5" height="37.7"><title>FFF05914 brom_counterInit, 240 bytes, tested</title></rect>
-<rect class="f4 sep1" x="21.0" y="205.3" width="33.5" height="36.1"><title>FFF05C30 sub_FFF05C30, 230 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="21.0" y="205.3" width="33.5" height="36.1"><title>FFF05C30 brom_patchCheck, 230 bytes, tested</title></rect>
 <rect class="f1 sep1" x="54.5" y="128.3" width="34.3" height="34.1"><title>FFF054EC brom_daBlockCheck, 222 bytes, tested</title></rect>
-<rect class="f4 sep1" x="54.5" y="162.5" width="34.3" height="29.5"><title>FFF05AF0 sub_FFF05AF0, 192 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="54.5" y="162.5" width="34.3" height="29.5"><title>FFF05AF0 brom_patchApply, 192 bytes, tested</title></rect>
 <rect class="f1 sep1" x="54.5" y="192.0" width="34.3" height="25.2"><title>FFF05448 brom_authResponse, 164 bytes, tested</title></rect>
 <rect class="f1 sep1" x="54.5" y="217.2" width="34.3" height="24.3"><title>FFF0531A brom_authCheck, 158 bytes, tested</title></rect>
-<rect class="f4 sep1" x="88.8" y="128.3" width="27.3" height="24.7"><title>FFF05BB0 sub_FFF05BB0, 128 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="116.2" y="128.3" width="27.3" height="24.7"><title>FFF05D34 sub_FFF05D34, 128 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="88.8" y="128.3" width="27.3" height="24.7"><title>FFF05BB0 brom_patchSections, 128 bytes, tested</title></rect>
+<rect class="f1 sep1" x="116.2" y="128.3" width="27.3" height="24.7"><title>FFF05D34 brom_patchRecCheck, 128 bytes, tested</title></rect>
 <rect class="f1 sep1" x="143.5" y="128.3" width="26.9" height="24.7"><title>FFF05A04 brom_counterCheck, 126 bytes, tested</title></rect>
 <rect class="f1 sep1" x="88.8" y="153.0" width="28.3" height="22.3"><title>FFF05F64 brom_rcSections, 120 bytes, tested</title></rect>
 <rect class="f1 sep1" x="117.1" y="153.0" width="26.9" height="22.3"><title>FFF05EC2 brom_rcCheck, 114 bytes, tested</title></rect>
 <rect class="f1 sep1" x="144.0" y="153.0" width="26.4" height="22.3"><title>FFF053D8 brom_authChallenge, 112 bytes, tested</title></rect>
-<rect class="f4 sep1" x="88.8" y="175.3" width="19.8" height="27.2"><title>FFF05080 sub_FFF05080, 102 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="88.8" y="175.3" width="19.8" height="27.2"><title>FFF05080 brom_secBootInit, 102 bytes, tested</title></rect>
 <rect class="f0 sep1" x="88.8" y="202.5" width="19.8" height="19.7"><title>FFF050FC brom_secHandoff, 74 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f4 sep1" x="88.8" y="222.3" width="19.8" height="19.2"><title>FFF05014 sub_FFF05014, 72 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="88.8" y="222.3" width="19.8" height="19.2"><title>FFF05014 brom_meIdDerive, 72 bytes, tested</title></rect>
 <rect class="f1 sep1" x="108.6" y="175.3" width="22.5" height="16.9"><title>FFF05736 brom_eppRangeCheck, 72 bytes, tested</title></rect>
-<rect class="f4 sep1" x="131.1" y="175.3" width="20.0" height="16.9"><title>FFF05AAC sub_FFF05AAC, 64 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="131.1" y="175.3" width="20.0" height="16.9"><title>FFF05AAC brom_patchCheckSecs, 64 bytes, tested</title></rect>
 <rect class="f1 sep1" x="151.0" y="175.3" width="19.4" height="16.9"><title>FFF05DBC brom_rcCheckLayout, 62 bytes, tested</title></rect>
 <rect class="f1 sep1" x="108.6" y="192.2" width="16.9" height="17.5"><title>FFF058A0 brom_counterSetId, 56 bytes, tested</title></rect>
 <rect class="f1 sep1" x="108.6" y="209.7" width="16.9" height="16.8"><title>FFF058DE brom_counterSet, 54 bytes, tested</title></rect>
@@ -56,11 +56,11 @@
 <rect class="f1 sep1" x="160.7" y="219.2" width="9.7" height="10.9"><title>FFF05E08 brom_rcValid, 20 bytes, tested</title></rect>
 <rect class="f1 sep1" x="150.1" y="230.1" width="11.1" height="5.7"><title>FFF05894 brom_counterId, 12 bytes, tested</title></rect>
 <rect class="f0 sep1" x="150.1" y="235.7" width="11.1" height="5.7"><title>FFF05A82 brom_counterEnable, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f4 sep1" x="161.2" y="230.1" width="5.3" height="8.0"><title>FFF0500C sub_FFF0500C, 8 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="161.2" y="230.1" width="5.3" height="8.0"><title>FFF0500C brom_secSramSum, 8 bytes, tested</title></rect>
 <rect class="f0 sep1" x="166.4" y="230.1" width="4.0" height="8.0"><title>FFF058D8 brom_counterGet, 6 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="161.2" y="238.0" width="6.2" height="3.4"><title>FFF05E04 brom_rcBuf, 4 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f4 sep1" x="167.3" y="238.0" width="3.1" height="3.4"><title>FFF0500A sub_FFF0500A, 2 bytes, unidentified</title></rect>
-<text class="m" font-size="10" x="24.0" y="85.0">FFF05000  35/44</text>
+<rect class="f0 sep1" x="167.3" y="238.0" width="3.1" height="3.4"><title>FFF0500A brom_secNull2, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<text class="m" font-size="10" x="24.0" y="85.0">FFF05000  44/44</text>
 </g>
 <g><title>0xFFF00000: 73 of 73 functions reconstructed</title>
 <rect class="f1 sep1" x="21.0" y="256.4" width="48.3" height="61.0"><title>FFF006D4 snand_voteInfo, 562 bytes, tested</title></rect>
@@ -330,7 +330,7 @@
 <rect class="f0 sep1" x="442.7" y="402.2" width="13.1" height="0.8"><title>FFF099CC bl_uartBaudHook, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <text class="m" font-size="10" x="319.4" y="251.0">FFF09000  45/45</text>
 </g>
-<g><title>0xFFF0A000: 69 of 72 functions reconstructed</title>
+<g><title>0xFFF0A000: 72 of 72 functions reconstructed</title>
 <rect class="f1 sep1" x="457.8" y="88.0" width="63.3" height="38.2"><title>FFF0A3B2 brom_imgVerifyAll, 460 bytes, tested</title></rect>
 <rect class="f1 sep1" x="521.1" y="88.0" width="37.2" height="38.2"><title>FFF0A298 brom_imgVerifyRec, 270 bytes, tested</title></rect>
 <rect class="f1 sep1" x="558.3" y="88.0" width="33.0" height="38.2"><title>FFF0A078 brom_bdevLoadAll, 240 bytes, tested</title></rect>
@@ -364,7 +364,7 @@
 <rect class="f0 sep1" x="521.2" y="198.2" width="16.2" height="14.2"><title>FFF0ACEC srand, 44 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="521.2" y="212.5" width="16.2" height="13.6"><title>FFF0A7CC brom_eppParamPresent, 42 bytes, tested</title></rect>
 <rect class="f0 sep1" x="521.2" y="226.1" width="16.2" height="12.9"><title>FFF0A78A brom_clockUp, 40 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f3 sep1" x="537.4" y="184.0" width="14.4" height="14.6"><title>FFF0AC6C _ll_shift_l, 40 bytes, named</title></rect>
+<rect class="f0 sep1" x="537.4" y="184.0" width="14.4" height="14.6"><title>FFF0AC6C _ll_shift_l, 40 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="551.8" y="184.0" width="13.6" height="14.6"><title>FFF0A762 brom_bdevResetState, 38 bytes, tested</title></rect>
 <rect class="f1 sep1" x="565.4" y="184.0" width="12.9" height="14.6"><title>FFF0A68C brom_bootImgEntry, 36 bytes, tested</title></rect>
 <rect class="f1 sep1" x="578.4" y="184.0" width="12.9" height="14.6"><title>FFF0AA98 bl_timerStart, 36 bytes, tested</title></rect>
@@ -378,7 +378,7 @@
 <rect class="f1 sep1" x="549.1" y="229.5" width="8.8" height="9.5"><title>FFF0A7F6 brom_bootImgStatus2, 16 bytes, tested</title></rect>
 <rect class="f0 sep1" x="558.0" y="198.6" width="8.6" height="9.8"><title>FFF0AABC bl_timerStop, 16 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="566.6" y="198.6" width="8.6" height="9.8"><title>FFF0AB88 bl_ticksToMs, 16 bytes, tested</title></rect>
-<rect class="f3 sep1" x="575.2" y="198.6" width="8.6" height="9.8"><title>FFF0AC58 _ll_muluu, 16 bytes, named</title></rect>
+<rect class="f0 sep1" x="575.2" y="198.6" width="8.6" height="9.8"><title>FFF0AC58 _ll_muluu, 16 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="583.8" y="198.6" width="7.5" height="9.8"><title>FFF0A67E brom_bootImgSetRecords, 14 bytes, tested</title></rect>
 <rect class="f1 sep1" x="558.0" y="208.4" width="8.2" height="7.6"><title>FFF0A3A6 brom_ftabCall0, 12 bytes, tested</title></rect>
 <rect class="f0 sep1" x="558.0" y="216.1" width="8.2" height="7.6"><title>FFF0A940 brom_hwCfgRequest, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -396,16 +396,16 @@
 <rect class="f0 sep1" x="572.8" y="223.6" width="6.8" height="7.7"><title>FFF0A9AE brom_hwCfg38Lo16, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="572.8" y="231.3" width="6.8" height="7.7"><title>FFF0A9D0 brom_hwCfgBit7, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="579.7" y="223.6" width="6.5" height="8.1"><title>FFF0A9DA brom_hwCfgBit8, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f3 sep1" x="586.1" y="223.6" width="5.2" height="8.1"><title>FFF0AC4C _ll_mullu, 8 bytes, named</title></rect>
+<rect class="f0 sep1" x="586.1" y="223.6" width="5.2" height="8.1"><title>FFF0AC4C _ll_mullu, 8 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="579.7" y="231.8" width="5.8" height="3.6"><title>FFF0A932 brom_bdevList, 4 bytes, tested</title></rect>
 <rect class="f0 sep1" x="579.7" y="235.4" width="5.8" height="3.6"><title>FFF0AA94 brom_nullsub_AA94, 4 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="585.5" y="231.8" width="2.9" height="3.6"><title>FFF0A60E brom_ftNull, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="588.4" y="231.8" width="2.9" height="3.6"><title>FFF0A788 brom_nullsub_A788, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="585.5" y="235.4" width="2.9" height="3.6"><title>FFF0A86E brom_nullsub_A86E, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="588.4" y="235.4" width="2.9" height="3.6"><title>FFF0AA20 brom_nullsub_AA20, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<text class="m" font-size="10" x="460.8" y="85.0">FFF0A000  69/72</text>
+<text class="m" font-size="10" x="460.8" y="85.0">FFF0A000  72/72</text>
 </g>
-<g><title>0xFFF04000: 83 of 85 functions reconstructed</title>
+<g><title>0xFFF04000: 85 of 85 functions reconstructed</title>
 <rect class="f1 sep1" x="457.8" y="254.0" width="34.8" height="38.3"><title>FFF044EC usbd_buildDescriptors, 254 bytes, tested</title></rect>
 <rect class="f1 sep1" x="492.6" y="254.0" width="34.5" height="38.3"><title>FFF04CA4 usbacm_vcomInit, 252 bytes, tested</title></rect>
 <rect class="f1 sep1" x="527.1" y="254.0" width="33.7" height="38.3"><title>FFF04A00 usbacm_commInit, 246 bytes, tested</title></rect>
@@ -452,11 +452,11 @@
 <rect class="f0 sep1" x="529.3" y="391.8" width="12.2" height="11.2"><title>FFF04080 usbhw_reinit, 26 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="541.5" y="342.1" width="13.2" height="10.3"><title>FFF043CC usbd_allocIntrEp, 26 bytes, tested</title></rect>
 <rect class="f0 sep1" x="554.7" y="342.1" width="12.2" height="10.3"><title>FFF04E44 brom_a0710WaitLong, 24 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f4 sep1" x="566.9" y="342.1" width="12.2" height="10.3"><title>FFF04EBC sub_FFF04EBC, 24 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="566.9" y="342.1" width="12.2" height="10.3"><title>FFF04EBC brom_secEngineSetup, 24 bytes, tested</title></rect>
 <rect class="f1 sep1" x="579.1" y="342.1" width="12.2" height="10.3"><title>FFF04ED4 brom_secSbc, 24 bytes, tested</title></rect>
 <rect class="f1 sep1" x="541.5" y="352.4" width="11.1" height="11.4"><title>FFF04F12 brom_secDaa, 24 bytes, tested</title></rect>
 <rect class="f1 sep1" x="552.6" y="352.4" width="10.1" height="11.4"><title>FFF04278 usbhw_ep0RxCount, 22 bytes, tested</title></rect>
-<rect class="f4 sep1" x="562.7" y="352.4" width="10.1" height="11.4"><title>FFF04F2A sub_FFF04F2A, 22 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="562.7" y="352.4" width="10.1" height="11.4"><title>FFF04F2A brom_secSbcOff, 22 bytes, tested</title></rect>
 <rect class="f1 sep1" x="572.9" y="352.4" width="9.2" height="11.4"><title>FFF043A6 usbd_setDevClass, 20 bytes, tested</title></rect>
 <rect class="f0 sep1" x="582.1" y="352.4" width="9.2" height="11.4"><title>FFF04960 usbacm_lineCodingToUart, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="541.5" y="363.8" width="9.6" height="9.8"><title>FFF04654 usbdl_powerUp, 18 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -491,7 +491,7 @@
 <rect class="f0 sep1" x="583.5" y="400.3" width="3.9" height="2.7"><title>FFF04B02 usbacm_commHook, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="587.4" y="397.6" width="3.9" height="2.7"><title>FFF04C7E usbacm_dataHook, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="587.4" y="400.3" width="3.9" height="2.7"><title>FFF04DD2 usbacm_vcomHook, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<text class="m" font-size="10" x="460.8" y="251.0">FFF04000  83/85</text>
+<text class="m" font-size="10" x="460.8" y="251.0">FFF04000  85/85</text>
 </g>
 <g><title>0xFFF08000: 72 of 72 functions reconstructed</title>
 <rect class="f1 sep1" x="593.3" y="88.0" width="36.7" height="39.6"><title>FFF08C6C brom_cmdWrite, 292 bytes, tested</title></rect>
@@ -606,21 +606,21 @@
 <rect class="f0 sep1" x="692.4" y="375.7" width="3.6" height="6.0"><title>FFF01CF0 msdc_isPresent, 4 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <text class="m" font-size="10" x="596.3" y="189.7">FFF01000  35/35</text>
 </g>
-<g><title>0xFFF06000: 64 of 78 functions reconstructed</title>
+<g><title>0xFFF06000: 78 of 78 functions reconstructed</title>
 <rect class="f1 sep1" x="697.9" y="192.7" width="56.7" height="46.4"><title>FFF067E8 brom_sigVerifyEx, 494 bytes, tested</title></rect>
 <rect class="f1 sep1" x="754.7" y="192.7" width="44.3" height="46.4"><title>FFF06C44 brom_imgVerify, 386 bytes, tested</title></rect>
 <rect class="f1 sep1" x="697.9" y="239.0" width="52.0" height="35.4"><title>FFF069E8 brom_cipherJob, 346 bytes, tested</title></rect>
-<rect class="f4 sep1" x="750.0" y="239.0" width="49.0" height="35.4"><title>FFF06234 sub_FFF06234, 326 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="750.0" y="239.0" width="49.0" height="35.4"><title>FFF06234 brom_imgDecryptCheck, 326 bytes, tested</title></rect>
 <rect class="f1 sep1" x="697.9" y="274.4" width="42.4" height="28.9"><title>FFF06E64 brom_rsaStart, 230 bytes, tested</title></rect>
 <rect class="f1 sep1" x="740.3" y="274.4" width="33.2" height="28.9"><title>FFF063C2 brom_ftRebootCheck, 180 bytes, tested</title></rect>
 <rect class="f1 sep1" x="773.5" y="274.4" width="25.5" height="28.9"><title>FFF06DC6 brom_hwCipher, 138 bytes, tested</title></rect>
-<rect class="f4 sep1" x="697.9" y="303.3" width="25.5" height="25.4"><title>FFF061A8 sub_FFF061A8, 122 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="697.9" y="303.3" width="25.5" height="25.4"><title>FFF061A8 brom_rcRecCheck, 122 bytes, tested</title></rect>
 <rect class="f1 sep1" x="697.9" y="328.7" width="25.5" height="20.0"><title>FFF06F54 brom_rsaRun, 96 bytes, tested</title></rect>
 <rect class="f1 sep1" x="697.9" y="348.7" width="25.5" height="16.7"><title>FFF066B0 brom_secArgInit, 80 bytes, tested</title></rect>
 <rect class="f1 sep1" x="697.9" y="365.4" width="25.5" height="16.3"><title>FFF06FF4 brom_bnBitLen, 78 bytes, tested</title></rect>
 <rect class="f0 sep1" x="723.5" y="303.3" width="21.8" height="17.1"><title>FFF06B6C brom_cipherPlain, 70 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="745.3" y="303.3" width="21.2" height="17.1"><title>FFF06BD6 brom_hashJob, 68 bytes, tested</title></rect>
-<rect class="f4 sep1" x="766.5" y="303.3" width="16.9" height="17.1"><title>FFF06754 sub_FFF06754, 54 bytes, unidentified</title></rect>
+<rect class="f0 sep1" x="766.5" y="303.3" width="16.9" height="17.1"><title>FFF06754 brom_secNeedAll, 54 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="783.4" y="303.3" width="15.6" height="17.1"><title>FFF0671C brom_xorWords, 50 bytes, tested</title></rect>
 <rect class="f1 sep1" x="723.5" y="320.3" width="13.2" height="19.4"><title>FFF06490 brom_rebootWait, 48 bytes, tested</title></rect>
 <rect class="f1 sep1" x="723.5" y="339.7" width="13.2" height="17.8"><title>FFF06FC8 brom_bnBit, 44 bytes, tested</title></rect>
@@ -632,14 +632,14 @@
 <rect class="f0 sep1" x="736.7" y="357.8" width="10.2" height="12.5"><title>FFF06C1C brom_secNeedWorkC, 24 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="736.7" y="370.2" width="10.2" height="11.4"><title>FFF06512 brom_secKeyLoad, 22 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="746.9" y="320.3" width="10.4" height="10.2"><title>FFF06528 brom_secKeyClear, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f4 sep1" x="757.3" y="320.3" width="10.4" height="10.2"><title>FFF0657C sub_FFF0657C, 20 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="767.7" y="320.3" width="10.4" height="10.2"><title>FFF06590 sub_FFF06590, 20 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="757.3" y="320.3" width="10.4" height="10.2"><title>FFF0657C brom_secCtlBit16, 20 bytes, tested</title></rect>
+<rect class="f1 sep1" x="767.7" y="320.3" width="10.4" height="10.2"><title>FFF06590 brom_secCtlBit8Get, 20 bytes, tested</title></rect>
 <rect class="f1 sep1" x="778.2" y="320.3" width="10.4" height="10.2"><title>FFF065C8 brom_secCtlBit9, 20 bytes, tested</title></rect>
-<rect class="f4 sep1" x="788.6" y="320.3" width="10.4" height="10.2"><title>FFF06676 sub_FFF06676, 20 bytes, unidentified</title></rect>
+<rect class="f0 sep1" x="788.6" y="320.3" width="10.4" height="10.2"><title>FFF06676 brom_scB6Clear, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="746.9" y="330.6" width="9.6" height="11.1"><title>FFF0669C brom_secNeed16, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="746.9" y="341.7" width="9.6" height="10.0"><title>FFF064D4 brom_a0700Bit5Set, 18 bytes, tested</title></rect>
 <rect class="f1 sep1" x="746.9" y="351.7" width="9.6" height="10.0"><title>FFF064E6 brom_a0700NotOne, 18 bytes, tested</title></rect>
-<rect class="f4 sep1" x="746.9" y="361.7" width="9.6" height="10.0"><title>FFF06558 sub_FFF06558, 18 bytes, unidentified</title></rect>
+<rect class="f0 sep1" x="746.9" y="361.7" width="9.6" height="10.0"><title>FFF06558 brom_secSetSeed, 18 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="746.9" y="371.7" width="9.6" height="10.0"><title>FFF069D6 brom_sigVerify, 18 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="756.5" y="330.6" width="10.6" height="9.0"><title>FFF06B42 brom_cipherDecrypt, 18 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="767.1" y="330.6" width="10.6" height="9.0"><title>FFF06B54 brom_cipherEncrypt, 18 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -648,10 +648,10 @@
 <rect class="f1 sep1" x="756.5" y="339.6" width="9.4" height="9.1"><title>FFF064F8 brom_a0700Bit5, 16 bytes, tested</title></rect>
 <rect class="f0 sep1" x="756.5" y="348.7" width="9.4" height="9.1"><title>FFF06FB8 brom_bnCopy, 16 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="756.5" y="357.8" width="9.4" height="8.0"><title>FFF06398 brom_reboot, 14 bytes, tested</title></rect>
-<rect class="f4 sep1" x="756.5" y="365.7" width="9.4" height="8.0"><title>FFF063A6 sub_FFF063A6, 14 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="756.5" y="365.7" width="9.4" height="8.0"><title>FFF063A6 brom_rebootCancel, 14 bytes, tested</title></rect>
 <rect class="f1 sep1" x="756.5" y="373.7" width="9.4" height="8.0"><title>FFF0653C brom_secCtlBit4, 14 bytes, tested</title></rect>
-<rect class="f4 sep1" x="765.9" y="339.6" width="9.3" height="8.0"><title>FFF0654A sub_FFF0654A, 14 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="775.1" y="339.6" width="8.0" height="8.0"><title>FFF06476 sub_FFF06476, 12 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="765.9" y="339.6" width="9.3" height="8.0"><title>FFF0654A brom_secCtlBit6, 14 bytes, tested</title></rect>
+<rect class="f1 sep1" x="775.1" y="339.6" width="8.0" height="8.0"><title>FFF06476 brom_ftabCall7, 12 bytes, tested</title></rect>
 <rect class="f1 sep1" x="783.1" y="339.6" width="8.0" height="8.0"><title>FFF06616 brom_hwCfg130Bit10, 12 bytes, tested</title></rect>
 <rect class="f0 sep1" x="791.0" y="339.6" width="8.0" height="8.0"><title>FFF06622 brom_scKeyIdxA, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="765.9" y="347.6" width="8.3" height="7.7"><title>FFF0662E brom_scKeyIdxB, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -662,12 +662,12 @@
 <rect class="f0 sep1" x="765.9" y="361.9" width="8.1" height="6.6"><title>FFF065EE brom_scSbc, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="765.9" y="368.5" width="8.1" height="6.6"><title>FFF065F8 brom_scDaa, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="765.9" y="375.1" width="8.1" height="6.6"><title>FFF06602 brom_scSla, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f4 sep1" x="773.9" y="355.3" width="8.4" height="6.4"><title>FFF0660C sub_FFF0660C, 10 bytes, unidentified</title></rect>
+<rect class="f0 sep1" x="773.9" y="355.3" width="8.4" height="6.4"><title>FFF0660C brom_scBit8, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="782.3" y="355.3" width="8.4" height="6.4"><title>FFF06656 brom_scField9, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f4 sep1" x="790.6" y="355.3" width="8.4" height="6.4"><title>FFF06660 sub_FFF06660, 10 bytes, unidentified</title></rect>
+<rect class="f0 sep1" x="790.6" y="355.3" width="8.4" height="6.4"><title>FFF06660 brom_scBit0, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f1 sep1" x="773.9" y="361.7" width="5.9" height="7.3"><title>FFF063B4 brom_secCtlBit9c, 8 bytes, tested</title></rect>
-<rect class="f4 sep1" x="773.9" y="369.0" width="5.9" height="7.3"><title>FFF064C0 sub_FFF064C0, 8 bytes, unidentified</title></rect>
-<rect class="f4 sep1" x="773.9" y="376.2" width="5.9" height="5.4"><title>FFF063BC sub_FFF063BC, 6 bytes, unidentified</title></rect>
+<rect class="f1 sep1" x="773.9" y="369.0" width="5.9" height="7.3"><title>FFF064C0 brom_secCtlBit8Off, 8 bytes, tested</title></rect>
+<rect class="f1 sep1" x="773.9" y="376.2" width="5.9" height="5.4"><title>FFF063BC brom_rebootFlag, 6 bytes, tested</title></rect>
 <rect class="f1 sep1" x="779.8" y="361.7" width="6.4" height="5.0"><title>FFF0678E brom_secTabAWord, 6 bytes, tested</title></rect>
 <rect class="f1 sep1" x="786.2" y="361.7" width="6.4" height="5.0"><title>FFF0679C brom_secTabCWord, 6 bytes, tested</title></rect>
 <rect class="f0 sep1" x="792.6" y="361.7" width="6.4" height="5.0"><title>FFF06F4E brom_rsaUnsupported, 6 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -685,34 +685,22 @@
 <rect class="f0 sep1" x="795.5" y="371.0" width="3.5" height="6.1"><title>FFF06E54 brom_hwEncrypt, 4 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="792.0" y="377.1" width="4.6" height="4.6"><title>FFF06F4A brom_rsaNop, 4 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="796.7" y="377.1" width="2.3" height="4.6"><title>FFF06510 brom_secNull, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<text class="m" font-size="10" x="700.9" y="189.7">FFF06000  64/78</text>
+<text class="m" font-size="10" x="700.9" y="189.7">FFF06000  78/78</text>
 </g>
-<g><title>0xFFF0B000: 5 of 13 functions reconstructed</title>
+<g><title>0xFFF0B000: 13 of 13 functions reconstructed</title>
 <rect class="f0 sep1" x="593.3" y="383.7" width="52.2" height="19.3"><title>FFF0B054 __rt_udiv, 192 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="645.5" y="383.7" width="42.4" height="19.3"><title>FFF0B11C strcmp, 156 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f3 sep1" x="688.0" y="383.7" width="40.8" height="19.3"><title>FFF0B278 __default_signal_handler, 150 bytes, named</title></rect>
-<rect class="f3 sep1" x="728.8" y="383.7" width="15.8" height="19.3"><title>FFF0B208 __raise, 58 bytes, named</title></rect>
+<rect class="f0 sep1" x="688.0" y="383.7" width="40.8" height="19.3"><title>FFF0B278 __default_signal_handler, 150 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="728.8" y="383.7" width="15.8" height="19.3"><title>FFF0B208 __raise, 58 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="744.6" y="383.7" width="15.2" height="19.3"><title>FFF0B3AC bl_regionInit, 56 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f3 sep1" x="759.8" y="383.7" width="15.2" height="9.7"><title>FFF0B1BC _ll_mul, 28 bytes, named</title></rect>
-<rect class="f3 sep1" x="759.8" y="393.3" width="15.2" height="9.7"><title>FFF0B1EC __32__rt_raise, 28 bytes, named</title></rect>
+<rect class="f0 sep1" x="759.8" y="383.7" width="15.2" height="9.7"><title>FFF0B1BC _ll_mul, 28 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="759.8" y="393.3" width="15.2" height="9.7"><title>FFF0B1EC __32__rt_raise, 28 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="775.1" y="383.7" width="10.9" height="9.7"><title>FFF0B3E4 bl_copyWords, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="775.1" y="393.3" width="10.9" height="9.7"><title>FFF0B3F8 bl_zeroWords, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f3 sep1" x="785.9" y="383.7" width="13.1" height="7.2"><title>FFF0B398 _ttywrch, 18 bytes, named</title></rect>
-<rect class="f3 sep1" x="785.9" y="390.9" width="7.0" height="12.1"><title>FFF0B250 _sys_exit, 16 bytes, named</title></rect>
-<rect class="f3 sep1" x="792.9" y="390.9" width="6.1" height="10.4"><title>FFF0B1DC __rt_div0, 12 bytes, named</title></rect>
-<rect class="f3 sep1" x="792.9" y="401.3" width="6.1" height="1.7"><title>FFF0B26C __call_via_r2, 2 bytes, named</title></rect>
+<rect class="f1 sep1" x="785.9" y="383.7" width="13.1" height="7.2"><title>FFF0B398 _ttywrch, 18 bytes, tested</title></rect>
+<rect class="f1 sep1" x="785.9" y="390.9" width="7.0" height="12.1"><title>FFF0B250 _sys_exit, 16 bytes, tested</title></rect>
+<rect class="f0 sep1" x="792.9" y="390.9" width="6.1" height="10.4"><title>FFF0B1DC __rt_div0, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="792.9" y="401.3" width="6.1" height="1.7"><title>FFF0B26C __call_via_r2, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 </g>
 <text x="20" y="430" font-size="13" font-weight="600">Largest functions still unidentified (bytes)</text>
-<text class="m" font-size="11" x="20" y="457">FFF06234</text><rect class="f4" x="90" y="448" width="480.0" height="9" rx="2"/><text font-size="11" x="576.0" y="457">326</text>
-<text class="m" font-size="11" x="20" y="474">FFF05C30</text><rect class="f4" x="90" y="465" width="338.7" height="9" rx="2"/><text font-size="11" x="434.7" y="474">230</text>
-<text class="m" font-size="11" x="20" y="491">FFF05AF0</text><rect class="f4" x="90" y="482" width="282.7" height="9" rx="2"/><text font-size="11" x="378.7" y="491">192</text>
-<text class="m" font-size="11" x="20" y="508">FFF05BB0</text><rect class="f4" x="90" y="499" width="188.5" height="9" rx="2"/><text font-size="11" x="284.5" y="508">128</text>
-<text class="m" font-size="11" x="20" y="525">FFF05D34</text><rect class="f4" x="90" y="516" width="188.5" height="9" rx="2"/><text font-size="11" x="284.5" y="525">128</text>
-<text class="m" font-size="11" x="20" y="542">FFF061A8</text><rect class="f4" x="90" y="533" width="179.6" height="9" rx="2"/><text font-size="11" x="275.6" y="542">122</text>
-<text class="m" font-size="11" x="20" y="559">FFF05080</text><rect class="f4" x="90" y="550" width="150.2" height="9" rx="2"/><text font-size="11" x="246.2" y="559">102</text>
-<text class="m" font-size="11" x="20" y="576">FFF05014</text><rect class="f4" x="90" y="567" width="106.0" height="9" rx="2"/><text font-size="11" x="202.0" y="576">72</text>
-<text class="m" font-size="11" x="20" y="593">FFF05AAC</text><rect class="f4" x="90" y="584" width="94.2" height="9" rx="2"/><text font-size="11" x="190.2" y="593">64</text>
-<text class="m" font-size="11" x="20" y="610">FFF06754</text><rect class="f4" x="90" y="601" width="79.5" height="9" rx="2"/><text font-size="11" x="175.5" y="610">54</text>
-<text class="m" font-size="11" x="20" y="627">FFF04EBC</text><rect class="f4" x="90" y="618" width="35.3" height="9" rx="2"/><text font-size="11" x="131.3" y="627">24</text>
-<text class="m" font-size="11" x="20" y="644">FFF04F2A</text><rect class="f4" x="90" y="635" width="32.4" height="9" rx="2"/><text font-size="11" x="128.4" y="644">22</text>
 </svg>

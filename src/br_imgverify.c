@@ -36,6 +36,7 @@
 #include "br_bootimg.h"
 #include "br_GFH.h"
 #include "br_sec.h"
+#include "br_seccfg.h"
 #include "br_secsvc.h"
 #include "br_secflow.h"
 #include "br_dacmd.h"
@@ -210,7 +211,7 @@ kal_uint32 brom_imgSections(const brom_bdev_rec_t *rec, const kal_uint8 **fi,
 }
 
 /**********************************************************
-Description : Check the image of one record: sections, sub_FFF06234,
+Description : Check the image of one record: sections, brom_imgDecryptCheck,
               signature type and key, then the signature (brom_imgVerify
               with the BROM's handle; the clock is raised first for kind 3
               or secure boot).  For the boot partition the section
@@ -246,7 +247,7 @@ kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
       goto out;
    }
 
-   r = sub_FFF06234(idx, fi, s2);
+   r = brom_imgDecryptCheck(idx, fi, s2);
 
    if (r >= 0xFF)
    {
@@ -323,14 +324,14 @@ void brom_ftabCall0(void)
 }
 
 /**********************************************************
-Description : Check everything loaded: sub_FFF05D34, then RC data (from
-              0x70003640 when the RC area is locked, else sub_FFF061A8),
+Description : Check everything loaded: brom_patchRecCheck, then RC data (from
+              0x70003640 when the RC area is locked, else brom_rcRecCheck),
               a certificate marked valid in SRAM, every loaded record
               (brom_imgVerifyRec; a record already checked keeps its
-              status), an AGBD image marked in SRAM; then sub_FFF06476
+              status), an AGBD image marked in SRAM; then brom_ftabCall7
               with the boot records, and hand-over flag 8.
 Input       : None
-Output      : the first failure: sub_FFF05D34, the RC result, 0x1017 (a
+Output      : the first failure: brom_patchRecCheck, the RC result, 0x1017 (a
               record failed), 0x1019 (nothing counted) or 0x1007 (no boot
               partition); else 0
 Assumptions : was sub_FFF0A3B2 (0xFFF0A3B2).  Log tags 'R' (RC), 'S'
@@ -345,7 +346,7 @@ kal_uint32 brom_imgVerifyAll(void)
    const brom_brlyt_entry_t *part;
    brom_bdev_rec_t *rec;
 
-   first = sub_FFF05D34();
+   first = brom_patchRecCheck();
    brom_clearStatus(2);
    brom_ftabCall0();
 
@@ -357,7 +358,7 @@ kal_uint32 brom_imgVerifyAll(void)
    }
    else
    {
-      r = sub_FFF061A8();
+      r = brom_rcRecCheck();
    }
 
    if (0 == first)
@@ -425,9 +426,10 @@ kal_uint32 brom_imgVerifyAll(void)
    }
 
    brom_clockDown();
-   sub_FFF06476((void *)g_brom_bootimg.desc, g_brom_bootimg.rec_type2, brom_bootImgRecord(8));
+   brom_ftabCall7((const kal_uint8 *)g_brom_bootimg.desc, (const kal_uint8 *)g_brom_bootimg.rec_type2,
+                  (const kal_uint8 *)brom_bootImgRecord(8));
 
-   if ((0 != sub_FFF06660()) || ((0 != sub_FFF0657C()) && (0 == sub_FFF063BC())))
+   if ((0 != brom_scBit0()) || ((0 != brom_secCtlBit16()) && (0 == brom_rebootFlag())))
    {
       g_brom_bl_param.flags |= BROM_HANDOFF_F_SEC8;
    }
@@ -521,7 +523,7 @@ kal_uint32 brom_bootLoadImage(void)
 }
 
 /**********************************************************
-Description : Raise the clock for the checks: unless sub_FFF06676 or
+Description : Raise the clock for the checks: unless brom_scB6Clear or
               entry 3 of the function table says it is up already,
               brom_uartReinit(1) (as when USB comes up); a failure is
               logged.
@@ -534,7 +536,7 @@ void brom_clockUp(void)
 {
    kal_uint32 r;
 
-   if ((0 == sub_FFF06676()) && (0 == brom_ftabCall3()))
+   if ((0 == brom_scB6Clear()) && (0 == brom_ftabCall3()))
    {
       r = brom_uartReinit(1);
 
@@ -547,14 +549,14 @@ void brom_clockUp(void)
 
 /**********************************************************
 Description : Undo brom_clockUp: brom_uartReinit(0) when entry 3 says
-              the clock is up (and not sub_FFF06676).
+              the clock is up (and not brom_scB6Clear).
 Input       : None
 Output      : None
 Assumptions : was sub_FFF0A7B2 (0xFFF0A7B2).
 ***********************************************************/
 void brom_clockDown(void)
 {
-   if ((0 == sub_FFF06676()) && (0 != brom_ftabCall3()))
+   if ((0 == brom_scB6Clear()) && (0 != brom_ftabCall3()))
    {
       (void)brom_uartReinit(0);
    }
@@ -562,7 +564,7 @@ void brom_clockDown(void)
 
 /**********************************************************
 Description : Boot mode bits from the loaded images: 0x8000 when
-              sub_FFF0660C, 0x4000 when record 8 has 0xC975E033 at +0x2C
+              brom_scBit8, 0x4000 when record 8 has 0xC975E033 at +0x2C
               (both: skip the host checks), bit 0 for 'R' at +0x53 and
               bit 1 for 'U' at +0x54 of record 7 (skip UART / USB).  They
               are added to g_brom_boot_mode; skipping both UART and USB
@@ -580,7 +582,7 @@ kal_uint32 brom_bootModeFromImage(void)
    kal_uint32 mode;
    const kal_uint8 *rec;
 
-   if (0 != sub_FFF0660C())
+   if (0 != brom_scBit8())
    {
       bits = 0x8000;
       skip = 1;

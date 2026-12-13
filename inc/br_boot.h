@@ -90,7 +90,7 @@ extern void       bl_timeStampConvert(void);         /* sub_FFF00646 */
 extern kal_uint32 usbdl_comModePin(void);          /* sub_FFF0366C */
 extern kal_uint32 usbdl_detect(void);              /* sub_FFF0357A */
 extern kal_uint32 brom_a0710WaitLong(void);        /* sub_FFF04E44, br_sec.c */
-extern void       sub_FFF05080(void);
+extern void       brom_secBootInit(void);           /* sub_FFF05080, br_sec.c */
 extern void       brom_nullsub_AA20(void);           /* 0xFFF0AA20 */
 extern void       brom_handoffTables(void);          /* sub_FFF0AA30 */
 

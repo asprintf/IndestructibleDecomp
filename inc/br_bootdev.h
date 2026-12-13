@@ -88,7 +88,10 @@ typedef struct
    brom_bdev_rec_t  *rec_boot;              /* +0x94 0x70006568 kind 1  */
    kal_uint8         unk_98[0x14];
    brom_bdev_rec_t  *rec_kind9;             /* +0xAC 0x70006580 kind 9  */
-   kal_uint8         unk_b0[0x10];
+   const kal_uint8  *patch_fi;              /* +0xB0 0x70006584 sections of the checked kind-9 */
+   const kal_uint8  *patch_s14;             /* +0xB4                image (brom_patchCheck) */
+   const void       *patch_desc;            /* +0xB8 */
+   const kal_uint8  *patch_marks;           /* +0xBC */
    brom_bdev_rec_t  *rec_rc;                /* +0xC0 0x70006594 kind 10 */
 } brom_bdev_state_t;
 
@@ -151,16 +154,5 @@ extern kal_uint32  brom_bootLoadImage(void);                                    
 extern void        brom_clockUp(void);                                                /* sub_FFF0A78A */
 extern void        brom_clockDown(void);                                              /* sub_FFF0A7B2 */
 extern kal_uint32  brom_bootModeFromImage(void);                                      /* sub_FFF0A878 */
-
-/* Not reconstructed (ROM, security area). */
-extern kal_uint32  sub_FFF05D34(void);
-extern kal_uint32  sub_FFF061A8(void);
-extern kal_uint32  sub_FFF06234(kal_uint32 idx, const kal_uint8 *fi, const kal_uint8 *s2);
-extern void        sub_FFF06476(void *a, void *b, void *c);   /* function table entry 7 */
-extern kal_uint32  sub_FFF0657C(void);                        /* ARM */
-extern kal_uint32  sub_FFF063BC(void);
-extern kal_uint32  sub_FFF0660C(void);
-extern kal_uint32  sub_FFF06660(void);
-extern kal_uint32  sub_FFF06676(void);
 
 #endif /* __BR_BOOTDEV_H__ */

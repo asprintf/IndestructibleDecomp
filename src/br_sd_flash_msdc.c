@@ -314,7 +314,7 @@ kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
                   goto out;
                }
             }
-            sub_FFF0A842(9);
+            brom_bdevSelect(9);
          }
       }
    }

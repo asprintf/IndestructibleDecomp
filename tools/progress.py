@@ -97,14 +97,16 @@ def percent(c):
     return 100.0 * (c["tested"] + c["reconstructed"]) / c["total"] if c["total"] else 0.0
 
 # ---------------------------------------------------------------- rendering
-# Ordinal blue ramp validated with the dataviz validator (light 250/450/650,
-# dark 600/400/250), plus a neutral for "not done".
+# Ordinal blue ramp validated with the dataviz validator (--ordinal; light steps
+# 650/500/350/250, dark 100/250/400/600), plus a neutral for "not done".
+# f0 byte-matched, f1 tested, f2 written, f3 named, f4 unidentified.
 STYLE = """<style>
 .bg{fill:#fff}.sep{stroke:#fff;stroke-width:2}.sep1{stroke:#fff;stroke-width:1}text{font-family:system-ui,sans-serif;fill:#191919}.m{fill:#666}
-.f1{fill:#0f4a96}.f2{fill:#257de0}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
-.s1{stroke:#0f4a96}.s2{stroke:#257de0}.s3{stroke:#84b9f3}.g{stroke:#d0d7de;stroke-width:1}.l{fill:none;stroke-width:2}
+.f0{fill:#0f4a96}.f1{fill:#2370cd}.f2{fill:#519ced}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
+.s0{stroke:#0f4a96}.s1{stroke:#2370cd}.s2{stroke:#519ced}.s3{stroke:#84b9f3}.g{stroke:#d0d7de;stroke-width:1}.l{fill:none;stroke-width:2}
 @media (prefers-color-scheme:dark){.bg{fill:#191919}.sep{stroke:#191919}.sep1{stroke:#191919}text{fill:#efefef}.m{fill:#9c9c9c}
-.f1{fill:#9dc8f7}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
+.f0{fill:#cce3fd}.f1{fill:#84b9f3}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}
+.s0{stroke:#cce3fd}.s1{stroke:#84b9f3}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>"""
 
 def esc(s): return s.replace("&", "&amp;").replace("<", "&lt;")
@@ -131,10 +133,16 @@ def squarify(items, x, y, w, h):
             y += ch; h -= ch
     return out
 
-CLASS = {"tested": "f1", "reconstructed": "f2", "named": "f3", "unidentified": "f4"}
+CLASS = {"matched": "f0", "tested": "f1", "reconstructed": "f2", "named": "f3", "unidentified": "f4"}
 # Displayed names.  The stages are exclusive: a tested function is not counted again
 # under "reconstructed", which only holds C that is written but not tested yet.
-LABEL = {"tested": "tested", "reconstructed": "written, untested", "named": "named", "unidentified": "unidentified"}
+LABEL = {"matched": "byte-matched", "tested": "tested", "reconstructed": "written, untested", "named": "named",
+         "unidentified": "unidentified"}
+# The treemap shows a byte-matched function (tested or not) in its own colour.
+SHOWN = ("matched",) + STAGES
+
+def shown(m, a):
+    return "matched" if a in m.get("matched", ()) else m["status"][a]
 
 def progress_svg(m):
     c, st, sizes, funcs, named = m["counts"], m["status"], m["sizes"], m["funcs"], m["named"]
@@ -152,7 +160,7 @@ def progress_svg(m):
         for a, x, y, w, h in squarify([(a, max(sizes[a], 1)) for a in fs], gx + 1, gy + 1 + top, gw - 2, gh - 2 - top):
             nm = named.get(a, ("sub_%08X" % a, ""))[0]
             out.append('<rect class="%s sep1" x="%.1f" y="%.1f" width="%.1f" height="%.1f"><title>%s %s, %d bytes, %s%s</title></rect>'
-                       % (CLASS[st[a]], x, y, w, h, "%08X" % a, nm, sizes[a], LABEL[st[a]],
+                       % (CLASS[shown(m, a)], x, y, w, h, "%08X" % a, nm, sizes[a], LABEL[st[a]],
                           ", byte-matched (ADS 1.2)" if a in m.get("matched", ()) else ""))
         if top: out.append('<text class="m" font-size="10" x="%.1f" y="%.1f">%s</text>' % (gx + 4, gy + 11, lab))
         out.append('</g>')
@@ -163,11 +171,12 @@ def progress_svg(m):
             '<text x="%d" y="26" font-size="15" font-weight="600">BROM: %d/%d functions reconstructed (%.1f%%, %d tested), %.1f%% of code bytes (%d/%d)</text>'
             % (pad, c["tested"] + c["reconstructed"], c["total"], percent(c), c["tested"], byte_percent(c),
                c["bytes"]["tested"] + c["bytes"]["reconstructed"], c["bytes"]["total"]),
-            '<text class="m" font-size="11" x="%d" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes. %d functions byte-match the ROM with ADS 1.2.</text>' % (pad, c.get("matched", 0))]
+            '<text class="m" font-size="11" x="%d" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes; byte-matched = identical with ADS 1.2.</text>' % pad]
     lx = pad
-    for name in STAGES:
+    for name in SHOWN:
+        n = sum(1 for a in funcs if shown(m, a) == name)
         head.append('<rect class="%s" x="%d" y="55" width="11" height="11" rx="2"/><text font-size="12" x="%d" y="65">%s <tspan class="m">%d</tspan></text>'
-                    % (CLASS[name], lx, lx + 16, LABEL[name], c[name])); lx += 175
+                    % (CLASS[name], lx, lx + 16, LABEL[name] if name != "tested" else "tested, not matched", n)); lx += 158
     body = out + ['<text x="%d" y="%d" font-size="13" font-weight="600">Largest functions still unidentified (bytes)</text>' % (pad, ty)]
     un = sorted((a for a in funcs if st[a] == "unidentified"), key=lambda a: -sizes[a])[:12]
     mx = max([sizes[a] for a in un] + [1]); y = ty + 18

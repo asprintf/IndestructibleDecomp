@@ -10,11 +10,12 @@
  *
  * Description:
  * ------------
- *   UART byte I/O and the UART transport routines of the download protocol.
+ *   UART byte I/O, the check for a host on the UART at boot, and the UART
+ *   transport routines of the download protocol.
  *
  * Source:
  * -------
- *   ROM 0xFFF09860 .. 0xFFF099CD
+ *   ROM 0xFFF09860 .. 0xFFF099CD (0xFFF09880: UART host check)
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -25,6 +26,9 @@
 #include "bl_time_stamp_util.h"
 #include "br_timer.h"
 #include "br_clib.h"
+
+/* Start command of a download host, A0 0A 50 05 (bl_uartWaitHost).  [dump] */
+static const kal_uint8 bl_uartStartCmd[4] = { 0xA0, 0x0A, 0x50, 0x05 };   /* 0xFFF0BDA0 */
 
 /**********************************************************
 Description : Blocking receive of one byte on the UART.
@@ -56,6 +60,63 @@ void bl_uartPutChar(kal_uint8 ch)
    }
 
    DRV_WriteReg32(BROM_UART_THR, ch);
+}
+
+/**********************************************************
+Description : Look for a download host on the UART for 150 ms: it has to
+              send the start command A0 0A 50 05.  Each matching byte is
+              answered with its complement and restarts the 150 ms; a
+              wrong byte is answered with byte + 1 and restarts the match.
+Input       : None
+Output      : 1 = host found, 0 = timeout
+Assumptions : was sub_FFF09880 (0xFFF09880).  Time stamp 0x13.  The ROM
+              keeps its own copy of the command (0xFFF0BDA0).  Same
+              protocol as the USB one (usbdl_waitStartCmd).
+***********************************************************/
+kal_uint32 bl_uartWaitHost(void)
+{
+   kal_uint8  matched = 0;
+   kal_uint32 found = 0;
+   kal_uint32 ms = BL_UART_HOST_WAIT_MS;
+   kal_uint32 ticks;
+   kal_uint32 start;
+   kal_uint8  ch;
+
+   bl_timeStampMark(BL_TS_UART_HOST, 0);
+   ticks = bl_msToTicks(ms);
+   start = bl_getTick();
+   DRV_WriteReg8(BROM_UART_FCR, 0x93);
+
+   while (KAL_FALSE == bl_isTimeout(start, ticks))
+   {
+      if (0 != (DRV_Reg8(BROM_UART_LSR) & BROM_UART_LSR_DR))
+      {
+         ch = DRV_Reg8(BROM_UART_RBR);
+
+         if (bl_uartStartCmd[matched] == ch)
+         {
+            bl_uartPutChar((kal_uint8)~ch);
+            start = bl_getTick();
+            matched++;
+
+            if (4 == matched)
+            {
+               found = 1;
+               break;
+            }
+         }
+         else
+         {
+            bl_uartPutChar((kal_uint8)(ch + 1));
+            matched = 0;
+         }
+      }
+   }
+
+   bl_timeStampMark(BL_TS_UART_HOST, 1);
+   bl_timeStampSetInfo(BL_TS_UART_HOST, found, ms, 0);
+
+   return found;
 }
 
 /**********************************************************

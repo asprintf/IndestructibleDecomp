@@ -516,6 +516,7 @@ FFF096BE	brom_cmdInit	void brom_cmdInit(void)	dump: clears 0x70004574+0xF4, call
 FFF096D8	brom_commandLoop	void __fastcall brom_commandLoop(int a)	guess: switch on command bytes (0xDA ...)
 FFF09860	bl_uartGetChar	unsigned char bl_uartGetChar(void)	dump: waits LSR bit0, reads 0xA0080000
 FFF09870	bl_uartPutChar	void __fastcall bl_uartPutChar(unsigned char ch)	dump: UART THR 0xA0080000 / LSR.THRE
+FFF09880	bl_uartWaitHost	kal_uint32 bl_uartWaitHost(void)	dump: 150 ms window for the start command A0 0A 50 05 on the UART (src/bl_UART.c)
 FFF0990E	bl_uartReadBytes	int __fastcall bl_uartReadBytes(unsigned char *buf, unsigned int count)	dump: UART transport read
 FFF09928	bl_uartWriteBytes	int __fastcall bl_uartWriteBytes(const unsigned char *buf, unsigned int count)	dump: UART transport write
 FFF09942	bl_uartWaitTxEmpty	void bl_uartWaitTxEmpty(void)	dump: waits LSR bit6, 3 ms timeout
@@ -523,33 +524,69 @@ FFF0996A	bl_uartSetBaud	void __fastcall bl_uartSetBaud(unsigned int clock, unsig
 FFF099CC	bl_uartBaudHook	void bl_uartBaudHook(void)	dump: bx lr, called first by bl_uartSetBaud
 FFF099D0	brom_imgFindSection	unsigned int __fastcall brom_imgFindSection(const unsigned char *img, unsigned int unused, unsigned int type, const unsigned char **out, unsigned int index)	dump: MMM section walk
 FFF09A5A	brom_imgFindFirst	unsigned int __fastcall brom_imgFindFirst(const unsigned char *img, unsigned int type, const unsigned char **out)	dump: FindSection(img,0,type,out,0)
+FFF09A6C	brom_imgFindNth	kal_uint32 brom_imgFindNth(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out, kal_uint32 index)	dump: checked out pointer, then brom_imgFindSection
 FFF09A9C	brom_imgCheckFileInfo	unsigned int __fastcall brom_imgCheckFileInfo(const unsigned char *img)	dump: FILE_INFO header
 FFF09AF0	brom_imgCheckLayout	unsigned int __fastcall brom_imgCheckLayout(const unsigned char *img)	dump: 0x8008/0x8009/0x800A
+FFF09B68	brom_imgCheckArea	kal_uint32 brom_imgCheckArea(const kal_uint8 *img, const kal_uint8 *sec)	dump: area +12/+16 of a section fits in FILE_INFO room
 FFF09BC8	brom_imgCheckBlocks	unsigned int __fastcall brom_imgCheckBlocks(const unsigned char *img, const unsigned char *auth)	dump: 0x8107/0x8108/0x8109
 FFF09C0C	brom_imgCheckCert	unsigned int __fastcall brom_imgCheckCert(const unsigned char *img, const unsigned char *cert)	dump: SCTLCERT
 FFF09C48	brom_imgCheckAgbd	unsigned int __fastcall brom_imgCheckAgbd(const unsigned char *img, const unsigned char *sec)	dump: AGBD_KTM
 FFF09C84	brom_isEppParam	unsigned int __fastcall brom_isEppParam(const unsigned char *p)	dump: strcmp with EPP_PARAM
+FFF09CA8	brom_bdevMaxLevel	void brom_bdevMaxLevel(void)	dump: max min_level of the descriptor table
+FFF09CCA	brom_bdevInit	void brom_bdevInit(void)	dump: boot device state, mask, list, max level
+FFF09CF0	brom_bdevCountKind	void brom_bdevCountKind(kal_uint32 kind, kal_uint32 *count)	dump: counts partitions except kinds 9 and 10
 FFF09D04	brom_imgAddRange	void __fastcall brom_imgAddRange(const unsigned int *rec)	dump: appends to 0x700064E4
 FFF09D2E	brom_imgCheckRange	unsigned int __fastcall brom_imgCheckRange(unsigned int addr, unsigned int len)	dump: brom_rangeCheck over 0x700064E4, 0x100B
+FFF09D4C	brom_bdevLoadRec	kal_uint32 brom_bdevLoadRec(kal_uint32 idx, brom_bdev_rec_t *rec, const brom_bdev_desc_t *dev, brom_bdev_cb_t cb)	dump: lookup, range checks, load of one record
+FFF09E2A	brom_bdevScanLayout	kal_uint32 brom_bdevScanLayout(void)	dump: used layout entries -> records; one kind 1/9/10 each
+FFF09EC6	brom_bdevFind	const brom_bdev_desc_t *brom_bdevFind(kal_uint32 type)	dump: descriptor of a device type (0xFFF0BDA4)
+FFF09EE4	brom_bdevOpen	kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)	dump: first device with a valid header
+FFF0A078	brom_bdevLoadAll	kal_uint32 brom_bdevLoadAll(void)	dump: open, scan, load every record, deinit
+FFF0A168	brom_imgPickKey	kal_uint32 brom_imgPickKey(kal_uint32 kind, const kal_uint8 *sec3, const kal_uint8 **key, kal_uint8 *mode)	dump: ROM key (bootcfg 2) or section 3 key under SBC
+FFF0A1B0	brom_imgCheckSigType	kal_uint32 brom_imgCheckSigType(kal_uint32 kind, const kal_uint8 *fi)	dump: FILE_INFO +0x1B against kind and SBC
+FFF0A1DE	brom_imgSections	kal_uint32 brom_imgSections(const brom_bdev_rec_t *rec, const kal_uint8 **fi, const kal_uint8 **s2, const kal_uint8 **s7, const kal_uint8 **s8, const kal_uint8 **s3)	dump: GFH sections 0, 2, 7, 8, 3 of a loaded image
+FFF0A298	brom_imgVerifyRec	kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)	dump: signature check of one record
+FFF0A3A6	brom_ftabCall0	void brom_ftabCall0(void)	dump: function table entry 0
+FFF0A3B2	brom_imgVerifyAll	kal_uint32 brom_imgVerifyAll(void)	dump: RC, certificate, records, AGBD, hand-over flag 8
+FFF0A57E	brom_bootNextLevel	kal_bool brom_bootNextLevel(void)	dump: raise the boot level and retry?
+FFF0A5C8	brom_bootLoadImage	kal_uint32 brom_bootLoadImage(void)	dump: load and check, level after level
 FFF0A60E	brom_ftNull	void brom_ftNull(void)	dump: bx lr; entry 0 of the function table 0xFFF0B4E8
 FFF0A638	brom_bootImgStatus	unsigned int brom_bootImgStatus(void)	dump: status u16 of descriptor at 0x70006568, 0x1007 if none
 FFF0A648	brom_bootImgRecord	void *__fastcall brom_bootImgRecord(unsigned int type)	dump: record pointer for type 0/2/7/8
 FFF0A67E	brom_bootImgSetRecords	void __fastcall brom_bootImgSetRecords(void *a, void *b, void *c, void *d)	dump: stores record pointers
 FFF0A68C	brom_bootImgEntry	unsigned int __fastcall brom_bootImgEntry(unsigned int *entry)	dump: entry = rec0[0x1C] + rec0[0x30]
 FFF0A6B0	brom_imgScrub	unsigned int brom_imgScrub(void)	dump: fills loaded images with 0x42, returns 0x1016
+FFF0A728	brom_bdevResetRecords	void brom_bdevResetRecords(void)	dump: clears the hand-over block, eight records
+FFF0A762	brom_bdevResetState	void brom_bdevResetState(void)	dump: clears 0x700064D4 (0xC4) except 16 bytes
+FFF0A788	brom_nullsub_A788	void brom_nullsub_A788(void)	dump: empty
+FFF0A78A	brom_clockUp	void brom_clockUp(void)	dump: brom_uartReinit(1) unless already up; guess: clock
+FFF0A7B2	brom_clockDown	void brom_clockDown(void)	dump: brom_uartReinit(0) when up
 FFF0A7CC	brom_eppParamPresent	unsigned int __fastcall brom_eppParamPresent(const unsigned char **out)	dump: EPP_PARAM at 0x70002648
 FFF0A7F6	brom_bootImgStatus2	unsigned int brom_bootImgStatus2(void)	dump: status of descriptor at 0x70006580, 0 if none
+FFF0A81C	brom_bdevSetupMask	void brom_bdevSetupMask(void)	dump: device mask and list
+FFF0A82E	brom_bdevAllowed	kal_bool brom_bdevAllowed(kal_uint32 type)	dump: bit type of the device mask
+FFF0A842	brom_bdevSelect	void brom_bdevSelect(kal_uint32 type)	dump: remember the type, reduce the mask
+FFF0A86E	brom_nullsub_A86E	void brom_nullsub_A86E(void)	dump: empty
+FFF0A878	brom_bootModeFromImage	kal_uint32 brom_bootModeFromImage(void)	dump: skip-host bits from the loaded image
+FFF0A904	brom_bdevMask	kal_uint32 brom_bdevMask(void)	dump: 0x302 minus disabled devices
+FFF0A932	brom_bdevList	const brom_bdev_sel_t *brom_bdevList(void)	dump: ROM device list 0xFFF0BE24
 FFF0A940	brom_hwCfgRequest	void brom_hwCfgRequest(void)	dump: 0xA01C0000 |= 4
 FFF0A94C	brom_hwCfgReady	unsigned int brom_hwCfgReady(void)	dump: bit0 of 0xA01C0000
 FFF0A956	brom_hwCfgBit5	unsigned int brom_hwCfgBit5(void)	dump: bit5 of 0xA01C0020
+FFF0A960	brom_hwCfg20Bit8	kal_uint32 brom_hwCfg20Bit8(void)	dump: bit 8 of 0xA01C0020 (no SD boot)
 FFF0A96A	brom_hwCfgBit9	kal_uint32 brom_hwCfgBit9(void)	dump: Bit 9 of 0xA01C0020. The SD boot device picks its ACMD41 loop with it (src/br_sd_flash_msdc.c, msdc_opCond)
+FFF0A974	brom_hwCfg20Bit6	kal_uint32 brom_hwCfg20Bit6(void)	dump: bit 6 of 0xA01C0020 (no SPI-NAND boot)
+FFF0A97E	brom_hwCfg120Bit0	kal_uint32 brom_hwCfg120Bit0(void)	dump: bit 0 of 0xA01C0120; no caller
 FFF0A988	brom_hwCfg20Bit2Clear	unsigned int brom_hwCfg20Bit2Clear(void)	dump: 1 when bit 2 of 0xA01C0020 is clear.
 FFF0A99A	brom_hwCfg20Bit3	unsigned int brom_hwCfg20Bit3(void)	dump: Bit 3 of 0xA01C0020.
 FFF0A9A4	brom_hwCfg30Lo16	unsigned int brom_hwCfg30Lo16(void)	dump: Low half-word of 0xA01C0030.
 FFF0A9AE	brom_hwCfg38Lo16	unsigned int brom_hwCfg38Lo16(void)	dump: Low half-word of 0xA01C0038.
+FFF0A9B8	brom_hwCfgRead140	void brom_hwCfgRead140(kal_uint32 *out)	dump: two words of 0xA01C0140; no caller
 FFF0A9D0	brom_hwCfgBit7	unsigned int brom_hwCfgBit7(void)	dump: bit 7 of 0xA01C0120; protection off switch
 FFF0A9DA	brom_hwCfgBit8	unsigned int brom_hwCfgBit8(void)	dump: bit 8 of 0xA01C0120
 FFF0A9EC	brom_getBootCfg	unsigned int __fastcall brom_getBootCfg(unsigned int *raw)	dump: 0xA0110000 bits0-3: 1/2/3 -> same, 7 -> 4, else 0xFF
+FFF0AA20	brom_nullsub_AA20	void brom_nullsub_AA20(void)	dump: empty
+FFF0AA24	brom_bdevSetCtx	void brom_bdevSetCtx(void *ctx)	dump: device context -> 0x70002914
 FFF0AA30	brom_handoffTables	void brom_handoffTables(void)	dump: ROM table pointers into the hand-over block
 FFF0AA94	brom_nullsub_AA94	void brom_nullsub_AA94(void)	dump: bx lr
 FFF0AA98	bl_timerStart	void __fastcall bl_timerStart(int mode)	dump: writes 1 (mode 0) or 3 to 0xA00C0028

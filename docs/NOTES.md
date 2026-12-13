@@ -283,6 +283,60 @@ pins on, pins off).
 - tools/match_c.py: Thumb literal addresses are now computed from the section offset (a function at an offset of
   2 mod 4 read the wrong pool word: +28 matches in older files), unnamed ROM callees compare as `sub_XXXXXXXX`, tail
   branches compare by target name, and `ROM_DATA` names ROM data objects that the C defines elsewhere.
+- Mutation run of the SD file (96 mutants, 2 per function): 91 caught, 1 did not build, 4 equivalent survivors:
+  `msdc_clockOk` `max_clk < max` vs `<=` (same value either way), `msdc_verifyClock` `0 == i` (both branches clear
+  the same bit), `msdc_setClock` `diff <= best` vs `<` (no ties for source clocks 98300 and 26000, the only values
+  the code sets) and `msdc_cardSetup` 15000 vs 15001 kHz (no divider of either source clock lands on 15001).
+
+## Boot-device dispatch and image checks (batch 11)
+
+`src/br_bootdev.c`, `src/br_imgverify.c`, `inc/br_bootdev.h`, `inc/br_bl_param.h` (hand-over block layout).
+`brom_bootLoadImage` (0xFFF0A5C8, called by `brom_bootMain`) loops: `brom_bdevLoadAll` loads, `brom_imgVerifyAll`
+checks; when either fails, `brom_bootNextLevel` raises the boot level (0x70004668, up to the highest `min_level` of
+the descriptors, 0x7000466C) and the loop runs again, unless `brom_hwCfgBit8` is set or the kind-9 record and the boot
+entry are fine. Success sets hand-over flag 1.
+
+- Devices: the list at `0xFFF0BE24` ({type, -, mask16}, ended by 10: types 1, 8, 9 with mask 0x3FF) and the mask
+  0x302 (types 1, 8, 9) minus NOR when `brom_hwCfgBit5`, SD when bit 8 and SPI-NAND when bit 6 of 0xA01C0020 are set
+  (0x70004674 mask, 0x70004678 list). A device is tried when its bit is in the mask and its `min_level` (SD: 3) is not
+  below the level (or bit 8 of 0xA01C0120 is set). `brom_bdevSelect(type)` (the drivers call it when their header
+  is valid) records the type at 0x7000408D and ANDs the mask with the list entry's mask.
+- `brom_bdevOpen` (time stamp 10): per list entry, or only the remembered device once one worked: reset records,
+  init, map switch 0, header read into the hand-over block +4; every result is logged with `brom_logF`. A failed
+  header read is undone (map 1, deinit). 0x1006 from any step repeats the attempt. Callbacks for the header read
+  and the load are taken from 0x700064DC/0x700064E0 when the byte 0x700064D8 names the device's type (10: none);
+  nothing in the ROM sets them (only `brom_bdevInit` clears them).
+- Records: hand-over block 0x70002040 (0x8F4 bytes, version word 4) = header block (+4, 0x804) and 8 records of 20
+  bytes (+0x808): load address, length, layout entry, index, state (1 listed, 2 failed, 3 loaded, 4 checked), status
+  (0xFF = not done), detail. `brom_bdevScanLayout` lists used entries ("BBBB", flag bit 0) and remembers one partition
+  each of kind 1 (boot image: `g_brom_bootimg.desc`), 9 (`desc2`) and 10 (RC data, 0x70006594); kinds 9/10 are not
+  counted. `brom_bdevLoadRec` (time stamp 0x15 + 2i): driver lookup, RC data goes to 0x70003640 (refused while the RC
+  area is locked), range groups 0x1F (result must be 1) and 0x20 (must be 3), overlap check, range added, driver load.
+- Checks (`brom_imgVerifyAll`): `sub_FFF05D34`; RC data from 0x70003640 when the RC area is locked (else
+  `sub_FFF061A8`); a certificate marked valid at 0x700051C8; per loaded record `brom_imgVerifyRec` (time stamp
+  0x16 + 2i): GFH sections 0 (FILE_INFO, its type +0x18 = partition kind), 2, 7 (needed for kind 1), 8 and 3 (needed
+  under secure boot), `sub_FFF06234`, signature type +0x1B (kind 3: 2; SBC: 3; else 1 or 3), key = the ROM key when
+  the boot configuration is 2 (request flag 8) or section 3 + 8 (`brom_secWrapB`), then `brom_imgVerify` with the
+  BROM's handle; then an AGBD image marked at 0x700051D0; `sub_FFF06476` (function table entry 7) with the boot
+  records; hand-over flag 8 when `sub_FFF06660` or (`sub_FFF0657C` and not `sub_FFF063BC`). Log tags: L (load),
+  V (verify), R (RC), S (certificate), M (AGBD).
+- `brom_clockUp` / `brom_clockDown` call `brom_uartReinit(1/0)` (function table entry 4, as when USB comes up)
+  around the checks, unless bit 6 of 0xA01C0130 is clear or entry 3 says it is already done; that this is a clock
+  switch is a [guess].
+- `brom_bootModeFromImage` (0xFFF0A878): 0x8000 when bit 8 of 0xA01C0060, 0x4000 when record 8 has 0xC975E033 at
+  +0x2C (both: skip the host checks), 'R' at +0x53 / 'U' at +0x54 of record 7 skip the UART / USB check; ORed into
+  0x7000467C; UART and USB both skipped alone keeps the UART check. Logged as error 7.
+- `bl_uartWaitHost` (0xFFF09880, time stamp 0x13): 150 ms window, restarted per matching byte, for A0 0A 50 05 on the
+  UART (its own copy at 0xFFF0BDA0), same answers as USB. FCR is set to 0x93 first.
+- ROM quirk kept: `brom_imgVerifyRec` reads the key-mode byte even when `brom_imgPickKey` did not set it (a stack
+  byte); the gcc build sets it to 0, the value on a fresh stack (`IMGV_AS_ROM`).
+- `0xFFF0A97E` (bit 0 of 0xA01C0120) was missing from IDA's list (no caller); added to `decomp/funcs_rebased.txt`
+  (652 functions). `0xFFF0A9B8` (copy of 0xA01C0140..0144) and `0xFFF09A6C` have no direct caller either.
+- Byte matching: 14 of the 37 functions match. Most of the rest differ because ADS shares one literal for nearby
+  fixed addresses (`g_brom_bootlevel` and `g_brom_bdevsel` become base + offset, the ROM tables 0xFFF0BDA4/0xFFF0BE24
+  and the function table pointer likewise), where the ROM loads each object's own address: the original code used
+  separate objects (extern variables / tables), so the matching pass needs them as linker-placed symbols.
+  tools/match_c.py now treats an absolute ROM address in the C like the same word in the ROM's literal pool.
 
 ## Compiler (identified 2026-12-13)
 
@@ -373,12 +427,12 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
 ## Open questions / next steps
 0. The USB download path is complete (400/400 functions tested, `tools/usb_scope.py`). Unknown: the meaning of
    the 0xA0710000 block (counter, seed registers), the EPP table at 0xFFF0BD94, and RC sections 3 / 11 words 0-1.
-1. Callees of the boot logic still in ROM: image load `0xFFF0A5C8` (and `0xFFF0A078`, `0xFFF0A3B2`, `0xFFF0A57E`),
-   `0xFFF0A878`, UART host check `0xFFF09880`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
-   `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`; function-table entries
-   `0xFFF004C4`, `0xFFF004E0`, `0xFFF00554`, `0xFFF00558`, `0xFFF0A60E`, `0xFFF063C2`.
-2. Boot devices: all three drivers are done; still ROM: the boot-device dispatch (`0xFFF09EE4`, `0xFFF09D4C`, `0xFFF09E2A`, `0xFFF0A078`) and `0xFFF0A842` (device select).
-   The run-time block list (0x70004574 count, ranges at 0x70004618): which code fills it is still open.
+1. Callees of the boot logic still in ROM: `0xFFF05080`; the security-area helpers the image checks call
+   (`0xFFF05D34`, `0xFFF061A8`, `0xFFF06234`, `0xFFF06476`, `0xFFF0657C`, `0xFFF063BC`, `0xFFF0660C`, `0xFFF06660`,
+   `0xFFF06676`; batch 12); function-table entry `0xFFF063C2`.
+2. Boot devices: drivers and dispatch are done (batch 11). Open: who sets the header/load callbacks at
+   0x700064D8..0x700064E3 (nothing in the ROM does). The run-time block list (0x70004574 count, ranges at
+   0x70004618): which code fills it is still open.
 3. USB driver: done except what the meaning of the detection registers (`0xA0030800`, `0xA0700A00`,
    `0xA0010224` bit 6) is.
 4. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): meaning unknown.

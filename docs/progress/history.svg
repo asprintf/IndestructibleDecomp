@@ -1,10 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" role="img" aria-label="Progress history">
 <style>
 .bg{fill:#fff}.sep{stroke:#fff;stroke-width:2}.sep1{stroke:#fff;stroke-width:1}text{font-family:system-ui,sans-serif;fill:#191919}.m{fill:#666}
-.f1{fill:#0f4a96}.f2{fill:#257de0}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
-.s1{stroke:#0f4a96}.s2{stroke:#257de0}.s3{stroke:#84b9f3}.g{stroke:#d0d7de;stroke-width:1}.l{fill:none;stroke-width:2}
+.f0{fill:#0f4a96}.f1{fill:#2370cd}.f2{fill:#519ced}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
+.s0{stroke:#0f4a96}.s1{stroke:#2370cd}.s2{stroke:#519ced}.s3{stroke:#84b9f3}.g{stroke:#d0d7de;stroke-width:1}.l{fill:none;stroke-width:2}
 @media (prefers-color-scheme:dark){.bg{fill:#191919}.sep{stroke:#191919}.sep1{stroke:#191919}text{fill:#efefef}.m{fill:#9c9c9c}
-.f1{fill:#9dc8f7}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
+.f0{fill:#cce3fd}.f1{fill:#84b9f3}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}
+.s0{stroke:#cce3fd}.s1{stroke:#84b9f3}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>
 <rect class="bg" width="640" height="300" rx="8"/>
 <text x="20" y="26" font-size="15" font-weight="600">Functions over time</text>
@@ -20,19 +21,19 @@
 <text class="m" font-size="11" x="46" y="44.0" text-anchor="end">1000</text>
 <text class="m" font-size="11" x="52.0" y="278" text-anchor="middle">2026-12-11</text>
 <text class="m" font-size="11" x="470.0" y="278" text-anchor="middle">2026-12-13</text>
-<polyline class="l s3" points="52.0,228.4 261.0,165.9 470.0,140.4"/>
+<polyline class="l s3" points="52.0,228.4 261.0,165.9 470.0,120.6"/>
 <circle class="f3 sep" cx="52.0" cy="228.4" r="4.5"><title>2026-12-11 identified: 128</title></circle>
 <circle class="f3 sep" cx="261.0" cy="165.9" r="4.5"><title>2026-12-12 identified: 417</title></circle>
-<circle class="f3 sep" cx="470.0" cy="140.4" r="4.5"><title>2026-12-13 identified: 535</title></circle>
-<polyline class="l s2" points="52.0,232.0 261.0,168.3 470.0,142.8"/>
+<circle class="f3 sep" cx="470.0" cy="120.6" r="4.5"><title>2026-12-13 identified: 627</title></circle>
+<polyline class="l s2" points="52.0,232.0 261.0,168.3 470.0,122.9"/>
 <circle class="f2 sep" cx="52.0" cy="232.0" r="4.5"><title>2026-12-11 reconstructed (all): 111</title></circle>
 <circle class="f2 sep" cx="261.0" cy="168.3" r="4.5"><title>2026-12-12 reconstructed (all): 406</title></circle>
-<circle class="f2 sep" cx="470.0" cy="142.8" r="4.5"><title>2026-12-13 reconstructed (all): 524</title></circle>
-<polyline class="l s1" points="52.0,232.0 261.0,168.3 470.0,142.8"/>
+<circle class="f2 sep" cx="470.0" cy="122.9" r="4.5"><title>2026-12-13 reconstructed (all): 616</title></circle>
+<polyline class="l s1" points="52.0,232.0 261.0,168.3 470.0,122.9"/>
 <circle class="f1 sep" cx="52.0" cy="232.0" r="4.5"><title>2026-12-11 tested: 111</title></circle>
 <circle class="f1 sep" cx="261.0" cy="168.3" r="4.5"><title>2026-12-12 tested: 406</title></circle>
-<circle class="f1 sep" cx="470.0" cy="142.8" r="4.5"><title>2026-12-13 tested: 524</title></circle>
-<text font-size="12" x="480.0" y="144.4">identified <tspan class="m">535</tspan></text>
-<text font-size="12" x="480.0" y="158.4">reconstructed (all) <tspan class="m">524</tspan></text>
-<text font-size="12" x="480.0" y="172.4">tested <tspan class="m">524</tspan></text>
+<circle class="f1 sep" cx="470.0" cy="122.9" r="4.5"><title>2026-12-13 tested: 616</title></circle>
+<text font-size="12" x="480.0" y="124.6">identified <tspan class="m">627</tspan></text>
+<text font-size="12" x="480.0" y="138.6">reconstructed (all) <tspan class="m">616</tspan></text>
+<text font-size="12" x="480.0" y="152.6">tested <tspan class="m">616</tspan></text>
 </svg>

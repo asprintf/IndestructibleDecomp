@@ -446,7 +446,7 @@ kal_uint32 snand_init(void)
    snand_dev_t *dev = (snand_dev_t *)SNAND_DEV_ADDR;
    kal_uint32   on  = 1;
 
-   sub_FFF0AA24(dev);
+   brom_bdevSetCtx(dev);
    snand_devInit(dev);
    snand_powerOn(on, 0x30C77FFF);
    return 0;
@@ -534,7 +534,7 @@ kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
       ret = SNAND_ERR_NO_DEVICE;
       goto out;
    }
-   sub_FFF0A842(8);
+   brom_bdevSelect(8);
    bl_timeStampMark(SNAND_TS_PROBE, 0);
    st = snand_probe(&page, hdr);
    bl_timeStampMark(SNAND_TS_PROBE, 1);

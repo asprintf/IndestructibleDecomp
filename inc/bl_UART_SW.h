@@ -32,7 +32,10 @@ extern kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_i
 extern void      bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud);        /* sub_FFF0996A */
 extern void      bl_uartBaudHook(void);                                    /* nullsub_13 (0xFFF099CC) */
 extern void      bl_uartWaitTxEmpty(void);                                 /* sub_FFF09942 */
+extern kal_uint32 bl_uartWaitHost(void);                                  /* sub_FFF09880 */
 
 #define BL_UART_TX_WAIT_MS   (3)     /* bl_uartWaitTxEmpty gives up after 3 ms  [dump] */
+#define BL_UART_HOST_WAIT_MS (150)   /* bl_uartWaitHost window, restarted per matching byte  [dump] */
+#define BL_TS_UART_HOST      (0x13)  /* time stamp id of bl_uartWaitHost  [dump] */
 
 #endif /* __BL_UART_SW_H__ */

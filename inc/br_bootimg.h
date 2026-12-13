@@ -12,8 +12,10 @@
  * ------------
  *   Accessors of the boot image information block at 0x70006554: two
  *   descriptors with a 16-bit status, and pointers to the records of types
- *   0, 2, 7 and 8 found in the loaded image.  What fills the block
- *   (sub_FFF0A5C8 and its callees) is not reconstructed yet.
+ *   0, 2, 7 and 8 found in the loaded image.  The descriptors are image
+ *   records (br_header_block.h): kind 1 and kind 9, set by
+ *   brom_bdevScanLayout; the section pointers come from brom_imgVerifyRec.
+ *   The block lies inside g_brom_bdev_state (br_bootdev.h).
  *
  * Source:
  * -------

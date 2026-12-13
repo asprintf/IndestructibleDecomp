@@ -46,6 +46,10 @@ extern kal_uint32 brom_hwCfg20Bit2Clear(void);            /* sub_FFF0A988 */
 extern kal_uint32 brom_hwCfg20Bit3(void);                 /* sub_FFF0A99A */
 extern kal_uint32 brom_hwCfg30Lo16(void);                 /* sub_FFF0A9A4 */
 extern kal_uint32 brom_hwCfg38Lo16(void);                 /* sub_FFF0A9AE */
+extern kal_uint32 brom_hwCfg20Bit8(void);                 /* sub_FFF0A960, 1: no SD boot */
+extern kal_uint32 brom_hwCfg20Bit6(void);                 /* sub_FFF0A974, 1: no SPI-NAND boot */
+extern kal_uint32 brom_hwCfg120Bit0(void);                /* sub_FFF0A97E, no caller */
+extern void       brom_hwCfgRead140(kal_uint32 *out);     /* sub_FFF0A9B8, no caller */
 extern kal_uint32 brom_a0700Bit5(void);                   /* sub_FFF064F8 */
 extern kal_uint32 brom_a0700Bit5Set(void);                /* sub_FFF064D4 */
 extern kal_uint32 brom_one(void);                         /* sub_FFF06508 */

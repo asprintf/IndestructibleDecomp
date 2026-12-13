@@ -38,19 +38,19 @@
  {
   "day": "2026-12-13",
   "sha": "worktree",
-  "tested": 524,
+  "tested": 616,
   "reconstructed": 0,
   "named": 11,
-  "unidentified": 116,
-  "total": 651,
+  "unidentified": 25,
+  "total": 652,
   "bytes": {
-   "tested": 32798,
+   "tested": 41920,
    "reconstructed": 0,
    "named": 376,
-   "unidentified": 10738,
-   "total": 43912,
-   "matched": 5344
+   "unidentified": 1626,
+   "total": 43922,
+   "matched": 7000
   },
-  "matched": 194
+  "matched": 233
  }
 ]

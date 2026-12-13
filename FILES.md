@@ -7,7 +7,7 @@ file names the user provided (names only; the contents are ours).
 
 | File | Contents | Name evidence | Behaviour evidence |
 |---|---|---|---|
-| src/bl_UART.c, inc/bl_UART_SW.h | `bl_uartPutChar`, `bl_uartGetChar`, UART transport (`bl_uartReadBytes`, `bl_uartWriteBytes`, `bl_uartWaitTxEmpty`) | [guess] | [dump] tested |
+| src/bl_UART.c, inc/bl_UART_SW.h | `bl_uartPutChar`, `bl_uartGetChar`, UART host check `bl_uartWaitHost`, UART transport (`bl_uartReadBytes`, `bl_uartWriteBytes`, `bl_uartWaitTxEmpty`) | [guess] | [dump] tested |
 | src/bl_time_stamp_util.c, inc/bl_time_stamp_util.h | `bl_getTick`, `bl_isTimeout`, `bl_msToTicks` | [guess] | [dump] tested |
 | src/usbdl_usb.c, inc/usbdl_usb.h | `usbdl_log_print`, `usbdl_hostWait`, state struct | [guess] | [dump] tested |
 | src/usbdl_usb.c (more) | `usbdl_readBytes`, `usbdl_writeBytes`; detection `usbdl_detect`, start handshake `usbdl_waitStartCmd`, event log, ACM registration, byte layer (`usbdl_sendByte`, `usbdl_flush`, `usbdl_recvByte*`) (35 in all) | [guess] | [dump] tested |
@@ -16,8 +16,8 @@ file names the user provided (names only; the contents are ours).
 | src/usbdl_usbacm_drv.c | CDC-ACM function: class requests, communication/data/vendor interfaces (20) | ours | [dump] tested |
 | src/br_ftab.c, inc/br_ftab.h | function table at 0x70004060: wrappers and entries 0, 2..5 (clock set-up) (9) | ours | [dump] tested |
 | src/br_dacmd.c, inc/br_dacmd.h | download-agent and security commands: SEND_DA, JUMP_DA, JUMP_BL, SEND_CERT, SEND_AUTH, SEND_EPP, 0x88, 0xDA, 0xE3..0xE6, DA block list (15) | ours | [dump] tested |
-| src/br_GFH_parser.c, inc/br_GFH.h | GFH section list ("MMM", FILE_INFO first, "EEEE" end): section search (2) | [hint] | [dump] tested |
-| src/br_GFH_file_info.c | FILE_INFO, layout, block, certificate and AGBD section checks (5) | [hint] | [dump] tested |
+| src/br_GFH_parser.c, inc/br_GFH.h | GFH section list ("MMM", FILE_INFO first, "EEEE" end): section search (3) | [hint] | [dump] tested |
+| src/br_GFH_file_info.c | FILE_INFO, layout, area, block, certificate and AGBD section checks (6) | [hint] | [dump] tested |
 | src/br_GFH_epp_param.c | EPP_PARAM section test and probe (2) | [hint] | [dump] tested |
 | src/br_imgrange.c, inc/br_imgrange.h | image range list for the memory commands, scrub before a DA runs (3) | ours | [dump] tested |
 | src/br_seccfg.c, inc/br_seccfg.h | security configuration bits (0xA01C0060/0130), key registers and control word (0xA0110000), reboot path (function table entry 7), crypto size checks (33) | ours | [dump] tested |
@@ -29,6 +29,9 @@ file names the user provided (names only; the contents are ours).
 | inc/br_sd_flash_spi_nand.h | SPI-NAND types handed to the next stage: "NFIINFO" record, device context, ops table 0xFFF0B440 | [hint] | [dump] |
 | src/br_sd_flash_spi_nand.c, inc/br_sd_flash_spi_nand.h | SPI-NAND boot device (type 8, controller 0xA0240000, ops table 0xFFF0B440): probe and record vote, bad blocks, page reads, header/image/load (41) | ours | [dump] tested (chip model) |
 | src/br_sd_flash_msdc.c, inc/br_sd_flash_msdc_export_v1.h | SD boot device (type 9, controller 0xA0270000, ops table 0xFFF0B460): card set-up, block reads, clock tuning, header/image/load (54) | ours | [dump] tested (card model) |
+| src/br_bootdev.c, inc/br_bootdev.h | boot from a device: device mask and list (0xFFF0BE24), device search and header read, layout scan, image records and their load, select (19) | ours | [dump] tested (drivers stubbed) |
+| src/br_imgverify.c | checks of the loaded images (sections, signature type, key, signature), RC/certificate/AGBD hooks, boot levels, load loop, clock up/down, boot mode from the image (12) | ours | [dump] tested (security callees stubbed) |
+| inc/br_bl_param.h | hand-over block at 0x70002040 as a structure (header block, 8 image records, flags) | [hint] | [dump] |
 | src/sfnor.c, inc/sfnor.h | serial NOR boot device (type 1, controller 0xA0140000, flash window at 0): header/image/load, READ ID, pins (25); `brom_flashMapOn/Off` in src/br_main.c | ours | [dump] tested (chip model) |
 | src/br_sha1.c, inc/br_sha1.h | SHA-1 (hash descriptor 0xFFF0BC34): start/run ops, init, update, pad, final, compression (ARM in ROM) (9) | ours | [dump] tested; matches hashlib |
 | src/br_rsa.c, inc/br_rsa.h | RSA engine (descriptor 0xFFF0BC1C): 16-bit-limb big numbers, long division, Montgomery multiplication, modexp, block runner, start/run ops (22) | ours | [dump] tested; matches Python pow for 1024/2048 bits |
@@ -48,9 +51,9 @@ file names the user provided (names only; the contents are ours).
 | src/br_mpu.c, inc/br_mpu.h | protection-controller routines (11 functions) and wrappers (15: `brom_mpuStart`, `brom_mpuProgramRegions`, ...) | ours (`MPU` is a [guess]) | [dump] tested; live read in docs/live_reads.md |
 | src/br_main.c, inc/br_main.h | `brom_main`, `brom_haltIfMpuEnabled`, `brom_mpuCheck`, `brom_mpuIsEnabled` | ours | [dump] tested (incl. hang/return) |
 | src/bl_time_stamp_util.c (more) | `bl_timeStampInit`, `bl_timeStampClear` ("TIME"/"STMP" hand-over block at 0x70004764) | [guess] | [dump] tested |
-| src/br_hwcfg.c, inc/br_hwcfg.h | configuration bits (0xA01C0000/0020/0030/0038/0120/0130, 0xA0700A00), boot configuration 0xA0110000, ready wait (17) | ours | [dump] tested; bit meanings [guess] |
+| src/br_hwcfg.c, inc/br_hwcfg.h | configuration bits (0xA01C0000/0020/0030/0038/0120/0130/0140, 0xA0700A00), boot configuration 0xA0110000, ready wait (21) | ours | [dump] tested; bit meanings [guess] |
 | src/br_log.c, inc/br_log.h | boot log buffer and records, status words (12 functions) | ours | [dump] tested |
-| src/br_boot.c, inc/br_boot.h | `brom_bootMain`, prelude, image check, failure path, hand-over, jump (14) | ours | [dump] tested (callees stubbed) |
+| src/br_boot.c, inc/br_boot.h | `brom_bootMain`, prelude, image check, failure path, hand-over, jump, device context slot (16) | ours | [dump] tested (callees stubbed) |
 | src/br_retry.c, inc/br_retry.h | boot retry through a watchdog reset (8) | ours | [dump] tested |
 | src/br_range.c, inc/br_range.h | memory range overlap checks (5) | ours | [dump] tested |
 | src/br_bootimg.c, inc/br_bootimg.h | boot image information accessors (5) | ours | [dump] tested; record meaning [guess] |

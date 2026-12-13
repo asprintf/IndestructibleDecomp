@@ -39,7 +39,8 @@ typedef void (*brom_bdev_cb_t)(kal_uint32 stage, kal_uint32 status, void *buf, k
 /* Device descriptor (ROM table 0xFFF0BDA4).  [dump] */
 typedef struct
 {
-   kal_uint32  type;                                                     /* +0x00 */
+   kal_uint8   type;                                                     /* +0x00 */
+   kal_uint8   pad_01[3];
    kal_uint32  (*init)(void);                                            /* +0x04 */
    kal_uint32  (*deinit)(void);                                          /* +0x08 */
    void        (*map)(kal_uint32 off);                                   /* +0x0C may be 0 */
@@ -57,8 +58,11 @@ extern void **const g_brom_bdev_slot;
 /* Status word next to the log (0x70004540).  [dump] */
 #define g_brom_bdev_detail       (*(volatile kal_uint32 *)0x70004540)
 
-/* Not reconstructed (ROM). */
-extern void       sub_FFF0A842(kal_uint32 type);                         /* select the boot device */
-extern void       sub_FFF0AA24(void *ctx);                               /* store the context pointer */
+/* Descriptor table in the ROM, ended by type 10.  [dump] */
+#define BROM_BDEV_TABLE          ((const brom_bdev_desc_t *)0xFFF0BDA4)
+#define BROM_BDEV_END            (10)
+
+extern void       brom_bdevSelect(kal_uint32 type);                      /* sub_FFF0A842, br_bootdev.c */
+extern void       brom_bdevSetCtx(void *ctx);                            /* sub_FFF0AA24, br_boot.c */
 
 #endif /* __BR_SHARED_FLASH_DRV_H__ */

@@ -18,13 +18,14 @@
  * -------
  *   ROM 0xFFF08208, 0xFFF082C0, 0xFFF0835C, 0xFFF08376, 0xFFF0839C,
  *       0xFFF083B8, 0xFFF083C8, 0xFFF083D0, 0xFFF084A8, 0xFFF08526,
- *       0xFFF08528, 0xFFF085A0, 0xFFF0863E, 0xFFF08734
+ *       0xFFF08528, 0xFFF085A0, 0xFFF0863E, 0xFFF08734, 0xFFF0AA20, 0xFFF0AA24, 0xFFF0AA30
  *   File name: [guess] (no original name known)
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
  *============================================================================
  ****************************************************************************/
 #include "bl_time_stamp_util.h"
+#include "bl_UART_SW.h"
 #include "usbdl_usb.h"
 #include "br_io.h"
 #include "br_log.h"
@@ -38,6 +39,8 @@
 #include "br_cmd.h"
 #include "br_clib.h"
 #include "br_secflow.h"
+#include "br_bl_param.h"
+#include "br_bootdev.h"
 
 /**********************************************************
 Description : SRAM set-up before the boot: clear the "RESV" area unless
@@ -274,20 +277,20 @@ void brom_bootPrelude(void)
       brom_logError(v & 0xFFFF, 0);
    }
 
-   sub_FFF0AA20();
+   brom_nullsub_AA20();
    sub_FFF05080();
    brom_sramInit();
-   sub_FFF09CCA();
+   brom_bdevInit();
    brom_mpuStart();
 }
 
 /**********************************************************
 Description : Boot logic.  Loads the image, then enters the command loop
-              when a host is found on the UART (sub_FFF09880) or sends the
+              when a host is found on the UART (bl_uartWaitHost) or sends the
               USB start command; otherwise checks the image and jumps to it.
 Input       : None
 Output      : does not return
-Assumptions : was sub_FFF085A0 (0xFFF085A0).  sub_FFF0A878 != 0 skips both
+Assumptions : was sub_FFF085A0 (0xFFF085A0).  brom_bootModeFromImage != 0 skips both
               host checks; bits 0/1 of g_brom_boot_mode skip one each.
 ***********************************************************/
 void brom_bootMain(void)
@@ -299,12 +302,12 @@ void brom_bootMain(void)
    brom_bootPrelude();
 
    bl_timeStampMark(9, 0);
-   g_brom_log.status = sub_FFF0A5C8();
+   g_brom_log.status = brom_bootLoadImage();
    bl_timeStampMark(9, 1);
 
-   if (0 == sub_FFF0A878())
+   if (0 == brom_bootModeFromImage())
    {
-      if ((0 == (g_brom_boot_mode & 1)) && (0 != sub_FFF09880()))
+      if ((0 == (g_brom_boot_mode & 1)) && (0 != bl_uartWaitHost()))
       {
          host = KAL_TRUE;
       }
@@ -452,8 +455,31 @@ void brom_handoffTables(void)
    }
 }
 
+/**********************************************************
+Description : Empty.
+Input       : None
+Output      : None
+Assumptions : was nullsub_16 (0xFFF0AA20).  Called by the boot prelude.
+***********************************************************/
+void brom_nullsub_AA20(void)
+{
+}
+
+/**********************************************************
+Description : Store the active boot device context in the hand-over block
+              (+0x8D4, 0x70002914).
+Input       : ctx
+Output      : None
+Assumptions : was sub_FFF0AA24 (0xFFF0AA24).  The SPI-NAND driver passes
+              its device context.
+***********************************************************/
+void brom_bdevSetCtx(void *ctx)
+{
+   g_brom_bl_param.tables[5] = (kal_uint32)ctx;
+}
+
 /* Hand-over slot of the active boot device context (0x70002914, set by
- * sub_FFF0AA24).  The ROM keeps its address in this constant (0xFFF0BE58),
+ * brom_bdevSetCtx).  The ROM keeps its address in this constant (0xFFF0BE58),
  * which the device drivers load by name.  [dump] */
 void **const g_brom_bdev_slot = (void **)0x70002914;
 

@@ -38,6 +38,7 @@
 
 /* Status codes.  [dump] values, meaning [guess] */
 #define BROM_IMG_ERR_NOT_FOUND   (0x8001)
+#define BROM_IMG_ERR_OUT_NULL    (0x8002)
 #define BROM_IMG_ERR_SECTION     (0x8004)
 #define BROM_IMG_ERR_HEADER      (0x8005)
 #define BROM_IMG_ERR_SIZE        (0x8006)
@@ -46,6 +47,7 @@
 #define BROM_IMG_ERR_REGION      (0x8009)
 #define BROM_IMG_ERR_LIMIT       (0x800A)
 #define BROM_IMG_ERR_ALIGN       (0x800C)
+#define BROM_IMG_ERR_SEC_NULL    (0x8101)
 #define BROM_IMG_ERR_CERT_NULL   (0x8104)
 #define BROM_IMG_ERR_CERT_SIG    (0x8105)
 #define BROM_IMG_ERR_BLK_NULL    (0x8107)
@@ -53,6 +55,8 @@
 #define BROM_IMG_ERR_BLK_RANGE   (0x8109)
 #define BROM_IMG_ERR_AGBD_NULL   (0x810B)
 #define BROM_IMG_ERR_AGBD_SIG    (0x810C)
+#define BROM_IMG_ERR_AREA        (0x7004)
+#define BROM_IMG_ERR_AREA_FULL   (0x7007)
 
 /* EPP parameter block in the hand-over block.  [dump] */
 #define BROM_EPP_PARAM_ADDR      (0x70002648)
@@ -60,8 +64,11 @@
 extern kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint32 type,
                                       const kal_uint8 **out, kal_uint32 index);  /* sub_FFF099D0 */
 extern kal_uint32 brom_imgFindFirst(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out); /* sub_FFF09A5A */
+extern kal_uint32 brom_imgFindNth(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out,
+                                  kal_uint32 index);                           /* sub_FFF09A6C */
 extern kal_uint32 brom_imgCheckFileInfo(const kal_uint8 *img);                 /* sub_FFF09A9C */
 extern kal_uint32 brom_imgCheckLayout(const kal_uint8 *img);                   /* sub_FFF09AF0 */
+extern kal_uint32 brom_imgCheckArea(const kal_uint8 *img, const kal_uint8 *sec); /* sub_FFF09B68 */
 extern kal_uint32 brom_imgCheckBlocks(const kal_uint8 *img, const kal_uint8 *auth); /* sub_FFF09BC8 */
 extern kal_uint32 brom_imgCheckCert(const kal_uint8 *img, const kal_uint8 *cert);   /* sub_FFF09C0C */
 extern kal_uint32 brom_imgCheckAgbd(const kal_uint8 *img, const kal_uint8 *sec);    /* sub_FFF09C48 */

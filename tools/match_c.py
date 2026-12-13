@@ -190,7 +190,11 @@ def compare(rom, obj, name, addr):
             return None
         w = struct.unpack_from("<I", data, p)[0]
         s = obj.rel.get((sec, p))
-        return obj.describe(s, w) if s else w
+        if s:
+            return obj.describe(s, w)
+        # an absolute ROM address in the C (a ROM table or constant used by address) means the
+        # same as that word in the ROM's literal pool
+        return rom.word(w) if BASE <= w < BASE + len(rom.data) else w
     def r_call(i, t):
         return rom.target(t)
     def r_lit(lo):

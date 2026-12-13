@@ -35,9 +35,10 @@
 #define BROM_HANDOFF_WORDS_OFS   (0x8BC)    /* 6 words, see brom_prepareHandoff */
 #define BROM_HANDOFF_TABLES_OFS  (0x8C0)    /* ROM table pointers, see brom_handoffTables */
 #define g_brom_handoff_flags     (*(volatile kal_uint32 *)(BROM_HANDOFF_ADDR + BROM_HANDOFF_FLAGS_OFS))
-#define BROM_HANDOFF_F_IMAGE     (0x01)     /* image found (set by sub_FFF0A5C8)  [dump] */
+#define BROM_HANDOFF_F_IMAGE     (0x01)     /* image found (set by brom_bootLoadImage)  [dump] */
 #define BROM_HANDOFF_F_USBDL     (0x02)     /* start command received, entering the command loop */
 #define BROM_HANDOFF_F_RETRY     (0x04)     /* this boot is a retry               */
+#define BROM_HANDOFF_F_SEC8      (0x08)     /* set by brom_imgVerifyAll after security checks, meaning [unknown] */
 #define BROM_HANDOFF_F_NO_START  (0x10)     /* start command not received         */
 
 /* Kept across resets while its signature "RESV" is present.  [dump] */
@@ -90,11 +91,7 @@ extern kal_uint32 usbdl_comModePin(void);          /* sub_FFF0366C */
 extern kal_uint32 usbdl_detect(void);              /* sub_FFF0357A */
 extern kal_uint32 brom_a0710WaitLong(void);        /* sub_FFF04E44, br_sec.c */
 extern void       sub_FFF05080(void);
-extern kal_uint32 sub_FFF09880(void);
-extern void       sub_FFF09CCA(void);
-extern kal_uint32 sub_FFF0A5C8(void);
-extern kal_uint32 sub_FFF0A878(void);
-extern void       sub_FFF0AA20(void);
+extern void       brom_nullsub_AA20(void);           /* 0xFFF0AA20 */
 extern void       brom_handoffTables(void);          /* sub_FFF0AA30 */
 
 #endif /* __BR_BOOT_H__ */

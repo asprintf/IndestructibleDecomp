@@ -16,7 +16,7 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF099D0 .. 0xFFF09A6B
+ *   ROM 0xFFF099D0 .. 0xFFF09A9B
  *   File name: [hint]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -113,4 +113,23 @@ Assumptions : was sub_FFF09A5A (0xFFF09A5A).
 kal_uint32 brom_imgFindFirst(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out)
 {
    return brom_imgFindSection(img, 0, type, out, 0);
+}
+
+/**********************************************************
+Description : index-th section of a type, with a checked output pointer.
+Input       : img, type, out -- set to NULL first; index
+Output      : 0x8002 when out is NULL, else as brom_imgFindSection
+Assumptions : was sub_FFF09A6C (0xFFF09A6C).  No direct caller in the ROM.
+***********************************************************/
+kal_uint32 brom_imgFindNth(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out,
+                           kal_uint32 index)
+{
+   if (0 == out)
+   {
+      return BROM_IMG_ERR_OUT_NULL;
+   }
+
+   *out = 0;
+
+   return brom_imgFindSection(img, 0, type, out, index);
 }

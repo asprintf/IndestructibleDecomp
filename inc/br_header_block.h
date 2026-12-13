@@ -57,16 +57,37 @@ typedef struct
    kal_uint32 flags;          /* +0x10 bit 0: entry used                       */
 } brom_brlyt_entry_t;
 
+/* Boot layout as a structure (the hand-over block holds one, br_bl_param.h).  [dump] */
+typedef struct
+{
+   kal_uint32         hdr[BROM_BRLYT_END_WORD + 2];   /* +0x00 "BRLYT", word 3 = end of the boot area */
+   brom_brlyt_entry_t entry[BROM_BRLYT_ENTRIES];      /* +0x14 */
+} brom_brlyt_t;
+
+/* Partition kinds (brom_brlyt_entry_t.kind) the boot logic treats specially.
+ * [dump] values, names [guess] */
+#define BROM_PART_BOOT           (1)     /* the image to boot; one only                 */
+#define BROM_PART_KIND3          (3)     /* needs no section 3; FILE_INFO +0x1B must be 2 */
+#define BROM_PART_KIND9          (9)     /* one only; not counted as a boot image       */
+#define BROM_PART_RC             (10)    /* loaded to 0x70003640 and checked as RC data  */
+
+/* Record states (brom_bdev_rec_t.state).  [dump] values, names [guess] */
+#define BROM_REC_FREE            (0)
+#define BROM_REC_LISTED          (1)     /* used entry in the layout (brom_bdevScanLayout) */
+#define BROM_REC_FAILED          (2)     /* lookup or load failed (brom_bdevLoadRec)       */
+#define BROM_REC_LOADED          (3)
+#define BROM_REC_CHECKED         (4)     /* signature checked (brom_imgVerifyRec)          */
+
 /* Image record (8 x 20 bytes at 0x70002848).  [dump] */
 typedef struct
 {
    kal_uint32                load_addr;  /* +0x00 */
    kal_uint32                load_len;   /* +0x04 */
    const brom_brlyt_entry_t *part;       /* +0x08 */
-   kal_uint8                 unk_0c;
-   kal_uint8                 state;      /* +0x0D */
-   kal_uint16                status;     /* +0x0E */
-   kal_uint16                detail;     /* +0x10 */
+   kal_uint8                 index;      /* +0x0C record number                         */
+   kal_uint8                 state;      /* +0x0D BROM_REC_*                            */
+   kal_uint16                status;     /* +0x0E 0xFF: not done yet                    */
+   kal_uint16                detail;     /* +0x10 copy of g_brom_bdev_detail            */
    kal_uint16                unk_12;
 } brom_bdev_rec_t;
 

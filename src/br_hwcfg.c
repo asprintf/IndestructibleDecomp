@@ -17,7 +17,7 @@
  * Source:
  * -------
  *   ROM 0xFFF0A9D0, 0xFFF0A9DA, 0xFFF0A9EC, 0xFFF0A940, 0xFFF0A94C, 0xFFF0A956,
- *       0xFFF06616, 0xFFF08890, 0xFFF088F4, 0xFFF0A988 .. 0xFFF0A9B7,
+ *       0xFFF06616, 0xFFF08890, 0xFFF088F4, 0xFFF0A960 .. 0xFFF0A9CF,
  *       0xFFF064D4 .. 0xFFF0650B
  *   File name: [guess] (no original name known)
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
@@ -231,6 +231,58 @@ Assumptions : was sub_FFF0A9AE (0xFFF0A9AE).
 kal_uint32 brom_hwCfg38Lo16(void)
 {
    return DRV_Reg32(BROM_HWCFG_BASE + 0x38) & 0xFFFF;
+}
+
+/**********************************************************
+Description : Bit 8 of 0xA01C0020: when set, the SD card is not tried as a
+              boot device (brom_bdevMask).
+Input       : None
+Output      : 0 or 1
+Assumptions : was sub_FFF0A960 (0xFFF0A960).
+***********************************************************/
+kal_uint32 brom_hwCfg20Bit8(void)
+{
+   return (DRV_Reg32(BROM_HWCFG_020) >> 8) & 1;
+}
+
+/**********************************************************
+Description : Bit 6 of 0xA01C0020: when set, the SPI-NAND is not tried as
+              a boot device (brom_bdevMask).
+Input       : None
+Output      : 0 or 1
+Assumptions : was sub_FFF0A974 (0xFFF0A974).
+***********************************************************/
+kal_uint32 brom_hwCfg20Bit6(void)
+{
+   return (DRV_Reg32(BROM_HWCFG_020) >> 6) & 1;
+}
+
+/**********************************************************
+Description : Bit 0 of 0xA01C0120.
+Input       : None
+Output      : 0 or 1
+Assumptions : was sub_FFF0A97E (0xFFF0A97E).  No caller in the ROM (not
+              in IDA's function list either; found between its neighbours).
+***********************************************************/
+kal_uint32 brom_hwCfg120Bit0(void)
+{
+   return DRV_Reg32(BROM_HWCFG_120) & 1;
+}
+
+/**********************************************************
+Description : Copy the two words at 0xA01C0140 into out[0..1].
+Input       : out
+Output      : None
+Assumptions : was sub_FFF0A9B8 (0xFFF0A9B8).  No direct caller in the ROM.
+***********************************************************/
+void brom_hwCfgRead140(kal_uint32 *out)
+{
+   kal_uint32 i;
+
+   for (i = 0; i < 2; i++)
+   {
+      out[i] = DRV_Reg32(BROM_HWCFG_BASE + 0x140 + 4 * i);
+   }
 }
 
 /**********************************************************

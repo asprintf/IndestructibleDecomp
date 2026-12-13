@@ -158,7 +158,7 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 
 ## Download-agent and security commands (batch 5)
 
-- All command handlers are now C (`src/brom_dacmd.c`). The crypto checks they call (`sub_FFF05xxx`) are still ROM; tests stub them.
+- All command handlers are now C (`src/brom_dacmd.c`). The checks they call are in `src/brom_secflow.c` (batch 8).
 - One-shot flags after `g_brom_cmd_wrote` (0x7000456C): +1 SEND_CERT, +2 SEND_AUTH, +3 0x88, +4 0xE3, +5 0xE5, +6 SEND_EPP. A repeat gets 0x1D0C.
 - DA blocks: count at 0x70004574, then 10 × {addr, len, addr+len-sig, sig} at 0x70004578; their ranges also go to 0x70004618 (the list the memory commands check). JUMP_DA must land in [addr, code_end).
 - SEND_DA / SEND_EPP first run `brom_imgScrub` (0xFFF0A6B0): loaded images of type 9/10 go to the range list at 0x700064E4, every other loaded image is filled with 0x42; the result (always 0x1016) goes to the boot status word.
@@ -184,6 +184,40 @@ Three algorithm descriptors in ROM data, each `{word, op1, op2, op3[, op4]}`:
 ROM quirks reproduced: the quotient-digit search reads table entry 0 (never written) for digit 0, and loops forever when that entry is not zero or when a digit above 0xFFFF would be needed; the Montgomery multiplication loops forever when one subtraction does not reduce the result; `brom_rsaExp` with an input length of 0 walks backwards through memory; `brom_rsaExp` always decrements `busy`, also when it refused because the engine was busy.
 
 Harness: `check(..., canon=[addr])` for words the ROM fills with a pointer to a caller's local structure (`brom_rsaSetMod` keeps a pointer to `brom_rsaExp`'s local modulus): on both sides such a stack pointer is replaced by the words it points to before the memory comparison.
+
+## Signature service and check flows (batch 8)
+
+Service table at `0xFFF0BBCC` (hand-over block +0x8DC), 20 entries: work-size checks, request set-up, image verify, hardware
+decrypt/encrypt, signature verify, cipher jobs, hash job, the three algorithm tables and the engine kick. Handle
+`*0xFFF0BBC0` = 0x70005248 `{out, out_len, progress, release}`, work areas `*0xFFF0BBC4` / `*0xFFF0BBC8` (both 0x70005258).
+Every op takes `(handle, work, argument block, opt)`; a status below 0xFF is success.
+
+- `src/brom_secsvc.c` (`0xFFF067E8..0xFFF06E63`): `brom_sigVerifyEx` hashes the data, runs the public-key op on the
+  signature and compares; `progress(7/8)` and `release(7/8, ...)` are called on every exit. `brom_imgVerify` takes the
+  header (section 0): type byte +27 (0 none, 1 hash only, 2 RSA block of at least 256 bytes, 3/4), length +0x20,
+  signature length +0x2C. `brom_cipherJob` runs a three-step key ladder (flags 0x5B, then a restart) before the main pass;
+  the ladder calls the decrypt op even for an encrypt job.
+- `src/brom_secflow.c` (`0xFFF0505C..0xFFF05A8F`, `0xFFF05DBC..0xFFF061A7`), one flow per command:
+  - SEND_CERT: header, signature type 2, section 4 (key +0x44, ME ID +0x30), optional counter section 12. Success sets
+    0x700051C8 = {0x3B6C243C, 0x0F843E0A} and 0x70004214/18/1C (section, image, length); failure clears them.
+  - SEND_AUTH: section 5 (block list, keys at +0x174 image, +0x380 challenge, +0x58C DA blocks; digests at +0x34) to
+    0x70004220/24/28.
+  - 0xE3: seed = three 16-bit registers at 0xA0710014..1C, slot = seed & 3 (0x7000422C), 16 bytes at 0x700042A0 + 16 slot
+    through `brom_secWrapC`; the response is an RSA public op whose last 16 bytes must equal the slot.
+  - SEND_DA blocks: SHA-1 + RSA with the DA key, and with auth flags bit 0 the digest must also equal list entry `index`.
+  - 0x88 (kind 6, section 6, key table B, ME ID +0x10) and SEND_EPP (kind 7, signature only when 0xA01C0130 bit 9) call
+    the image's code at image + header +0x30; EPP gets `(arg, arg_len, EPP parameter block, 0xFFF0BD94)` and both areas
+    are filled with 0x45 afterwards.
+  - Counter block at 0xA0710200 (16-bit registers: +0 control, +4 seed, +0x10/+0x14 id, +0x18 value), written between
+    `brom_a0710Unlock`/`Lock` and read back. 0xE4 makes a new id from `rand` seeded by the seed register (or a random
+    pool at 0x70004330) and `brom_secWrapC`; a certificate's section 12 must carry the id and counts the value down.
+  - "RC" record at 0x700051DC (magic "RC_INIT", 0x6C bytes): 0xE5 loads an image of kind 10 (sections 3 and 11, 1..4
+    digests after header +0x28), whose root must not change and whose version must not go down; `brom_rcCheck` (via
+    `brom_secWrapB`) accepts only listed digests at or above the kept index.
+- Harness: hooks read stack argument blocks by content (`ptee`); a stubbed callee from the same file returns only values
+  the real one can return, because gcc folds the callee's range into the caller (`brom_rcSections` gives 0 or >= 0xFF);
+  r0 is not compared when both sides end in the same fault. A hook must not draw from `R` at run time (the two sides
+  and the shards would see different numbers).
 
 ## Compiler (identified 2026-12-13)
 
@@ -272,13 +306,11 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
   `__rt_memcpy`, and a misaligned `_memset` start that Unicorn's unaligned word stores fill with the same bytes).
 
 ## Open questions / next steps
-0. Remaining crypto drivers (batch 8): signature-scheme code `0xFFF067E8..0xFFF06E57` (descriptor table at
-   `0xFFF0BBCC`, incl. `0xFFF06DC6`, which `usb_scope.py` misses because it is only reached by tail branches)
-   and the check flows `0xFFF0505C..0xFFF05FDC`. They pass stack-allocated argument blocks to function
-   pointers, so their tests need hooks that read the pointed-to blocks instead of logging stack addresses.
+0. The USB download path is complete (400/400 functions tested, `tools/usb_scope.py`). Unknown: the meaning of
+   the 0xA0710000 block (counter, seed registers), the EPP table at 0xFFF0BD94, and RC sections 3 / 11 words 0-1.
 1. Callees of the boot logic still in ROM: image load `0xFFF0A5C8` (and `0xFFF0A078`, `0xFFF0A3B2`, `0xFFF0A57E`),
    `0xFFF0A878`, UART host check `0xFFF09880`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
-   `0xFFF050FC`, `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`; function-table entries
+   `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`; function-table entries
    `0xFFF004C4`, `0xFFF004E0`, `0xFFF00554`, `0xFFF00558`, `0xFFF0A60E`, `0xFFF063C2`.
 2. Command handlers still in ROM: JUMP_DA `0xFFF08FEE`, JUMP_BL `0xFFF08F02`, SEND_DA `0xFFF090C8`, SEND_EPP
    `0xFFF09570`, SEND_CERT `0xFFF091A8`, SEND_AUTH `0xFFF0920A`, and the unnamed commands 0x88 (`0xFFF0926C`),

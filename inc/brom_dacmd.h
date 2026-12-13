@@ -86,21 +86,4 @@ extern kal_uint32 brom_cmdE5(void);                                             
 extern kal_uint32 brom_cmdE6(void);                                              /* sub_FFF0952C */
 extern kal_uint32 brom_cmdSendEpp(void);                                         /* sub_FFF09570 */
 
-/* Crypto checks still in ROM. */
-extern kal_uint32 sub_FFF054EC(kal_uint32 index, kal_uint32 addr, kal_uint32 len, kal_uint32 sig_len);
-extern kal_uint32 sub_FFF05160(kal_uint32 len);
-extern kal_uint32 sub_FFF05178(kal_uint32 buf);
-extern kal_uint32 sub_FFF05304(kal_uint32 len);
-extern kal_uint32 sub_FFF0531A(kal_uint32 buf);
-extern kal_uint32 sub_FFF055CA(kal_uint32 addr, kal_uint32 len);
-extern kal_uint32 sub_FFF055E6(kal_uint32 addr);
-extern kal_uint32 sub_FFF053D8(kal_uint8 **chal, kal_uint32 *len);
-extern kal_uint32 sub_FFF05448(const kal_uint8 *sig, kal_uint32 len);
-extern kal_uint32 sub_FFF05914(kal_uint32 *value);
-extern kal_uint32 sub_FFF05E5E(kal_uint32 len);
-extern kal_uint32 sub_FFF05FDC(kal_uint32 buf, kal_uint32 arg);
-extern kal_uint32 sub_FFF05E74(kal_uint8 **data, kal_uint32 *word);
-extern kal_uint32 sub_FFF05736(kal_uint32 addr, kal_uint32 len, kal_uint32 a3, kal_uint32 a4);
-extern kal_uint32 sub_FFF0577E(kal_uint32 addr, kal_uint32 len, kal_uint32 a3, kal_uint32 a4, kal_uint32 *out);
-
 #endif /* __BROM_DACMD_H__ */

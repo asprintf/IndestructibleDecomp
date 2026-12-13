@@ -75,9 +75,4 @@ extern kal_uint32 brom_secCallDec(kal_uint32 a, kal_uint32 b, kal_uint32 c, cons
 extern void       brom_keyParts(const kal_uint8 *key, kal_uint32 len, const kal_uint8 **out); /* sub_FFF080E0 */
 extern void       brom_keyCopy3(const kal_uint8 *key, kal_uint32 len, kal_uint8 *dst);       /* sub_FFF08104 */
 
-/* Crypto code still in ROM (batch 6/7). */
-extern kal_uint32 sub_FFF06BD6(void *ctx_a, void *ctx_b, void *arg, kal_uint32 d, kal_uint32 e);
-extern kal_uint32 sub_FFF05EC2(kal_uint32 a, kal_uint32 b);
-extern kal_uint32 sub_FFF06E50(void *ctx_a, void *ctx_b, void *arg);
-
 #endif /* __BROM_SEC_H__ */

@@ -1,55 +1,7 @@
 addr	name	prototype	evidence
-FFF09870	bl_uartPutChar	void __fastcall bl_uartPutChar(unsigned char ch)	dump: UART THR 0xA0080000 / LSR.THRE
-FFF0AAF8	bl_getTick	unsigned int bl_getTick(void)	dump: reads 0xA00C002C
-FFF0AB04	bl_isTimeout	int __fastcall bl_isTimeout(unsigned int start, unsigned int duration)	dump: raw ARM disasm (r0=start r1=duration)
-FFF0AB98	bl_msToTicks	unsigned int __fastcall bl_msToTicks(unsigned int ms)	dump: ms*26041.67 rounded; saturates at 0x2843E (quirk)
-FFF03382	usbdl_log_print	void __fastcall usbdl_log_print(const char *text)	dump: prints text + 0x0A 0x0D
-FFF035FE	usbdl_hostWait	int usbdl_hostWait(void)	dump: logs reminder, tests wait timeout
-FFF0AEF4	__rt_memcpy_w	void *__fastcall __rt_memcpy_w(void *dst, const void *src, unsigned int n)	dump: ADS 1.2 rt_memcpy_w.o; word-aligned copy, returns dst+n
-FFF0B054	__rt_udiv	unsigned __int64 __fastcall __rt_udiv(unsigned int divisor, unsigned int dividend)	dump: ADS 1.2 rt_udiv.o; r0 quotient, r1 remainder
-FFF047F4	usbdl_sendByte	int __fastcall usbdl_sendByte(int b)	dump: Queue a byte for the host; a full 64-byte packet is sent at once and waited for.
-FFF048BA	usbdl_recvByteBlocking	int usbdl_recvByteBlocking(void)	dump: Wait for a byte from the host.
-FFF048E6	usbdl_recvBytePoll	int __fastcall usbdl_recvBytePoll(unsigned char *out)	dump: Poll once, then take a byte if one is there.
-FFF033D2	usbdl_waitStartCmd	int usbdl_waitStartCmd(void)	dump: Wait for the start command A0 0A 50 05.  Each matching byte is answered with its complement, a wrong one with byte+1 (and the match starts over).
-FFF0B11C	strcmp	int __fastcall strcmp(const char *a, const char *b)	dump: ADS 1.2 strcmp.o
-FFF089DC	bl_watchdogKick	void bl_watchdogKick(void)	dump: writes 0x1971 to 0xA0030008 (watchdog restart key)
-FFF08B32	brom_sendWord32	int __fastcall brom_sendWord32(unsigned int value, int flush)	dump: sends 4 bytes big-endian via write ptr, optional flush ptr
-FFF08A16	brom_selectTransport	int __fastcall brom_selectTransport(int mode)	guess: fills I/O pointers at 0x70004558 (0=UART, 1=USB)
-FFF03638	usbdl_readBytes	int __fastcall usbdl_readBytes(unsigned char *buf, unsigned int n)	dump: n x blocking USB recv byte
-FFF03652	usbdl_writeBytes	int __fastcall usbdl_writeBytes(const unsigned char *buf, unsigned int n)	dump: n x USB send byte
-FFF04844	usbdl_flush	int usbdl_flush(void)	dump: Send the queued bytes and wait until they are gone.
-FFF047C2	usbdl_rxReset	int usbdl_rxReset(void)	dump: Drop whatever waits in the bulk OUT endpoint.
-FFF005EC	bl_timeStampMark	int __fastcall bl_timeStampMark(unsigned int id, int isEnd)	dump: records tick in table entry (45 entries x 24 bytes)
-FFF0061C	bl_timeStampSetInfo	unsigned int __fastcall bl_timeStampSetInfo(unsigned int id, int a, int b, int c)	dump: stores 3 info words in table entry
-FFF006BC	bl_getTimeStamp	int bl_getTimeStamp(void)	dump: tail wrapper around bl_getTick
-FFF0AACC	bl_timerInit	void bl_timerInit(int enable)	dump: stops counter, restarts it when enable != 0
-FFF0AA98	bl_timerStart	void __fastcall bl_timerStart(int mode)	dump: writes 1 (mode 0) or 3 to 0xA00C0028
-FFF0AABC	bl_timerStop	void bl_timerStop(void)	dump: writes 0 to 0xA00C0028
-FFF0AA94	brom_nullsub_AA94	void brom_nullsub_AA94(void)	dump: bx lr
-FFF0B3AC	bl_regionInit	void bl_regionInit(void)	dump: copies .data ROM->SRAM, zeroes .bss
-FFF0B3E4	bl_copyWords	void __fastcall bl_copyWords(unsigned int *src, unsigned int *dst, unsigned int *end)	dump: word copy while dst < end
-FFF0B3F8	bl_zeroWords	void __fastcall bl_zeroWords(unsigned int *start, unsigned int *end)	dump: word zero while start < end
-FFF064CC	brom_nullsub_64CC	void brom_nullsub_64CC(void)	dump: empty function
-FFF08148	brom_main	void brom_main(void)	dump: gate, time-stamp init, selectTransport(0), brom_bootMain; never returns in practice
 FFF0003C	brom_reset	void brom_reset(void)	dump: reset code in src/bl_BOOTARM.S (byte-exact)
 FFF000E4	brom_reset_tail	void brom_reset_tail(void)	dump: second half of reset code (after brom_main returns), in src/bl_BOOTARM.S
 FFF00140	brom_haltIfMpuEnabled	void brom_haltIfMpuEnabled(void)	dump: hangs forever when bit0 of 0xA0530000 is set
-FFF00266	brom_mpuCheck	int brom_mpuCheck(void)	dump: wrapper of brom_mpuIsEnabled
-FFF00422	brom_mpuIsEnabled	int brom_mpuIsEnabled(void)	dump: bit0 of 0xA0530000
-FFF00578	bl_timeStampClear	void __fastcall bl_timeStampClear(unsigned int *table)	dump: zeroes 271 words
-FFF00590	bl_timeStampInit	void bl_timeStampInit(void)	dump: adopts a table when 'TIME''STMP' signature present
-FFF085A0	brom_bootMain	void brom_bootMain(void)	dump: prelude, image load, command loop if UART host / USB start command, else check image and jump via table
-FFF096D8	brom_commandLoop	void __fastcall brom_commandLoop(int a)	guess: switch on command bytes (0xDA ...)
-FFF0026E	brom_mpuSetupRegions	int brom_mpuSetupRegions(void)	guess: walks two 8-entry tables at 0x70003F60/0x70003FC0 (12-byte entries, end at start==-1) and enables regions
-FFF00340	brom_mpuSetMode3	int brom_mpuSetMode3(void)	dump: writes 3 to 0xA0530004
-FFF00348	brom_mpuSetMode13	int brom_mpuSetMode13(void)	dump: writes 0x13 to 0xA0530004
-FFF00350	brom_mpuClearStatus	int brom_mpuClearStatus(void)	dump: zeroes 0xA0530008..0xA0530024
-FFF00366	brom_mpuSetRegion	int __fastcall brom_mpuSetRegion(unsigned int i, unsigned int start, int size)	dump: sets 4KB-aligned start/end of region i (<16) at 0xA0540000/0xA0540040
-FFF0039E	brom_mpuEnableRegion	unsigned int __fastcall brom_mpuEnableRegion(unsigned int i, int on)	dump: sets/clears bit 8 of region i and bit i of 0xA053002C
-FFF003CC	brom_mpuClearRegions	unsigned int brom_mpuClearRegions(void)	dump: clears the mask and the 16 region start/end registers (keeps low bits)
-FFF003FA	brom_mpuInit	unsigned int brom_mpuInit(void)	guess: clears control bits, status, sets control bits 8-9, optional mode 3
-FFF00432	brom_mpuEnable	int brom_mpuEnable(void)	dump: if 0xA053002C != 0, control |= 0xD (sets bit 0)
-FFF0044C	brom_mpuReset	int __fastcall brom_mpuReset(int a1)	guess: optional mode 0x13, clears control bits and status
 FFF0014E	brom_mpuStart	void brom_mpuStart(void)	dump: unless 0xA01C0120 bit7: program regions once (flag 0x70004090), enable them
 FFF00172	brom_mpuStop	void brom_mpuStop(void)	dump: unless bit7: disable regions
 FFF00186	brom_mpuIsActive	int brom_mpuIsActive(void)	dump: 0 if bit7 else brom_mpuCheck
@@ -61,110 +13,49 @@ FFF00200	brom_mpuProgramRegions	void brom_mpuProgramRegions(void)	dump: only cal
 FFF00242	brom_mpuHookBefore	void brom_mpuHookBefore(void)	dump: empty
 FFF00244	brom_mpuHookAfter	void brom_mpuHookAfter(void)	dump: empty
 FFF00246	brom_mpuUnprotectAddr0	void brom_mpuUnprotectAddr0(void)	dump: clears enable byte of first table-B entry with start 0
+FFF00266	brom_mpuCheck	int brom_mpuCheck(void)	dump: wrapper of brom_mpuIsEnabled
+FFF0026E	brom_mpuSetupRegions	int brom_mpuSetupRegions(void)	guess: walks two 8-entry tables at 0x70003F60/0x70003FC0 (12-byte entries, end at start==-1) and enables regions
 FFF002C4	brom_mpuDisableRegions	void brom_mpuDisableRegions(void)	dump: reset(1), disable table-enabled regions, init(0)
 FFF0031A	brom_mpuModeB_31A	void brom_mpuModeB_31A(void)	dump: mode 0x13
 FFF00322	brom_mpuModeBA	void brom_mpuModeBA(void)	dump: mode 0x13 then 3
 FFF0032E	brom_mpuModeB_32E	void brom_mpuModeB_32E(void)	dump: mode 0x13 (copy)
-FFF0A9D0	brom_hwCfgBit7	unsigned int brom_hwCfgBit7(void)	dump: bit 7 of 0xA01C0120; protection off switch
-FFF0A9DA	brom_hwCfgBit8	unsigned int brom_hwCfgBit8(void)	dump: bit 8 of 0xA01C0120
-FFF0A9EC	brom_getBootCfg	unsigned int __fastcall brom_getBootCfg(unsigned int *raw)	dump: 0xA0110000 bits0-3: 1/2/3 -> same, 7 -> 4, else 0xFF
-FFF08778	brom_logWrite	void __fastcall brom_logWrite(const char *data, unsigned int len)	dump: append to log buffer 0x700061CC (0x300 B)
-FFF087A6	brom_logWriteLine	void brom_logWriteLine(void)	dump: append formatted line 0x70004524
-FFF087BA	brom_hexDigit	unsigned char __fastcall brom_hexDigit(unsigned int n)	dump: upper-case hex digit
-FFF087CA	brom_hexFormat	void __fastcall brom_hexFormat(unsigned int v, char *out, unsigned int digits)	dump: n hex digits, max 8
-FFF087F4	brom_logFormat	void __fastcall brom_logFormat(unsigned int a, unsigned int b, unsigned int c, unsigned int d)	dump: formats a log record line
-FFF0887A	brom_logError	void __fastcall brom_logError(unsigned int code, unsigned int arg)	dump: numbered error record
-FFF08918	brom_logFlush	void brom_logFlush(void)	dump: sends log buffer via brom_ioWriteBuf
-FFF08930	brom_logPuts	void __fastcall brom_logPuts(const char *s)	dump: append string to log
-FFF08940	brom_logF	void __fastcall brom_logF(unsigned int a, unsigned int b, unsigned int c)	dump: record with tag F
-FFF08956	brom_logTagged3	void __fastcall brom_logTagged3(unsigned int a, unsigned int b, unsigned int c, unsigned int d, char tag)	dump: tagged record with [d]
-FFF0896C	brom_logTagged	void __fastcall brom_logTagged(unsigned int a, unsigned int b, unsigned int c, char tag)	dump: tagged record
-FFF08994	brom_clearStatus	void __fastcall brom_clearStatus(unsigned int which)	dump: clears 0x7000453C / 0x70004540
-FFF08BB6	brom_ioWriteBuf	void __fastcall brom_ioWriteBuf(const unsigned char *buf, unsigned int len, unsigned int unused)	dump: write(buf,len,-1) then flush
-FFF08A10	brom_getTransport	unsigned char brom_getTransport(void)	dump: low byte of 0x70004558
-FFF089B8	bl_watchdogEnable	void __fastcall bl_watchdogEnable(int en)	dump: WDT mode bit0 with key 0x2200
-FFF089D4	bl_watchdogSwReset	void bl_watchdogSwReset(void)	dump: 0x1209 to 0xA003001C
-FFF089E4	bl_watchdogWasReset	unsigned int bl_watchdogWasReset(void)	dump: WDT status bits 14-15
-FFF089F6	bl_watchdogRewriteMode	void bl_watchdogRewriteMode(void)	dump: mode |= key
-FFF0A940	brom_hwCfgRequest	void brom_hwCfgRequest(void)	dump: 0xA01C0000 |= 4
-FFF0A94C	brom_hwCfgReady	unsigned int brom_hwCfgReady(void)	dump: bit0 of 0xA01C0000
-FFF0A956	brom_hwCfgBit5	unsigned int brom_hwCfgBit5(void)	dump: bit5 of 0xA01C0020
-FFF06616	brom_hwCfg130Bit10	unsigned int brom_hwCfg130Bit10(void)	dump: bit10 of 0xA01C0130
-FFF08890	brom_waitHwReady	unsigned int __fastcall brom_waitHwReady(unsigned int us)	dump: waits for 0xA01C0000 bit0 (us), logs 0x101B every 100 us
-FFF088F4	brom_getBootCfgChecked	unsigned int __fastcall brom_getBootCfgChecked(unsigned int *raw)	dump: wait 1000 us (else error 0x1014), getBootCfg
-FFF0A638	brom_bootImgStatus	unsigned int brom_bootImgStatus(void)	dump: status u16 of descriptor at 0x70006568, 0x1007 if none
-FFF0A648	brom_bootImgRecord	void *__fastcall brom_bootImgRecord(unsigned int type)	dump: record pointer for type 0/2/7/8
-FFF0A67E	brom_bootImgSetRecords	void __fastcall brom_bootImgSetRecords(void *a, void *b, void *c, void *d)	dump: stores record pointers
-FFF0A68C	brom_bootImgEntry	unsigned int __fastcall brom_bootImgEntry(unsigned int *entry)	dump: entry = rec0[0x1C] + rec0[0x30]
-FFF0A7F6	brom_bootImgStatus2	unsigned int brom_bootImgStatus2(void)	dump: status of descriptor at 0x70006580, 0 if none
-FFF08160	brom_rangeCheck	unsigned int __fastcall brom_rangeCheck(unsigned int addr, unsigned int len, void *ranges, unsigned int n)	dump: overlap of [addr,addr+len) with [start,end) ranges
-FFF081D4	brom_rangeCheckGroups	unsigned int __fastcall brom_rangeCheckGroups(unsigned int addr, unsigned int len, void *groups, unsigned int n, unsigned int mask)	dump: rangeCheck over groups matching mask
-FFF08234	brom_rangeCheckAll	unsigned int __fastcall brom_rangeCheckAll(unsigned int addr, unsigned int len, unsigned int mask)	dump: ROM table 0xFFF0BC60 then extra group
-FFF08274	brom_rangeAddExtra	void __fastcall brom_rangeAddExtra(unsigned int start, unsigned int len)	dump: one extra range at 0x70004504
-FFF082B0	brom_rangeGetRomTable	void __fastcall brom_rangeGetRomTable(void **tab, unsigned int *n)	dump: 0xFFF0BC60, 7
-FFF082CC	brom_retryCount	unsigned char brom_retryCount(void)	dump: byte 0x700061B9
-FFF082D2	brom_retryArmed	int brom_retryArmed(void)	dump: BOOT RETY signature at 0x700061BC
-FFF082EC	brom_retryActive	int brom_retryActive(void)	dump: enable byte 0x7000408C and armed
-FFF08306	brom_retryReset	void brom_retryReset(void)	dump: retries++, watchdog reset, hang
-FFF08322	brom_retryDelayRunning	int brom_retryDelayRunning(void)	dump: retry delay timer at 0x7000450C
-FFF08422	brom_retryInit	void brom_retryInit(void)	dump: arm BOOT RETY or disable after a retry
-FFF08472	brom_retryClear	void brom_retryClear(void)	dump: clear signature, hand-over flag bit 2
-FFF08768	brom_retryDisable	void brom_retryDisable(void)	dump: 0x7000408C = 0
-FFF08208	brom_sramInit	void brom_sramInit(void)	dump: RESV area, scratch, range table
-FFF082C0	brom_jumpViaTable	void __fastcall brom_jumpViaTable(unsigned int entry, unsigned int arg)	dump: calls entry 1 of the table at 0x70004060
-FFF0835C	brom_logTime	void brom_logTime(void)	dump: T record with ms since start
-FFF08376	brom_logImageInfo	void brom_logImageInfo(void)	dump: G record from image record 7
-FFF0839C	brom_logUsbInfo	void brom_logUsbInfo(void)	dump: U record
-FFF083B8	brom_logSummary	void brom_logSummary(void)	dump: U, G, T records
-FFF083C8	brom_protectionOff	void brom_protectionOff(void)	dump: brom_mpuStop
-FFF083D0	brom_bootFail	void __fastcall brom_bootFail(int print)	dump: Boot failed / System halt, retry delay, watchdog reset
-FFF084A8	brom_bootCheck	void __fastcall brom_bootCheck(unsigned int *entry)	dump: image status and entry, Jump to BL
-FFF08526	brom_nullsub_8526	void brom_nullsub_8526(void)	dump: empty
-FFF08528	brom_bootPrelude	void brom_bootPrelude(void)	dump: boot cfg check, SRAM init, protection on
-FFF0863E	brom_prepareHandoff	void __fastcall brom_prepareHandoff(unsigned int *addr, unsigned int *size)	dump: hand-over block 0x70002040, 0x8F4 bytes
-FFF08734	brom_jump	void __fastcall brom_jump(unsigned int entry, unsigned int arg)	dump: hand-over and jump via brom_reset_tail
-FFF047BA	usbdl_poll	void usbdl_poll(void)	dump: wrapper of sub_FFF04314
-FFF0AE3C	__rt_memcpy	void *__fastcall __rt_memcpy(void *dst, const void *src, unsigned int n)	dump: ADS 1.2 rt_memcpy.o; returns dst+n
-FFF0ADE0	__rt_memclr_w	void *__fastcall __rt_memclr_w(void *dst, unsigned int n)	dump: ADS 1.2 rt_memclr_w.o; word-aligned clear, returns dst+n
-FFF0AB4C	bl_usToTicks	unsigned int __fastcall bl_usToTicks(unsigned int us)	dump: (42us+999)/1000 + 26us = microseconds to ticks, rounded up
-FFF0AB88	bl_ticksToMs	unsigned int __fastcall bl_ticksToMs(unsigned int t)	dump: Counter ticks to milliseconds, rounded up.
-FFF08A54	brom_recvByte	unsigned char brom_recvByte(void)	dump: read(&b,1,-1) via g_brom_io
-FFF08A6A	brom_sendByte	void __fastcall brom_sendByte(unsigned char value, int flush)	dump: write(&b,1,-1), optional flush
-FFF08A8A	brom_recvWord16	unsigned short brom_recvWord16(void)	dump: 2 bytes, most significant first
-FFF08AC0	brom_sendWord16	void __fastcall brom_sendWord16(unsigned short value, int flush)	dump: 2 bytes, most significant first, optional flush
-FFF08B00	brom_recvWord32	unsigned int brom_recvWord32(void)	dump: 4 bytes, most significant first
-FFF08B72	brom_ioReadBuf	void __fastcall brom_ioReadBuf(unsigned char *buf, unsigned int len, unsigned int checksum)	dump: read buffer, bit0: reply XOR-16 checksum
-FFF08BE8	brom_checkBlockList	unsigned int __fastcall brom_checkBlockList(unsigned int addr, unsigned int len)	dump: brom_rangeCheck against SRAM list 0x70004618 (count 0x70004574 < 10)
-FFF08C0E	brom_checkAccess	unsigned int __fastcall brom_checkAccess(unsigned int addr, unsigned int len, int is_read)	dump: rangeCheckAll(0x19F), sub_FFF09D2E, block list for writes
-FFF08C6C	brom_cmdWrite	unsigned int __fastcall brom_cmdWrite(int is16, int echo)	dump: commands D2/D3/D4
-FFF08D90	brom_cmdRead	unsigned int __fastcall brom_cmdRead(int is16, int legacy)	dump: commands D0/D1/A2
-FFF0930E	brom_cmdGetMeId	unsigned int brom_cmdGetMeId(void)	dump: command E1, 16 bytes at 0x70004548
-FFF09358	brom_cmdGetTargetConfig	unsigned int brom_cmdGetTargetConfig(void)	dump: command D8
-FFF09640	brom_cmdUart1LogEn	unsigned int brom_cmdUart1LogEn(void)	dump: command DB, writes UART1_EN signature 0x700064CC
-FFF0965A	brom_cmdSetBaud	unsigned int brom_cmdSetBaud(void)	dump: command DC, 110..921600
-FFF096AA	brom_cmdGetBromLog	unsigned int brom_cmdGetBromLog(void)	dump: command DD sends log length then log; name guess
-FFF096BE	brom_cmdInit	void brom_cmdInit(void)	dump: clears 0x70004574+0xF4, called at loop start
-FFF09860	bl_uartGetChar	unsigned char bl_uartGetChar(void)	dump: waits LSR bit0, reads 0xA0080000
-FFF0990E	bl_uartReadBytes	int __fastcall bl_uartReadBytes(unsigned char *buf, unsigned int count)	dump: UART transport read
-FFF09928	bl_uartWriteBytes	int __fastcall bl_uartWriteBytes(const unsigned char *buf, unsigned int count)	dump: UART transport write
-FFF09942	bl_uartWaitTxEmpty	void bl_uartWaitTxEmpty(void)	dump: waits LSR bit6, 3 ms timeout
-FFF0996A	bl_uartSetBaud	void __fastcall bl_uartSetBaud(unsigned int clock, unsigned int baud)	guess: divisor from clock/baud, called with 115200
-FFF08FEE	brom_cmdJumpDa	void brom_cmdJumpDa(void)	guess: command D5 (host tool name)
-FFF08F02	brom_cmdJumpBl	void brom_cmdJumpBl(void)	guess: command D6 (host tool name)
-FFF090C8	brom_cmdSendDa	void brom_cmdSendDa(void)	guess: command D7 (host tool name)
-FFF09570	brom_cmdSendEpp	unsigned int brom_cmdSendEpp(void)	guess: command D9 (host tool name)
-FFF091A8	brom_cmdSendCert	unsigned int brom_cmdSendCert(void)	guess: command E0 (host tool name)
-FFF0920A	brom_cmdSendAuth	unsigned int brom_cmdSendAuth(void)	guess: command E2 (host tool name)
+FFF00340	brom_mpuSetMode3	int brom_mpuSetMode3(void)	dump: writes 3 to 0xA0530004
+FFF00348	brom_mpuSetMode13	int brom_mpuSetMode13(void)	dump: writes 0x13 to 0xA0530004
+FFF00350	brom_mpuClearStatus	int brom_mpuClearStatus(void)	dump: zeroes 0xA0530008..0xA0530024
+FFF00366	brom_mpuSetRegion	int __fastcall brom_mpuSetRegion(unsigned int i, unsigned int start, int size)	dump: sets 4KB-aligned start/end of region i (<16) at 0xA0540000/0xA0540040
+FFF0039E	brom_mpuEnableRegion	unsigned int __fastcall brom_mpuEnableRegion(unsigned int i, int on)	dump: sets/clears bit 8 of region i and bit i of 0xA053002C
+FFF003CC	brom_mpuClearRegions	unsigned int brom_mpuClearRegions(void)	dump: clears the mask and the 16 region start/end registers (keeps low bits)
+FFF003FA	brom_mpuInit	unsigned int brom_mpuInit(void)	guess: clears control bits, status, sets control bits 8-9, optional mode 3
+FFF00422	brom_mpuIsEnabled	int brom_mpuIsEnabled(void)	dump: bit0 of 0xA0530000
+FFF00432	brom_mpuEnable	int brom_mpuEnable(void)	dump: if 0xA053002C != 0, control |= 0xD (sets bit 0)
+FFF0044C	brom_mpuReset	int __fastcall brom_mpuReset(int a1)	guess: optional mode 0x13, clears control bits and status
 FFF0047C	brom_uartClock	unsigned int brom_uartClock(void)	dump: UART input clock (entry 2 of the function table).
 FFF00488	brom_uartReinit	unsigned int brom_uartReinit(unsigned int arg)	dump: Wait for the UART to drain, call entry 4 with `arg`, then program 115200 baud for the (new) UART clock.
 FFF004AC	brom_ftabCall3	unsigned int brom_ftabCall3(void)	dump: Call entry 3 of the function table.
 FFF004B8	brom_ftabCall5	void brom_ftabCall5(unsigned int arg)	dump: Call entry 5 of the function table.
+FFF004C4	brom_ftUartClock	unsigned int brom_ftUartClock(void)	dump: calls table entry 3, returns 26000000
+FFF004E0	brom_ftClockSwitch	unsigned int __fastcall brom_ftClockSwitch(unsigned int on)	dump: 0xA0170140/0xA0010108 sequence with delays; entry 4
+FFF00554	brom_ftZero	unsigned int __fastcall brom_ftZero(unsigned int arg)	dump: returns 0; entry 5
+FFF00558	brom_ftClockBit12	unsigned int brom_ftClockBit12(void)	dump: bit 12 of 0xA0010108; entry 3
+FFF00578	bl_timeStampClear	void __fastcall bl_timeStampClear(unsigned int *table)	dump: zeroes 271 words
+FFF00590	bl_timeStampInit	void bl_timeStampInit(void)	dump: adopts a table when 'TIME''STMP' signature present
+FFF005EC	bl_timeStampMark	int __fastcall bl_timeStampMark(unsigned int id, int isEnd)	dump: records tick in table entry (45 entries x 24 bytes)
+FFF0061C	bl_timeStampSetInfo	unsigned int __fastcall bl_timeStampSetInfo(unsigned int id, int a, int b, int c)	dump: stores 3 info words in table entry
+FFF00646	bl_timeStampConvert	void bl_timeStampConvert(void)	dump: converts the 45 time stamp entries in place
+FFF006BC	bl_getTimeStamp	int bl_getTimeStamp(void)	dump: tail wrapper around bl_getTick
+FFF006C4	bl_timeStampToUs	unsigned int __fastcall bl_timeStampToUs(unsigned int ticks)	dump: ticks conversion helper
+FFF006CC	bl_timeStampToMs	unsigned int __fastcall bl_timeStampToMs(unsigned int ticks)	dump: ticks conversion helper
 FFF03340	usbdl_linkUp	unsigned int usbdl_linkUp(void)	dump: Bring the USB link up once: UART back to 115200, power the controller.
 FFF03368	usbdl_linkDown	unsigned int usbdl_linkDown(void)	dump: Take the USB link down again.
+FFF03382	usbdl_log_print	void __fastcall usbdl_log_print(const char *text)	dump: prints text + 0x0A 0x0D
+FFF033D2	usbdl_waitStartCmd	int usbdl_waitStartCmd(void)	dump: Wait for the start command A0 0A 50 05.  Each matching byte is answered with its complement, a wrong one with byte+1 (and the match starts over).
 FFF034AC	usbdl_initState	void usbdl_initState(void)	dump: Initialise the download state: which detection methods are allowed, the time-outs, the log period.
 FFF0355E	usbdl_cableIn	unsigned int usbdl_cableIn(void)	dump: Detection source "cable" (bit 2 of the mode).
 FFF03566	usbdl_wdtFlag	unsigned int usbdl_wdtFlag(void)	dump: Detection source of bit 1 of the mode: 0xA0030800 has bit 2 set and bit 1 clear.
 FFF0357A	usbdl_detect	unsigned int usbdl_detect(void)	dump: Decide whether to try USB download and, if so, bring the link up and wait until the host configures the device.
+FFF035FE	usbdl_hostWait	int usbdl_hostWait(void)	dump: logs reminder, tests wait timeout
+FFF03638	usbdl_readBytes	int __fastcall usbdl_readBytes(unsigned char *buf, unsigned int n)	dump: n x blocking USB recv byte
+FFF03652	usbdl_writeBytes	int __fastcall usbdl_writeBytes(const unsigned char *buf, unsigned int n)	dump: n x USB send byte
 FFF0366C	usbdl_comModePin	unsigned int usbdl_comModePin(void)	dump: Bit 6 of the half-word at 0xA0010224, inverted when bit 3 of 0xA01C0020 is set.
 FFF0368C	usbdl_getComMode	unsigned int usbdl_getComMode(void)	dump: COM mode: from the parameter block (flag 0x20) or usbdl_comModePin.
 FFF036BC	usbdl_getDeviceIds	unsigned int usbdl_getDeviceIds(unsigned __int16 *vid, unsigned __int16 *pid)	dump: Device ids for the device descriptor, if any are given.
@@ -246,7 +137,13 @@ FFF04654	usbdl_powerUp	void usbdl_powerUp(void)	dump: Event log, hook, controlle
 FFF04666	usbdl_registerAcm	void usbdl_registerAcm(unsigned int attach)	dump: Register the CDC-ACM interfaces and start the core.
 FFF046FE	usbdl_usbStart	unsigned int usbdl_usbStart(void)	dump: Start the USB device and wait until the host has configured it (or the wait times out).
 FFF0478E	usbdl_usbStop	void usbdl_usbStop(void)	dump: Stop the USB device and power the controller down.
+FFF047BA	usbdl_poll	void usbdl_poll(void)	dump: wrapper of sub_FFF04314
+FFF047C2	usbdl_rxReset	int usbdl_rxReset(void)	dump: Drop whatever waits in the bulk OUT endpoint.
+FFF047F4	usbdl_sendByte	int __fastcall usbdl_sendByte(int b)	dump: Queue a byte for the host; a full 64-byte packet is sent at once and waited for.
+FFF04844	usbdl_flush	int usbdl_flush(void)	dump: Send the queued bytes and wait until they are gone.
 FFF0488C	usbdl_rxPop	unsigned int usbdl_rxPop(unsigned __int8 *out)	dump: Take the next received byte from the buffer.
+FFF048BA	usbdl_recvByteBlocking	int usbdl_recvByteBlocking(void)	dump: Wait for a byte from the host.
+FFF048E6	usbdl_recvBytePoll	int __fastcall usbdl_recvBytePoll(unsigned char *out)	dump: Poll once, then take a byte if one is there.
 FFF04960	usbacm_lineCodingToUart	void usbacm_lineCodingToUart(const unsigned __int8 *src, unsigned __int8 *dst)	dump: Convert CDC line coding to the UART form.
 FFF04974	usbacm_setLineCodingDone	void usbacm_setLineCodingDone(void *xfer)	dump: Data stage of SET_LINE_CODING.
 FFF049A8	usbacm_classRequest	void usbacm_classRequest(void *xfer, const unsigned __int8 *setup)	dump: CDC class requests of the communication interface.
@@ -268,26 +165,6 @@ FFF04DD2	usbacm_vcomHook	void usbacm_vcomHook(void)	dump: Unused hook of the sec
 FFF04DD4	usbacm_clearPtrs	void usbacm_clearPtrs(void)	dump: Forget the selected endpoints.
 FFF04DE4	usbacm_clearPtrs2	void usbacm_clearPtrs2(void)	dump: Same as usbacm_clearPtrs (second copy in the ROM).
 FFF04DF8	brom_waitA0710Idle	unsigned int brom_waitA0710Idle(unsigned int us)	dump: Wait until bit 6 of the half-word at 0xA0710000 clears.
-FFF064D4	brom_a0700Bit5Set	unsigned int brom_a0700Bit5Set(void)	dump: Wrapper of brom_a0700Bit5, normalised to 0/1.
-FFF064E6	brom_a0700NotOne	unsigned int brom_a0700NotOne(void)	dump: 1 when brom_one() returns 0, i.e. always 0.
-FFF064F8	brom_a0700Bit5	unsigned int brom_a0700Bit5(void)	dump: Bit 5 of the half-word at 0xA0700A00.
-FFF06508	brom_one	unsigned int brom_one(void)	dump: Constant 1.
-FFF0A988	brom_hwCfg20Bit2Clear	unsigned int brom_hwCfg20Bit2Clear(void)	dump: 1 when bit 2 of 0xA01C0020 is clear.
-FFF0A99A	brom_hwCfg20Bit3	unsigned int brom_hwCfg20Bit3(void)	dump: Bit 3 of 0xA01C0020.
-FFF0A9A4	brom_hwCfg30Lo16	unsigned int brom_hwCfg30Lo16(void)	dump: Low half-word of 0xA01C0030.
-FFF0A9AE	brom_hwCfg38Lo16	unsigned int brom_hwCfg38Lo16(void)	dump: Low half-word of 0xA01C0038.
-FFF0AB40	bl_ticksToUs	unsigned int bl_ticksToUs(unsigned int ticks)	dump: Counter ticks to microseconds, rounded up.
-FFF0ABD8	bl_delayUs	void bl_delayUs(unsigned int us)	dump: Busy-wait for a number of microseconds.
-FFF0AC04	bl_delayMs	void bl_delayMs(unsigned int ms)	dump: Busy-wait for a number of milliseconds.
-FFF0A60E	brom_ftNull	void brom_ftNull(void)	dump: bx lr; entry 0 of the function table 0xFFF0B4E8
-FFF004C4	brom_ftUartClock	unsigned int brom_ftUartClock(void)	dump: calls table entry 3, returns 26000000
-FFF004E0	brom_ftClockSwitch	unsigned int __fastcall brom_ftClockSwitch(unsigned int on)	dump: 0xA0170140/0xA0010108 sequence with delays; entry 4
-FFF00554	brom_ftZero	unsigned int __fastcall brom_ftZero(unsigned int arg)	dump: returns 0; entry 5
-FFF00558	brom_ftClockBit12	unsigned int brom_ftClockBit12(void)	dump: bit 12 of 0xA0010108; entry 3
-FFF006C4	bl_timeStampToUs	unsigned int __fastcall bl_timeStampToUs(unsigned int ticks)	dump: ticks conversion helper
-FFF006CC	bl_timeStampToMs	unsigned int __fastcall bl_timeStampToMs(unsigned int ticks)	dump: ticks conversion helper
-FFF00646	bl_timeStampConvert	void bl_timeStampConvert(void)	dump: converts the 45 time stamp entries in place
-FFF099CC	bl_uartBaudHook	void bl_uartBaudHook(void)	dump: bx lr, called first by bl_uartSetBaud
 FFF04E24	brom_a0710Start	unsigned int __fastcall brom_a0710Start(unsigned int n)	dump: 0xA0710074 = 1, wait 30n+90, 0x7039
 FFF04E44	brom_a0710WaitLong	unsigned int brom_a0710WaitLong(void)	dump: wait 840, 0x7035
 FFF04E5C	brom_a0710Unlock	unsigned int brom_a0710Unlock(void)	dump: keys 0x586A/0x9136 to 0xA0710068
@@ -300,45 +177,63 @@ FFF04F52	brom_secKeyTabB	const unsigned char *brom_secKeyTabB(void)	dump: 0xFFF0
 FFF04F64	brom_secWrapA	unsigned int __fastcall brom_secWrapA(unsigned int a, unsigned int b)	dump: block of 6 words to sub_FFF06BD6
 FFF04F94	brom_secWrapB	unsigned int __fastcall brom_secWrapB(unsigned int a, unsigned int b)	dump: wrapper of sub_FFF06BD6
 FFF04FB2	brom_secWrapC	unsigned int __fastcall brom_secWrapC(unsigned int a, unsigned int b, unsigned int c, unsigned int d, unsigned int e, unsigned int f, unsigned int g)	dump: block of 8 words to sub_FFF06E50
+FFF0505C	brom_randFill	void __fastcall brom_randFill(unsigned int *buf, unsigned int n, unsigned int seed, unsigned int reseed)	dump: srand when reseed==1, n x rand
 FFF050E6	brom_secInit	void brom_secInit(void)	dump: clears the authenticated flag
-FFF065E0	brom_secZero	unsigned int brom_secZero(void)	dump: returns 0
+FFF050FC	brom_secHandoff	void __fastcall brom_secHandoff(unsigned int mode)	dump: counter enable, key of record 8, ctl bits
+FFF05146	brom_checkMeId	unsigned int __fastcall brom_checkMeId(const unsigned char *id)	dump: memcmp ME ID 16, 0x700B
+FFF05160	brom_certLenCheck	unsigned int __fastcall brom_certLenCheck(unsigned int len)	dump: 1..0x400, 0x700F
+FFF05178	brom_certCheck	unsigned int __fastcall brom_certCheck(unsigned int buf)	dump: SEND_CERT check, sections 0/4/12
+FFF05304	brom_authLenCheck	unsigned int __fastcall brom_authLenCheck(unsigned int len)	dump: 1..0x900, 0x7016
+FFF0531A	brom_authCheck	unsigned int __fastcall brom_authCheck(unsigned int buf)	dump: SEND_AUTH check, sections 0/5
+FFF053B8	brom_hwSeed	unsigned int __fastcall brom_hwSeed(unsigned int *out)	dump: 0xA0710014/18/1C
+FFF053D8	brom_authChallenge	unsigned int __fastcall brom_authChallenge(unsigned char **chal, unsigned int *len)	dump: 0xE3 challenge slot 0x700042A0
+FFF05448	brom_authResponse	unsigned int __fastcall brom_authResponse(const unsigned char *sig, unsigned int len)	dump: RSA op + memcmp challenge, 0x7017/0x701F/0x7020
+FFF054EC	brom_daBlockCheck	unsigned int __fastcall brom_daBlockCheck(unsigned int index, unsigned int addr, unsigned int len, unsigned int sig_len)	dump: DA block SHA-1 + RSA, 0x7022..0x7026
+FFF055CA	brom_agbdRangeCheck	unsigned int __fastcall brom_agbdRangeCheck(unsigned int addr, unsigned int len)	dump: rangeCheckAll mask 0x19F, 0x701A
+FFF055E6	brom_agbdRun	unsigned int __fastcall brom_agbdRun(unsigned int addr)	dump: cmd 0x88 image check + call
+FFF05736	brom_eppRangeCheck	unsigned int __fastcall brom_eppRangeCheck(unsigned int addr, unsigned int len, unsigned int arg, unsigned int arg_len)	dump: 0x704A/0x702A/0x7048
+FFF0577E	brom_eppRun	unsigned int __fastcall brom_eppRun(unsigned int addr, unsigned int len, unsigned int arg, unsigned int arg_len, unsigned int *out)	dump: SEND_EPP check + call, fill 0x45
+FFF05894	brom_counterId	unsigned int brom_counterId(void)	dump: 0xA0710210/14
+FFF058A0	brom_counterSetId	unsigned int __fastcall brom_counterSetId(unsigned int id)	dump: 0x7040/0x7041
+FFF058D8	brom_counterGet	unsigned int brom_counterGet(void)	dump: 0xA0710218
+FFF058DE	brom_counterSet	unsigned int __fastcall brom_counterSet(unsigned int value)	dump: 0x7042/0x7043
+FFF05914	brom_counterInit	unsigned int __fastcall brom_counterInit(unsigned int *value)	dump: cmd 0xE4
+FFF05A04	brom_counterCheck	unsigned int __fastcall brom_counterCheck(const unsigned char *sec)	dump: section 12 id/value, 0x703C/0x703D, 0x8113
+FFF05A82	brom_counterEnable	void brom_counterEnable(void)	dump: 0xA0710200 |= 7
+FFF05DBC	brom_rcCheckLayout	unsigned int __fastcall brom_rcCheckLayout(const unsigned char *hdr, const unsigned char *sec11)	dump: 0x8005/0x8119/0x811A/0x811B
+FFF05E04	brom_rcBuf	unsigned char *brom_rcBuf(void)	dump: 0x70003640
+FFF05E08	brom_rcValid	unsigned int brom_rcValid(void)	dump: RC flags bits 0,1
+FFF05E1C	brom_rcLocked	unsigned int brom_rcLocked(void)	dump: RC flags bits 0,1,2
+FFF05E34	brom_secCfgActive	unsigned int brom_secCfgActive(void)	dump: bit6 && (SBC||SLA||DAA)
+FFF05E5E	brom_rcLenCheck	unsigned int __fastcall brom_rcLenCheck(unsigned int len)	dump: 1..0x420, 0x7056
+FFF05E74	brom_rcGet	unsigned int __fastcall brom_rcGet(unsigned char **data, unsigned int *index)	dump: cmd 0xE6
+FFF05E96	brom_rcInit	void brom_rcInit(void)	dump: RC_INIT record
+FFF05EC2	brom_rcCheck	unsigned int __fastcall brom_rcCheck(unsigned int data, unsigned int update)	dump: digest list lookup, 0x705C..0x705E
+FFF05F34	brom_rcKey	unsigned int __fastcall brom_rcKey(const unsigned char *sec11, const unsigned char *sec3, const void **key, unsigned char *mode)	dump: 0x7062
+FFF05F64	brom_rcSections	unsigned int __fastcall brom_rcSections(const unsigned char *img, const unsigned char **hdr, const unsigned char **sec3, const unsigned char **sec11)	dump: sections 0/3/11, 0x8102/0x8119
+FFF05FDC	brom_rcLoad	unsigned int __fastcall brom_rcLoad(unsigned int buf, unsigned int lock)	dump: cmd 0xE5, 0x7057..0x706C
+FFF06398	brom_reboot	void __fastcall brom_reboot(unsigned int unused)	dump: flag 0x700043B8 = 1, brom_rebootWait
+FFF063B4	brom_secCtlBit9c	void brom_secCtlBit9c(void)	dump: calls brom_secCtlBit9b
+FFF063C2	brom_ftRebootCheck	void __fastcall brom_ftRebootCheck(const unsigned char *rec, const unsigned char *dev, const unsigned char *cfg)	dump: function table entry 7
+FFF06490	brom_rebootWait	void brom_rebootWait(void)	dump: control bit 8 then wait 0x32DD ticks
+FFF064C8	brom_secCtlBit9b	void brom_secCtlBit9b(void)	dump: branch to brom_secCtlBit9
+FFF064CC	brom_nullsub_64CC	void brom_nullsub_64CC(void)	dump: empty function
+FFF064D4	brom_a0700Bit5Set	unsigned int brom_a0700Bit5Set(void)	dump: Wrapper of brom_a0700Bit5, normalised to 0/1.
+FFF064E6	brom_a0700NotOne	unsigned int brom_a0700NotOne(void)	dump: 1 when brom_one() returns 0, i.e. always 0.
+FFF064F8	brom_a0700Bit5	unsigned int brom_a0700Bit5(void)	dump: Bit 5 of the half-word at 0xA0700A00.
+FFF06508	brom_one	unsigned int brom_one(void)	dump: Constant 1.
 FFF06510	brom_secNull	void brom_secNull(void)	dump: bx lr
-FFF0806E	brom_secCleanup	unsigned int __fastcall brom_secCleanup(unsigned int a, unsigned char *ctx, const unsigned char *cfg)	dump: flags at cfg+16
-FFF080B4	brom_secCallEnc	unsigned int __fastcall brom_secCallEnc(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: brom_desRun(...,1,*d)
-FFF080C6	brom_secCallDec	unsigned int __fastcall brom_secCallDec(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: brom_desRun(...,0,*d)
-FFF080E0	brom_keyParts	void __fastcall brom_keyParts(const unsigned char *key, unsigned int len, const unsigned char **out)	dump: three 7-byte parts for lengths 14/21
-FFF08104	brom_keyCopy3	void __fastcall brom_keyCopy3(const unsigned char *key, unsigned int len, unsigned char *dst)	dump: copies the three parts
-FFF099D0	brom_imgFindSection	unsigned int __fastcall brom_imgFindSection(const unsigned char *img, unsigned int unused, unsigned int type, const unsigned char **out, unsigned int index)	dump: MMM section walk
-FFF09A5A	brom_imgFindFirst	unsigned int __fastcall brom_imgFindFirst(const unsigned char *img, unsigned int type, const unsigned char **out)	dump: FindSection(img,0,type,out,0)
-FFF09A9C	brom_imgCheckFileInfo	unsigned int __fastcall brom_imgCheckFileInfo(const unsigned char *img)	dump: FILE_INFO header
-FFF09AF0	brom_imgCheckLayout	unsigned int __fastcall brom_imgCheckLayout(const unsigned char *img)	dump: 0x8008/0x8009/0x800A
-FFF09BC8	brom_imgCheckBlocks	unsigned int __fastcall brom_imgCheckBlocks(const unsigned char *img, const unsigned char *auth)	dump: 0x8107/0x8108/0x8109
-FFF09C0C	brom_imgCheckCert	unsigned int __fastcall brom_imgCheckCert(const unsigned char *img, const unsigned char *cert)	dump: SCTLCERT
-FFF09C48	brom_imgCheckAgbd	unsigned int __fastcall brom_imgCheckAgbd(const unsigned char *img, const unsigned char *sec)	dump: AGBD_KTM
-FFF09C84	brom_isEppParam	unsigned int __fastcall brom_isEppParam(const unsigned char *p)	dump: strcmp with EPP_PARAM
-FFF09D04	brom_imgAddRange	void __fastcall brom_imgAddRange(const unsigned int *rec)	dump: appends to 0x700064E4
-FFF09D2E	brom_imgCheckRange	unsigned int __fastcall brom_imgCheckRange(unsigned int addr, unsigned int len)	dump: brom_rangeCheck over 0x700064E4, 0x100B
-FFF0A6B0	brom_imgScrub	unsigned int brom_imgScrub(void)	dump: fills loaded images with 0x42, returns 0x1016
-FFF0A7CC	brom_eppParamPresent	unsigned int __fastcall brom_eppParamPresent(const unsigned char **out)	dump: EPP_PARAM at 0x70002648
-FFF0AA30	brom_handoffTables	void brom_handoffTables(void)	dump: ROM table pointers into the hand-over block
-FFF08E54	brom_cmdResvBuf	unsigned int brom_cmdResvBuf(void)	dump: command 0xDA, buffers at 0x70002004/0x70002030
-FFF08FA0	brom_daCheckJump	unsigned int __fastcall brom_daCheckJump(unsigned int addr)	dump: 0x1D16/0x1D17/0x1D0F
-FFF09044	brom_daCheckArgs	unsigned int __fastcall brom_daCheckArgs(unsigned int addr, unsigned int len, unsigned int sig_len)	dump: 0x1D11..0x1D15
-FFF09094	brom_daAddBlock	unsigned int __fastcall brom_daAddBlock(unsigned int addr, unsigned int len, unsigned int sig_len)	dump: 0x70004578 + 16n
-FFF0926C	brom_cmd88	void brom_cmd88(void)	dump: command 0x88, magic c4 08 11 a9
-FFF093B6	brom_cmdE3	unsigned int brom_cmdE3(void)	dump: command 0xE3, challenge and signature
-FFF0948A	brom_cmdE4	unsigned int brom_cmdE4(void)	dump: command 0xE4, 4 bytes from sub_FFF05914
-FFF094CA	brom_cmdE5	unsigned int brom_cmdE5(void)	dump: command 0xE5, block to 0x70003640
-FFF0952C	brom_cmdE6	unsigned int brom_cmdE6(void)	dump: command 0xE6, 48 bytes and a word
-FFF0AC94	memcmp	int __fastcall memcmp(const void *a, const void *b, unsigned int n)	dump: ADS 1.2 memcmp.o
-FFF0ACEC	srand	void __fastcall srand(unsigned int seed)	dump: ADS 1.2 rand.o
-FFF0AD48	rand	int rand(void)	dump: ADS 1.2 rand.o, state at 0x70004680
-FFF0AF64	__rt_memset	void *__fastcall __rt_memset(void *dst, int c, unsigned int n)	dump: ADS 1.2 rt_memset.o; returns dst+n
-FFF0AF7C	__rt_sdiv	__int64 __fastcall __rt_sdiv(int divisor, int dividend)	dump: ADS 1.2 rt_sdiv.o; r0 quotient, r1 remainder
+FFF06512	brom_secKeyLoad	void __fastcall brom_secKeyLoad(const unsigned int *key)	dump: 8 words to 0xA0110060
+FFF06528	brom_secKeyClear	void brom_secKeyClear(void)	dump: clears 0xA0110060..7C
+FFF0653C	brom_secCtlBit4	void brom_secCtlBit4(void)	dump: 0xA0110000 |= 0x10
+FFF065A4	brom_secCtlBit8	void __fastcall brom_secCtlBit8(unsigned int on)	dump: 0xA0110000 bit 8
+FFF065C8	brom_secCtlBit9	void brom_secCtlBit9(void)	dump: 0xA0110000 |= 0x200
+FFF065E0	brom_secZero	unsigned int brom_secZero(void)	dump: returns 0
 FFF065E4	brom_scBit5	unsigned int brom_scBit5(void)	dump: bit 5 of 0xA01C0060
 FFF065EE	brom_scSbc	unsigned int brom_scSbc(void)	dump: bit 1 of 0xA01C0060
 FFF065F8	brom_scDaa	unsigned int brom_scDaa(void)	dump: bit 2 of 0xA01C0060
 FFF06602	brom_scSla	unsigned int brom_scSla(void)	dump: bit 3 of 0xA01C0060
+FFF06616	brom_hwCfg130Bit10	unsigned int brom_hwCfg130Bit10(void)	dump: bit10 of 0xA01C0130
 FFF06622	brom_scKeyIdxA	unsigned int brom_scKeyIdxA(void)	dump: bits 0-1 of 0xA01C0130
 FFF0662E	brom_scKeyIdxB	unsigned int brom_scKeyIdxB(void)	dump: bit 7 of 0xA01C0130
 FFF0663A	brom_scOne	unsigned int brom_scOne(void)	dump: returns 1
@@ -346,20 +241,9 @@ FFF0663E	brom_scBit6	unsigned int brom_scBit6(void)	dump: 1, else bit 6 of 0xA01
 FFF06656	brom_scField9	unsigned int brom_scField9(void)	dump: bits 9-13 of 0xA01C0060
 FFF0666A	brom_scB5	unsigned int brom_scB5(void)	dump: bit 5 of 0xA01C0130
 FFF0668A	brom_scB9	unsigned int brom_scB9(void)	dump: bit 9 of 0xA01C0130
-FFF06512	brom_secKeyLoad	void __fastcall brom_secKeyLoad(const unsigned int *key)	dump: 8 words to 0xA0110060
-FFF06528	brom_secKeyClear	void brom_secKeyClear(void)	dump: clears 0xA0110060..7C
-FFF0653C	brom_secCtlBit4	void brom_secCtlBit4(void)	dump: 0xA0110000 |= 0x10
-FFF065A4	brom_secCtlBit8	void __fastcall brom_secCtlBit8(unsigned int on)	dump: 0xA0110000 bit 8
-FFF065C8	brom_secCtlBit9	void brom_secCtlBit9(void)	dump: 0xA0110000 |= 0x200
-FFF064C8	brom_secCtlBit9b	void brom_secCtlBit9b(void)	dump: branch to brom_secCtlBit9
-FFF063B4	brom_secCtlBit9c	void brom_secCtlBit9c(void)	dump: calls brom_secCtlBit9b
-FFF06490	brom_rebootWait	void brom_rebootWait(void)	dump: control bit 8 then wait 0x32DD ticks
-FFF06398	brom_reboot	void __fastcall brom_reboot(unsigned int unused)	dump: flag 0x700043B8 = 1, brom_rebootWait
-FFF063C2	brom_ftRebootCheck	void __fastcall brom_ftRebootCheck(const unsigned char *rec, const unsigned char *dev, const unsigned char *cfg)	dump: function table entry 7
 FFF0669C	brom_secNeed16	unsigned int __fastcall brom_secNeed16(unsigned int n, unsigned int *need)	dump: 0x6027
 FFF066B0	brom_secArgInit	unsigned int __fastcall brom_secArgInit(void *arg, unsigned int buf, unsigned int len, unsigned int a3, unsigned int a4)	dump: 0x6021/0x6022/0x6023/0x6026
 FFF06704	brom_secNeedWorkB	unsigned int __fastcall brom_secNeedWorkB(unsigned int n, unsigned int *need)	dump: 0xE60, 0x602A
-FFF067D0	brom_secNeedWorkA	unsigned int __fastcall brom_secNeedWorkA(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6029
 FFF0671C	brom_xorWords	void __fastcall brom_xorWords(unsigned int *dst, unsigned int len, const unsigned int *src, const unsigned int *key, unsigned int key_len)	dump: XOR with a repeating key
 FFF0678A	brom_secTabA	const unsigned int *brom_secTabA(void)	dump: 0xFFF0BC34
 FFF0678E	brom_secTabAWord	unsigned int brom_secTabAWord(void)	dump: *0xFFF0BC34
@@ -368,15 +252,23 @@ FFF06798	brom_secTabC	const unsigned int *brom_secTabC(void)	dump: 0xFFF0BC44
 FFF0679C	brom_secTabCWord	unsigned int brom_secTabCWord(void)	dump: *0xFFF0BC44
 FFF067A2	brom_secEngineKick	unsigned int __fastcall brom_secEngineKick(unsigned int which)	dump: 1 to 0xA0010324 or 0xA0010314
 FFF067BA	brom_secZero2	unsigned int brom_secZero2(void)	dump: returns 0
-FFF07A68	brom_sha1Start	unsigned int __fastcall brom_sha1Start(unsigned int unused, void *ctx, const void *in)	dump: hash descriptor op 1, clears 0x6C bytes, 0x6007/0x600A
-FFF07A96	brom_sha1Nop	unsigned int brom_sha1Nop(void)	dump: hash descriptor op 2, returns 0
-FFF07A9A	brom_sha1Run	unsigned int __fastcall brom_sha1Run(unsigned int unused, void *ctx, const void *in, unsigned char *digest)	dump: hash descriptor op 3, update + final
-FFF07ABC	brom_sha1Init	void __fastcall brom_sha1Init(void *ctx)	dump: 67452301 EFCDAB89 ... C3D2E1F0
-FFF07AF0	brom_sha1Update	void __fastcall brom_sha1Update(void *ctx, const unsigned char *data, int len)	dump: byte-wise big-endian fill
-FFF07B54	brom_sha1Pad	void __fastcall brom_sha1Pad(void *ctx)	dump: appends 0x80
-FFF07BBE	brom_sha1Output	void __fastcall brom_sha1Output(const void *ctx, unsigned char *digest)	dump: 5 words big endian
-FFF07BF0	brom_sha1Final	void __fastcall brom_sha1Final(void *ctx, unsigned char *digest)	dump: pad, bit count, block, output
-FFF07C4C	brom_sha1Block	void __fastcall brom_sha1Block(void *ctx)	dump: SHA-1 compression, ARM, W at 0x700043BC
+FFF067D0	brom_secNeedWorkA	unsigned int __fastcall brom_secNeedWorkA(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6029
+FFF067E8	brom_sigVerifyEx	unsigned int __fastcall brom_sigVerifyEx(void *h, void *work, void *job, unsigned int hash_only, void *opt)	dump: hash + public-key op + memcmp via descriptor ops, 0x6000/0x6006/0x601D/0x6021/0x602B
+FFF069D6	brom_sigVerify	unsigned int __fastcall brom_sigVerify(void *h, void *work, void *job, void *opt)	dump: sigVerifyEx(h,work,job,0,opt); service table entry 7
+FFF069E8	brom_cipherJob	unsigned int __fastcall brom_cipherJob(void *h, void *work, void *job, unsigned int encrypt, void *opt)	dump: cipher descriptor ops, 3-step ladder (flags 0x5B), 0x6019
+FFF06B42	brom_cipherDecrypt	unsigned int __fastcall brom_cipherDecrypt(void *h, void *work, void *job, void *opt)	dump: cipherJob(...,0,opt); entry 8
+FFF06B54	brom_cipherEncrypt	unsigned int __fastcall brom_cipherEncrypt(void *h, void *work, void *job, void *opt)	dump: cipherJob(...,1,opt); entry 9
+FFF06B6C	brom_cipherPlain	unsigned int __fastcall brom_cipherPlain(void *h, void *work, void *job, unsigned int encrypt, void *opt)	dump: job copy without ladder
+FFF06BB2	brom_cipherPlainDec	unsigned int __fastcall brom_cipherPlainDec(void *h, void *work, void *job, void *opt)	dump: entry 10
+FFF06BC4	brom_cipherPlainEnc	unsigned int __fastcall brom_cipherPlainEnc(void *h, void *work, void *job, void *opt)	dump: entry 11
+FFF06BD6	brom_hashJob	unsigned int __fastcall brom_hashJob(void *h, void *work, void *job, unsigned char *digest, void *opt)	dump: memclr digest, hash start/run/finish; entry 12
+FFF06C1C	brom_secNeedWorkC	unsigned int __fastcall brom_secNeedWorkC(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6028; entry 2
+FFF06C34	brom_imgvReqInit	void __fastcall brom_imgvReqInit(void *req, const unsigned char *img, unsigned int flags)	dump: {img, flags, 0, 0}
+FFF06C40	brom_imgvReqInit1	void __fastcall brom_imgvReqInit1(void *req, const unsigned char *img)	dump: imgvReqInit(req,img,1)
+FFF06C44	brom_imgVerify	unsigned int __fastcall brom_imgVerify(void *h, void *work, void *req, void *opt)	dump: header section, signature types 0-3, sigVerify; entry 3
+FFF06DC6	brom_hwCipher	unsigned int __fastcall brom_hwCipher(void *h, void *work, void *req, unsigned int encrypt)	dump: in-place cipher, flags 0x33, ladder; tail-branch target only
+FFF06E50	brom_hwDecrypt	unsigned int __fastcall brom_hwDecrypt(void *h, void *work, void *req)	dump: entry 4
+FFF06E54	brom_hwEncrypt	unsigned int __fastcall brom_hwEncrypt(void *h, void *work, void *req)	dump: entry 5
 FFF06E64	brom_rsaStart	unsigned int __fastcall brom_rsaStart(unsigned int unused, void *ctx, const void *arg)	dump: RSA descriptor op 1, key/buffer checks, 0x6001.. errors
 FFF06F4A	brom_rsaNop	unsigned int brom_rsaNop(void)	dump: RSA descriptor op 2, returns 0
 FFF06F4E	brom_rsaUnsupported	unsigned int brom_rsaUnsupported(void)	dump: RSA descriptor op 3, returns 0x6004
@@ -399,15 +291,170 @@ FFF075BE	brom_rsaExp	int __fastcall brom_rsaExp(void *eng, void *job, void *out)
 FFF07770	brom_rsaEngInit	void __fastcall brom_rsaEngInit(void *eng)	dump: counters and pointers reset
 FFF077B0	brom_bnMul	void __fastcall brom_bnMul(const void *a, const void *b, void *out)	dump: schoolbook multiply, ARM
 FFF0786C	brom_rsaMontMul	void __fastcall brom_rsaMontMul(void *eng, const void *a, const void *b, void *out)	dump: Montgomery multiply, ARM, hangs if not reduced
+FFF07A68	brom_sha1Start	unsigned int __fastcall brom_sha1Start(unsigned int unused, void *ctx, const void *in)	dump: hash descriptor op 1, clears 0x6C bytes, 0x6007/0x600A
+FFF07A96	brom_sha1Nop	unsigned int brom_sha1Nop(void)	dump: hash descriptor op 2, returns 0
+FFF07A9A	brom_sha1Run	unsigned int __fastcall brom_sha1Run(unsigned int unused, void *ctx, const void *in, unsigned char *digest)	dump: hash descriptor op 3, update + final
+FFF07ABC	brom_sha1Init	void __fastcall brom_sha1Init(void *ctx)	dump: 67452301 EFCDAB89 ... C3D2E1F0
+FFF07AF0	brom_sha1Update	void __fastcall brom_sha1Update(void *ctx, const unsigned char *data, int len)	dump: byte-wise big-endian fill
+FFF07B54	brom_sha1Pad	void __fastcall brom_sha1Pad(void *ctx)	dump: appends 0x80
+FFF07BBE	brom_sha1Output	void __fastcall brom_sha1Output(const void *ctx, unsigned char *digest)	dump: 5 words big endian
+FFF07BF0	brom_sha1Final	void __fastcall brom_sha1Final(void *ctx, unsigned char *digest)	dump: pad, bit count, block, output
+FFF07C4C	brom_sha1Block	void __fastcall brom_sha1Block(void *ctx)	dump: SHA-1 compression, ARM, W at 0x700043BC
 FFF07E4C	brom_desKeyPart	void __fastcall brom_desKeyPart(const unsigned char *part, unsigned char *out)	dump: 7-byte key part to 8 bytes
 FFF07E7E	brom_desSetKeys	void __fastcall brom_desSetKeys(const unsigned char *keys)	dump: key registers 0xA01100D8..EF, NULL clears
 FFF07EBA	brom_desRun	unsigned int __fastcall brom_desRun(unsigned int unused, unsigned char *ctx, const void *arg, unsigned int encrypt, unsigned int opts)	dump: 8-byte blocks through 0xA01100C8/F0, key chaining
 FFF07F58	brom_desStart	unsigned int __fastcall brom_desStart(unsigned int unused, unsigned char *ctx, const void *arg, const unsigned int *opts)	dump: cipher descriptor op 1, checks, mode 4/6, keys, IV
+FFF0806E	brom_secCleanup	unsigned int __fastcall brom_secCleanup(unsigned int a, unsigned char *ctx, const unsigned char *cfg)	dump: flags at cfg+16
+FFF080B4	brom_secCallEnc	unsigned int __fastcall brom_secCallEnc(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: brom_desRun(...,1,*d)
+FFF080C6	brom_secCallDec	unsigned int __fastcall brom_secCallDec(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: brom_desRun(...,0,*d)
+FFF080E0	brom_keyParts	void __fastcall brom_keyParts(const unsigned char *key, unsigned int len, const unsigned char **out)	dump: three 7-byte parts for lengths 14/21
+FFF08104	brom_keyCopy3	void __fastcall brom_keyCopy3(const unsigned char *key, unsigned int len, unsigned char *dst)	dump: copies the three parts
+FFF08148	brom_main	void brom_main(void)	dump: gate, time-stamp init, selectTransport(0), brom_bootMain; never returns in practice
+FFF08160	brom_rangeCheck	unsigned int __fastcall brom_rangeCheck(unsigned int addr, unsigned int len, void *ranges, unsigned int n)	dump: overlap of [addr,addr+len) with [start,end) ranges
+FFF081D4	brom_rangeCheckGroups	unsigned int __fastcall brom_rangeCheckGroups(unsigned int addr, unsigned int len, void *groups, unsigned int n, unsigned int mask)	dump: rangeCheck over groups matching mask
+FFF08208	brom_sramInit	void brom_sramInit(void)	dump: RESV area, scratch, range table
+FFF08234	brom_rangeCheckAll	unsigned int __fastcall brom_rangeCheckAll(unsigned int addr, unsigned int len, unsigned int mask)	dump: ROM table 0xFFF0BC60 then extra group
+FFF08274	brom_rangeAddExtra	void __fastcall brom_rangeAddExtra(unsigned int start, unsigned int len)	dump: one extra range at 0x70004504
+FFF082B0	brom_rangeGetRomTable	void __fastcall brom_rangeGetRomTable(void **tab, unsigned int *n)	dump: 0xFFF0BC60, 7
+FFF082C0	brom_jumpViaTable	void __fastcall brom_jumpViaTable(unsigned int entry, unsigned int arg)	dump: calls entry 1 of the table at 0x70004060
+FFF082CC	brom_retryCount	unsigned char brom_retryCount(void)	dump: byte 0x700061B9
+FFF082D2	brom_retryArmed	int brom_retryArmed(void)	dump: BOOT RETY signature at 0x700061BC
+FFF082EC	brom_retryActive	int brom_retryActive(void)	dump: enable byte 0x7000408C and armed
+FFF08306	brom_retryReset	void brom_retryReset(void)	dump: retries++, watchdog reset, hang
+FFF08322	brom_retryDelayRunning	int brom_retryDelayRunning(void)	dump: retry delay timer at 0x7000450C
+FFF0835C	brom_logTime	void brom_logTime(void)	dump: T record with ms since start
+FFF08376	brom_logImageInfo	void brom_logImageInfo(void)	dump: G record from image record 7
+FFF0839C	brom_logUsbInfo	void brom_logUsbInfo(void)	dump: U record
+FFF083B8	brom_logSummary	void brom_logSummary(void)	dump: U, G, T records
+FFF083C8	brom_protectionOff	void brom_protectionOff(void)	dump: brom_mpuStop
+FFF083D0	brom_bootFail	void __fastcall brom_bootFail(int print)	dump: Boot failed / System halt, retry delay, watchdog reset
+FFF08422	brom_retryInit	void brom_retryInit(void)	dump: arm BOOT RETY or disable after a retry
+FFF08472	brom_retryClear	void brom_retryClear(void)	dump: clear signature, hand-over flag bit 2
+FFF084A8	brom_bootCheck	void __fastcall brom_bootCheck(unsigned int *entry)	dump: image status and entry, Jump to BL
+FFF08526	brom_nullsub_8526	void brom_nullsub_8526(void)	dump: empty
+FFF08528	brom_bootPrelude	void brom_bootPrelude(void)	dump: boot cfg check, SRAM init, protection on
+FFF085A0	brom_bootMain	void brom_bootMain(void)	dump: prelude, image load, command loop if UART host / USB start command, else check image and jump via table
+FFF0863E	brom_prepareHandoff	void __fastcall brom_prepareHandoff(unsigned int *addr, unsigned int *size)	dump: hand-over block 0x70002040, 0x8F4 bytes
+FFF08734	brom_jump	void __fastcall brom_jump(unsigned int entry, unsigned int arg)	dump: hand-over and jump via brom_reset_tail
+FFF08768	brom_retryDisable	void brom_retryDisable(void)	dump: 0x7000408C = 0
+FFF08778	brom_logWrite	void __fastcall brom_logWrite(const char *data, unsigned int len)	dump: append to log buffer 0x700061CC (0x300 B)
+FFF087A6	brom_logWriteLine	void brom_logWriteLine(void)	dump: append formatted line 0x70004524
+FFF087BA	brom_hexDigit	unsigned char __fastcall brom_hexDigit(unsigned int n)	dump: upper-case hex digit
+FFF087CA	brom_hexFormat	void __fastcall brom_hexFormat(unsigned int v, char *out, unsigned int digits)	dump: n hex digits, max 8
+FFF087F4	brom_logFormat	void __fastcall brom_logFormat(unsigned int a, unsigned int b, unsigned int c, unsigned int d)	dump: formats a log record line
+FFF0887A	brom_logError	void __fastcall brom_logError(unsigned int code, unsigned int arg)	dump: numbered error record
+FFF08890	brom_waitHwReady	unsigned int __fastcall brom_waitHwReady(unsigned int us)	dump: waits for 0xA01C0000 bit0 (us), logs 0x101B every 100 us
+FFF088F4	brom_getBootCfgChecked	unsigned int __fastcall brom_getBootCfgChecked(unsigned int *raw)	dump: wait 1000 us (else error 0x1014), getBootCfg
+FFF08918	brom_logFlush	void brom_logFlush(void)	dump: sends log buffer via brom_ioWriteBuf
+FFF08930	brom_logPuts	void __fastcall brom_logPuts(const char *s)	dump: append string to log
+FFF08940	brom_logF	void __fastcall brom_logF(unsigned int a, unsigned int b, unsigned int c)	dump: record with tag F
+FFF08956	brom_logTagged3	void __fastcall brom_logTagged3(unsigned int a, unsigned int b, unsigned int c, unsigned int d, char tag)	dump: tagged record with [d]
+FFF0896C	brom_logTagged	void __fastcall brom_logTagged(unsigned int a, unsigned int b, unsigned int c, char tag)	dump: tagged record
+FFF08994	brom_clearStatus	void __fastcall brom_clearStatus(unsigned int which)	dump: clears 0x7000453C / 0x70004540
+FFF089B8	bl_watchdogEnable	void __fastcall bl_watchdogEnable(int en)	dump: WDT mode bit0 with key 0x2200
+FFF089D4	bl_watchdogSwReset	void bl_watchdogSwReset(void)	dump: 0x1209 to 0xA003001C
+FFF089DC	bl_watchdogKick	void bl_watchdogKick(void)	dump: writes 0x1971 to 0xA0030008 (watchdog restart key)
+FFF089E4	bl_watchdogWasReset	unsigned int bl_watchdogWasReset(void)	dump: WDT status bits 14-15
+FFF089F6	bl_watchdogRewriteMode	void bl_watchdogRewriteMode(void)	dump: mode |= key
+FFF08A10	brom_getTransport	unsigned char brom_getTransport(void)	dump: low byte of 0x70004558
+FFF08A16	brom_selectTransport	int __fastcall brom_selectTransport(int mode)	guess: fills I/O pointers at 0x70004558 (0=UART, 1=USB)
+FFF08A54	brom_recvByte	unsigned char brom_recvByte(void)	dump: read(&b,1,-1) via g_brom_io
+FFF08A6A	brom_sendByte	void __fastcall brom_sendByte(unsigned char value, int flush)	dump: write(&b,1,-1), optional flush
+FFF08A8A	brom_recvWord16	unsigned short brom_recvWord16(void)	dump: 2 bytes, most significant first
+FFF08AC0	brom_sendWord16	void __fastcall brom_sendWord16(unsigned short value, int flush)	dump: 2 bytes, most significant first, optional flush
+FFF08B00	brom_recvWord32	unsigned int brom_recvWord32(void)	dump: 4 bytes, most significant first
+FFF08B32	brom_sendWord32	int __fastcall brom_sendWord32(unsigned int value, int flush)	dump: sends 4 bytes big-endian via write ptr, optional flush ptr
+FFF08B72	brom_ioReadBuf	void __fastcall brom_ioReadBuf(unsigned char *buf, unsigned int len, unsigned int checksum)	dump: read buffer, bit0: reply XOR-16 checksum
+FFF08BB6	brom_ioWriteBuf	void __fastcall brom_ioWriteBuf(const unsigned char *buf, unsigned int len, unsigned int unused)	dump: write(buf,len,-1) then flush
+FFF08BE8	brom_checkBlockList	unsigned int __fastcall brom_checkBlockList(unsigned int addr, unsigned int len)	dump: brom_rangeCheck against SRAM list 0x70004618 (count 0x70004574 < 10)
+FFF08C0E	brom_checkAccess	unsigned int __fastcall brom_checkAccess(unsigned int addr, unsigned int len, int is_read)	dump: rangeCheckAll(0x19F), sub_FFF09D2E, block list for writes
+FFF08C6C	brom_cmdWrite	unsigned int __fastcall brom_cmdWrite(int is16, int echo)	dump: commands D2/D3/D4
+FFF08D90	brom_cmdRead	unsigned int __fastcall brom_cmdRead(int is16, int legacy)	dump: commands D0/D1/A2
+FFF08E54	brom_cmdResvBuf	unsigned int brom_cmdResvBuf(void)	dump: command 0xDA, buffers at 0x70002004/0x70002030
+FFF08F02	brom_cmdJumpBl	void brom_cmdJumpBl(void)	guess: command D6 (host tool name)
+FFF08FA0	brom_daCheckJump	unsigned int __fastcall brom_daCheckJump(unsigned int addr)	dump: 0x1D16/0x1D17/0x1D0F
+FFF08FEE	brom_cmdJumpDa	void brom_cmdJumpDa(void)	guess: command D5 (host tool name)
+FFF09044	brom_daCheckArgs	unsigned int __fastcall brom_daCheckArgs(unsigned int addr, unsigned int len, unsigned int sig_len)	dump: 0x1D11..0x1D15
+FFF09094	brom_daAddBlock	unsigned int __fastcall brom_daAddBlock(unsigned int addr, unsigned int len, unsigned int sig_len)	dump: 0x70004578 + 16n
+FFF090C8	brom_cmdSendDa	void brom_cmdSendDa(void)	guess: command D7 (host tool name)
+FFF091A8	brom_cmdSendCert	unsigned int brom_cmdSendCert(void)	guess: command E0 (host tool name)
+FFF0920A	brom_cmdSendAuth	unsigned int brom_cmdSendAuth(void)	guess: command E2 (host tool name)
+FFF0926C	brom_cmd88	void brom_cmd88(void)	dump: command 0x88, magic c4 08 11 a9
+FFF0930E	brom_cmdGetMeId	unsigned int brom_cmdGetMeId(void)	dump: command E1, 16 bytes at 0x70004548
+FFF09358	brom_cmdGetTargetConfig	unsigned int brom_cmdGetTargetConfig(void)	dump: command D8
+FFF093B6	brom_cmdE3	unsigned int brom_cmdE3(void)	dump: command 0xE3, challenge and signature
+FFF0948A	brom_cmdE4	unsigned int brom_cmdE4(void)	dump: command 0xE4, 4 bytes from sub_FFF05914
+FFF094CA	brom_cmdE5	unsigned int brom_cmdE5(void)	dump: command 0xE5, block to 0x70003640
+FFF0952C	brom_cmdE6	unsigned int brom_cmdE6(void)	dump: command 0xE6, 48 bytes and a word
+FFF09570	brom_cmdSendEpp	unsigned int brom_cmdSendEpp(void)	guess: command D9 (host tool name)
+FFF09640	brom_cmdUart1LogEn	unsigned int brom_cmdUart1LogEn(void)	dump: command DB, writes UART1_EN signature 0x700064CC
+FFF0965A	brom_cmdSetBaud	unsigned int brom_cmdSetBaud(void)	dump: command DC, 110..921600
+FFF096AA	brom_cmdGetBromLog	unsigned int brom_cmdGetBromLog(void)	dump: command DD sends log length then log; name guess
+FFF096BE	brom_cmdInit	void brom_cmdInit(void)	dump: clears 0x70004574+0xF4, called at loop start
+FFF096D8	brom_commandLoop	void __fastcall brom_commandLoop(int a)	guess: switch on command bytes (0xDA ...)
+FFF09860	bl_uartGetChar	unsigned char bl_uartGetChar(void)	dump: waits LSR bit0, reads 0xA0080000
+FFF09870	bl_uartPutChar	void __fastcall bl_uartPutChar(unsigned char ch)	dump: UART THR 0xA0080000 / LSR.THRE
+FFF0990E	bl_uartReadBytes	int __fastcall bl_uartReadBytes(unsigned char *buf, unsigned int count)	dump: UART transport read
+FFF09928	bl_uartWriteBytes	int __fastcall bl_uartWriteBytes(const unsigned char *buf, unsigned int count)	dump: UART transport write
+FFF09942	bl_uartWaitTxEmpty	void bl_uartWaitTxEmpty(void)	dump: waits LSR bit6, 3 ms timeout
+FFF0996A	bl_uartSetBaud	void __fastcall bl_uartSetBaud(unsigned int clock, unsigned int baud)	guess: divisor from clock/baud, called with 115200
+FFF099CC	bl_uartBaudHook	void bl_uartBaudHook(void)	dump: bx lr, called first by bl_uartSetBaud
+FFF099D0	brom_imgFindSection	unsigned int __fastcall brom_imgFindSection(const unsigned char *img, unsigned int unused, unsigned int type, const unsigned char **out, unsigned int index)	dump: MMM section walk
+FFF09A5A	brom_imgFindFirst	unsigned int __fastcall brom_imgFindFirst(const unsigned char *img, unsigned int type, const unsigned char **out)	dump: FindSection(img,0,type,out,0)
+FFF09A9C	brom_imgCheckFileInfo	unsigned int __fastcall brom_imgCheckFileInfo(const unsigned char *img)	dump: FILE_INFO header
+FFF09AF0	brom_imgCheckLayout	unsigned int __fastcall brom_imgCheckLayout(const unsigned char *img)	dump: 0x8008/0x8009/0x800A
+FFF09BC8	brom_imgCheckBlocks	unsigned int __fastcall brom_imgCheckBlocks(const unsigned char *img, const unsigned char *auth)	dump: 0x8107/0x8108/0x8109
+FFF09C0C	brom_imgCheckCert	unsigned int __fastcall brom_imgCheckCert(const unsigned char *img, const unsigned char *cert)	dump: SCTLCERT
+FFF09C48	brom_imgCheckAgbd	unsigned int __fastcall brom_imgCheckAgbd(const unsigned char *img, const unsigned char *sec)	dump: AGBD_KTM
+FFF09C84	brom_isEppParam	unsigned int __fastcall brom_isEppParam(const unsigned char *p)	dump: strcmp with EPP_PARAM
+FFF09D04	brom_imgAddRange	void __fastcall brom_imgAddRange(const unsigned int *rec)	dump: appends to 0x700064E4
+FFF09D2E	brom_imgCheckRange	unsigned int __fastcall brom_imgCheckRange(unsigned int addr, unsigned int len)	dump: brom_rangeCheck over 0x700064E4, 0x100B
+FFF0A60E	brom_ftNull	void brom_ftNull(void)	dump: bx lr; entry 0 of the function table 0xFFF0B4E8
+FFF0A638	brom_bootImgStatus	unsigned int brom_bootImgStatus(void)	dump: status u16 of descriptor at 0x70006568, 0x1007 if none
+FFF0A648	brom_bootImgRecord	void *__fastcall brom_bootImgRecord(unsigned int type)	dump: record pointer for type 0/2/7/8
+FFF0A67E	brom_bootImgSetRecords	void __fastcall brom_bootImgSetRecords(void *a, void *b, void *c, void *d)	dump: stores record pointers
+FFF0A68C	brom_bootImgEntry	unsigned int __fastcall brom_bootImgEntry(unsigned int *entry)	dump: entry = rec0[0x1C] + rec0[0x30]
+FFF0A6B0	brom_imgScrub	unsigned int brom_imgScrub(void)	dump: fills loaded images with 0x42, returns 0x1016
+FFF0A7CC	brom_eppParamPresent	unsigned int __fastcall brom_eppParamPresent(const unsigned char **out)	dump: EPP_PARAM at 0x70002648
+FFF0A7F6	brom_bootImgStatus2	unsigned int brom_bootImgStatus2(void)	dump: status of descriptor at 0x70006580, 0 if none
+FFF0A940	brom_hwCfgRequest	void brom_hwCfgRequest(void)	dump: 0xA01C0000 |= 4
+FFF0A94C	brom_hwCfgReady	unsigned int brom_hwCfgReady(void)	dump: bit0 of 0xA01C0000
+FFF0A956	brom_hwCfgBit5	unsigned int brom_hwCfgBit5(void)	dump: bit5 of 0xA01C0020
+FFF0A988	brom_hwCfg20Bit2Clear	unsigned int brom_hwCfg20Bit2Clear(void)	dump: 1 when bit 2 of 0xA01C0020 is clear.
+FFF0A99A	brom_hwCfg20Bit3	unsigned int brom_hwCfg20Bit3(void)	dump: Bit 3 of 0xA01C0020.
+FFF0A9A4	brom_hwCfg30Lo16	unsigned int brom_hwCfg30Lo16(void)	dump: Low half-word of 0xA01C0030.
+FFF0A9AE	brom_hwCfg38Lo16	unsigned int brom_hwCfg38Lo16(void)	dump: Low half-word of 0xA01C0038.
+FFF0A9D0	brom_hwCfgBit7	unsigned int brom_hwCfgBit7(void)	dump: bit 7 of 0xA01C0120; protection off switch
+FFF0A9DA	brom_hwCfgBit8	unsigned int brom_hwCfgBit8(void)	dump: bit 8 of 0xA01C0120
+FFF0A9EC	brom_getBootCfg	unsigned int __fastcall brom_getBootCfg(unsigned int *raw)	dump: 0xA0110000 bits0-3: 1/2/3 -> same, 7 -> 4, else 0xFF
+FFF0AA30	brom_handoffTables	void brom_handoffTables(void)	dump: ROM table pointers into the hand-over block
+FFF0AA94	brom_nullsub_AA94	void brom_nullsub_AA94(void)	dump: bx lr
+FFF0AA98	bl_timerStart	void __fastcall bl_timerStart(int mode)	dump: writes 1 (mode 0) or 3 to 0xA00C0028
+FFF0AABC	bl_timerStop	void bl_timerStop(void)	dump: writes 0 to 0xA00C0028
+FFF0AACC	bl_timerInit	void bl_timerInit(int enable)	dump: stops counter, restarts it when enable != 0
+FFF0AAF8	bl_getTick	unsigned int bl_getTick(void)	dump: reads 0xA00C002C
+FFF0AB04	bl_isTimeout	int __fastcall bl_isTimeout(unsigned int start, unsigned int duration)	dump: raw ARM disasm (r0=start r1=duration)
+FFF0AB40	bl_ticksToUs	unsigned int bl_ticksToUs(unsigned int ticks)	dump: Counter ticks to microseconds, rounded up.
+FFF0AB4C	bl_usToTicks	unsigned int __fastcall bl_usToTicks(unsigned int us)	dump: (42us+999)/1000 + 26us = microseconds to ticks, rounded up
+FFF0AB88	bl_ticksToMs	unsigned int __fastcall bl_ticksToMs(unsigned int t)	dump: Counter ticks to milliseconds, rounded up.
+FFF0AB98	bl_msToTicks	unsigned int __fastcall bl_msToTicks(unsigned int ms)	dump: ms*26041.67 rounded; saturates at 0x2843E (quirk)
+FFF0ABD8	bl_delayUs	void bl_delayUs(unsigned int us)	dump: Busy-wait for a number of microseconds.
+FFF0AC04	bl_delayMs	void bl_delayMs(unsigned int ms)	dump: Busy-wait for a number of milliseconds.
 FFF0AC4C	_ll_mullu	unsigned __int64 __fastcall _ll_mullu(unsigned __int64 a, unsigned int b)	dump: ADS 1.2 llmullu.o
 FFF0AC58	_ll_muluu	unsigned __int64 __fastcall _ll_muluu(unsigned int a, unsigned int b)	dump: ADS 1.2 llmuluu.o
 FFF0AC6C	_ll_shift_l	unsigned __int64 __fastcall _ll_shift_l(unsigned __int64 v, unsigned int n)	dump: ADS 1.2 llshl.o
+FFF0AC94	memcmp	int __fastcall memcmp(const void *a, const void *b, unsigned int n)	dump: ADS 1.2 memcmp.o
+FFF0ACEC	srand	void __fastcall srand(unsigned int seed)	dump: ADS 1.2 rand.o
 FFF0AD18	_rand_init	void _rand_init(void)	dump: ADS 1.2 rand.o; srand(1), not called
+FFF0AD48	rand	int rand(void)	dump: ADS 1.2 rand.o, state at 0x70004680
 FFF0AD98	__rt_memclr	void *__fastcall __rt_memclr(void *dst, unsigned int n)	dump: ADS 1.2 rt_memclr.o; any alignment, returns dst+n
+FFF0ADE0	__rt_memclr_w	void *__fastcall __rt_memclr_w(void *dst, unsigned int n)	dump: ADS 1.2 rt_memclr_w.o; word-aligned clear, returns dst+n
+FFF0AE3C	__rt_memcpy	void *__fastcall __rt_memcpy(void *dst, const void *src, unsigned int n)	dump: ADS 1.2 rt_memcpy.o; returns dst+n
+FFF0AEF4	__rt_memcpy_w	void *__fastcall __rt_memcpy_w(void *dst, const void *src, unsigned int n)	dump: ADS 1.2 rt_memcpy_w.o; word-aligned copy, returns dst+n
+FFF0AF64	__rt_memset	void *__fastcall __rt_memset(void *dst, int c, unsigned int n)	dump: ADS 1.2 rt_memset.o; returns dst+n
+FFF0AF7C	__rt_sdiv	__int64 __fastcall __rt_sdiv(int divisor, int dividend)	dump: ADS 1.2 rt_sdiv.o; r0 quotient, r1 remainder
+FFF0B054	__rt_udiv	unsigned __int64 __fastcall __rt_udiv(unsigned int divisor, unsigned int dividend)	dump: ADS 1.2 rt_udiv.o; r0 quotient, r1 remainder
+FFF0B11C	strcmp	int __fastcall strcmp(const char *a, const char *b)	dump: ADS 1.2 strcmp.o
 FFF0B1BC	_ll_mul	__int64 __fastcall _ll_mul(__int64 a, __int64 b)	dump: ADS 1.2 llmul3m.o
 FFF0B1DC	__rt_div0	void __rt_div0(void)	dump: ADS 1.2 rt_div0.o; division by zero -> __rt_raise(2, 2)
 FFF0B1EC	__32__rt_raise	void __fastcall __32__rt_raise(int sig, int type)	dump: ADS 1.2 rt_raise.o (ARM entry)
@@ -416,3 +463,6 @@ FFF0B250	_sys_exit	void __fastcall _sys_exit(int code)	dump: ADS 1.2 sys_exit.o;
 FFF0B26C	__call_via_r2	void __call_via_r2(void)	dump: ADS 1.2 callvia.o (bx r2)
 FFF0B278	__default_signal_handler	void __fastcall __default_signal_handler(int sig, int type)	dump: ADS 1.2 defsig.o
 FFF0B398	_ttywrch	void __fastcall _ttywrch(int ch)	dump: ADS 1.2 sys_wrch.o; semihosting
+FFF0B3AC	bl_regionInit	void bl_regionInit(void)	dump: copies .data ROM->SRAM, zeroes .bss
+FFF0B3E4	bl_copyWords	void __fastcall bl_copyWords(unsigned int *src, unsigned int *dst, unsigned int *end)	dump: word copy while dst < end
+FFF0B3F8	bl_zeroWords	void __fastcall bl_zeroWords(unsigned int *start, unsigned int *end)	dump: word zero while start < end

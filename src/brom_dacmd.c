@@ -13,7 +13,7 @@
  *   Download-agent and security commands of the command loop: SEND_DA,
  *   JUMP_DA, JUMP_BL, SEND_CERT, SEND_AUTH, SEND_EPP, 0x88, 0xDA and
  *   0xE3..0xE6, with the checks of the download-agent block list.  The
- *   crypto checks they call are still in ROM (sub_FFF05xxx).
+ *   checks they call are in src/brom_secflow.c.
  *
  * Source:
  * -------
@@ -35,6 +35,7 @@
 #include "brom_imghdr.h"
 #include "brom_cmd.h"
 #include "brom_dacmd.h"
+#include "brom_secflow.h"
 
 /**********************************************************
 Description : Command 0xDA: read or write one of two small buffers in
@@ -304,7 +305,7 @@ Output      : None; when a check after the download fails the data is
               overwritten with 0x44, and any failure ends in brom_bootFail
 Assumptions : was sub_FFF090C8 (0xFFF090C8).  Loaded images are scrubbed
               first (brom_imgScrub, result to the boot status).  With DAA
-              on, sub_FFF054EC checks the block (0x7017 without an
+              on, brom_daBlockCheck checks the block (0x7017 without an
               authentication record).
 ***********************************************************/
 void brom_cmdSendDa(void)
@@ -354,7 +355,7 @@ void brom_cmdSendDa(void)
          goto wipe;
       }
 
-      status = sub_FFF054EC(g_brom_block_count, addr, len, sig_len);
+      status = brom_daBlockCheck(g_brom_block_count, addr, len, sig_len);
 
       if (status >= 0xFF)
       {
@@ -384,7 +385,7 @@ Description : SEND_CERT: receive a certificate (once).
 Input       : None (host sends the length, at most 0x400)
 Output      : status (also sent)
 Assumptions : was sub_FFF091A8 (0xFFF091A8).  Stored at 0x70002940 and
-              checked by sub_FFF05178.  Status word 2 is cleared at the
+              checked by brom_certCheck.  Status word 2 is cleared at the
               end.
 ***********************************************************/
 kal_uint32 brom_cmdSendCert(void)
@@ -402,13 +403,13 @@ kal_uint32 brom_cmdSendCert(void)
    else
    {
       g_brom_cert_done = 1;
-      status = sub_FFF05160(len);
+      status = brom_certLenCheck(len);
 
       if (status < 0xFF)
       {
          brom_sendWord16((kal_uint16)status, 1);
          brom_ioReadBuf((kal_uint8 *)BROM_CERT_BUF, len, 1);
-         status = sub_FFF05178(BROM_CERT_BUF);
+         status = brom_certCheck(BROM_CERT_BUF);
       }
    }
 
@@ -422,7 +423,7 @@ Description : SEND_AUTH: receive an authentication file (once).
 Input       : None (host sends the length, at most 0x900)
 Output      : status (also sent)
 Assumptions : was sub_FFF0920A (0xFFF0920A).  Stored at 0x70002D40 and
-              checked by sub_FFF0531A.
+              checked by brom_authCheck.
 ***********************************************************/
 kal_uint32 brom_cmdSendAuth(void)
 {
@@ -439,13 +440,13 @@ kal_uint32 brom_cmdSendAuth(void)
    else
    {
       g_brom_auth_done = 1;
-      status = sub_FFF05304(len);
+      status = brom_authLenCheck(len);
 
       if (status < 0xFF)
       {
          brom_sendWord16((kal_uint16)status, 1);
          brom_ioReadBuf((kal_uint8 *)BROM_AUTH_BUF, len, 1);
-         status = sub_FFF0531A(BROM_AUTH_BUF);
+         status = brom_authCheck(BROM_AUTH_BUF);
       }
    }
 
@@ -461,7 +462,7 @@ Input       : None
 Output      : None
 Assumptions : was sub_FFF0926C (0xFFF0926C).  Sets the "wrote" flag even
               when refused.  A wrong magic byte ends the command silently.
-              Checks: sub_FFF055CA (range), sub_FFF055E6 (content); a
+              Checks: brom_agbdRangeCheck (range), brom_agbdRun (content); a
               failure ends in brom_bootFail.
 ***********************************************************/
 void brom_cmd88(void)
@@ -498,14 +499,14 @@ void brom_cmd88(void)
    brom_sendWord32(addr, 1);
    len = brom_recvWord32();
    brom_sendWord32(len, 1);
-   status = sub_FFF055CA(addr, len);
+   status = brom_agbdRangeCheck(addr, len);
 
    if (status < 0xFF)
    {
       brom_sendWord16((kal_uint16)status, 1);
       brom_ioReadBuf((kal_uint8 *)addr, len, 1);
       brom_mpuModeBIfOn_1E2();
-      status = sub_FFF055E6(addr);
+      status = brom_agbdRun(addr);
 
       if (status < 0xFF)
       {
@@ -528,8 +529,8 @@ Assumptions : was sub_FFF093B6 (0xFFF093B6).  Only while SLA is on and
               the host is not yet authenticated (else 0x1D0D).  0x1D0C:
               already tried; 0x7017: no authentication record; 0x7044:
               key length not 128/256; 0x7045/0x7046: signature length
-              differs.  Challenge from sub_FFF053D8, check by
-              sub_FFF05448.  [guess] meaning.
+              differs.  Challenge from brom_authChallenge, check by
+              brom_authResponse.  [guess] meaning.
 ***********************************************************/
 kal_uint32 brom_cmdE3(void)
 {
@@ -569,7 +570,7 @@ kal_uint32 brom_cmdE3(void)
          else
          {
             brom_sendWord16(0, 1);
-            status = sub_FFF053D8(&chal, &chal_len);
+            status = brom_authChallenge(&chal, &chal_len);
             brom_sendWord32(chal_len, 1);
             brom_ioWriteBuf(chal, chal_len, 0);
             n = brom_recvWord32();
@@ -590,7 +591,7 @@ kal_uint32 brom_cmdE3(void)
             {
                brom_sendWord16((kal_uint16)status, 1);
                brom_ioReadBuf(sig, n, 0);
-               status = sub_FFF05448(sig, n);
+               status = brom_authResponse(sig, n);
 
                if (status < 0xFF)
                {
@@ -606,7 +607,7 @@ kal_uint32 brom_cmdE3(void)
 }
 
 /**********************************************************
-Description : Command 0xE4: send a 4-byte value from sub_FFF05914.
+Description : Command 0xE4: send a 4-byte value from brom_counterInit.
 Input       : None
 Output      : status (also sent)
 Assumptions : was sub_FFF0948A (0xFFF0948A).  Sends status, length 4,
@@ -617,7 +618,7 @@ kal_uint32 brom_cmdE4(void)
    kal_uint32 value;
    kal_uint32 status;
 
-   status = sub_FFF05914(&value);
+   status = brom_counterInit(&value);
 
    if (status < 0xFF)
    {
@@ -636,7 +637,7 @@ kal_uint32 brom_cmdE4(void)
 
 /**********************************************************
 Description : Command 0xE5: receive a block (once, at most 0x420 bytes)
-              to 0x70003640 and have sub_FFF05FDC check it.
+              to 0x70003640 and have brom_rcLoad check it.
 Input       : None
 Output      : status (also sent)
 Assumptions : was sub_FFF094CA (0xFFF094CA).  [unknown] meaning.
@@ -656,13 +657,13 @@ kal_uint32 brom_cmdE5(void)
    else
    {
       g_brom_e5_done = 1;
-      status = sub_FFF05E5E(len);
+      status = brom_rcLenCheck(len);
 
       if (status < 0xFF)
       {
          brom_sendWord16((kal_uint16)status, 1);
          brom_ioReadBuf((kal_uint8 *)BROM_E5_BUF, len, 1);
-         status = sub_FFF05FDC(BROM_E5_BUF, 1);
+         status = brom_rcLoad(BROM_E5_BUF, 1);
       }
    }
 
@@ -672,7 +673,7 @@ kal_uint32 brom_cmdE5(void)
 }
 
 /**********************************************************
-Description : Command 0xE6: send 48 bytes and a word from sub_FFF05E74.
+Description : Command 0xE6: send 48 bytes and a word from brom_rcGet.
 Input       : None
 Output      : status
 Assumptions : was sub_FFF0952C (0xFFF0952C).  On success the status is
@@ -684,7 +685,7 @@ kal_uint32 brom_cmdE6(void)
    kal_uint8 *data;
    kal_uint32 status;
 
-   status = sub_FFF05E74(&data, &word);
+   status = brom_rcGet(&data, &word);
 
    if (status < 0xFF)
    {
@@ -701,7 +702,7 @@ kal_uint32 brom_cmdE6(void)
 
 /**********************************************************
 Description : SEND_EPP: receive an EPP image (once) and have it run or
-              checked by sub_FFF0577E.
+              checked by brom_eppRun.
 Input       : None (host sends address, length, two more words)
 Output      : status (also sent); on success a result word follows
 Assumptions : was sub_FFF09570 (0xFFF09570).  Loaded images are scrubbed
@@ -736,7 +737,7 @@ kal_uint32 brom_cmdSendEpp(void)
    else
    {
       g_brom_epp_done = 1;
-      status = sub_FFF05736(addr, len, arg3, arg4);
+      status = brom_eppRangeCheck(addr, len, arg3, arg4);
 
       if (status < 0xFF)
       {
@@ -745,7 +746,7 @@ kal_uint32 brom_cmdSendEpp(void)
          brom_ioReadBuf((kal_uint8 *)addr, len, 1);
          brom_mpuModeBIfOn_1E2();
          g_brom_io.drain();
-         status = sub_FFF0577E(addr, len, arg3, arg4, &out);
+         status = brom_eppRun(addr, len, arg3, arg4, &out);
 
          if (status < 0xFF)
          {

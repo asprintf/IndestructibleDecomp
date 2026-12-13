@@ -19,7 +19,7 @@
  },
  {
   "day": "2026-12-12",
-  "sha": "worktree",
+  "sha": "821ae7f94e",
   "tested": 406,
   "reconstructed": 0,
   "named": 11,
@@ -34,5 +34,23 @@
    "matched": 3032
   },
   "matched": 102
+ },
+ {
+  "day": "2026-12-13",
+  "sha": "worktree",
+  "tested": 456,
+  "reconstructed": 0,
+  "named": 11,
+  "unidentified": 179,
+  "total": 646,
+  "bytes": {
+   "tested": 27898,
+   "reconstructed": 0,
+   "named": 376,
+   "unidentified": 15598,
+   "total": 43872,
+   "matched": 3508
+  },
+  "matched": 121
  }
 ]

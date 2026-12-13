@@ -30,8 +30,10 @@
 #include "brom_log.h"
 #include "usb_hw.h"
 #include "brom_sec.h"
+#include "brom_secsvc.h"
 #include "brom_seccfg.h"
 #include "brom_des.h"
+#include "brom_secflow.h"
 
 #define BROM_A0710_BASE          (0xA0710000)
 #define BROM_A0710_KEY           (BROM_A0710_BASE + 0x68)   /* half-word */
@@ -225,7 +227,7 @@ const kal_uint8 *brom_secKeyTabB(void)
 }
 
 /**********************************************************
-Description : Call sub_FFF06BD6 with an argument block {a, 0x20C, four
+Description : Call brom_hashJob with an argument block {a, 0x20C, four
               words from brom_secTabA()}.
 Input       : a, b
 Output      : its result
@@ -243,11 +245,12 @@ kal_uint32 brom_secWrapA(kal_uint32 a, kal_uint32 b)
    blk[3] = w[1];
    blk[4] = w[2];
    blk[5] = w[3];
-   return sub_FFF06BD6(BROM_SEC_CTX_A, BROM_SEC_CTX_B, blk, b, 0);
+   return brom_hashJob((brom_sec_handle_t *)BROM_SEC_CTX_A, BROM_SEC_CTX_B, (brom_hash_job_t *)blk,
+                       (kal_uint8 *)b, 0);
 }
 
 /**********************************************************
-Description : sub_FFF05EC2(a, b) when brom_scBit6() is set.
+Description : brom_rcCheck(a, b) when brom_scBit6() is set.
 Input       : a, b
 Output      : its result, else 0
 Assumptions : was sub_FFF04F94 (0xFFF04F94).
@@ -258,14 +261,14 @@ kal_uint32 brom_secWrapB(kal_uint32 a, kal_uint32 b)
 
    if (0 != brom_scBit6())
    {
-      r = sub_FFF05EC2(a, b);
+      r = brom_rcCheck(a, b);
    }
 
    return r;
 }
 
 /**********************************************************
-Description : Call sub_FFF06E50 with an argument block built from the
+Description : Call brom_hwDecrypt with an argument block built from the
               seven arguments, with the 8 words of `d` loaded around it.
 Input       : a .. g
 Output      : its result
@@ -298,7 +301,7 @@ kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
    blk[6]     = g;
    blk[7]     = 3;
    brom_secKeyLoad((const kal_uint32 *)d);
-   r = sub_FFF06E50(BROM_SEC_CTX_A, BROM_SEC_CTX_B2, blk);
+   r = brom_hwDecrypt((brom_sec_handle_t *)BROM_SEC_CTX_A, BROM_SEC_CTX_B2, (brom_hwc_req_t *)blk);
    brom_secKeyClear();
    return r;
 }

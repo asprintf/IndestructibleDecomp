@@ -116,8 +116,4 @@ extern kal_uint32 brom_cmdGetBromLog(void);                                     
 
 /* The download-agent and security handlers are in brom_dacmd.h. */
 
-/* Other callees still in ROM. */
-extern kal_uint32 sub_FFF05E34(void);
-extern kal_uint32 sub_FFF05E08(void);
-
 #endif /* __BROM_CMD_H__ */

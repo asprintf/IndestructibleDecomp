@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import progress
-SKIP_NAMES = {"memcpy"}                      # provided by tests/stub.c
+SKIP_NAMES = {"memcpy", "memset"}            # provided by tests/stub.c
 ALL = "--all" in sys.argv
 SYMDEFS = "--symdefs" in sys.argv
 names = {int(r["addr"], 16): r["name"] for r in csv.DictReader(open(ROOT / "decomp/names.tsv"), delimiter="\t")}

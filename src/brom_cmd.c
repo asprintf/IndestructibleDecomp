@@ -38,6 +38,7 @@
 #include "brom_dacmd.h"
 #include "brom_cmd.h"
 #include "brom_clib.h"
+#include "brom_secflow.h"
 
 /**********************************************************
 Description : Check [addr, addr + len) against the run-time block list.
@@ -340,8 +341,8 @@ kal_uint32 brom_cmdGetMeId(void)
 Description : GET_TARGET_CONFIG command: configuration bits (u32), status (u16).
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF09358 (0xFFF09358).  Bit 4 needs sub_FFF05E34
-              true and sub_FFF05E08 false.  The callees are evaluated in
+Assumptions : was sub_FFF09358 (0xFFF09358).  Bit 4 needs brom_secCfgActive
+              true and brom_rcValid false.  The callees are evaluated in
               this order.
 ***********************************************************/
 kal_uint32 brom_cmdGetTargetConfig(void)
@@ -360,7 +361,7 @@ kal_uint32 brom_cmdGetTargetConfig(void)
    {
       cfg |= BROM_CFG_DAA;
    }
-   if ((0 != sub_FFF05E34()) && (0 == sub_FFF05E08()))
+   if ((0 != brom_secCfgActive()) && (0 == brom_rcValid()))
    {
       cfg |= BROM_CFG_BIT4;
    }

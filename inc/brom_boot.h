@@ -90,7 +90,6 @@ extern kal_uint32 usbdl_comModePin(void);          /* sub_FFF0366C */
 extern kal_uint32 usbdl_detect(void);              /* sub_FFF0357A */
 extern kal_uint32 brom_a0710WaitLong(void);        /* sub_FFF04E44, brom_sec.c */
 extern void       sub_FFF05080(void);
-extern void       sub_FFF050FC(kal_uint32 arg);
 extern kal_uint32 sub_FFF09880(void);
 extern void       sub_FFF09CCA(void);
 extern kal_uint32 sub_FFF0A5C8(void);

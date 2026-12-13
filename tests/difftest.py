@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Differential test: original BROM functions (Unicorn) vs reconstructed C.
 
-usage: difftest.py <brom.bin> <reconstructed.elf>
+usage: [JOBS=n] [ONLY=label,...] difftest.py <brom.bin> <reconstructed.elf>
+Runs on JOBS worker processes (default: all cores; JOBS=1 = serial).  Every worker generates the
+whole case sequence (same random numbers as a serial run) and executes case i when i % JOBS is
+its index, so the cases do not depend on JOBS.
 The ROM is mapped at 0xFFF00000.  Timer (0xA00C002C) and UART (0xA0080000)
 are mocked.  Not shipped with the ROM; supply your own dump.
 """
@@ -13,6 +16,7 @@ ROM_BASE, CODE_BASE = 0xFFF00000, 0x20000000
 STACK_TOP, SRAM, TRAP = 0x30010000, 0x70004000, 0x40000000
 STATE = 0x700040B4
 ONLY = set(filter(None, os.environ.get("ONLY", "").split(",")))
+JOBS = max(1, int(os.environ.get("JOBS", "0") or 0) or os.cpu_count() or 1)
 _DECOMP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "decomp")
 # ROM function names and sizes (to find a hooked callee's reconstructed copy, and to
 # refuse stubs that would overwrite the next function).
@@ -72,14 +76,14 @@ class Box:
         # Stubbed callees: a tiny Thumb stub is patched over each hooked function.
         # It stores r0-r2 into a magic block (the third store traps into Python),
         # loads the result Python wrote back and returns.  Identical for both sides.
-        # hooks: {address: (name, fn(box, args)->r0)}.  alias: {ROM address: (reconstructed
+        # hooks: {address: (name, fn(box, args)->r0[, False])}.  alias: {ROM address: (reconstructed
         # address, is ARM)}; the same stub (same slot) is patched over the reconstructed copy too, so a
         # reconstructed caller sees exactly what the ROM caller sees.
         MAGIC = 0x50000000
         u.mem_map(MAGIC, 0x1000); u.mem_map(0x41000000, 0x1000)
         slots = {}
         for idx, h in enumerate((hooks or {})):
-            base = MAGIC + 16 * idx; slots[base + 8] = (base, hooks[h])
+            base = MAGIC + 16 * idx; slots[base + 8] = (base, hooks[h][:2])
             for at, arm in [(h, h in FARM)] + ([alias[h]] if alias and h in alias else []):
                 if arm:                   # ARM-mode callee: same stub in ARM code, literal at +24
                     u.mem_write(at, struct.pack("<7I", 0xE59F3010, 0xE5830000, 0xE5831004, 0xE5832008,
@@ -127,6 +131,8 @@ def aliases(s, hooks):
     The copy's instruction set comes from its own symbol: the ADS build compiles some files as ARM."""
     out = {}
     for h in hooks or {}:
+        if len(hooks[h]) > 2 and hooks[h][2] is False:     # (name, fn, False): reached only through a ROM
+            continue                                        # table, so the reconstructed copy keeps its code
         if ROM_BASE <= h < ROM_BASE + 0x10000:
             if FSIZE.get(h, 0) < STUB_LEN(h):
                 raise SystemExit("stub for 0x%08X (%d bytes) would overwrite the next function" % (h, FSIZE.get(h, 0)))
@@ -163,13 +169,43 @@ def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, bu
             (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished, b.reads))
 
 def main():
+    if JOBS == 1:
+        res = [shard(0, 1)]
+    else:
+        import multiprocessing as mp
+        with mp.get_context("fork").Pool(JOBS) as pool:
+            res = pool.starmap(shard, [(k, JOBS) for k in range(JOBS)])
+    n = sum(r[0] for r in res); bad = sum(r[1] for r in res); per = {}
+    for r in res:
+        for k, v in r[2].items():
+            t = per.setdefault(k, [0, 0, 0]); t[:] = [a + b for a, b in zip(t, v)]
+    shown = 0
+    for i, text in sorted(m for r in res for m in r[3]):    # the first 10 mismatches in case order
+        if shown == 10: break
+        print(text, end=""); shown += 1
+    order = {}
+    for r in res:                                           # labels in the order a serial run meets them
+        for k, first in r[4].items(): order[k] = min(order.get(k, first), first)
+    for k in sorted(per, key=order.get):
+        c, b, f = per[k]
+        print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
+    print("cases %d, mismatches %d" % (n, bad)); return bad
+
+def shard(me, jobs):
+    """Generate every case; run those with index % jobs == me.  -> (cases, mismatches, per label,
+    [(index, mismatch text)] (first 10 of this shard), {label: index of its first case})"""
+    import io
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
-    s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}
+    s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}; idx = 0; msgs = []; first = {}
     def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None, ticks=False, canon=None, ret64=False):
-        nonlocal bad, n
+        nonlocal bad, n, idx
         if ONLY and label.split()[0] not in ONLY: return     # ONLY=name1,name2 runs a subset
+        i = idx; idx += 1
+        first.setdefault(label.split()[0], i)
+        if i % jobs != me: return
+        out = io.StringIO(); print_ = lambda *a: print(*a, file=out)
         o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo, canon, ret64); n += 1
-        hung = o[5] is False and m[5] is False                # both cut off by the budget: r0 is arbitrary
+        hung = (o[5] is False and m[5] is False) or (isinstance(o[5], str) and o[5] == m[5])   # both cut off by the budget, or the same fault: r0 is arbitrary
         ok = (o[0] == m[0] or not cmp_ret or hung) and o[1:6] == m[1:6] and (not ticks or o[6] == m[6])   # ticks: compare timer reads
         per.setdefault(label.split()[0], [0, 0, 0]); per[label.split()[0]][0] += 1
         if isinstance(o[5], str): per[label.split()[0]][2] += 1      # original faulted
@@ -186,9 +222,10 @@ def main():
                 if o[4] != m[4]:
                     k = next((k for k in range(min(len(o[4]), len(m[4]))) if o[4][k] != m[4][k]), min(len(o[4]), len(m[4])))
                     parts.append("first call diff at #%d: orig %r mine %r" % (k, o[4][k:k + 2], m[4][k:k + 2]))
-                print("  differs:", ", ".join(parts))
-            if bad <= 10: print("MISMATCH", label, [hex(x) for x in args], hex(timer),
+                print_("  differs:", ", ".join(parts))
+            if bad <= 10: print_("MISMATCH", label, [hex(x) for x in args], hex(timer),
                                 "orig", hex(o[0]), o[2][:20], o[3][:3], o[4][:3], "mine", hex(m[0]), m[2][:20], m[3][:3], m[4][:3])
+            if bad <= 10: msgs.append((i, out.getvalue()))
     edge = [0, 1, 2, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFE, 0xFFFFFFFF]
     for t in edge + [R.getrandbits(32) for _ in range(20)]:
         check("getTick", "bl_getTick", ROM_BASE + 0xAAF8, False, [], {}, t)
@@ -389,9 +426,8 @@ def main():
     batch6(check, R, edge, only, s)
     batch7(check, R, edge, only, s)
     clib(check, R, edge, s)
-    for k, (c, b, f) in per.items():
-        print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
-    print("cases %d, mismatches %d" % (n, bad)); return bad
+    batch8(check, R, edge, s)
+    return n, bad, per, msgs, first
 
 
 # ---------------------------------------------------------------------------
@@ -1891,5 +1927,378 @@ def clib(check, R, edge, s):
         j, k = pick([0, 1, 23, 30, 53, 54, 0, -1, R.randrange(55)]), pick([0, 1, 30, 54, 54, 0, -1, -2, R.randrange(55)])
         m = {ST: struct.pack("<ii", j, k) + rb(55 * 4)}
         check("rand", "rand", ROM_BASE + 0xAD48, True, [], m, 0)
+
+
+# ---------------------------------------------------------------------------
+# Batch 8: security services behind the service table 0xFFF0BBCC
+# (0xFFF067E8 .. 0xFFF06E63): signature verification, cipher jobs, hash job,
+# image verification, cipher with hardware keys.  The drivers hand stack
+# blocks to descriptor ops: the hooks log the blocks' words, with words that
+# point into the stack replaced by a marker.
+# ---------------------------------------------------------------------------
+def batch8(check, R, edge, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    STK = lambda w: STACK_TOP - 0x10000 <= w < STACK_TOP
+    SRAM_OK = lambda a, n: 0x70000000 <= a and a + n <= 0x70008000
+    def rd32(box, a, k=1): return list(struct.unpack("<%dI" % k, bytes(box.uc.mem_read(a, 4 * k))))
+    def stk(box, k):
+        return rd32(box, box.uc.reg_read(UC_ARM_REG_SP), k)
+    def ptee(box, p, n):                  # a block argument: its words; a stack address itself is not logged
+        if p == 0: return 0
+        if not SRAM_OK(p, 4 * n) and not STK(p): return p
+        return (0 if STK(p) else p,) + tuple(0x5A5A5A5A if STK(w) else w for w in rd32(box, p, n))
+    V = {}
+    def nxt(box, name):                   # i-th call of `name` returns V[name][i] (last one repeats)
+        v = V[name]; i = sum(1 for e in box.log if e[0] == name); return v[min(i, len(v) - 1)]
+    def op(name, n):                      # (h, work, block, opt)
+        def f(box, args):
+            args[2] = ptee(box, args[2], n); args.append(box.r3); return nxt(box, name)
+        return f
+    def op5(name, n):                     # hash run (h, work, block, digest, opt): writes V["dig"] to digest
+        def f(box, args):
+            d = box.r3
+            if SRAM_OK(d, 32) or STK(d): box.uc.mem_write(d, V["dig"])
+            args[2] = ptee(box, args[2], n); args.extend([0 if STK(d) else d] + stk(box, 1)); return nxt(box, name)
+        return f
+    def pkrun(name):                      # public-key run (h, work, pin[6], opt): writes V["pkout"] to pin.out
+        def f(box, args):
+            w = rd32(box, args[2], 6)
+            if SRAM_OK(w[2], 32): box.uc.mem_write(w[2], V["pkout"])
+            args[2] = ptee(box, args[2], 6); args.append(box.r3); return nxt(box, name)
+        return f
+    def only2(box, args): args[2] = 0; return 0
+    rets = lambda: [pick([0, 0, 0, 0, 0, 1, 0xFE, 0xFF, 0x100, 0x6004, R.getrandbits(32)]) for _ in range(5)]
+    H, WORK, JOB, OUT, SIG, OPT, DATA, KEY = 0x70007000, 0x70007100, 0x70007200, 0x70007300, 0x70007400, 0x70007500, 0x70007600, 0x70007700
+    F = 0x41000000
+    PROG, REL, HS, HF, HR, PS, PF, PU, PR = (F + 16 * i for i in range(9))
+    CS, CF, CE, CD = (F + 16 * i for i in range(9, 13))
+    hooks = {PROG: ("progress", only2), REL: ("release", only2),
+             HS: ("hStart", op("hStart", 2)), HF: ("hFinish", op("hFinish", 2)), HR: ("hRun", op5("hRun", 2)),
+             PS: ("pStart", op("pStart", 6)), PF: ("pFinish", op("pFinish", 6)), PU: ("pUpdate", op("pUpdate", 6)),
+             PR: ("pRun", pkrun("pRun"))}
+    for k in ("hStart", "hFinish", "hRun", "pStart", "pFinish", "pUpdate", "pRun"): V[k] = [0]
+    fn = lambda a: pick([a | 1] * 12 + [0])
+    def handle(sig_len):
+        return U32(pick([0, OUT, OUT]), pick([0, 1, sig_len - 1, sig_len, sig_len + 1, R.getrandbits(32)]),
+                   pick([0, PROG | 1, PROG | 1]), pick([0, REL | 1, REL | 1]))
+    # ---- signature verification
+    for i in range(1500):
+        for k in ("hStart", "hFinish", "hRun", "pStart", "pFinish", "pRun"): V[k] = rets()
+        V["dig"] = rb(32); V["pkout"] = pick([V["dig"], V["dig"][:20] + rb(12), rb(32)])
+        sig_len = pick([0, 20, 31, 32, 256, R.randrange(300), R.getrandbits(32)])
+        dlen = pick([0, 20, 20, 32, 33, R.randrange(300)])
+        if R.random() < 0.6: dlen = min(dlen, sig_len) if sig_len < 0x1000 else dlen
+        job = U32(pick([0, KEY, KEY]), R.getrandbits(32), fn(PS), fn(PF), fn(PU), fn(PR),
+                  R.getrandbits(32), fn(HS), fn(HF), fn(HR), pick([DATA, R.getrandbits(32)]), R.getrandbits(32),
+                  pick([SIG, SIG, SIG + 1, OUT]), sig_len, pick([R.randrange(8), R.randrange(8), R.getrandbits(32)]), dlen)
+        m = {H: handle(sig_len), JOB: job, OUT: rb(0x100), SIG: pick([V["dig"], rb(32)]) + rb(0x100), OPT: rb(0x40)}
+        args = [H, WORK, pick([JOB] * 20 + [0]), pick([0, 0, 0, 1, 0x80000000]), pick([0, OPT, OPT])]
+        check("sigVerifyEx", "brom_sigVerifyEx", ROM_BASE + 0x67E8, True, args, m, 0, hooks=hooks)
+        if i % 5 == 0:
+            check("sigVerify", "brom_sigVerify", ROM_BASE + 0x69D6, True, [H, WORK, args[2], args[4]], m, 0, hooks=hooks)
+    # ---- cipher jobs (real drivers on both sides, ops hooked)
+    for k, a in (("cStart", CS), ("cFinish", CF), ("cEnc", CE), ("cDec", CD)): hooks[a] = (k, op(k, 6))
+    L = [0x70007800, 0x70007810, 0x70007820]
+    def cjob():
+        return (U32(pick([DATA, R.getrandbits(32)]), R.getrandbits(32), pick([OUT, R.getrandbits(32)]), R.getrandbits(32),
+                    pick([R.randrange(256), R.getrandbits(32)]), pick([KEY] * 9 + [0]), R.getrandbits(32), fn(CS), fn(CF), fn(CE), fn(CD))
+                + bytes([pick([0, 0, 1, 2, 0xFF])]) + rb(3) + U32(R.getrandbits(32), *[pick(L * 6 + [0]) for _ in range(3)]))
+    for i in range(1200):
+        for k in ("cStart", "cFinish", "cEnc", "cDec"): V[k] = rets()
+        m = {H: handle(0), JOB: cjob(), 0x70007800: rb(0x30)}
+        enc, opt = pick([0, 1, 2]), pick([0, OPT])
+        check("cipherJob", "brom_cipherJob", ROM_BASE + 0x69E8, True, [H, WORK, pick([JOB] * 20 + [0]), enc, opt], m, 0, hooks=hooks)
+        if i % 4 == 0:
+            check("cipherPlain", "brom_cipherPlain", ROM_BASE + 0x6B6C, True, [H, WORK, JOB, enc, opt], m, 0, hooks=hooks)
+            check("cipherWrap", "brom_cipherDecrypt", ROM_BASE + 0x6B42, True, [H, WORK, JOB, opt], m, 0, hooks=hooks)
+            check("cipherWrap", "brom_cipherEncrypt", ROM_BASE + 0x6B54, True, [H, WORK, JOB, opt], m, 0, hooks=hooks)
+            check("cipherWrap", "brom_cipherPlainDec", ROM_BASE + 0x6BB2, True, [H, WORK, JOB, opt], m, 0, hooks=hooks)
+            check("cipherWrap", "brom_cipherPlainEnc", ROM_BASE + 0x6BC4, True, [H, WORK, JOB, opt], m, 0, hooks=hooks)
+    # ---- hash job
+    DIG = 0x70007900
+    for _ in range(300):
+        for k in ("hStart", "hFinish", "hRun"): V[k] = rets()
+        V["dig"] = rb(32)
+        m = {JOB: U32(pick([DATA, R.getrandbits(32)]), R.getrandbits(32), R.getrandbits(32), HS | 1, HF | 1, HR | 1), DIG: rb(0x40)}
+        check("hashJob", "brom_hashJob", ROM_BASE + 0x6BD6, True, [H, WORK, JOB, DIG + pick([0, 0, 4]), pick([0, OPT])], m, 0, hooks=hooks)
+    # ---- size check, small record
+    for n in edge + [0xE5F, 0xE60, 0xE61, 0x1000] + [R.getrandbits(13) for _ in range(20)]:
+        for out in (0, OPT):
+            check("secNeedWorkC", "brom_secNeedWorkC", ROM_BASE + 0x6C1C, True, [n, out], {OPT: rb(4)}, 0)
+    for _ in range(60):
+        m = {OPT: rb(16)}
+        a, b = R.getrandbits(32), R.getrandbits(32)
+        check("imgvReqInit", "brom_imgvReqInit", ROM_BASE + 0x6C34, True, [OPT, a, b], m, 0, cmp_ret=False)
+        check("imgvReqInit", "brom_imgvReqInit1", ROM_BASE + 0x6C40, True, [OPT, a], m, 0, cmp_ret=False)
+    # ---- image verification: header lookup, layout check and brom_sigVerifyEx stubbed
+    IMG, HDR, REQ = 0x70005000, 0x70007A00, 0x70007B00
+    def find(box, args):                  # brom_imgFindSection(img, 0, type, out, index): *out = HDR
+        out = box.r3
+        if STK(out) or SRAM_OK(out, 4): box.uc.mem_write(out, U32(HDR))
+        args.extend([0 if STK(out) else out] + stk(box, 1)); return V["find"]
+    def sigv(box, args):                  # brom_sigVerifyEx(h, work, job[16], hash_only, opt)
+        args[2] = ptee(box, args[2], 16); args.extend([box.r3] + stk(box, 1)); return V["sigv"]
+    ih = {ROM_BASE + 0x99D0: ("findSection", find), ROM_BASE + 0x9AF0: ("checkLayout", lambda box, a: V["layout"]),
+          ROM_BASE + 0x67E8: ("sigVerifyEx", sigv)}
+    for _ in range(1500):
+        V["find"], V["layout"] = pick([0, 0, 0, 0xFE, 0xFF, 0x8001]), pick([0, 0, 0, 0xFE, 0x8008])
+        V["sigv"] = R.getrandbits(32)
+        sig_len = pick([0, 19, 20, 32, 255, 256, 0x123, 0x124, 0x200, R.getrandbits(32)])
+        dlen = pick([0, 4, 0x40, 0x101, R.randrange(0x400)])
+        img = IMG + pick([0, 0, 0, 1, 2])
+        hdr = bytearray(rb(0x40)); hdr[27] = pick([0, 1, 1, 2, 2, 3, 3, 3, 4, 5, 0xFF])
+        struct.pack_into("<I", hdr, 0x20, (dlen + sig_len) & 0xFFFFFFFF); struct.pack_into("<I", hdr, 0x2C, sig_len)
+        m = {HDR: bytes(hdr), REQ: U32(img, pick([R.randrange(16), R.getrandbits(32)]), R.getrandbits(32), KEY),
+             IMG: rb(0x800)}
+        sig = img + dlen
+        if SRAM_OK(sig, 4) and R.random() < 0.7: m[sig] = U32(1)
+        check("imgVerify", "brom_imgVerify", ROM_BASE + 0x6C44, True, [H, WORK, pick([REQ] * 20 + [0]), pick([0, OPT])], m, 0, hooks=ih)
+    # ---- cipher with hardware keys: real drivers, the ROM cipher ops (from the ROM descriptor) hooked
+    hh = {ROM_BASE + 0x7F58: ("cStart", op("cStart", 6), False), ROM_BASE + 0x806E: ("cFinish", op("cFinish", 6), False),
+          ROM_BASE + 0x80B4: ("cEnc", op("cEnc", 6), False), ROM_BASE + 0x80C6: ("cDec", op("cDec", 6), False)}
+    for i in range(600):
+        for k in ("cStart", "cFinish", "cEnc", "cDec"): V[k] = rets()
+        m = {REQ: U32(pick([DATA, R.getrandbits(32)]), R.getrandbits(32), pick([KEY] * 9 + [0]), R.getrandbits(32),
+                      *([pick(L * 6 + [0]) for _ in range(3)] + [R.getrandbits(32)])), 0x70007800: rb(0x30)}
+        req = pick([REQ] * 20 + [0])
+        check("hwCipher", "brom_hwCipher", ROM_BASE + 0x6DC6, True, [H, WORK, req, pick([0, 1, 2])], m, 0, hooks=hh)
+        if i % 3 == 0:
+            check("hwCipher", "brom_hwDecrypt", ROM_BASE + 0x6E50, True, [H, WORK, req], m, 0, hooks=hh)
+            check("hwCipher", "brom_hwEncrypt", ROM_BASE + 0x6E54, True, [H, WORK, req], m, 0, hooks=hh)
+
+    # ======== part 2: check flows (src/brom_secflow.c) ========
+    # Small configuration readers run for real, driven by their registers; larger callees are stubbed.
+    # A stubbed callee from the same file returns only what it can return: gcc folds its range into the caller.
+    CFG = lambda: {0xA01C0060: rb(4), 0xA01C0130: rb(4)}
+    MEID, STATUS = 0x70004548, 0x70004540
+    SECS, CERT, CTRS, S11, S3, LIST = 0x70005400, 0x70005A00, 0x70005B00, 0x70005B40, 0x70005B80, 0x70007D00
+    EIMG, EARG, IMG2, REC = 0x70006400, 0x70006800, 0x70006C00, 0x70007C00
+    OUTBUF = 0x700060B8
+    ENT = F + 16 * 13
+    def st(): return pick([0, 0, 0, 0, 1, 0xFE, 0xFF, 0x100, 0x8001, R.getrandbits(32)])
+    def secfind(box, args):               # brom_imgFindSection(img, 0, type, out, index): *out = V["sec"][type]
+        out = box.r3; sta, ptr = V["sec"].get(args[2], (0x8001, 0))
+        if STK(out) or SRAM_OK(out, 4): box.uc.mem_write(out, U32(ptr))
+        args.extend([0 if STK(out) else out] + stk(box, 1)); return sta
+    def imgv(box, args):                  # brom_imgVerify(h, work, req[4], opt): writes V["dig"] to opt
+        d = box.r3
+        if SRAM_OK(d, 32) or STK(d): box.uc.mem_write(d, V["dig"])
+        args[2] = ptee(box, args[2], 4); args.append(0 if STK(d) else d); return V["imgv"]
+    def wrapc(box, args):                 # brom_secWrapC(buf, len, iv, key, e, f, g): writes V["wrapc"] to buf
+        if SRAM_OK(args[0], 16) or STK(args[0]): box.uc.mem_write(args[0], V["wrapc"])
+        args[0] = ptee(box, args[0], 4); args[2] = ptee(box, args[2], 4)
+        args.extend([ptee(box, box.r3, 8)] + [ptee(box, w, 4) for w in stk(box, 3)]); return V["wrapC"]
+    def hjob(box, args):                  # brom_hashJob(h, work, job[6], digest, opt)
+        d = box.r3
+        if SRAM_OK(d, 32) or STK(d): box.uc.mem_write(d, V["dig"])
+        args[2] = ptee(box, args[2], 6); args.extend([0 if STK(d) else d] + stk(box, 1)); return V["hash"]
+    def cplain(box, args):                # brom_cipherPlain(h, work, req[11], enc, opt)
+        args[2] = ptee(box, args[2], 11); args.extend([box.r3] + stk(box, 1)); return V["pk"]
+    def outp(name, k):                    # f(&out): *out = V[name + "_out"]
+        def f(box, args):
+            if STK(args[0]) or SRAM_OK(args[0], 4): box.uc.mem_write(args[0], U32(V[name + "_out"]))
+            if STK(args[0]): args[0] = 0
+            args[1:] = [0, 0]; return V[name]
+        return f
+    def a0710(name, n):                   # brom_a0710Start(which) / Unlock() / Lock(): may change a counter register
+        def f(box, args):
+            k = sum(1 for e in box.log if e[0] == name)     # V key == log name, as nxt() counts by it
+            if V["poke"] and V["poke"][0] == (name, k): box.uc.mem_write(V["poke"][1], V["poke"][2])
+            args[n:] = [0] * (3 - n); return nxt(box, name)
+        return f
+    def rcsec(box, args):                 # brom_rcSections(img, &hdr, &s3, &s11)
+        for a, v in zip((args[1], args[2], box.r3), V["rcs_out"]):
+            if STK(a) or SRAM_OK(a, 4): box.uc.mem_write(a, U32(v))
+        args[1:] = [0, 0]; return V["rcs"]
+    def wrapa(box, args):                 # brom_secWrapA(data, digest)
+        if STK(args[1]) or SRAM_OK(args[1], 32): box.uc.mem_write(args[1], V["dig"])
+        args[1] = 0 if STK(args[1]) else args[1]; args[2] = 0; return V["wrapA"]
+    def ent(box, args):                   # the image's code: no arguments (0x88) or four (EPP)
+        args.append(box.r3); args[V["entry_n"]:] = [0] * (4 - V["entry_n"]); return V["entry"]
+    def only1(box, args): args[1:] = [0, 0]; return 0
+    SH = {ROM_BASE + 0x99D0: ("findSection", secfind), ROM_BASE + 0x9AF0: ("checkLayout", lambda box, a: V["layout"]),
+          ROM_BASE + 0x9C0C: ("checkCert", lambda box, a: V["chk"]), ROM_BASE + 0x9BC8: ("checkBlocks", lambda box, a: V["chk"]),
+          ROM_BASE + 0x9C48: ("checkAgbd", lambda box, a: V["chk"]),
+          ROM_BASE + 0x4F94: ("secWrapB", lambda box, a: V["wrapB"]), ROM_BASE + 0x4FB2: ("secWrapC", wrapc),
+          ROM_BASE + 0x4F64: ("secWrapA", wrapa),
+          ROM_BASE + 0x6C44: ("imgVerify", imgv), ROM_BASE + 0x5A04: ("counterCheck", lambda box, a: V["ctr"]),
+          ROM_BASE + 0x6BD6: ("hashJob", hjob), ROM_BASE + 0x6B6C: ("cipherPlain", cplain),
+          ROM_BASE + 0x8234: ("rangeCheckAll", lambda box, a: nxt(box, "rangeCheckAll")),
+          ROM_BASE + 0xA7CC: ("eppParam", outp("pp", 0)), ROM_BASE + 0xA648: ("bootImgRecord", lambda box, a: only1(box, a) or V["rec"]),
+          ROM_BASE + 0x4E24: ("a0710Start", a0710("a0710Start", 1)), ROM_BASE + 0x4E5C: ("a0710Unlock", a0710("a0710Unlock", 0)),
+          ROM_BASE + 0x4E8A: ("a0710Lock", a0710("a0710Lock", 0)),
+          ROM_BASE + 0xAC04: ("delayMs", only1), ROM_BASE + 0xABD8: ("delayUs", only1),
+          ENT: ("entry", ent)}
+    def base():
+        m = CFG(); m[MEID] = rb(16); m[STATUS] = U32(pick([0, 0, R.getrandbits(32)]))
+        m[0x70004214] = rb(0x20); m[0x700051C8] = rb(0x14)
+        return m
+    def hdrb(kind=None, typ=2, ln=None, entry=None):
+        h = bytearray(rb(0x40))
+        struct.pack_into("<H", h, 24, kind if kind is not None else pick([6, 7, 10, R.getrandbits(16)]))
+        h[27] = typ
+        if ln is not None: struct.pack_into("<I", h, 0x20, ln)
+        if entry is not None: struct.pack_into("<I", h, 0x30, entry)
+        return bytes(h)
+    def setv():
+        V.update(layout=st(), chk=st(), wrapB=st(), imgv=st(), ctr=pick([0, 0, 0, 0x703C, 0x703E, 0x8113]), hash=st(), pk=st(), wrapC=st(), wrapA=st(),
+                 entry=R.getrandbits(32), pp=st(), pp_out=pick([0, EARG, R.getrandbits(32)]), rec=pick([0, REC, REC]),
+                 dig=rb(32), wrapc=rb(16))
+        for k in ("rangeCheckAll", "a0710Start", "a0710Unlock", "a0710Lock"): V[k] = [pick([0, 1, 1, 1, 2, 0xFF, 0x7000]) for _ in range(3)]
+        V["poke"] = pick([None] * 8 + [(("a0710" + pick(["Start", "Unlock", "Lock"]), R.randrange(2)), 0xA0710210 + 4 * R.randrange(3), rb(2))])
+    def secs(*types):
+        return {t: (pick([0] * 8 + [0xFF, 0x8001]), pick([p] * 10 + [0])) for t, p in types}
+    # ---- small helpers
+    for _ in range(200):
+        n = pick([0, 1, 2, 4, 8, 12, R.randrange(32)])
+        check("randFill", "brom_randFill", ROM_BASE + 0x505C, True, [OPT, n, R.getrandbits(32), pick([0, 1, 1, 2])],
+              {OPT: rb(0x80), 0x70004000: rb(0x400)}, 0, cmp_ret=False)
+    for _ in range(300):
+        setv(); m = base(); m[REC] = rb(0x40); m[0xA0710200] = rb(4)
+        check("secHandoff", "brom_secHandoff", ROM_BASE + 0x50FC, True, [pick([0, 1, 1, 2, R.getrandbits(32)])], m, 0, cmp_ret=False, hooks=SH)
+    for _ in range(100):
+        m = base(); idv = pick([m[MEID], rb(16), m[MEID][:15] + rb(1)]); m[OPT] = idv
+        check("checkMeId", "brom_checkMeId", ROM_BASE + 0x5146, True, [OPT], m, 0)
+    for v in edge + [0x3FF, 0x400, 0x401, 0x41F, 0x420, 0x421, 0x8FF, 0x900, 0x901] + [R.getrandbits(12) for _ in range(20)]:
+        check("lenCheck", "brom_certLenCheck", ROM_BASE + 0x5160, True, [v], {}, 0)
+        check("lenCheck", "brom_authLenCheck", ROM_BASE + 0x5304, True, [v], {}, 0)
+        check("lenCheck", "brom_rcLenCheck", ROM_BASE + 0x5E5E, True, [v], {}, 0)
+    # ---- certificate and authentication records
+    for _ in range(800):
+        setv(); m = base()
+        m[HDR] = hdrb(typ=pick([2, 2, 2, 2, 1, 3])); cs = bytearray(rb(0x100))
+        if R.random() < 0.7: cs[0x30:0x40] = m[MEID]
+        m[CERT] = bytes(cs); m[CTRS] = rb(0x20)
+        V["sec"] = secs((0, HDR), (4, CERT), (12, CTRS))
+        check("certCheck", "brom_certCheck", ROM_BASE + 0x5178, True, [IMG2], m, 0, hooks=SH)
+    for _ in range(600):
+        setv(); m = base(); m[0x70004220] = rb(12)
+        m[HDR] = hdrb(typ=pick([2, 2, 2, 2, 0, 4])); m[SECS] = rb(0x200)
+        V["sec"] = secs((0, HDR), (5, SECS))
+        check("authCheck", "brom_authCheck", ROM_BASE + 0x531A, True, [IMG2], m, 0, hooks=SH)
+    # ---- challenge / response
+    for _ in range(200):
+        m = {0xA0710014: rb(4), 0xA0710018: rb(4), 0xA071001C: rb(4)}
+        check("hwSeed", "brom_hwSeed", ROM_BASE + 0x53B8, True, [OPT], m, 0)
+    for _ in range(300):
+        setv(); m = base(); m.update({0xA0710014: rb(4), 0xA0710018: rb(4), 0xA071001C: rb(4), 0x700042A0: rb(0x90), 0x70004000: rb(0x200)})
+        check("authChallenge", "brom_authChallenge", ROM_BASE + 0x53D8, True, [OPT, OPT + 4], m, 0, hooks=SH)
+    def auth_mem(m):
+        a = bytearray(rb(0x600))
+        struct.pack_into("<I", a, 0x28, pick([0, 1, 1, R.getrandbits(32)]))
+        struct.pack_into("<I", a, 0x2C, pick([0, 1, 2, 4, 8, R.getrandbits(32)]))
+        struct.pack_into("<H", a, 0x38A, pick([8, 16, 0x40, 0x80]))
+        m[SECS] = bytes(a); m[0x70004220] = U32(pick([SECS] * 8 + [0])); return a
+    for _ in range(500):
+        setv(); m = base(); a = auth_mem(m)
+        idx = R.randrange(4); m[0x7000422C] = U32(pick([idx, idx, idx, R.randrange(8)]))
+        chal = rb(0x40); m[0x700042A0] = chal
+        out = bytearray(rb(0x110)); n = struct.unpack_from("<H", a, 0x38A)[0]
+        if R.random() < 0.6: out[2 * n - 16:2 * n] = chal[16 * idx:16 * idx + 16]
+        m[OUTBUF] = bytes(out)
+        check("authResponse", "brom_authResponse", ROM_BASE + 0x5448, True, [SIG, pick([0, 256, R.getrandbits(16)])], m, 0, hooks=SH)
+    for _ in range(600):
+        setv(); m = base(); a = auth_mem(m)
+        idx = pick([0, 1, 2, 3, 7, 0x100])
+        if R.random() < 0.6 and idx < 8: a[0x34 + 32 * idx:0x54 + 32 * idx] = V["dig"]; m[SECS] = bytes(a)
+        m[OUTBUF] = pick([V["dig"], V["dig"], V["dig"][:20] + rb(12), rb(32)]) + rb(0xE0)
+        ln, sl = pick([0, 0x100, 0x400, R.getrandbits(32)]), pick([0, 0x100, R.getrandbits(32)])
+        check("daBlockCheck", "brom_daBlockCheck", ROM_BASE + 0x54EC, True, [idx, DATA, ln, sl], m, 0, hooks=SH)
+    # ---- command 0x88 image, EPP image
+    for _ in range(300):
+        setv()
+        check("agbdRange", "brom_agbdRangeCheck", ROM_BASE + 0x55CA, True, [R.getrandbits(32), R.getrandbits(32)], {}, 0, hooks=SH)
+        check("eppRange", "brom_eppRangeCheck", ROM_BASE + 0x5736, True,
+              [R.getrandbits(32), pick([0, 1, R.getrandbits(32)]), R.getrandbits(32), pick([0, 0, 1, R.getrandbits(32)])], {}, 0, hooks=SH)
+    for _ in range(800):
+        setv(); m = base(); m[0x700051D0] = rb(12); V["entry_n"] = 0
+        m[HDR] = hdrb(kind=pick([6] * 6 + [7, R.getrandbits(16)]), typ=pick([2, 2, 2, 2, 1]),
+                      entry=pick([(ENT | 1) - EIMG & 0xFFFFFFFF] * 6 + [0]))
+        cs = bytearray(rb(0x40))
+        if R.random() < 0.7: cs[0x10:0x20] = m[MEID]
+        m[CERT] = bytes(cs); V["sec"] = secs((0, HDR), (6, CERT))
+        check("agbdRun", "brom_agbdRun", ROM_BASE + 0x55E6, True, [EIMG], m, 0, hooks=SH)
+    for _ in range(800):
+        setv(); m = base(); m[EIMG] = rb(0x400); m[EARG] = rb(0x200); V["entry_n"] = 4
+        ln = pick([0x100, 0x100, 0x100, 0x3FF, 0, 0x40])
+        m[HDR] = hdrb(kind=pick([7] * 6 + [6, R.getrandbits(16)]), typ=pick([2, 2, 2, 2, 3]),
+                      ln=pick([ln] * 6 + [ln + 1, R.getrandbits(32)]), entry=pick([(ENT | 1) - EIMG & 0xFFFFFFFF] * 6 + [0]))
+        V["sec"] = secs((0, HDR),)
+        check("eppRun", "brom_eppRun", ROM_BASE + 0x577E, True, [EIMG, ln, EARG, pick([0, 0x10, 0x200]), OPT], m, 0, hooks=SH)
+    # ---- counter block
+    def ctr_mem(m):
+        for a in (0xA0710200, 0xA0710204, 0xA0710210, 0xA0710214):
+            m[a] = rb(4)
+        m[0xA0710218] = U32(pick([0, 1, 2, 0xFFFF, 0xFFFF, R.getrandbits(16)]))
+        if R.random() < 0.3: m[0xA0710204] = U32(0)
+        return m
+    for _ in range(300):
+        setv(); m = ctr_mem(base())
+        check("counterId", "brom_counterId", ROM_BASE + 0x5894, True, [], m, 0)
+        check("counterId", "brom_counterGet", ROM_BASE + 0x58D8, True, [], m, 0)
+        check("counterEnable", "brom_counterEnable", ROM_BASE + 0x5A82, True, [], m, 0, cmp_ret=False)
+        check("counterSet", "brom_counterSetId", ROM_BASE + 0x58A0, True, [R.getrandbits(32)], m, 0, hooks=SH)
+        check("counterSet", "brom_counterSet", ROM_BASE + 0x58DE, True, [pick([0, 0xFFFF, R.getrandbits(16), R.getrandbits(32)])], m, 0, hooks=SH)
+    SHC = {k: v for k, v in SH.items() if k != ROM_BASE + 0x5A04}     # the function under test itself is not stubbed
+    for _ in range(500):
+        setv(); m = ctr_mem(base()); m[0x70004330] = rb(0x80); m[0x70004000] = rb(0x200)
+        check("counterInit", "brom_counterInit", ROM_BASE + 0x5914, True, [OPT], m, R.getrandbits(32), hooks=SH, budget=100000)
+    for _ in range(600):
+        setv(); m = ctr_mem(base()); c = bytearray(rb(0x20))
+        if R.random() < 0.7: c[8:12] = bytes(m[0xA0710214][:2] + m[0xA0710210][:2])
+        struct.pack_into("<H", c, 12, pick([0, 1, 2, 0xFFFE, 0xFFFF, R.getrandbits(16)]))
+        m[CTRS] = bytes(c)
+        check("counterCheck", "brom_counterCheck", ROM_BASE + 0x5A04, True, [pick([CTRS] * 10 + [0])], m, 0, hooks=SHC)
+    # ---- RC record
+    RC = 0x700051DC
+    def rc_mem(m, lst=None):
+        r = bytearray(rb(0x6C))
+        if R.random() < 0.8: r[0:8] = U32(0x495F4352, 0x0054494E)
+        struct.pack_into("<III", r, 8, R.getrandbits(3) | pick([0, R.getrandbits(32) & ~7]), R.getrandbits(32), pick([0, 1, 2, 3, 5, R.getrandbits(32)]))
+        struct.pack_into("<HH", r, 0x5C, pick([0, 1, 5, R.getrandbits(16)]), pick([0, 1, 2, 4, 8, R.getrandbits(16)]))
+        struct.pack_into("<II", r, 0x64, pick([0, S3]), pick([LIST] * 8 + [0]) if lst is None else lst)
+        m[RC] = bytes(r); return r
+    for _ in range(300):
+        m = base(); rc_mem(m)
+        check("rcState", "brom_rcValid", ROM_BASE + 0x5E08, True, [], m, 0)
+        check("rcState", "brom_rcLocked", ROM_BASE + 0x5E1C, True, [], m, 0)
+        check("rcState", "brom_rcBuf", ROM_BASE + 0x5E04, True, [], m, 0)
+        check("rcState", "brom_rcGet", ROM_BASE + 0x5E74, True, [OPT, OPT + 4], m, 0)
+        check("rcState", "brom_secCfgActive", ROM_BASE + 0x5E34, True, [], m, 0)
+        check("rcInit", "brom_rcInit", ROM_BASE + 0x5E96, True, [], m, 0, cmp_ret=False)
+    for _ in range(600):
+        setv(); m = base(); r = rc_mem(m)
+        lst = bytearray(rb(32 * 10)); k = R.randrange(10)
+        if R.random() < 0.7: lst[32 * k:32 * k + 32] = V["dig"]
+        m[LIST] = bytes(lst)
+        check("rcCheck", "brom_rcCheck", ROM_BASE + 0x5EC2, True, [DATA, pick([0, 1, 2])], m, 0, hooks=SH)
+    for _ in range(400):
+        m = base(); h = bytearray(rb(0x40)); s11 = bytearray(rb(0x30))
+        struct.pack_into("<H", s11, 42, pick([0, 1, 2, 4, 5, R.getrandbits(16)]))
+        ln = R.getrandbits(12); struct.pack_into("<III", h, 0x20, ln, 0, 0)
+        lo = pick([0, R.randrange(ln + 1)]); n = struct.unpack_from("<H", s11, 42)[0]
+        sl = pick([0, 0x100, R.getrandbits(32)] + [ln - lo - 32 * n + d & 0xFFFFFFFF for d in (-1, 0, 0, 1)])   # boundary: room for exactly n digests
+        struct.pack_into("<II", h, 0x28, lo, sl)
+        m[HDR] = bytes(h); m[S11] = bytes(s11)
+        check("rcLayout", "brom_rcCheckLayout", ROM_BASE + 0x5DBC, True, [pick([HDR] * 8 + [0]), pick([S11] * 8 + [0])], m, 0)
+        check("rcKey", "brom_rcKey", ROM_BASE + 0x5F34, True, [S11, S3, OPT, OPT + 4], m, 0)
+        setv(); V["sec"] = secs((0, HDR), (3, S3), (11, S11))
+        check("rcSections", "brom_rcSections", ROM_BASE + 0x5F64, True, [IMG2, OPT, OPT + 4, OPT + 8], m, 0, hooks=SH)
+    SHL = dict(SH); SHL[ROM_BASE + 0x5F64] = ("rcSections", rcsec)
+    for _ in range(1000):
+        setv(); m = base(); r = rc_mem(m)
+        V["rcs"] = pick([0, 0, 0, 0, 0xFF, 0x8005, 0x811B, R.getrandbits(32) | 0x100])   # what brom_rcSections can return
+        V["rcs_out"] = [HDR, pick([S3, 0]), S11]
+        s11 = bytearray(rb(0x30))
+        if R.random() < 0.5: s11[8:40] = r[0x3C:0x5C]
+        ver = struct.unpack_from("<H", r, 0x5C)[0]
+        struct.pack_into("<H", s11, 40, pick([ver, ver, ver + 1 & 0xFFFF, ver - 1 & 0xFFFF, R.getrandbits(16)]))
+        f9 = (struct.unpack("<I", m[0xA01C0060])[0] >> 9) & 0x1F
+        struct.pack_into("<I", s11, 44, pick([1 | f9 << 1] * 4 + [f9 << 1, R.getrandbits(32)]))
+        if R.random() < 0.5: V["dig"] = bytes(r[0x14:0x34])
+        m[S11] = bytes(s11); m[0x700043B0] = rb(8)
+        m[HDR] = hdrb(kind=pick([10] * 6 + [7, R.getrandbits(16)]), typ=pick([2, 2, 2, 2, 1]))
+        check("rcLoad", "brom_rcLoad", ROM_BASE + 0x5FDC, True, [IMG2, pick([0, 1, 2])], m, 0, hooks=SHL)
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

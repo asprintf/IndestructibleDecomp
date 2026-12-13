@@ -116,6 +116,18 @@ kal_uint32 brom_hwCfgBit5(void)
 }
 
 /**********************************************************
+Description : Bit 9 of 0xA01C0020.  The SD boot device picks its ACMD41
+              loop with it (src/br_sd_flash_msdc.c, msdc_opCond).
+Input       : None
+Output      : 0 or 1
+Assumptions : was sub_FFF0A96A (0xFFF0A96A).
+***********************************************************/
+kal_uint32 brom_hwCfgBit9(void)
+{
+   return (DRV_Reg32(BROM_HWCFG_020) >> 9) & 1;
+}
+
+/**********************************************************
 Description : Bit 10 of 0xA01C0130.
 Input       : None
 Output      : 0 or 1

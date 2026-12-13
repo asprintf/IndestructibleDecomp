@@ -38,6 +38,7 @@ extern kal_uint32 brom_getBootCfg(kal_uint32 *raw_ptr);   /* sub_FFF0A9EC */
 extern void       brom_hwCfgRequest(void);                /* sub_FFF0A940 */
 extern kal_uint32 brom_hwCfgReady(void);                  /* sub_FFF0A94C */
 extern kal_uint32 brom_hwCfgBit5(void);                   /* sub_FFF0A956, 0xA01C0020 */
+extern kal_uint32 brom_hwCfgBit9(void);                   /* sub_FFF0A96A, 0xA01C0020 */
 extern kal_uint32 brom_hwCfg130Bit10(void);               /* sub_FFF06616 */
 extern kal_uint32 brom_waitHwReady(kal_uint32 us);        /* sub_FFF08890 */
 extern kal_uint32 brom_getBootCfgChecked(kal_uint32 *raw_ptr); /* sub_FFF088F4 */

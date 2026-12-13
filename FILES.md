@@ -28,6 +28,7 @@ file names the user provided (names only; the contents are ours).
 | inc/br_header_block.h | header block (0x804 bytes), layout "BRLYT" entry, image record | [hint] | [dump] |
 | inc/br_sd_flash_spi_nand.h | SPI-NAND types handed to the next stage: "NFIINFO" record, device context, ops table 0xFFF0B440 | [hint] | [dump] |
 | src/br_sd_flash_spi_nand.c, inc/br_sd_flash_spi_nand.h | SPI-NAND boot device (type 8, controller 0xA0240000, ops table 0xFFF0B440): probe and record vote, bad blocks, page reads, header/image/load (41) | ours | [dump] tested (chip model) |
+| src/br_sd_flash_msdc.c, inc/br_sd_flash_msdc_export_v1.h | SD boot device (type 9, controller 0xA0270000, ops table 0xFFF0B460): card set-up, block reads, clock tuning, header/image/load (54) | ours | [dump] tested (card model) |
 | src/sfnor.c, inc/sfnor.h | serial NOR boot device (type 1, controller 0xA0140000, flash window at 0): header/image/load, READ ID, pins (25); `brom_flashMapOn/Off` in src/br_main.c | ours | [dump] tested (chip model) |
 | src/br_sha1.c, inc/br_sha1.h | SHA-1 (hash descriptor 0xFFF0BC34): start/run ops, init, update, pad, final, compression (ARM in ROM) (9) | ours | [dump] tested; matches hashlib |
 | src/br_rsa.c, inc/br_rsa.h | RSA engine (descriptor 0xFFF0BC1C): 16-bit-limb big numbers, long division, Montgomery multiplication, modexp, block runner, start/run ops (22) | ours | [dump] tested; matches Python pow for 1024/2048 bits |

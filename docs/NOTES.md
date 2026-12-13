@@ -219,17 +219,18 @@ Every op takes `(handle, work, argument block, opt)`; a status below 0xFF is suc
   r0 is not compared when both sides end in the same fault. A hook must not draw from `R` at run time (the two sides
   and the shards would see different numbers).
 
-## Boot devices: SPI-NAND and serial NOR (batch 9)
+## Boot devices: SPI-NAND, serial NOR (batch 9) and SD (batch 10)
 
 Descriptor table at `0xFFF0BDA4` (32 bytes each: type, init, deinit, map switch or 0, header read, image lookup, load,
 minimum level; ended by type 10), see `inc/br_shared_flash_drv.h` and `inc/br_header_block.h`: type 1 serial NOR (`src/sfnor.c`), type 8 SPI-NAND
-(`src/br_sd_flash_spi_nand.c`), type 9 SD/eMMC on the controller at 0xA0270000 (`0xFFF016D0..0xFFF02F43`, not yet). The header read
+(`src/br_sd_flash_spi_nand.c`), type 9 SD on the controller at 0xA0270000 (`src/br_sd_flash_msdc.c`). The header read
 fills a 0x804-byte block (word 0 = first page; +4 device header; +0x204 "BRLYT" layout, 180 bytes, 8 entries of 20 bytes
 from +20: "BBBB", device type byte, kind +6, start +8, end +12, flags +16 bit 0; +0x404 "BRTTBL"; +0x604 one more
 sector). The active device context is reached through the hand-over slot 0x70002914, whose address the ROM keeps as a
 constant at `0xFFF0BE58` (`g_brom_bdev_slot`, defined next to `brom_handoffTables`). `brom_handoffTables` hands the
 next stage the operations table of the boot device: type 8 -> `0xFFF0B440` (SPI-NAND: init, power on, set record, power
-off, bad-block check, read, set/clear remap), type 9 -> `0xFFF0B460`.
+off, bad-block check, read, set/clear remap), type 9 -> `0xFFF0B460` (SD: card init, read, card off, clock tuning,
+pins on, pins off).
 
 - SPI-NAND (`0xFFF006D4..0xFFF016CF`): controller at 0xA0240000 with a MAC interface (+0x500 control: bits 2-3 start,
   bit 1 done, bit 0 busy, bits 3-4 mode; +0x504/+0x508 bytes out/in; GPRAM +0x800: command bytes first, the answer
@@ -247,6 +248,20 @@ off, bad-block check, read, set/clear remap), type 9 -> `0xFFF0B460`.
   read). Header at 0: "SF_BOOT", step at +16 (at least 0x200); layout at `step`, one more sector at `3 * step` if the
   layout's word 3 reaches past it. Controller at 0xA0140000 (+8 bit 8 idle, +0x10/+0x14 bytes out/in, GPRAM +0x800)
   only sends READ ID (first byte neither 0x00 nor 0xFF = present). Codes 0x5000..0x5004, 0x5101.
+- SD (`0xFFF016D0..0xFFF02F43`, batch 10): context at 0x70004C38 (0x308 bytes, `msdc_ctx_t`), request block
+  0x70004098 {card address, buffer, length, retry}; the boot area starts at (word 0x70004668 = boot level) << 19.
+  Header "MSDC_BOOT" at +4 of the first sector, step at +0x14 (at least 0x200 and a multiple of 512), "BRLYT" at
+  `step`, one more sector at `3 * step` when the layout reaches past it. Codes 0x4800..0x4808; a CRC error (4 or 18)
+  sets the byte 0x70004094 and returns 0x1006, and the retry halves the data clock. Controller: +0 MSDC_CFG (bit 1
+  FIFO reset), +4 STA (bit 2 FIFO data, bit 15 busy), +0x10 DAT (FIFO), +0x20 SDC_CFG, +0x24 command word (index |
+  response type << 7 | data << 11 ...), +0x28 argument, +0x2C SDC_STA (bits 0/1 command/data busy, bit 4), +0x30
+  responses, +0x40/+0x44 command/data status, +0x80 clock control. Card set-up: CMD0, CMD8 (0x1AA), CMD55 + ACMD41
+  (two loops picked by bit 9 of 0xA01C0020, `brom_hwCfgBit9`), CMD2, CMD3, CMD9 (CSD bit fields via `msdc_getBits`),
+  CMD7, ACMD51 (SCR), CMD6 high speed when the SCR allows it, ACMD6 4-bit, ACMD42, CMD16. Error codes 2..38 per step
+  (see `inc/br_sd_flash_msdc_export_v1.h`). ROM quirks kept: `msdc_switchFunc` counts from a register it never
+  clears, `msdc_testRead` returns its context pointer as status for a non-SD card (always 37), `msdc_tune` can
+  return an uninitialised register; the gcc build sets those to the values the tests see (`MSDC_AS_ROM`).
+  Tests: an SD card model in `tests/difftest.py` (`sd_model`: responses, FIFO, busy bits, fault injection per command).
 - Pins: both save 0xA0010308 and 0xA0010230 and switch the modes at 0xA0020C80/0C90 to 1 for the flash pins
   (names [guess]). The NOR save path sets bit 11 of 0xA0010328 in both branches of a bit-11 test.
 - 5 functions were missing from IDA's list (nothing references them): `0xFFF00EBA` (returns 1), `0xFFF00ED4`
@@ -362,8 +377,7 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
    `0xFFF0A878`, UART host check `0xFFF09880`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
    `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`; function-table entries
    `0xFFF004C4`, `0xFFF004E0`, `0xFFF00554`, `0xFFF00558`, `0xFFF0A60E`, `0xFFF063C2`.
-2. Boot devices: the SD/eMMC driver (type 9, controller 0xA0270000, `0xFFF016D0..0xFFF02F43`) is still ROM; so are
-   the boot-device dispatch (`0xFFF09EE4`, `0xFFF09D4C`, `0xFFF09E2A`, `0xFFF0A078`) and `0xFFF0A842` (device select).
+2. Boot devices: all three drivers are done; still ROM: the boot-device dispatch (`0xFFF09EE4`, `0xFFF09D4C`, `0xFFF09E2A`, `0xFFF0A078`) and `0xFFF0A842` (device select).
    The run-time block list (0x70004574 count, ranges at 0x70004618): which code fills it is still open.
 3. USB driver: done except what the meaning of the detection registers (`0xA0030800`, `0xA0700A00`,
    `0xA0010224` bit 6) is.

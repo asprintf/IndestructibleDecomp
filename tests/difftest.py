@@ -78,6 +78,14 @@ class Box:
         if fifo is not None:
             u.hook_add(UC_HOOK_MEM_READ, fifo_rd, begin=0xA0900020, end=0xA090003F)
         u.hook_add(UC_HOOK_MEM_WRITE, wr, begin=0xA0000000, end=0xA0FFFFFF)
+        # mmio_cb["read"]: {register: fn(box) -> value or None} run before a read of the register
+        # (e.g. a FIFO that pops a word per read); same rule: no random numbers
+        rd_cb = (mmio_cb or {}).get("read", {})
+        def mrd(uc, access, addr, size, val, ud):
+            v = rd_cb[addr](self)
+            if v is not None: uc.mem_write(addr, struct.pack("<I", v & 0xFFFFFFFF))
+        for a in rd_cb:
+            u.hook_add(UC_HOOK_MEM_READ, mrd, begin=a, end=a)
         # Stubbed callees: a tiny Thumb stub is patched over each hooked function.
         # It stores r0-r2 into a magic block (the third store traps into Python),
         # loads the result Python wrote back and returns.  Identical for both sides.
@@ -440,6 +448,7 @@ def shard(me, jobs):
     clib(check, R, edge, s)
     batch8(check, R, edge, s)
     batch9(check, R, edge, s)
+    batch10(check, R, edge, s)
     return n, bad, per, msgs, first
 
 
@@ -2692,6 +2701,308 @@ def batch9(check, R, edge, s):
         m[0x70007600] = U32(0x70006800, pick([0, 1, 4, 0x100, 0x3FF, 0x400]), part, 0, 0)
         check("sfFind", "sfnor_findImage", ROM_BASE + 0x303C, True, [R.randrange(8), 0x70007600], m, 0, hooks=IH)
         check("sfLoad", "sfnor_load", ROM_BASE + 0x3068, True, [R.randrange(8), 0x70007600, pick([CB | 1, 0])], m, 0, hooks=IH, budget=200000)
+
+
+# ---------------------------------------------------------------------------
+# Batch 10: SD boot device (descriptor type 9) on the controller at 0xA0270000
+# (src/br_sd_flash_msdc.c, 0xFFF016D0 .. 0xFFF02F43).
+# ---------------------------------------------------------------------------
+MS = 0xA0270000
+MS_CTX, MS_REQ, MS_BUF, MS_EXT = 0x70004C38, 0x70004098, 0x70004A38, 0x70007000
+
+def sd_model(card):
+    """SD card behind the controller at 0xA0270000.  card: if8 = CMD8 answer (None: timeout); ocr = the
+    ACMD41 answers in turn (the last repeats); cid, csd = 4 words; rca; r1 = card status of the R1
+    answers (CMD55 adds APP_CMD); scr = 2 words; sw = 16 words (CMD6 status); hc = block addresses;
+    sectors = {n: 512 bytes} (others hold a pattern); multi = sectors a CMD18 sends; fail = {k: (what, v)}
+    for the k-th command: "cmdsta" / "datsta" / "resp" (RESP0) = v, or "words" = only v data words;
+    busy = SDC_STA reads that show busy_bits first; sta15 = MSDC_STA reads with bit 15 (busy) first,
+    sta15_per = the same again after every command;
+    fifo_stuck = the FIFO reset (MSDC_CFG bit 1) never ends.  Reads of MSDC_DAT pop the FIFO."""
+    cache = {}
+    def sector(n):
+        if n in card["sectors"]: return card["sectors"][n]
+        if n not in cache: cache[n] = bytes((n * 29 + i * 7 + (i >> 5)) & 0xFF for i in range(512))
+        return cache[n]
+    def st(box):
+        return box.__dict__.setdefault("sd", {"k": 0, "app": False, "words": [], "sect": 0, "left": 0, "pos": 0,
+                                              "ocr": 0, "busy": card.get("busy", 0), "sta15": card.get("sta15", 0)})
+    def w32(u, a, v): u.mem_write(a, struct.pack("<I", v & 0xFFFFFFFF))
+    def cmd(box, val):
+        m = st(box); u = box.uc
+        arg = struct.unpack("<I", bytes(u.mem_read(MS + 0x28, 4)))[0]
+        idx, app = val & 0x3F, m["app"]; m["app"] = False
+        k = m["k"]; m["k"] += 1
+        r1 = card["r1"]; resp = [r1, 0, 0, 0]; cmdsta, datsta = 1, 0
+        words, sect, left = [], 0, 0
+        if idx == 0: resp[0] = 0
+        elif idx == 8 and not app:
+            if card["if8"] is None: cmdsta = 2
+            else: resp[0] = card["if8"]
+        elif idx == 55: resp[0] = r1 | 0x20; m["app"] = True
+        elif idx == 41 and app: resp[0] = card["ocr"][min(m["ocr"], len(card["ocr"]) - 1)]; m["ocr"] += 1
+        elif idx == 2: resp = list(card["cid"])
+        elif idx == 3: resp[0] = card["rca"] << 16 | (r1 & 0xFFFF)
+        elif idx == 9: resp = list(card["csd"])
+        elif idx == 51 and app: words, datsta = list(card["scr"]), 1
+        elif idx == 6 and not app: words, datsta = list(card["sw"]), 1
+        elif idx in (17, 18): sect, left, datsta = (arg if card["hc"] else arg >> 9), (1 if idx == 17 else card["multi"]), 1
+        m.pop("limit", None)
+        what, v = card["fail"].get(k, (None, 0))
+        if what == "cmdsta": cmdsta = v
+        elif what == "datsta": datsta = v
+        elif what == "resp": resp[0] = v
+        elif what == "words": m["limit"] = v
+        for i in range(4): w32(u, MS + 0x30 + 4 * i, resp[i])
+        w32(u, MS + 0x40, cmdsta); w32(u, MS + 0x44, datsta)
+        m["words"], m["sect"], m["left"], m["pos"] = words, sect, left, 0
+        if "sta15_per" in card: m["sta15"] = card["sta15_per"]
+    def has(m):
+        return (m.get("limit", 1) > 0) and (bool(m["words"]) or m["left"] > 0)
+    def pop(box):                                       # MSDC_DAT
+        m = st(box)
+        if not has(m): return None
+        if "limit" in m: m["limit"] -= 1
+        if m["words"]: return m["words"].pop(0)
+        w = struct.unpack_from("<I", sector(m["sect"]), m["pos"])[0]; m["pos"] += 4
+        if m["pos"] == 512: m["pos"] = 0; m["sect"] += 1; m["left"] -= 1
+        return w
+    def sta(box):                                       # MSDC_STA: bit 2 data waiting, bit 15 busy
+        m = st(box); v = 4 if has(m) else 0
+        if m["sta15"] > 0: m["sta15"] -= 1; v |= 0x8000
+        return v
+    def sdc_sta(box):                                   # SDC_STA: bits 0, 1, 4 busy
+        m = st(box)
+        if m["busy"] > 0: m["busy"] -= 1; return card.get("busy_bits", 0x13)
+        return 0
+    def cfg_rd(box):                                    # MSDC_CFG: the FIFO reset ends at once
+        v = struct.unpack("<I", bytes(box.uc.mem_read(MS, 4)))[0]
+        return v if card.get("fifo_stuck") else v & ~2
+    def cfg_wr(box, val):
+        if val & 2: m = st(box); m["words"], m["left"] = [], 0
+    return {MS + 0x24: cmd, MS: cfg_wr, "read": {MS + 0x10: pop, MS + 0x04: sta, MS + 0x2C: sdc_sta, MS: cfg_rd}}
+
+def batch10(check, R, edge, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    STK = lambda w: STACK_TOP - 0x10000 <= w < STACK_TOP
+    def blk(box, p, n):                   # a buffer argument: its content (a stack address is not logged)
+        if STK(p) or 0x70000000 <= p <= 0x70008000 - n:
+            return (0 if STK(p) else p, bytes(box.uc.mem_read(p, n)))
+        return p
+    V = {}
+    F = 0x41000000
+    CB, DL = F, F + 0x40
+    def cb(box, args):                    # progress callback (stage, status, buf, len)
+        args.append(box.r3); args[2] = blk(box, args[2], min(box.r3, 64)) if box.r3 < 0x10000 else args[2]; return 0
+    def dly(box, args): args[1:] = [0, 0]; return 0       # ctx->delay(ms): r1/r2 are scratch
+    HD = {DL: ("delay", dly)}
+    DMS = s["bl_delayMs"]                 # ctx->delay = bl_delayMs: the C copy's address -> the ROM's
+    def to_rom(box):
+        v = struct.unpack("<I", bytes(box.uc.mem_read(MS_CTX + 0xC8, 4)))[0]
+        if v & ~1 == DMS[0]: box.uc.mem_write(MS_CTX + 0xC8, U32(ROM_BASE + 0xAC04))   # ARM code in the ROM
+    HDRV = 0x70007A00
+    def find(box, args):                  # brom_imgFindFirst(img, type, &out): *out = HDRV
+        if STK(args[2]) or 0x70000000 <= args[2] < 0x70007FFC: box.uc.mem_write(args[2], U32(V["hdr"]))
+        args[0] = blk(box, args[0], 56); args[2] = 0 if STK(args[2]) else args[2]; return V["find"]
+    def layout(box, args): args[1:] = [0, 0]; return V["layout"]
+    IH = {ROM_BASE + 0x9A5A: ("findFirst", find), ROM_BASE + 0x9AF0: ("checkLayout", layout), CB: ("cb", cb)}
+    DEVLIST = 0x70007F00
+    def sel_mem():
+        return {0x70004678: U32(DEVLIST), 0x70004674: U32(R.getrandbits(16)),
+                DEVLIST: bytes([1, 0]) + U32(R.getrandbits(16))[:2] + bytes([8, 0]) + U32(R.getrandbits(16))[:2]
+                         + bytes([9, 0]) + U32(R.getrandbits(16))[:2] + bytes([10, 0, 0, 0])}
+    def ctx_bytes(flags=None):
+        c = bytearray(rb(0x308))
+        struct.pack_into("<I", c, 0x44, pick([0x20, 0x22, 0x24, 0x26, 0x2E, 0x8020, 0, 0x4, R.getrandbits(16)]) if flags is None else flags)
+        c[0x3C] = pick([0, 1, 2, 2, R.getrandbits(8)]); c[0x48] = pick([1, 5, 6, 6, R.getrandbits(8)])
+        c[0x91] = pick([0, 1, 1, 2]); c[0x67] = pick([0, 1]); c[0xAE] = pick([5, 1, 4, R.getrandbits(8)])
+        c[0x24] = pick([2, 2, 1]); c[0x2C] = pick([1, 1, 0]); c[0xB1] = pick([0, 0, 0, 1])
+        c[0xB8] = pick([0, 1, 1, 2]); c[0xB2] = pick([0, 0, 1, 3])
+        struct.pack_into("<I", c, 0x08, pick([26000, 98300, R.getrandbits(17) + 1, 0, 30002, 60004]))   # 30002/60004: 15001 kHz
+        struct.pack_into("<4I", c, 0x14, *[pick([97000, 91000, 73000, 60600, R.getrandbits(17), 0, 1, 50000, 100000]) for _ in range(4)])
+        struct.pack_into("<I", c, 0x60, pick([0, 512, 1024, R.getrandbits(12)]))
+        struct.pack_into("<I", c, 0x94, MS_EXT)                           # ext_csd: never a random pointer
+        struct.pack_into("<III", c, 0xC8, DL | 1, MS_BUF, 512)            # delay, buf, buf_len
+        struct.pack_into("<I", c, 0xE0, pick([49150, 49150, R.getrandbits(17)]))
+        return bytes(c)
+    def regs():
+        return {MS: rb(0x90), 0xA01C0020: rb(4), 0xA0010100: rb(0x10), 0xA0010200: rb(0x40), 0xA0010300: rb(0x30),
+                0xA0020C80: rb(4), 0xA0020C90: rb(4)}
+    def world(flags=None):
+        m = regs(); m[MS_CTX] = ctx_bytes(flags); m[MS_EXT] = rb(0x100); m[MS_BUF] = rb(0x200)
+        return m
+    def sw_words(ok=True):
+        b = bytearray(rb(64))
+        if ok:
+            b[0] = pick([0, 0, 1]); b[1] = pick([0x64, 0x64, 0])
+            b[13] = pick([0x03, 0x03, 0x01, 0x02]); b[16] = pick([0x01, 0x01, 0x0F, 0x00, 0x11])
+        return list(struct.unpack("<16I", bytes(b)))
+    def make_card(hc=None, fail=None, sectors=None):
+        ver = pick(["v2", "v2", "v2", "v1", "bad"])
+        hc = (R.random() < 0.5 if ver == "v2" else False) if hc is None else hc
+        ready = 0x80FF8000 | (0x40000000 if hc else 0)
+        ocr = [pick([0x00FF8000, 0x00FF8000, 0x40FF8000])] * pick([0, 1, 2, 3]) + [ready]
+        if R.random() < 0.05: ocr = [pick([0, 0x80000000])]           # no voltage window
+        scr0 = pick([0x0502, 0x0102, 0x0500, 0x0402, R.getrandbits(16)]) | R.getrandbits(16) << 16
+        return {"if8": {"v2": 0x1AA, "v1": None, "bad": pick([0x1AB, 0x0AA, 0])}[ver], "ocr": ocr,
+                "cid": [R.getrandbits(32) for _ in range(4)], "csd": [R.getrandbits(32) for _ in range(4)],
+                "rca": pick([R.getrandbits(16), 0x1234, 0]), "r1": pick([0x900, 0x900, 0x900, 0x920, 0xB00, 0x700, 0x800]),
+                "scr": [scr0, R.getrandbits(32)], "sw": sw_words(R.random() < 0.9), "hc": hc,
+                "sectors": sectors or {}, "multi": pick([1, 2, 4, 64]), "fail": fail if fail is not None else {},
+                "busy": pick([0, 0, 0, 1, 3, 0, 0, 0, 1, 3, 450]), "sta15": pick([0, 0, 0, 2, 5]), "busy_bits": pick([0x13, 0x01, 0x10, 0x02]),
+                "fifo_stuck": R.random() < 0.05}
+    def faults(n_cmds=24, p=0.5):
+        f = {}
+        while R.random() < p:
+            f[R.randrange(n_cmds)] = pick([("cmdsta", pick([2, 4, 0])), ("datsta", pick([2, 4, 0x10, 0, 0x3FC])),
+                                           ("resp", pick([0x80000000, 0x02000900, 0x00010900, 0x900, 0])), ("words", pick([0, 1, 5]))])
+        return f
+    def U16(*v): return struct.pack("<%dH" % len(v), *[x & 0xFFFF for x in v])
+    # ---- pure helpers, register set-up
+    for _ in range(300):
+        m = world()
+        check("msPure", "msdc_checkR1", ROM_BASE + 0x1CD8, True, [MS_CTX], m, 0)
+        check("msPure", "msdc_isPresent", ROM_BASE + 0x1CF0, True, [MS_CTX], m, 0)
+        check("msPure", "msdc_clockOk", ROM_BASE + 0x1FAE, True, [MS_CTX, pick([0, 240, 25000, 26000, 49150, 50000, 52000, 98300, R.getrandbits(17)])], m, 0)
+        mask = pick([0xFFF, 0x18, 0xFF00, 1, 0x80000000, R.getrandbits(32) | 1 << R.randrange(32)])
+        check("msPure", "msdc_setField", ROM_BASE + 0x1E72, True, [0x70007100, R.getrandbits(32) & pick([0xFF, 0xFFFFFFFF]), mask], {**m, 0x70007100: rb(4)}, 0, cmp_ret=False)
+        m[0x70007100] = rb(64)
+        check("msPure", "msdc_parseScr", ROM_BASE + 0x22F4, True, [MS_CTX, 0x70007100], m, 0, cmp_ret=False)
+        check("msPure", "msdc_parseCid", ROM_BASE + 0x29DE, True, [MS_CTX, 0x70007100], m, 0, cmp_ret=False)
+        check("msPure", "msdc_parseCsd", ROM_BASE + 0x27B2, True, [MS_CTX, 0x70007100], m, 0, cmp_ret=False)
+        check("msBits", "msdc_getBits", ROM_BASE + 0x274C, True, [0x70007200, 0x70007100, pick([0, 1, 7, 8, 21, 48, 62, 112, 126, R.randrange(120)]),
+              pick([0, 1, 2, 3, 4, 7, 8, 9, 12, 16, 22, 24, 32])], {**m, 0x70007200: rb(8)}, 0, cmp_ret=False)
+        check("msPins", "msdc_nullsub", ROM_BASE + 0x2532, True, [], m, 0, cmp_ret=False)
+        check("msPins", "msdc_ioDefault", ROM_BASE + 0x2534, True, [], m, 0, cmp_ret=False)
+        check("msPins", "msdc_powerPin", ROM_BASE + 0x24CC, True, [pick([0, 1, R.getrandbits(32)])], m, 0, cmp_ret=False)
+        check("msPins", "msdc_pinmux", ROM_BASE + 0x24E8, True, [], m, 0, cmp_ret=False)
+        check("msPins", "msdc_pinsOn", ROM_BASE + 0x1C18, True, [MS_CTX], m, 0, cmp_ret=False)
+        check("msPins", "msdc_pinsOff", ROM_BASE + 0x1C66, True, [MS_CTX], m, 0, cmp_ret=False)
+        check("msPins", "msdc_hwInit", ROM_BASE + 0x253E, True, [MS_CTX], m, 0, cmp_ret=False)
+        check("msPins", "brom_hwCfgBit9", ROM_BASE + 0xA96A, True, [], m, 0)
+        src = struct.unpack_from("<I", m[MS_CTX], 8)[0]           # src // 0x3FC: only the last divider (0xFF) fits
+        check("msClock", "msdc_setClock", ROM_BASE + 0x25D0, True, [MS_CTX, pick([240, 7500, 15000, 25000, 0, 1, 13000, R.getrandbits(17), src // 0x3FC])], m, 0, budget=200000)
+        check("msClock", "msdc_resetFifo", ROM_BASE + 0x215C, True, [MS_CTX], m, 0, cmp_ret=False, hooks=HD)
+    # ---- status waits (static status registers; delay stubbed)
+    for _ in range(300):
+        m = world()
+        m[MS + 0x40] = U16(pick([0, 1, 2, 4, 6, 7, R.getrandbits(16)])); m[MS + 0x44] = U16(pick([0, 1, 2, 4, 0x200, 0x3FC, 3, R.getrandbits(16)]))
+        m[MS + 0x2C] = U16(pick([0, 0, 1, 2, 0x10, 0x13, R.getrandbits(16)])); m[MS + 0x30] = U32(pick([0, 0x900, 0x10000, 0x2000000, R.getrandbits(32)]))
+        check("msWait", "msdc_waitData", ROM_BASE + 0x1CF4, True, [MS_CTX], m, 0, hooks=HD, budget=200000)
+        check("msWait", "msdc_waitCmd", ROM_BASE + 0x1D5E, True, [MS_CTX], m, 0, hooks=HD, budget=200000)
+        check("msWait", "msdc_waitDataBusy", ROM_BASE + 0x2018, True, [MS_CTX], m, 0, hooks=HD, budget=200000)
+        check("msWait", "msdc_sendCmd", ROM_BASE + 0x1DC6, True, [MS_CTX, pick([0x438C, 0x438C, 0x891, 0, R.getrandbits(16)]), R.getrandbits(32)], m, 0, hooks=HD, budget=200000)
+    # ---- commands with the card model
+    for _ in range(500):
+        card = make_card(fail=faults(6, 0.3))
+        model = sd_model(card)
+        m = world()
+        m[0x70007100] = rb(64)
+        rca = pick([R.getrandbits(16), 0])
+        check("msCmd", "msdc_sendCmd", ROM_BASE + 0x1DC6, True, [MS_CTX, pick([0, 0x88, 0x438C, 0x8D, 0xB7]), R.getrandbits(32)], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_getStatus", ROM_BASE + 0x1FF6, True, [MS_CTX, rca, 0x70007100], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_appCmd", ROM_BASE + 0x2326, True, [MS_CTX, rca], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_setBlkLen", ROM_BASE + 0x22A4, True, [MS_CTX, pick([8, 512, 0x800, 0x801, 64, R.getrandbits(13)])], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_select", ROM_BASE + 0x2724, True, [MS_CTX, rca], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_goIdle", ROM_BASE + 0x2D64, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_ifCond", ROM_BASE + 0x2D7A, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_checkStatus", ROM_BASE + 0x2478, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_setCardDetect", ROM_BASE + 0x268C, True, [MS_CTX, pick([0, 1])], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_setBusWidth", ROM_BASE + 0x26BC, True, [MS_CTX, pick([0, 2, 2, 1, 3])], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_readCid", ROM_BASE + 0x2A3A, True, [MS_CTX, 0x70007100], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_readRca", ROM_BASE + 0x29B0, True, [MS_CTX, 0x70007100], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+        check("msCmd", "msdc_readCsd", ROM_BASE + 0x297E, True, [MS_CTX, rca, 0x70007100], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+    # ---- data transfers
+    for _ in range(500):
+        card = make_card(fail=faults(6, 0.4))
+        model = sd_model(card)
+        m = world(); m[0x70005000] = rb(0x1000); m[0x70007100] = rb(64)
+        nblk = pick([1, 1, 1, 2, 3, 0])
+        check("msData", "msdc_readBlocks", ROM_BASE + 0x2186, True, [MS_CTX, pick([0, 1, 6, 0xC00, R.getrandbits(20)]), pick([0x70005000, 0x70005001, 0x70005000, 0]), nblk],
+              m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msData", "msdc_stopTrans", ROM_BASE + 0x209C, True, [MS_CTX, pick([0, 1])], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msData", "msdc_readScr", ROM_BASE + 0x2354, True, [MS_CTX, 0x70007100], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msData", "msdc_switchFunc", ROM_BASE + 0x1E96, True, [MS_CTX, pick([0x00FFFFF1, 0x80FFFFF1]), 0x70007100], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msData", "msdc_sdHighSpeed", ROM_BASE + 0x1F3A, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+    # ---- card start-up
+    for _ in range(500):
+        card = make_card(fail=faults(24, 0.3))
+        model = sd_model(card)
+        m = world(); m[MS_REQ] = U32(R.getrandbits(32), 0x70005000, R.getrandbits(12), pick([0, 1, 1, 2]))
+        check("msOcr", "msdc_opCondHcs", ROM_BASE + 0x2A70, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msOcr", "msdc_opCondFixed", ROM_BASE + 0x2BDA, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msOcr", "msdc_opCond", ROM_BASE + 0x2D48, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msOcr", "msdc_identify", ROM_BASE + 0x2DB6, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msSetup", "msdc_cardSetup", ROM_BASE + 0x2DD4, True, [MS_CTX, MS_REQ], m, 0, hooks=HD, mmio_cb=model, budget=4000000)
+        check("msSetup", "msdc_cardInit", ROM_BASE + 0x1A18, True, [MS_CTX, DL | 1, pick([2000, R.getrandbits(32)]), MS_REQ], m, 0, hooks=HD, mmio_cb=model, budget=4000000)
+        check("msSetup", "msdc_cardOff", ROM_BASE + 0x1B08, True, [MS_CTX, DL | 1], m, 0, hooks=HD, mmio_cb=model, budget=400000)
+    for _ in range(120):                  # MSDC_STA busy: first loop, second loop, or never ready in time
+        card = make_card(fail={})
+        k = pick([0, 1, 2])
+        if k == 0: card["sta15"] = 600
+        elif k == 1: card["sta15"], card["sta15_per"] = 0, 600
+        else: card["sta15"], card["sta15_per"], card["ocr"] = 0, pick([0x100, 0x200]), [pick([0x00FF8000, 0x40FF8000])]
+        model = sd_model(card)
+        m = world()
+        check("msOcr", "msdc_opCondHcs", ROM_BASE + 0x2A70, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+        check("msOcr", "msdc_opCondFixed", ROM_BASE + 0x2BDA, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=3000000)
+    for _ in range(60):                   # CMD12: data line busy too long; card never ready for data
+        card = make_card(fail={})
+        if R.random() < 0.5: card["busy"], card["busy_bits"] = 450, 0x10
+        else: card["r1"] = pick([0x800, 0x0, 0xA00])
+        model = sd_model(card)
+        m = world()
+        check("msData", "msdc_stopTrans", ROM_BASE + 0x209C, True, [MS_CTX, pick([0, 1])], m, 0, hooks=HD, mmio_cb=model, budget=8000000)
+    # ---- clock tuning and its checks
+    for _ in range(300):
+        card = make_card(fail=faults(40, 0.3))
+        model = sd_model(card)
+        m = world()
+        check("msTune", "msdc_testRead", ROM_BASE + 0x23FE, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=4000000)
+        check("msTune", "msdc_verifyClock", ROM_BASE + 0x248A, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=4000000)
+        check("msTune", "msdc_tune", ROM_BASE + 0x1B20, True, [MS_CTX], m, 0, hooks=HD, mmio_cb=model, budget=8000000)
+    # ---- reads (aligned: straight; unaligned: through ctx->buf)
+    for _ in range(400):
+        card = make_card(fail=faults(12, 0.3))
+        model = sd_model(card)
+        m = world(pick([0x20, 0x22, 0x22, 0x26]))
+        addr = pick([0, 512, 0x1000, 0x80000, 3, 0x1FF, 0x201, 0x80010, R.getrandbits(20)])
+        ln = pick([0, 20, 56, 180, 512, 1024, 1536, 513, 700, 2000])
+        m[MS_REQ] = U32(addr, 0x70005000, ln, pick([0, 1, 1, 2])); m[0x70005000] = rb(0x900)
+        check("msRead", "msdc_read", ROM_BASE + 0x1A46, True, [MS_CTX, MS_REQ, DL | 1, pick([2000, R.getrandbits(32)])], m, 0, hooks=HD, mmio_cb=model, budget=6000000)
+    # ---- descriptor functions: init, header, image lookup, load, deinit
+    def brlyt(end):
+        b = bytearray(b"BRLYT\0" + rb(6) + U32(end) + rb(4))
+        b += U32(0x42424242) + bytes([9]) + rb(3) + U32(R.getrandbits(32), R.getrandbits(32), 1)
+        return bytes(b).ljust(512, b"\0")
+    for _ in range(400):
+        level = pick([0, 0, 1, 3])
+        base = level << 19
+        step = pick([0x200, 0x400, 0x1000, 0x1FF, 0, 0x3000, 0x201])
+        tag = pick([b"MSDC_BOOT\0", b"MSDC_BOOT\0", b"MSDC_BOOT\0", b"MSDC_BOOX\0"])
+        sectors = {base >> 9: (tag + rb(6) + U32(step)).ljust(512, b"\0")}
+        if step % 512 == 0 and step:
+            lyt = brlyt(pick([base + 3 * step, base + 3 * step + 1, base + 4 * step, 0, R.getrandbits(32)]))
+            if R.random() < 0.1: lyt = b"BRLYX" + lyt[5:]
+            sectors[(base + step) >> 9] = lyt
+        card = make_card(fail=faults(pick([12, 40]), 0.5), sectors=sectors)
+        model = sd_model(card)
+        m = world(); m.update(sel_mem())
+        m[0x70004094] = bytes([pick([0, 0, 1, 2])]); m[0x70004668] = U32(level)
+        m[MS_REQ] = U32(R.getrandbits(32), 0x70005000, R.getrandbits(12), pick([0, 1]))
+        t = R.getrandbits(32)
+        check("msDesc", "msdc_init", ROM_BASE + 0x16D0, True, [], m, t, hooks=IH, mmio_cb=model, tick=40000, post=to_rom, canon=[MS_REQ + 4], budget=8000000)
+        check("msDesc", "msdc_deinit", ROM_BASE + 0x1752, True, [], m, t, hooks=IH, mmio_cb=model, tick=40000, post=to_rom, canon=[MS_REQ + 4], budget=400000)
+        m[0x70005000] = rb(0x804)
+        check("msHeader", "msdc_readHeader", ROM_BASE + 0x178C, True, [0x70005000, pick([CB | 1, CB | 1, 0])], m, t, hooks=IH, mmio_cb=model, tick=40000, post=to_rom, canon=[MS_REQ + 4], budget=8000000)
+        V["hdr"], V["find"], V["layout"] = HDRV, pick([0, 0, 0, 0x8001]), pick([0, 0, 0xFE, 0x8008])
+        part = 0x70007700
+        m[HDRV] = rb(0x40); m[0x70006800] = rb(0x800)
+        m[part] = U32(0x42424242) + bytes([9, 0]) + U16(1) + U32(pick([0, 512, 0x1000, 0x1234, R.randrange(0x10000)]), 0, 1)
+        m[0x70007600] = U32(0x70006800, pick([0, 4, 56, 512, 1024, 1536, 700]), part, 0, 0)
+        check("msFind", "msdc_findImage", ROM_BASE + 0x18EC, True, [R.randrange(8), 0x70007600], m, t, hooks=IH, mmio_cb=model, tick=40000, post=to_rom, canon=[MS_REQ + 4], budget=6000000)
+        check("msLoad", "msdc_load", ROM_BASE + 0x1964, True, [R.randrange(8), 0x70007600, pick([CB | 1, 0])], m, t, hooks=IH, mmio_cb=model, tick=40000, post=to_rom, canon=[MS_REQ + 4], budget=8000000)
 
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

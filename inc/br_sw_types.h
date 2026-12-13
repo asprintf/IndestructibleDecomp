@@ -31,6 +31,7 @@ typedef signed short       kal_int16;
 typedef signed int         kal_int32;
 typedef unsigned char      kal_bool;
 typedef char               kal_char;
+typedef unsigned long long kal_uint64;
 
 typedef kal_uint8          U8;
 typedef kal_uint16         U16;

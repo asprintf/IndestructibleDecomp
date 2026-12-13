@@ -12,8 +12,8 @@
  * ------------
  *   Boot devices.  Each device the BROM can boot from has a descriptor in the
  *   ROM table at 0xFFF0BDA4 (32 bytes each, ended by type 10): serial NOR
- *   (type 1, src/sfnor.c), SPI-NAND (type 8, src/br_sd_flash_spi_nand.c) and the SD/eMMC
- *   controller (type 9, not reconstructed yet).  The boot logic (0xFFF09EE4,
+ *   (type 1, src/sfnor.c), SPI-NAND (type 8, src/br_sd_flash_spi_nand.c) and the SD
+ *   card controller (type 9, src/br_sd_flash_msdc.c).  The boot logic (0xFFF09EE4,
  *   0xFFF09D4C) calls init, the optional map switch, the header read
  *   (br_header_block.h), and per image record the image lookup and the
  *   load.

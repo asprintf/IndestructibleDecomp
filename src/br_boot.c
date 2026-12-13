@@ -422,7 +422,7 @@ Assumptions : was sub_FFF0AA30 (0xFFF0AA30).  Block +0x8DC = 0xFFF0BBCC,
               second word in the list at 0xFFF0BE4C (0-terminated).
               The pairs map a boot device type to its operations table:
               8 (SPI-NAND) -> 0xFFF0B440 (src/br_sd_flash_spi_nand.c), 9 -> 0xFFF0B460
-              (SD/eMMC); 0xFFF0BE4C lists the two tables.
+              (SD, g_msdc_ops in src/br_sd_flash_msdc.c); 0xFFF0BE4C lists the two tables.
 ***********************************************************/
 void brom_handoffTables(void)
 {

@@ -86,6 +86,60 @@ FFF015D4	snand_setEcc	void snand_setEcc(kal_uint32 on)	dump: Switch the on-chip 
 FFF01624	snand_powerOn	void snand_powerOn(kal_uint32 a, kal_uint32 b)	dump: Power on: controller reset, pins, 10 ms, ECC on, flash reset
 FFF01662	snand_powerOff	void snand_powerOff(void)	dump: Power off: pins back, controller reset
 FFF0167C	snand_detect	kal_uint32 snand_detect(void)	dump: Is a SPI-NAND there? READ ID gives a dummy byte (0x00 or 0xFF) and then an ID that differs from it
+FFF016D0	msdc_init	kal_uint32 msdc_init(void)	dump: Descriptor init: clear the context and the request, power the slot and initialise the card
+FFF01752	msdc_deinit	kal_uint32 msdc_deinit(void)	dump: Descriptor deinit: switch the card off and restore the pins
+FFF0178C	msdc_readHeader	kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)	dump: Descriptor header read: "MSDC_BOOT" header, boot layout, and the sector at 3 x step when the layout reaches past it
+FFF018EC	msdc_findImage	kal_uint32 msdc_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)	dump: Descriptor image lookup: read the first 56 bytes of the partition and take the load address and length from the image header
+FFF01964	msdc_load	kal_uint32 msdc_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)	dump: Descriptor load: read the image to its load address
+FFF01A18	msdc_cardInit	kal_uint32 msdc_cardInit(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms, msdc_req_t *req)	dump: Initialise the controller and the card (ops table entry 0)
+FFF01A46	msdc_read	kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_uint32 ms)	dump: Read req->len bytes from card address req->addr (ops table entry 1). Whole sectors go straight to the buffer; anything else is read sector by sector through ctx->buf
+FFF01B08	msdc_cardOff	kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay)	dump: Switch the card off (ops table entry 2): only the context flags change
+FFF01B20	msdc_tune	kal_uint32 msdc_tune(msdc_ctx_t *ctx)	dump: Clock tuning (ops table entry 3): switch an SD 1.10 card to high speed, then try the clock sources and dividers from the fastest on until a status check and test reads pass
+FFF01C18	msdc_pinsOn	void msdc_pinsOn(msdc_ctx_t *ctx)	dump: Pins on (ops table entry 4): pad defaults, save the pin set-up, switch the pins to the card and power the slot
+FFF01C66	msdc_pinsOff	void msdc_pinsOff(msdc_ctx_t *ctx)	dump: Pins off (ops table entry 5): power the slot down and restore what msdc_pinsOn saved
+FFF01CD8	msdc_checkR1	kal_uint32 msdc_checkR1(msdc_ctx_t *ctx)	dump: Error bits of the R1 response
+FFF01CF0	msdc_isPresent	kal_uint32 msdc_isPresent(msdc_ctx_t *ctx)	dump: Card still there?
+FFF01CF4	msdc_waitData	kal_uint32 msdc_waitData(msdc_ctx_t *ctx)	dump: Wait for the end of a data transfer
+FFF01D5E	msdc_waitCmd	kal_uint32 msdc_waitCmd(msdc_ctx_t *ctx)	dump: Wait for the end of a command
+FFF01DC6	msdc_sendCmd	kal_uint32 msdc_sendCmd(msdc_ctx_t *ctx, kal_uint32 cmd, kal_uint32 arg)	dump: Send a command and wait for its response
+FFF01E72	msdc_setField	void msdc_setField(volatile kal_uint32 *reg, kal_uint32 val, kal_uint32 mask)	dump: Write val into the field `mask` of a register
+FFF01E96	msdc_switchFunc	kal_uint32 msdc_switchFunc(msdc_ctx_t *ctx, kal_uint32 arg, kal_uint8 *buf)	dump: CMD6 (switch function) and its 64-byte status
+FFF01F3A	msdc_sdHighSpeed	kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx)	dump: Switch an SD card to high speed: query with CMD6 mode 0, then set with mode 1 when function 1 of group 1 is offered
+FFF01FAE	msdc_clockOk	kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk)	dump: Is `clk` within what the card and the board allow?
+FFF01FF6	msdc_getStatus	kal_uint32 msdc_getStatus(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *st)	dump: CMD13 (card status)
+FFF02018	msdc_waitDataBusy	kal_uint32 msdc_waitDataBusy(msdc_ctx_t *ctx)	dump: Wait while the data line is busy
+FFF0209C	msdc_stopTrans	kal_uint32 msdc_stopTrans(msdc_ctx_t *ctx, kal_uint32 wait)	dump: CMD12 (stop a multiple block read), up to 30 tries, then wait until the card is ready for data again
+FFF0215C	msdc_resetFifo	void msdc_resetFifo(msdc_ctx_t *ctx)	dump: Reset the controller FIFO; wait up to 2 ms for it
+FFF02186	msdc_readBlocks	kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal_uint32 nblk)	dump: Read nblk 512-byte blocks (CMD17 / CMD18) into buf
+FFF022A4	msdc_setBlkLen	kal_uint32 msdc_setBlkLen(msdc_ctx_t *ctx, kal_uint32 len)	dump: CMD16 (block length)
+FFF022F4	msdc_parseScr	void msdc_parseScr(msdc_ctx_t *ctx, const kal_uint8 *scr)	dump: Take the SCR fields
+FFF02326	msdc_appCmd	kal_uint32 msdc_appCmd(msdc_ctx_t *ctx, kal_uint32 rca)	dump: CMD55 (the next command is an application command)
+FFF02354	msdc_readScr	kal_uint32 msdc_readScr(msdc_ctx_t *ctx, kal_uint32 *scr)	dump: ACMD51 (SCR, 8 bytes)
+FFF023FE	msdc_testRead	kal_uint32 msdc_testRead(msdc_ctx_t *ctx)	dump: Test the clock: SCR, block length 512, read blocks 6 .. 1
+FFF02478	msdc_checkStatus	kal_uint32 msdc_checkStatus(msdc_ctx_t *ctx)	dump: Card status check, as an error code
+FFF0248A	msdc_verifyClock	kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx)	dump: Check the card at the new clock, twice
+FFF024CC	msdc_powerPin	void msdc_powerPin(kal_uint32 off)	dump: Card power pin
+FFF024E8	msdc_pinmux	void msdc_pinmux(void)	dump: Switch the card pins to the controller
+FFF02532	msdc_nullsub	void msdc_nullsub(void)	dump: Empty
+FFF02534	msdc_ioDefault	void msdc_ioDefault(void)	dump: Default pad set-up of the controller
+FFF0253E	msdc_hwInit	void msdc_hwInit(msdc_ctx_t *ctx)	dump: Controller on (once): clock, pull-ups, card detect
+FFF025D0	msdc_setClock	kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)	dump: Set the card clock: the divider that comes closest to `khz` from below
+FFF0268C	msdc_setCardDetect	kal_uint32 msdc_setCardDetect(msdc_ctx_t *ctx, kal_uint32 arg)	dump: ACMD42 (card-detect pull-up)
+FFF026BC	msdc_setBusWidth	kal_uint32 msdc_setBusWidth(msdc_ctx_t *ctx, kal_uint32 width)	dump: ACMD6 (bus width)
+FFF02724	msdc_select	kal_uint32 msdc_select(msdc_ctx_t *ctx, kal_uint32 rca)	dump: CMD7 (select the card)
+FFF0274C	msdc_getBits	void msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 len)	dump: Copy `len` bits from bit `start` of a little-endian bit string to bit 0 of dst
+FFF027B2	msdc_parseCsd	void msdc_parseCsd(msdc_ctx_t *ctx, const kal_uint8 *csd)	dump: Take the CSD fields and the capacity
+FFF0297E	msdc_readCsd	kal_uint32 msdc_readCsd(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *csd)	dump: CMD9 (CSD)
+FFF029B0	msdc_readRca	kal_uint32 msdc_readRca(msdc_ctx_t *ctx, kal_uint16 *rca)	dump: CMD3 (relative card address), SD cards only
+FFF029DE	msdc_parseCid	void msdc_parseCid(msdc_ctx_t *ctx, const kal_uint8 *cid)	dump: Take the CID fields
+FFF02A3A	msdc_readCid	kal_uint32 msdc_readCid(msdc_ctx_t *ctx, kal_uint32 *cid)	dump: CMD2 (CID)
+FFF02A70	msdc_opCondHcs	kal_uint32 msdc_opCondHcs(msdc_ctx_t *ctx)	dump: ACMD41 loop that sends the card's last answer back, with HCS from the second round on (for CMD8 cards)
+FFF02BDA	msdc_opCondFixed	kal_uint32 msdc_opCondFixed(msdc_ctx_t *ctx)	dump: ACMD41 loop with a fixed argument (voltage window, HCS for CMD8 cards)
+FFF02D48	msdc_opCond	kal_uint32 msdc_opCond(msdc_ctx_t *ctx)	dump: ACMD41 until the card is ready; bit 9 of 0xA01C0020 picks the loop
+FFF02D64	msdc_goIdle	kal_uint32 msdc_goIdle(msdc_ctx_t *ctx)	dump: CMD0 (go idle)
+FFF02D7A	msdc_ifCond	kal_uint32 msdc_ifCond(msdc_ctx_t *ctx)	dump: CMD8 (interface condition, 2.7-3.6 V, pattern 0xAA)
+FFF02DB6	msdc_identify	kal_uint32 msdc_identify(msdc_ctx_t *ctx)	dump: CMD8, then ACMD41 until ready
+FFF02DD4	msdc_cardSetup	kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)	dump: Bring the card up (once) and set the data clock
 FFF02F44	sfnor_init	kal_uint32 sfnor_init(void)	dump: Descriptor init: power on
 FFF02F4E	sfnor_deinit	kal_uint32 sfnor_deinit(void)	dump: Descriptor deinit: wait for idle, restore the pins
 FFF02F68	sfnor_map	void sfnor_map(kal_uint32 off)	dump: Descriptor map switch: 0 opens the flash window at address 0, anything else closes it
@@ -488,6 +542,7 @@ FFF0A7F6	brom_bootImgStatus2	unsigned int brom_bootImgStatus2(void)	dump: status
 FFF0A940	brom_hwCfgRequest	void brom_hwCfgRequest(void)	dump: 0xA01C0000 |= 4
 FFF0A94C	brom_hwCfgReady	unsigned int brom_hwCfgReady(void)	dump: bit0 of 0xA01C0000
 FFF0A956	brom_hwCfgBit5	unsigned int brom_hwCfgBit5(void)	dump: bit5 of 0xA01C0020
+FFF0A96A	brom_hwCfgBit9	kal_uint32 brom_hwCfgBit9(void)	dump: Bit 9 of 0xA01C0020. The SD boot device picks its ACMD41 loop with it (src/br_sd_flash_msdc.c, msdc_opCond)
 FFF0A988	brom_hwCfg20Bit2Clear	unsigned int brom_hwCfg20Bit2Clear(void)	dump: 1 when bit 2 of 0xA01C0020 is clear.
 FFF0A99A	brom_hwCfg20Bit3	unsigned int brom_hwCfg20Bit3(void)	dump: Bit 3 of 0xA01C0020.
 FFF0A9A4	brom_hwCfg30Lo16	unsigned int brom_hwCfg30Lo16(void)	dump: Low half-word of 0xA01C0030.

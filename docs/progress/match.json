@@ -427,6 +427,276 @@
    "status": "match",
    "score": 1.0
   },
+  "FFF016D0": {
+   "name": "msdc_init",
+   "status": "differs",
+   "score": 0.45
+  },
+  "FFF01752": {
+   "name": "msdc_deinit",
+   "status": "differs",
+   "score": 0.478
+  },
+  "FFF0178C": {
+   "name": "msdc_readHeader",
+   "status": "differs",
+   "score": 0.323
+  },
+  "FFF018EC": {
+   "name": "msdc_findImage",
+   "status": "differs",
+   "score": 0.69
+  },
+  "FFF01964": {
+   "name": "msdc_load",
+   "status": "differs",
+   "score": 0.484
+  },
+  "FFF01A18": {
+   "name": "msdc_cardInit",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF01A46": {
+   "name": "msdc_read",
+   "status": "differs",
+   "score": 0.538
+  },
+  "FFF01B08": {
+   "name": "msdc_cardOff",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF01B20": {
+   "name": "msdc_tune",
+   "status": "differs",
+   "score": 0.664
+  },
+  "FFF01C18": {
+   "name": "msdc_pinsOn",
+   "status": "differs",
+   "score": 0.667
+  },
+  "FFF01C66": {
+   "name": "msdc_pinsOff",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF01CD8": {
+   "name": "msdc_checkR1",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF01CF0": {
+   "name": "msdc_isPresent",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF01CF4": {
+   "name": "msdc_waitData",
+   "status": "differs",
+   "score": 0.941
+  },
+  "FFF01D5E": {
+   "name": "msdc_waitCmd",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF01DC6": {
+   "name": "msdc_sendCmd",
+   "status": "differs",
+   "score": 0.988
+  },
+  "FFF01E72": {
+   "name": "msdc_setField",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF01E96": {
+   "name": "msdc_switchFunc",
+   "status": "differs",
+   "score": 0.844
+  },
+  "FFF01F3A": {
+   "name": "msdc_sdHighSpeed",
+   "status": "differs",
+   "score": 0.512
+  },
+  "FFF01FAE": {
+   "name": "msdc_clockOk",
+   "status": "differs",
+   "score": 0.886
+  },
+  "FFF01FF6": {
+   "name": "msdc_getStatus",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02018": {
+   "name": "msdc_waitDataBusy",
+   "status": "differs",
+   "score": 0.818
+  },
+  "FFF0209C": {
+   "name": "msdc_stopTrans",
+   "status": "differs",
+   "score": 0.945
+  },
+  "FFF0215C": {
+   "name": "msdc_resetFifo",
+   "status": "differs",
+   "score": 0.9
+  },
+  "FFF02186": {
+   "name": "msdc_readBlocks",
+   "status": "differs",
+   "score": 0.644
+  },
+  "FFF022A4": {
+   "name": "msdc_setBlkLen",
+   "status": "differs",
+   "score": 0.757
+  },
+  "FFF022F4": {
+   "name": "msdc_parseScr",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02326": {
+   "name": "msdc_appCmd",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF02354": {
+   "name": "msdc_readScr",
+   "status": "differs",
+   "score": 0.753
+  },
+  "FFF023FE": {
+   "name": "msdc_testRead",
+   "status": "differs",
+   "score": 0.78
+  },
+  "FFF02478": {
+   "name": "msdc_checkStatus",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0248A": {
+   "name": "msdc_verifyClock",
+   "status": "differs",
+   "score": 0.71
+  },
+  "FFF024CC": {
+   "name": "msdc_powerPin",
+   "status": "differs",
+   "score": 0.214
+  },
+  "FFF024E8": {
+   "name": "msdc_pinmux",
+   "status": "differs",
+   "score": 0.861
+  },
+  "FFF02532": {
+   "name": "msdc_nullsub",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02534": {
+   "name": "msdc_ioDefault",
+   "status": "differs",
+   "score": 0.5
+  },
+  "FFF0253E": {
+   "name": "msdc_hwInit",
+   "status": "differs",
+   "score": 0.125
+  },
+  "FFF025D0": {
+   "name": "msdc_setClock",
+   "status": "differs",
+   "score": 0.073
+  },
+  "FFF0268C": {
+   "name": "msdc_setCardDetect",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF026BC": {
+   "name": "msdc_setBusWidth",
+   "status": "differs",
+   "score": 0.958
+  },
+  "FFF02724": {
+   "name": "msdc_select",
+   "status": "differs",
+   "score": 0.8
+  },
+  "FFF0274C": {
+   "name": "msdc_getBits",
+   "status": "differs",
+   "score": 0.375
+  },
+  "FFF027B2": {
+   "name": "msdc_parseCsd",
+   "status": "differs",
+   "score": 0.773
+  },
+  "FFF0297E": {
+   "name": "msdc_readCsd",
+   "status": "differs",
+   "score": 0.875
+  },
+  "FFF029B0": {
+   "name": "msdc_readRca",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF029DE": {
+   "name": "msdc_parseCid",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02A3A": {
+   "name": "msdc_readCid",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02A70": {
+   "name": "msdc_opCondHcs",
+   "status": "differs",
+   "score": 0.938
+  },
+  "FFF02BDA": {
+   "name": "msdc_opCondFixed",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02D48": {
+   "name": "msdc_opCond",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02D64": {
+   "name": "msdc_goIdle",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02D7A": {
+   "name": "msdc_ifCond",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02DB6": {
+   "name": "msdc_identify",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF02DD4": {
+   "name": "msdc_cardSetup",
+   "status": "differs",
+   "score": 0.561
+  },
   "FFF02F44": {
    "name": "sfnor_init",
    "status": "match",
@@ -2335,7 +2605,7 @@
   "FFF099D0": {
    "name": "brom_imgFindSection",
    "status": "differs",
-   "score": 0.404
+   "score": 0.5
   },
   "FFF09A5A": {
    "name": "brom_imgFindFirst",
@@ -2434,6 +2704,11 @@
   },
   "FFF0A956": {
    "name": "brom_hwCfgBit5",
+   "status": "match",
+   "score": 1.0
+  },
+  "FFF0A96A": {
+   "name": "brom_hwCfgBit9",
    "status": "match",
    "score": 1.0
   },

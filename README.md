@@ -39,6 +39,8 @@ A function counts as *tested* when its address is in `tests/difftest.py` and in 
 UTC day), so it needs no stored state; add `--worktree` to include uncommitted work.
 
 ## Building
+Shortcuts: `make` (build), `make test`, `make test-gcc`, `make match`, `make match-asm`, `make match-lib`,
+`make progress` (`ROM=path/to/your/brom.bin`, default `brom.bin`). The commands behind them:
 ```
 python3 tools/build.py out/        # writes out/recon.elf and out/recon.elf.bin; no ROM needed
 ```
@@ -71,3 +73,7 @@ It is optional and skips itself when RVCT is not installed; everything else need
 with the ROM instruction by instruction (`--write` records the result for the progress chart).
 `tools/match_lib.py path/to/your/brom.bin [ADS_LIB_DIR]` checks the ROM's C library area byte for byte against
 the library archives of an ARM ADS 1.2 installation (default `$ADS12_LIB`); it skips itself without them.
+
+## License
+The reconstruction (C, assembly, tools, tests, documentation) is under the WTFPL, version 2: see
+[COPYING](COPYING). The boot ROM itself is MediaTek's and is not part of this repository; bring your own dump.

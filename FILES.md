@@ -38,6 +38,8 @@ file names the user provided (names only; the contents are ours).
 | src/br_clib.c, inc/br_clib.h | C library routines of the ROM (ADS 1.2 library names): `memcmp`, `srand`, `_rand_init`, `rand`, `__rt_memclr(_w)`, `__rt_memcpy(_w)`, `__rt_memset`, `__rt_sdiv`, `__rt_udiv`, `strcmp`, 64-bit helpers `_ll_*`, the signal path (`__rt_div0` .. `_sys_exit`, semihosting), `__call_via_r2` (25) | [dump] ADS 1.2 library object names (tools/match_lib.py) | [dump] tested; the ROM bytes match the ADS 1.2 library |
 | tools/match_lib.py | optional byte match of the ROM library area against an ADS 1.2 installation (skips without it) | n/a | [dump] 1892 bytes identical |
 | tools/build.py | build the reconstruction: ADS 1.2 when installed (armcc/tcc -O1, armlink, ADS library), else gcc | n/a | n/a |
+| Makefile | shortcuts: build, test, test-gcc, match, match-asm, match-lib, progress, clean | n/a | n/a |
+| COPYING | license of the reconstruction: WTFPL version 2 | n/a | n/a |
 | tools/match_c.py | per-function byte match of the C with ADS 1.2 against the ROM; `--write` records docs/progress/match.json | n/a | n/a |
 | src/br_des.c, inc/br_des.h | block cipher engine at 0xA01100BC (descriptor 0xFFF0BC44): start op, key loading, block loop (4); triple DES is a [guess] | ours | [dump] tested |
 | src/bl_time_stamp_util.c (more) | `bl_getTimeStamp`, `bl_timeStampMark`, `bl_timeStampSetInfo` | [guess] (a `bl_time_stamp_id.h` exists in the original tree) | [dump] tested |

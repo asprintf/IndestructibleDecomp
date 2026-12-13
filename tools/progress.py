@@ -97,16 +97,18 @@ def percent(c):
     return 100.0 * (c["tested"] + c["reconstructed"]) / c["total"] if c["total"] else 0.0
 
 # ---------------------------------------------------------------- rendering
-# Ordinal blue ramp validated with the dataviz validator (--ordinal; light steps
-# 650/500/350/250, dark 100/250/400/600), plus a neutral for "not done".
+# Ordinal blue ramp validated with the dataviz validator (light 250/450/650,
+# dark 600/400/250), plus a neutral for "not done".  Byte-matched is an accent
+# on top of it: orange (categorical slot 2), CVD dE >= 25 against the tested blue
+# in both modes; on white it is under 3:1, so the legend and tooltips name it.
 # f0 byte-matched, f1 tested, f2 written, f3 named, f4 unidentified.
 STYLE = """<style>
 .bg{fill:#fff}.sep{stroke:#fff;stroke-width:2}.sep1{stroke:#fff;stroke-width:1}text{font-family:system-ui,sans-serif;fill:#191919}.m{fill:#666}
-.f0{fill:#0f4a96}.f1{fill:#2370cd}.f2{fill:#519ced}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
-.s0{stroke:#0f4a96}.s1{stroke:#2370cd}.s2{stroke:#519ced}.s3{stroke:#84b9f3}.g{stroke:#d0d7de;stroke-width:1}.l{fill:none;stroke-width:2}
+.f0{fill:#f47230}.f1{fill:#0f4a96}.f2{fill:#257de0}.f3{fill:#84b9f3}.f4{fill:#d0d7de}
+.s0{stroke:#f47230}.s1{stroke:#0f4a96}.s2{stroke:#257de0}.s3{stroke:#84b9f3}.g{stroke:#d0d7de;stroke-width:1}.l{fill:none;stroke-width:2}
 @media (prefers-color-scheme:dark){.bg{fill:#191919}.sep{stroke:#191919}.sep1{stroke:#191919}text{fill:#efefef}.m{fill:#9c9c9c}
-.f0{fill:#cce3fd}.f1{fill:#84b9f3}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}
-.s0{stroke:#cce3fd}.s1{stroke:#84b9f3}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
+.f0{fill:#e76624}.f1{fill:#9dc8f7}.f2{fill:#338ced}.f3{fill:#1757ac}.f4{fill:#30363d}
+.s0{stroke:#e76624}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>"""
 
 def esc(s): return s.replace("&", "&amp;").replace("<", "&lt;")

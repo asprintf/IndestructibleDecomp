@@ -23,17 +23,17 @@
  *
  *============================================================================
  ****************************************************************************/
-#include "brom_types.h"
-#include "brom_clib.h"
-#include "brom_regs.h"
+#include "br_sw_types.h"
+#include "br_clib.h"
+#include "br_regs.h"
 #include "bl_UART_SW.h"
 #include "bl_time_stamp_util.h"
-#include "brom_log.h"
-#include "brom_boot.h"
-#include "brom_bootimg.h"
-#include "brom_io.h"
-#include "usb_hw.h"
-#include "usb_core.h"
+#include "br_log.h"
+#include "br_boot.h"
+#include "br_bootimg.h"
+#include "br_io.h"
+#include "usbdl_usb_drv.h"
+#include "usbdl_usb_resource.h"
 #include "usbdl_usb.h"
 
 extern void  bl_watchdogKick(void);

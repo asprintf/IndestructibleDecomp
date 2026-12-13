@@ -23,7 +23,7 @@
 #ifndef __DRV_COMM_BL_H__
 #define __DRV_COMM_BL_H__
 
-#include "brom_types.h"
+#include "br_sw_types.h"
 
 extern void       bl_watchdogEnable(kal_int32 enable);   /* sub_FFF089B8 */
 extern void       bl_watchdogSwReset(void);              /* sub_FFF089D4 */

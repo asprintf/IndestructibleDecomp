@@ -26,13 +26,14 @@
  *
  *============================================================================
  ****************************************************************************/
-#include "brom_types.h"
-#include "brom_clib.h"
-#include "brom_regs.h"
-#include "brom_timer.h"
+#include "br_sw_types.h"
+#include "br_clib.h"
+#include "br_regs.h"
+#include "br_timer.h"
 #include "bl_time_stamp_util.h"
-#include "brom_imghdr.h"
-#include "brom_bootdev.h"
+#include "br_GFH.h"
+#include "br_imgrange.h"
+#include "br_shared_flash_drv.h"
 #include "sfnor.h"
 
 /* Pin set-up.  [dump] addresses, names [guess] */
@@ -106,7 +107,7 @@ void sfnor_map(kal_uint32 off)
 /**********************************************************
 Description : Descriptor header read: "SF_BOOT" header, boot layout and
               (if the layout reaches past it) the sector at 3 * step.
-Input       : blk (header block, see brom_bootdev.h), cb (may be 0)
+Input       : blk (header block, see br_header_block.h), cb (may be 0)
 Output      : 0 or SFNOR_ERR_*
 Assumptions : was sub_FFF02F7A (0xFFF02F7A).  Reads flash offsets as
               addresses (window at 0).

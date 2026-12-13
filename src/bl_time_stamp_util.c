@@ -21,9 +21,9 @@
  *
  *============================================================================
  ****************************************************************************/
-#include "brom_regs.h"
+#include "br_regs.h"
 #include "bl_time_stamp_util.h"
-#include "brom_timer.h"
+#include "br_timer.h"
 
 #define TICKS_PER_MS_INT      (26041)   /* 0x65B9 */
 #define MS_SATURATE_LIMIT     (0x2843E)

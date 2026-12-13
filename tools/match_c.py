@@ -13,7 +13,7 @@ A function matches when its code is the ROM's, instruction for instruction; the 
 the ROM function must then be its own literal pool or padding.  The score (0..1) of a function that
 does not match is the share of equal instructions (difflib ratio), a hint of how close it is.
 
-The library routines of src/brom_clib.c are not compiled: the ADS build links the ADS library,
+The library routines of src/br_clib.c are not compiled: the ADS build links the ADS library,
 which tools/match_lib.py checks byte for byte (they are reported as "library").
 
 --write  record the result in docs/progress/match.json (read by tools/progress.py)

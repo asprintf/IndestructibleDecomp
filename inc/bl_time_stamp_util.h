@@ -23,7 +23,7 @@
 #ifndef __BL_TIME_STAMP_UTIL_H__
 #define __BL_TIME_STAMP_UTIL_H__
 
-#include "brom_types.h"
+#include "br_sw_types.h"
 
 extern kal_uint32 bl_getTick(void);                                   /* sub_FFF0AAF8 */
 extern kal_bool   bl_isTimeout(kal_uint32 start, kal_uint32 duration);/* sub_FFF0AB04 */

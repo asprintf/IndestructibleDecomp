@@ -20,11 +20,11 @@
  *
  *============================================================================
  ****************************************************************************/
-#include "brom_regs.h"
+#include "br_regs.h"
 #include "bl_UART_SW.h"
 #include "bl_time_stamp_util.h"
-#include "brom_timer.h"
-#include "brom_clib.h"
+#include "br_timer.h"
+#include "br_clib.h"
 
 /**********************************************************
 Description : Blocking receive of one byte on the UART.

@@ -23,7 +23,7 @@
 #ifndef __BL_REGIONINIT_H__
 #define __BL_REGIONINIT_H__
 
-#include "brom_types.h"
+#include "br_sw_types.h"
 
 /* [dump] constants from the literal pool of sub_FFF0B3AC */
 #define BROM_DATA_ROM_ADDR    (0xFFF0BF88)   /* initialised data, in ROM     */

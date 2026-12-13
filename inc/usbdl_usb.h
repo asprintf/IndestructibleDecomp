@@ -23,7 +23,7 @@
 #ifndef __USBDL_USB_H__
 #define __USBDL_USB_H__
 
-#include "brom_types.h"
+#include "br_sw_types.h"
 
 /* Optional parameter block pointed to by usbdl_state.param.
  * Flags word at +8 gates which fields are valid.  [dump] sub_FFF034AC/3382 */

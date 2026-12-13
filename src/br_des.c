@@ -1,0 +1,239 @@
+/*****************************************************************************
+ *
+ * Filename:
+ * ---------
+ *   br_des.c
+ *
+ * Project:
+ * --------
+ *   MT6260A BROM reconstruction
+ *
+ * Description:
+ * ------------
+ *   Block cipher engine at 0xA01100BC behind the descriptor at 0xFFF0BC44
+ *   ({8, start, cleanup, encrypt, decrypt}).  8-byte blocks go through two
+ *   input and two output registers; the three keys are 7-byte parts (key
+ *   lengths 7, 14, 21) widened to 8 bytes.  Triple DES is a [guess].  The
+ *   cleanup and the encrypt/decrypt wrappers are in src/br_sec.c.
+ *
+ * Source:
+ * -------
+ *   ROM 0xFFF07E4C .. 0xFFF0806D
+ *   File name: [guess]
+ *   Behaviour: [dump], differentially tested (tests/difftest.py)
+ *
+ *============================================================================
+ ****************************************************************************/
+#include "br_sw_types.h"
+#include "br_clib.h"
+#include "br_regs.h"
+#include "br_boot.h"
+#include "br_log.h"
+#include "br_sec.h"
+#include "br_seccfg.h"
+#include "br_des.h"
+
+
+/**********************************************************
+Description : Widen a 7-byte key part to 8 bytes: the 7 bytes and a
+              zero byte, or (when brom_secZero2() is 1) bytes 0-2, a
+              zero byte, bytes 3-6.
+Input       : part, out (8 bytes)
+Output      : None
+Assumptions : was sub_FFF07E4C (0xFFF07E4C).  8 bytes are copied first
+              (one past the part).  brom_secZero2() is always 0 in this
+              ROM.
+***********************************************************/
+void brom_desKeyPart(const kal_uint8 *part, kal_uint8 *out)
+{
+   __rt_memcpy(out, part, 8);
+   if (1 == brom_secZero2())
+   {
+      out[7] = part[6];
+      out[6] = part[5];
+      out[5] = part[4];
+      out[4] = part[3];
+      out[3] = 0;
+   }
+   else
+   {
+      out[7] = 0;
+   }
+}
+
+/**********************************************************
+Description : Load the three keys from 3 x 7 bytes, or clear the key
+              registers when keys is NULL.
+Input       : keys
+Output      : None
+Assumptions : was sub_FFF07E7E (0xFFF07E7E).
+***********************************************************/
+void brom_desSetKeys(const kal_uint8 *keys)
+{
+   kal_uint32 i;
+   kal_uint32 w[2];
+
+   if (0 == keys)
+   {
+      for (i = 0; i < 3; i++)
+      {
+         DRV_WriteReg32(BROM_DES_KEY + 8 * i, 0);
+         DRV_WriteReg32(BROM_DES_KEY + 8 * i + 4, 0);
+      }
+      return;
+   }
+   for (i = 0; i < 3; i++)
+   {
+      brom_desKeyPart(keys + 7 * i, (kal_uint8 *)w);
+      DRV_WriteReg32(BROM_DES_KEY + 8 * i, w[0]);
+      DRV_WriteReg32(BROM_DES_KEY + 8 * i + 4, w[1]);
+   }
+}
+
+/**********************************************************
+Description : Run the engine over the job's buffer, block by block.
+              With flag 3 set and opts bit 1 clear, the keys are then
+              chained: the 24 key bytes in ctx (copy at ctx + 24) are
+              XORed with the output and loaded again.
+Input       : ctx (48-byte key area), arg, encrypt (direction bit),
+              opts (bit 1: no chaining)
+Output      : 0
+Assumptions : was sub_FFF07EBA (0xFFF07EBA).  For decrypt the mode
+              register is read and written back unchanged.  The busy
+              wait has no timeout.
+***********************************************************/
+kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
+                       kal_uint32 encrypt, kal_uint32 opts)
+{
+   const kal_uint32 *in;
+   kal_uint32       *out;
+   kal_uint32        len;
+   kal_uint32        i;
+
+   (void)unused;
+   if (0 != encrypt)
+   {
+      DRV_WriteReg32(BROM_DES_MODE, DRV_Reg32(BROM_DES_MODE) | 1);
+   }
+   else
+   {
+      DRV_WriteReg32(BROM_DES_MODE, DRV_Reg32(BROM_DES_MODE));
+   }
+   if ((0 != (arg->flags & 0x8)) && (0 != (opts & 2)))
+   {
+      DRV_WriteReg32(BROM_DES_CFG, DRV_Reg32(BROM_DES_CFG) | 0x100);
+   }
+   else
+   {
+      DRV_WriteReg32(BROM_DES_CFG, DRV_Reg32(BROM_DES_CFG) & ~0x100);
+   }
+   in = arg->in;
+   out = arg->out;
+   len = arg->len;
+   for (i = 0; i < len; i += 8)
+   {
+      DRV_WriteReg32(BROM_DES_IN_HI, in[1]);
+      DRV_WriteReg32(BROM_DES_IN_LO, in[0]);
+      while (0 == (DRV_Reg32(BROM_DES_CTRL) & 0x8000))
+      {
+      }
+      out[0] = DRV_Reg32(BROM_DES_OUT_LO);
+      out[1] = DRV_Reg32(BROM_DES_OUT_HI);
+      in += 2;
+      out += 2;
+   }
+   if ((0 != (arg->flags & 0x8)) && (0 == (opts & 2)))
+   {
+      brom_xorWords((kal_uint32 *)ctx, 24, (const kal_uint32 *)(ctx + 24),
+                    arg->out, arg->out_len);
+      brom_desSetKeys(ctx);
+   }
+   return 0;
+}
+
+/**********************************************************
+Description : Descriptor op 1: check the job, switch the engine on, set
+              the mode (4, or 6 with an IV), load the keys (from the key
+              description, or from hardware when opts bit 0 is set) and
+              the IV.
+Input       : ctx (48-byte key area), arg, opts
+Output      : 0 or a BROM_DES_ERR_* code
+Assumptions : was sub_FFF07F58 (0xFFF07F58).  The first argument is not
+              used.  Flag 2 set: the engine is already on and ctx is kept.
+***********************************************************/
+kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
+                         const kal_uint32 *opts)
+{
+   const brom_des_key_t *key = arg->key;
+   kal_uint32 flags;
+   kal_uint32 mode;
+   kal_uint32 i;
+
+   (void)unused;
+   if (0 == key)
+   {
+      return BROM_DES_ERR_NO_KEY;
+   }
+   flags = arg->flags;
+   if ((0 != (flags & 1)) && (0 == (*opts & 1)) && (0 == key->key))
+   {
+      return BROM_DES_ERR_NO_KEY;
+   }
+   if ((0 == key->iv) && (1 == key->chained))
+   {
+      return BROM_DES_ERR_NO_IV;
+   }
+   if ((0 != ((kal_uint32)arg->in & 3)) || (0 != ((kal_uint32)arg->out & 3)))
+   {
+      return BROM_DES_ERR_ALIGN;
+   }
+   if (0 == arg->len)
+   {
+      return BROM_DES_ERR_ZERO_LEN;
+   }
+   if (arg->len != arg->out_len)
+   {
+      return BROM_DES_ERR_LEN_DIFF;
+   }
+   if (0 != (arg->len & 7))
+   {
+      return BROM_DES_ERR_LEN_8;
+   }
+   if (0 == (flags & 4))
+   {
+      __rt_memclr_w(ctx, 48);
+      brom_secEngineKick(1);
+   }
+   mode = (0 != key->chained) ? 6 : 4;
+   if ((0 != (arg->flags & 1)) && (0 == (*opts & 1)))
+   {
+      if ((7 != key->key_len) && (14 != key->key_len) && (21 != key->key_len))
+      {
+         return BROM_DES_ERR_KEY_LEN;
+      }
+   }
+   DRV_WriteReg32(BROM_DES_MODE, mode);
+   if (0 != (arg->flags & 1))
+   {
+      brom_desSetKeys(0);
+      if (0 != (*opts & 1))
+      {
+         DRV_WriteReg32(BROM_DES_CFG, 16);
+      }
+      else
+      {
+         brom_keyCopy3(key->key, key->key_len, ctx);
+         __rt_memcpy_w(ctx + 24, ctx, 21);
+         brom_desSetKeys(ctx);
+      }
+   }
+   if (0 != (arg->flags & 2))
+   {
+      DRV_WriteReg32(BROM_DES_CTRL, 2);
+      for (i = 0; i < 2; i++)
+      {
+         DRV_WriteReg32(BROM_DES_IV + 4 * i, key->iv[i]);
+      }
+   }
+   return 0;
+}

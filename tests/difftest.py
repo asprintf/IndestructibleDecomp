@@ -1876,7 +1876,7 @@ def batch7_des(check, R, edge, s):
 
 
 # ---------------------------------------------------------------------------
-# C library (ADS 1.2 routines, src/brom_clib.c) and the two empty functions.
+# C library (ADS 1.2 routines, src/br_clib.c) and the two empty functions.
 # ---------------------------------------------------------------------------
 def clib(check, R, edge, s):
     rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
@@ -2080,7 +2080,7 @@ def batch8(check, R, edge, s):
             check("hwCipher", "brom_hwDecrypt", ROM_BASE + 0x6E50, True, [H, WORK, req], m, 0, hooks=hh)
             check("hwCipher", "brom_hwEncrypt", ROM_BASE + 0x6E54, True, [H, WORK, req], m, 0, hooks=hh)
 
-    # ======== part 2: check flows (src/brom_secflow.c) ========
+    # ======== part 2: check flows (src/br_secflow.c) ========
     # Small configuration readers run for real, driven by their registers; larger callees are stubbed.
     # A stubbed callee from the same file returns only what it can return: gcc folds its range into the caller.
     CFG = lambda: {0xA01C0060: rb(4), 0xA01C0130: rb(4)}
@@ -2317,7 +2317,7 @@ def batch8(check, R, edge, s):
 
 
 # ---------------------------------------------------------------------------
-# Batch 9: boot devices SPI-NAND (src/snand.c, 0xFFF006D4 .. 0xFFF016CF) and serial NOR
+# Batch 9: boot devices SPI-NAND (src/br_sd_flash_spi_nand.c, 0xFFF006D4 .. 0xFFF016CF) and serial NOR
 # (src/sfnor.c, 0xFFF02F44 .. 0xFFF03337).  Both sides run against the same Python model of the
 # flash: on every write that starts a controller transfer the model reads the command bytes from
 # the GPRAM and writes its answer behind them, as the chip would.

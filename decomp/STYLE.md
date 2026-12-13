@@ -17,7 +17,7 @@ Marked [dump] = confirmed from brom.bin, [desc] = from the style description,
 - Use KAL names: kal_uint8/16/32, kal_int32, kal_bool (KAL_TRUE/KAL_FALSE),
   and U8/U16/U32/S16 as short aliases [desc].
 - Pointer star attaches to the name: `kal_uint32 *buff_ptr;` [desc].
-- Define in `brom_types.h`; do not use stdint.h in the decomp sources.
+- Define in `br_sw_types.h`; do not use stdint.h in the decomp sources.
 
 ## Naming
 - Functions: `subsystem_operation`, lowercase with underscores, acronyms in

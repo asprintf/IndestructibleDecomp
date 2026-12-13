@@ -11,7 +11,7 @@ folder named by $ADS_BIN.  BROM_CC=ads or BROM_CC=gcc (or --cc) forces one.
 ADS build: a source file whose functions are all ARM in the ROM is compiled with armcc, any other
 with tcc (ADS 1.2 has no #pragma arm); flags -O1 -cpu ARM926EJ-S -apcs /interwork.  The assembly
 comes from the armasm copies in src/armasm/.  The C library comes from the ADS library, which is
-byte-identical to the ROM's (tools/match_lib.py), so src/brom_clib.c (the gcc stand-in) is left out.
+byte-identical to the ROM's (tools/match_lib.py), so src/br_clib.c (the gcc stand-in) is left out.
 Linked with armlink; old ADS ELF marks Thumb code with $t mapping symbols, not with bit 0.
 
 usage: build.py OUTDIR [--cc auto|ads|gcc] [--keep-objs]
@@ -27,7 +27,7 @@ import progress
 
 CODE_BASE = "0x20000000"
 ADS_FLAGS = ["-O1", "-cpu", "ARM926EJ-S", "-apcs", "/interwork"]
-ADS_LIBRARY_STANDIN = {"src/brom_clib.c"}          # replaced by the ADS library in an ADS build
+ADS_LIBRARY_STANDIN = {"src/br_clib.c"}          # replaced by the ADS library in an ADS build
 ADS_LIB = "c_t__un.l"                              # Thumb, interworking, no stack checking
 # armlink scatter file: code at CODE_BASE, the ADS library's rand state where the ROM keeps it
 SCATTER = """LR_RECON %s
@@ -95,7 +95,7 @@ def sources():
 
 
 def _c_globals(path):
-    """Names of the non-static functions a C file defines (a plain scan, enough for brom_clib.c)."""
+    """Names of the non-static functions a C file defines (a plain scan, enough for br_clib.c)."""
     import re
     return re.findall(r"^(?!static)[A-Za-z_][\w \t\*]*?\b(\w+)\s*\([^;{]*\)\s*\n\{", path.read_text(), re.M)
 

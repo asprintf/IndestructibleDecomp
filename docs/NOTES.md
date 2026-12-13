@@ -19,16 +19,16 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 | `0x70004764` | time-stamp hand-over block, just past `.bss`, so **not** cleared at reset |
 | `0x70002000` | "RESV" area (0x30 bytes, cleared unless signed); `0x70002040` hand-over block for the next stage (0x8F4 bytes) |
 | `0x70004060` | function table in `.data` (8 entries; entry 1 = `brom_jump`); ROM word `0xFFF0B4E8` points to it |
-| `0x70004514` | log state (`inc/brom_log.h`); log buffer `0x700061CC` (0x300 bytes); boot status words `0x7000453C/40` |
+| `0x70004514` | log state (`inc/br_log.h`); log buffer `0x700061CC` (0x300 bytes); boot status words `0x7000453C/40` |
 | `0x700061B8` | boot-retry block ("BOOT""RETY", "RETY""DELY"), outside `.bss`, survives a reset |
-| `0x70006554` | boot image information (`inc/brom_bootimg.h`) |
+| `0x70006554` | boot image information (`inc/br_bootimg.h`) |
 | `0x700040E0..0x70004214` | USB download: event log state, ISR callbacks `0x700040EC`, interface list `0x70004130`, ACM state `0x700041BC` |
-| `0x70004F40..0x700051C8` | USB event log signature block, USB device block `0x70004F4C` (`inc/usb_core.h`) |
-| `0xA0900000` | USB controller (8-bit registers in the style of a Mentor USB core; `inc/usb_hw.h`), clock gate `0xA0010314/0324` bit 2 |
+| `0x70004F40..0x700051C8` | USB event log signature block, USB device block `0x70004F4C` (`inc/usbdl_usb_resource.h`) |
+| `0xA0900000` | USB controller (8-bit registers in the style of a Mentor USB core; `inc/usbdl_usb_drv.h`), clock gate `0xA0010314/0324` bit 2 |
 | `0xA0030000` | watchdog (restart key `0x1971` at `+0x08`) |
 | `0xA0080000` | UART1 (THR `+0x00`, LSR `+0x14`) |
 | `0xA00C0000` | GPTimer; `+0x28` control, `+0x2C` free-running counter (~26.04 ticks per microsecond) |
-| `0xA0530000`, `0xA0540000` | memory-region protection controller ("MPU", name is a guess), see `inc/brom_regs.h` |
+| `0xA0530000`, `0xA0540000` | memory-region protection controller ("MPU", name is a guess), see `inc/br_regs.h` |
 | `0xA01C0120` | configuration bits (bit 7: protection off; bit 8: unknown) |
 | `0xA0110000` | 4-bit boot configuration field (bits 0-3) |
 
@@ -38,7 +38,7 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 2. `bl_timerInit(1)`, then `bl_regionInit` (`src/bl_regioninit.S`, byte-exact): copy `.data`, zero `.bss`.
 3. `brom_main` (`0xFFF08148`): `brom_haltIfMpuEnabled`, `bl_timeStampInit`, `brom_selectTransport(0)` (UART),
    `brom_bootMain` (`0xFFF085A0`).
-4. `brom_bootMain` (`src/brom_boot.c`, tested) never returns:
+4. `brom_bootMain` (`src/br_boot.c`, tested) never returns:
    - `brom_bootPrelude`: log "\n\r", boot configuration (`brom_getBootCfgChecked`: waits up to 1000 us for bit 0 of
      `0xA01C0000`; value 7, or invalid while bit 10 of `0xA01C0130` is clear, halts via `brom_bootFail`),
      `sub_FFF04E44`, `sub_FFF05080`, `brom_sramInit` (RESV area, memory range table), `sub_FFF09CCA`, `brom_mpuStart`.
@@ -55,18 +55,18 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
    The code after `blx brom_main` in the reset block is probably dead.
 5. Start-command handshake `A0 0A 50 05` (table at `0xFFF0B478`): reply is `~byte` on a match, `byte+1`
    otherwise; matches the host side in `mtk_dump`. Function `usbdl_waitStartCmd` (`0xFFF033D2`), not reconstructed yet.
-6. Command loop `brom_commandLoop` (`src/brom_cmd.c`, tested): `brom_cmdInit` (clears 0x70004574..+0xF4, restarts
+6. Command loop `brom_commandLoop` (`src/br_cmd.c`, tested): `brom_cmdInit` (clears 0x70004574..+0xF4, restarts
    protection, `sub_FFF050E6`, retry off), then forever: read a byte; `0xFF` (GET_VERSION) is answered with `0x05`,
-   every other byte is echoed and dispatched (table in `inc/brom_cmd.h`); unknown bytes (also `0xFD`/`0xFE`) are
+   every other byte is echoed and dispatched (table in `inc/br_cmd.h`); unknown bytes (also `0xFD`/`0xFE`) are
    only echoed, which is why the host tool sees no HW code/BL version answer. After 0x88, 0xDA, 0xDB, 0xE0, 0xE5
    the protection is re-armed (`brom_mpuModeBIfOn_1B2`). Command bytes match the public-domain `mtk_cmd.h`.
-   - Transport (`src/brom_io.c`): `{u8 kind; read; write; flush; drain}` at 0x70004558. UART: no flush, drain =
+   - Transport (`src/br_io.c`): `{u8 kind; read; write; flush; drain}` at 0x70004558. UART: no flush, drain =
      wait for TX idle (3 ms max), 115200 baud. USB: flush = drain = `usbdl_flush`. All values big-endian.
    - READ (D0/D1/A2): addr, count echoed; status u16; values; drain; status u16 (legacy A2: no status words).
      WRITE (D2/D3/D4): addr, count echoed; status u16; values (echoed unless D3); status u16. Checks: count 0,
      alignment, overflow, `brom_rangeCheckAll(..., 0x19F)` must report no overlap, `sub_FFF09D2E`, and for writes
      a run-time block list (0x70004574/0x70004618, max 10). Writes into ranges of mask 0x60 keep only the low byte
-     of each halfword. Status codes 0x1D00..0x1D1D in `inc/brom_cmd.h`.
+     of each halfword. Status codes 0x1D00..0x1D1D in `inc/br_cmd.h`.
 
 ## Findings worth remembering
 - `sub_FFF03382` (`usbdl_log_print`) appends `\n\r` itself, so log strings carry no newline.
@@ -88,7 +88,7 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
 - Log records: `brom_logError(code, arg)` writes "NN: cccc aaaa\n\r" (NN = running number); tagged records
   "T0: hhhh llll" (ms since start), "G0: ..." (image record 7), "U0: ..." (boot configuration). The BROM log goes
   to a buffer and is sent with `brom_logFlush`, unlike `usbdl_log_print` which prints directly.
-- Memory range checks (`src/brom_range.c`): groups of [start, end) ranges from the ROM table `0xFFF0BC60`
+- Memory range checks (`src/br_range.c`): groups of [start, end) ranges from the ROM table `0xFFF0BC60`
   (7 groups, mask bits 1..0x100) plus one run-time range (mask 0x80); used by command handlers.
   A live read at `0xA0530000` gave `0x10D` (see `docs/live_reads.md`); bit 0 is set by the BROM itself later.
 
@@ -135,8 +135,8 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
   ROM addresses (`tests/run.sh` does this).
 
 ## USB download driver (`0xFFF03340..0xFFF04E00`, batch 4)
-Four layers, named by prefix: `usbhw_` controller access (`src/usb_hw.c`), `usbd_` device core and EP0
-requests (`src/usb_core.c`), `usbacm_` the CDC-ACM function (`src/usb_acm.c`), `usbdl_` detection, start
+Four layers, named by prefix: `usbhw_` controller access (`src/usbdl_usb_drv.c`), `usbd_` device core and EP0
+requests (`src/usbdl_usb_resource.c`), `usbacm_` the CDC-ACM function (`src/usbdl_usbacm_drv.c`), `usbdl_` detection, start
 handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 - Detection (`usbdl_detect`): three sources, bits of `mode` (default 7, or param block +0x52 | 2):
   bit 0 boot configuration 3, bit 1 `0xA0030800` bit 2 set and bit 1 clear, bit 2 `0xA0700A00` bit 5.
@@ -158,7 +158,7 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 
 ## Download-agent and security commands (batch 5)
 
-- All command handlers are now C (`src/brom_dacmd.c`). The checks they call are in `src/brom_secflow.c` (batch 8).
+- All command handlers are now C (`src/br_dacmd.c`). The checks they call are in `src/br_secflow.c` (batch 8).
 - One-shot flags after `g_brom_cmd_wrote` (0x7000456C): +1 SEND_CERT, +2 SEND_AUTH, +3 0x88, +4 0xE3, +5 0xE5, +6 SEND_EPP. A repeat gets 0x1D0C.
 - DA blocks: count at 0x70004574, then 10 × {addr, len, addr+len-sig, sig} at 0x70004578; their ranges also go to 0x70004618 (the list the memory commands check). JUMP_DA must land in [addr, code_end).
 - SEND_DA / SEND_EPP first run `brom_imgScrub` (0xFFF0A6B0): loaded images of type 9/10 go to the range list at 0x700064E4, every other loaded image is filled with 0x42; the result (always 0x1016) goes to the boot status word.
@@ -177,9 +177,9 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 ## Crypto engines (batch 7)
 
 Three algorithm descriptors in ROM data, each `{word, op1, op2, op3[, op4]}`:
-- `0xFFF0BC34` SHA-1 `{1, 20, start, nop, run}` (`src/brom_sha1.c`). Standard SHA-1 (checked against hashlib), state 0x6C bytes, message schedule in shared SRAM at 0x700043BC (80 words). The state keeps a SHA-0 switch (+0x5C = 0 drops the rotate); init always picks SHA-1. Start refuses an unaligned buffer (0x6007) and length 0 (0x600A).
-- `0xFFF0BC1C` RSA `{0x100, start, nop, unsupported (0x6004), run}` (`src/brom_rsa.c`). 16-bit limbs, most significant first; `x^e mod N` right to left with Montgomery multiplication (R = 2^(16 n), `n0inv` = -N^-1 mod 2^16 comes with the key); x R mod N by long division with quotient digits found by bisection. Only 1024- and 2048-bit moduli (64/128 limbs, block length 63/127). Run (mode 0) keeps the low n-1 limbs of each result (checked against Python `pow` for both key sizes). Engine work area 0xE34 bytes after a 0x2C-byte job header = the 0xE60 of `brom_secNeedWorkA`.
-- `0xFFF0BC44` block cipher `{8, start, cleanup, encrypt, decrypt}` (`src/brom_des.c`, the last three in `src/brom_sec.c`). Hardware engine at 0xA01100BC..0xA01100F7: mode register (4, or 6 with an IV), two input and two output words per 8-byte block, done bit 15 of 0xA01100C0, three keys of two words built from 7-byte parts (key lengths 7/14/21): triple DES is a [guess].
+- `0xFFF0BC34` SHA-1 `{1, 20, start, nop, run}` (`src/br_sha1.c`). Standard SHA-1 (checked against hashlib), state 0x6C bytes, message schedule in shared SRAM at 0x700043BC (80 words). The state keeps a SHA-0 switch (+0x5C = 0 drops the rotate); init always picks SHA-1. Start refuses an unaligned buffer (0x6007) and length 0 (0x600A).
+- `0xFFF0BC1C` RSA `{0x100, start, nop, unsupported (0x6004), run}` (`src/br_rsa.c`). 16-bit limbs, most significant first; `x^e mod N` right to left with Montgomery multiplication (R = 2^(16 n), `n0inv` = -N^-1 mod 2^16 comes with the key); x R mod N by long division with quotient digits found by bisection. Only 1024- and 2048-bit moduli (64/128 limbs, block length 63/127). Run (mode 0) keeps the low n-1 limbs of each result (checked against Python `pow` for both key sizes). Engine work area 0xE34 bytes after a 0x2C-byte job header = the 0xE60 of `brom_secNeedWorkA`.
+- `0xFFF0BC44` block cipher `{8, start, cleanup, encrypt, decrypt}` (`src/br_des.c`, the last three in `src/br_sec.c`). Hardware engine at 0xA01100BC..0xA01100F7: mode register (4, or 6 with an IV), two input and two output words per 8-byte block, done bit 15 of 0xA01100C0, three keys of two words built from 7-byte parts (key lengths 7/14/21): triple DES is a [guess].
 
 ROM quirks reproduced: the quotient-digit search reads table entry 0 (never written) for digit 0, and loops forever when that entry is not zero or when a digit above 0xFFFF would be needed; the Montgomery multiplication loops forever when one subtraction does not reduce the result; `brom_rsaExp` with an input length of 0 walks backwards through memory; `brom_rsaExp` always decrements `busy`, also when it refused because the engine was busy.
 
@@ -192,12 +192,12 @@ decrypt/encrypt, signature verify, cipher jobs, hash job, the three algorithm ta
 `*0xFFF0BBC0` = 0x70005248 `{out, out_len, progress, release}`, work areas `*0xFFF0BBC4` / `*0xFFF0BBC8` (both 0x70005258).
 Every op takes `(handle, work, argument block, opt)`; a status below 0xFF is success.
 
-- `src/brom_secsvc.c` (`0xFFF067E8..0xFFF06E63`): `brom_sigVerifyEx` hashes the data, runs the public-key op on the
+- `src/br_secsvc.c` (`0xFFF067E8..0xFFF06E63`): `brom_sigVerifyEx` hashes the data, runs the public-key op on the
   signature and compares; `progress(7/8)` and `release(7/8, ...)` are called on every exit. `brom_imgVerify` takes the
   header (section 0): type byte +27 (0 none, 1 hash only, 2 RSA block of at least 256 bytes, 3/4), length +0x20,
   signature length +0x2C. `brom_cipherJob` runs a three-step key ladder (flags 0x5B, then a restart) before the main pass;
   the ladder calls the decrypt op even for an encrypt job.
-- `src/brom_secflow.c` (`0xFFF0505C..0xFFF05A8F`, `0xFFF05DBC..0xFFF061A7`), one flow per command:
+- `src/br_secflow.c` (`0xFFF0505C..0xFFF05A8F`, `0xFFF05DBC..0xFFF061A7`), one flow per command:
   - SEND_CERT: header, signature type 2, section 4 (key +0x44, ME ID +0x30), optional counter section 12. Success sets
     0x700051C8 = {0x3B6C243C, 0x0F843E0A} and 0x70004214/18/1C (section, image, length); failure clears them.
   - SEND_AUTH: section 5 (block list, keys at +0x174 image, +0x380 challenge, +0x58C DA blocks; digests at +0x34) to
@@ -222,8 +222,8 @@ Every op takes `(handle, work, argument block, opt)`; a status below 0xFF is suc
 ## Boot devices: SPI-NAND and serial NOR (batch 9)
 
 Descriptor table at `0xFFF0BDA4` (32 bytes each: type, init, deinit, map switch or 0, header read, image lookup, load,
-minimum level; ended by type 10), see `inc/brom_bootdev.h`: type 1 serial NOR (`src/sfnor.c`), type 8 SPI-NAND
-(`src/snand.c`), type 9 SD/eMMC on the controller at 0xA0270000 (`0xFFF016D0..0xFFF02F43`, not yet). The header read
+minimum level; ended by type 10), see `inc/br_shared_flash_drv.h` and `inc/br_header_block.h`: type 1 serial NOR (`src/sfnor.c`), type 8 SPI-NAND
+(`src/br_sd_flash_spi_nand.c`), type 9 SD/eMMC on the controller at 0xA0270000 (`0xFFF016D0..0xFFF02F43`, not yet). The header read
 fills a 0x804-byte block (word 0 = first page; +4 device header; +0x204 "BRLYT" layout, 180 bytes, 8 entries of 20 bytes
 from +20: "BBBB", device type byte, kind +6, start +8, end +12, flags +16 bit 0; +0x404 "BRTTBL"; +0x604 one more
 sector). The active device context is reached through the hand-over slot 0x70002914, whose address the ROM keeps as a
@@ -242,7 +242,7 @@ off, bad-block check, read, set/clear remap), type 9 -> `0xFFF0B460`.
   pages >= 2 KB, pages n-3 and n-1). The layout is on the next page, the remap table "BRTTBL" (count +12, at most 0x7C,
   block numbers from +16) on the page after for layouts of device type 10, then one more sector. Reads skip bad blocks
   between a partition's start and end. Status codes 0x3800..0x380C, 0x30 = bad block, 0xA0..0xA8 probe.
-- Serial NOR (`0xFFF02F44..0xFFF03337`, plus `brom_flashMapOn/Off` 0xFFF0812C/0xFFF08138 in `src/brom_main.c`): the
+- Serial NOR (`0xFFF02F44..0xFFF03337`, plus `brom_flashMapOn/Off` 0xFFF0812C/0xFFF08138 in `src/br_main.c`): the
   flash is read through a window at address 0 (0xA0510000 bit 1, opened by descriptor slot 3 with 0 before the header
   read). Header at 0: "SF_BOOT", step at +16 (at least 0x200); layout at `step`, one more sector at `3 * step` if the
   layout's word 3 reaches past it. Controller at 0xA0140000 (+8 bit 8 idle, +0x10/+0x14 bytes out/in, GPRAM +0x800)
@@ -286,7 +286,7 @@ commercial and cannot be shipped). Nothing needs a ROM dump to build; the dump i
 - ADS build: a file whose functions are all ARM in the ROM goes to `armcc`, any other file to `tcc` (ADS 1.2 has
   no `#pragma arm`); assembly from the armasm copies in `src/armasm/` (they use `CODE32`, which both ADS and RVCT
   accept); linked with `armlink` against the ROM symbols (symdefs) and the ADS library `c_t__un.l`, which also
-  replaces `src/brom_clib.c` (the library is byte-identical to the ROM's, so the gcc stand-in is left out).
+  replaces `src/br_clib.c` (the library is byte-identical to the ROM's, so the gcc stand-in is left out).
   A scatter file puts the code at 0x20000000 and the library's `rand` state (its only ZI data) at 0x70004680,
   where the ROM keeps it. GNU ld cannot link ADS objects: it refuses the library's old EABI version and
   misreads the Thumb symbols.
@@ -300,7 +300,7 @@ commercial and cannot be shipped). Nothing needs a ROM dump to build; the dump i
   for those that differ; `--write` stores the result in `docs/progress/match.json` for `tools/progress.py`.
   First run (2026-12-13, before any reshaping): 95 of 401 C functions match (83 compiled, 12 library), 11 are
   ARM in the ROM but sit in mixed files (compiled as Thumb: move them to an ARM-only file to match), the rest
-  differ (most score 20-90 %: statement order and types). `brom_rsa.c` pulls `_ll_to_l` and `_ll_ushift_r`
+  differ (most score 20-90 %: statement order and types). `br_rsa.c` pulls `_ll_to_l` and `_ll_ushift_r`
   from the ADS library, which the ROM does not contain: its 64-bit code needs a different shape.
 
 Evidence found in the ROM, before any ADS build was tried:
@@ -344,7 +344,7 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
   library archives of an ADS 1.2 installation and skips (exit 0) without them; nothing of the library is copied
   into the repository. Data the objects refer to: `rand`'s state at 0x70004680 (`j`, `k`, 55 words) and `defsig`'s
   message strings at 0x00000BD0 (outside the 64 KB ROM, so not in the dump).
-- gcc build: `src/brom_clib.c` gives the same behaviour in C (`memcmp`, `srand`, `_rand_init`, `rand`,
+- gcc build: `src/br_clib.c` gives the same behaviour in C (`memcmp`, `srand`, `_rand_init`, `rand`,
   `__rt_memclr(_w)`, `__rt_memcpy(_w)`, `__rt_memset`, `__rt_sdiv`, `__rt_udiv`, `strcmp`), tested against the ROM.
   The memory routines return `dst + n`; the divides take the divisor first and return a 64-bit quotient |
   remainder << 32 (`BROM_UDIV`, `BROM_DIV_REM`, ...); division by zero goes to the ROM's `__rt_div0` (signal

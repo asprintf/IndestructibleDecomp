@@ -27,7 +27,7 @@ ROOTS = {
     "leftovers": [0xFFF050E6, 0xFFF0047C, 0xFFF00646],
 }
 USB_LO, USB_HI = 0xFFF03340, 0xFFF04E00          # the whole USB driver region is in scope
-# ADS 1.2 C library (not counted in the scope; src/brom_clib.c, byte match: tools/match_lib.py)
+# ADS 1.2 C library (not counted in the scope; src/br_clib.c, byte match: tools/match_lib.py)
 LIB = {0xFFF0ADE0: "__rt_memclr_w", 0xFFF0AEF4: "__rt_memcpy_w", 0xFFF0AE3C: "__rt_memcpy", 0xFFF0B11C: "strcmp",
        0xFFF0B054: "__rt_udiv",
        # added 2026-12-12 with the user's agreement, after reading each in the disassembly

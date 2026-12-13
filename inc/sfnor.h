@@ -26,8 +26,8 @@
 #ifndef __SFNOR_H__
 #define __SFNOR_H__
 
-#include "brom_types.h"
-#include "brom_bootdev.h"
+#include "br_sw_types.h"
+#include "br_shared_flash_drv.h"
 
 /* Serial flash controller (MAC interface).  [dump] addresses, names [guess] */
 #define SFNORC_BASE              (0xA0140000)
@@ -98,7 +98,7 @@ extern kal_uint32 sfnorc_miscBit0(void);                                        
 extern kal_uint32 sfnorc_miscField(void);                                              /* 0xFFF0331A */
 extern void       sfnorc_kick(void);                                                   /* sub_FFF03324 */
 
-/* brom_main.c */
+/* br_main.c */
 extern void       brom_flashMapOn(void);                                               /* sub_FFF0812C */
 extern void       brom_flashMapOff(void);                                              /* sub_FFF08138 */
 

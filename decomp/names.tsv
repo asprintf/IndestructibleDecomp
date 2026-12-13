@@ -45,6 +45,72 @@ FFF00646	bl_timeStampConvert	void bl_timeStampConvert(void)	dump: converts the 4
 FFF006BC	bl_getTimeStamp	int bl_getTimeStamp(void)	dump: tail wrapper around bl_getTick
 FFF006C4	bl_timeStampToUs	unsigned int __fastcall bl_timeStampToUs(unsigned int ticks)	dump: ticks conversion helper
 FFF006CC	bl_timeStampToMs	unsigned int __fastcall bl_timeStampToMs(unsigned int ticks)	dump: ticks conversion helper
+FFF006D4	snand_voteInfo	kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)	dump: Read the first page of `page` and vote over its four copies of the device record; the winner goes to dev->info and sets the geometry
+FFF00906	snand_probe	kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)	dump: Find the device record: try both geometries on page 0, then skip the bad blocks at the start and read the record of the first good block
+FFF00A04	snand_setBmt	void snand_setBmt(kal_uint32 count, kal_uint32 *table)	dump: Install the remap table (block -> physical block)
+FFF00A22	snand_clearBmt	void snand_clearBmt(void)	dump: Drop the remap table
+FFF00A34	snand_mapPage	kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)	dump: Translate a page through the remap table
+FFF00AA8	snand_devInit	void snand_devInit(snand_dev_t *dev)	dump: Clear the remap fields of a device context
+FFF00AB8	snand_init	kal_uint32 snand_init(void)	dump: Descriptor init: publish the context, clear it, power on
+FFF00AD6	snand_deinit	kal_uint32 snand_deinit(void)	dump: Descriptor deinit: power off
+FFF00AE0	snand_brlytType	kal_uint32 snand_brlytType(const kal_uint8 *brlyt, kal_uint8 *type)	dump: Device type of the used layout entries: 9 or 10, all the same; 9 when no entry names one
+FFF00B32	snand_readHeader	kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)	dump: Descriptor header read: probe, then the device record (512 bytes, record first), the boot layout from the next page, the remap table (device type 10) and one more sector
+FFF00CC8	snand_nextBlock	kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next)	dump: First page of the next good block after the one holding `page`, before the block holding `end` (rounded up)
+FFF00D26	snand_findImage	kal_uint32 snand_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)	dump: Descriptor image lookup: read the image header from the partition's first good page, check it, and take the load address and length
+FFF00D9C	snand_load	kal_uint32 snand_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)	dump: Descriptor load: read the image into its load address, moving to the next good block whenever a bad one is met
+FFF00E54	snand_hook	void snand_hook(void)	dump: Empty platform hook (called around power on/off)
+FFF00E56	snand_pinmux	void snand_pinmux(kal_uint32 on)	dump: Pins for the flash: on saves the GPIO registers and selects mode 1 on the flash pins; off restores them
+FFF00EBA	snand_true	kal_uint32 snand_true(void)	dump: Returns 1
+FFF00EBE	snand_hookOn	void snand_hookOn(kal_uint32 on)	dump: Empty platform hook (power on: 1, off: 0)
+FFF00ED4	snand_delayUs	void snand_delayUs(kal_uint32 us)	dump: bl_delayUs wrapper
+FFF00EDC	snand_delayMs	void snand_delayMs(kal_uint32 ms)	dump: bl_delayMs wrapper
+FFF00EE4	snand_swap32	kal_uint32 snand_swap32(kal_uint32 v)	dump: Byte swap
+FFF00F02	snand_cmdAddr	kal_uint32 snand_cmdAddr(kal_uint32 cmd, kal_uint32 addr)	dump: Command word for the GPRAM: command byte, then the three low bytes of addr, most significant first
+FFF00F18	snandc_setMode	void snandc_setMode(kal_uint32 mode)	dump: Controller transfer mode (1: single line)
+FFF00F32	snandc_run	void snandc_run(void)	dump: Start the transfer and wait for its end (no timeout)
+FFF00F4A	snandc_stop	void snandc_stop(void)	dump: Leave the transfer mode
+FFF00F56	snand_cmdWord	void snand_cmdWord(kal_uint32 word, kal_uint32 len)	dump: Send a command of up to 4 bytes, nothing received
+FFF00F74	snand_cmd	void snand_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 out_len, kal_uint32 in_len)	dump: General transfer: copy out_len bytes into the GPRAM, run, copy in_len reply bytes out of it
+FFF00FDC	snand_readSectors	kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, kal_uint8 *buf, kal_uint8 *spare)	dump: Read sectors of one page: load the page into the cache (remapped), wait for ready (6 ms), then read the data in 128-byte pieces from column col and, if spare is given, the first fdm_size spare bytes of each sector
+FFF0115A	snand_readCur	kal_uint32 snand_readCur(kal_uint32 page, kal_uint32 col, kal_uint8 *buf, kal_uint8 *spare)	dump: snand_readSectors with the sector count of the context
+FFF01178	snand_readPage	kal_uint32 snand_readPage(kal_uint32 page, kal_uint32 pos, kal_uint32 nsect, kal_uint8 *buf, kal_uint8 *spare, kal_uint32 unused1, kal_uint32 unused2, kal_uint32 unused3)	dump: Read nsect sectors of a page from raw position pos (data and spare interleaved; turned into a data column)
+FFF011A8	snand_setGeometry	void snand_setGeometry(const snand_geom_t *geom, const snand_spare_t *spare)	dump: Set the page geometry and the spare layout
+FFF01202	snand_countOnes	kal_uint32 snand_countOnes(kal_uint32 v, kal_uint32 bits)	dump: Number of set bits among the low `bits` bits
+FFF0121E	snand_isBadBlock	kal_uint32 snand_isBadBlock(kal_uint32 block)	dump: Bad-block check: the first spare byte of pages 0 and 1 (and, on pages of 2 KB or more, of the third- and last-but-one page) must have at least 7 bits set
+FFF0130C	snand_read	kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint32 flags, kal_uint32 *next_page, kal_uint32 *left)	dump: Read len bytes from page on (whole pages, then whole sectors, then a partial sector through the context buffer)
+FFF014AE	snand_setInfo	void snand_setInfo(const snand_info_t *info)	dump: Take a device record (the next stage's entry) and set the geometry from it
+FFF014F4	snand_readId	void snand_readId(kal_uint8 *id)	dump: READ ID: three bytes (dummy, maker, device)
+FFF0150E	snand_reset	void snand_reset(kal_uint32 what)	dump: Reset
+FFF015D0	snand_waitReady	void snand_waitReady(kal_uint32 unused)	dump: Wait for the flash after an operation (snand_reset(2))
+FFF015D4	snand_setEcc	void snand_setEcc(kal_uint32 on)	dump: Switch the on-chip ECC (feature 0xB0 bit 4) if needed
+FFF01624	snand_powerOn	void snand_powerOn(kal_uint32 a, kal_uint32 b)	dump: Power on: controller reset, pins, 10 ms, ECC on, flash reset
+FFF01662	snand_powerOff	void snand_powerOff(void)	dump: Power off: pins back, controller reset
+FFF0167C	snand_detect	kal_uint32 snand_detect(void)	dump: Is a SPI-NAND there? READ ID gives a dummy byte (0x00 or 0xFF) and then an ID that differs from it
+FFF02F44	sfnor_init	kal_uint32 sfnor_init(void)	dump: Descriptor init: power on
+FFF02F4E	sfnor_deinit	kal_uint32 sfnor_deinit(void)	dump: Descriptor deinit: wait for idle, restore the pins
+FFF02F68	sfnor_map	void sfnor_map(kal_uint32 off)	dump: Descriptor map switch: 0 opens the flash window at address 0, anything else closes it
+FFF02F7A	sfnor_readHeader	kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)	dump: Descriptor header read: "SF_BOOT" header, boot layout and (if the layout reaches past it) the sector at 3 * step
+FFF0303C	sfnor_findImage	kal_uint32 sfnor_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)	dump: Descriptor image lookup: check the image header at the partition offset and take the load address and length
+FFF03068	sfnor_load	kal_uint32 sfnor_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)	dump: Descriptor load: copy the image from the partition offset
+FFF030AC	sfnor_powerOn	void sfnor_powerOn(void)	dump: Power on: 10 ms, pins, controller kick
+FFF030CC	sfnor_waitIdle	kal_uint32 sfnor_waitIdle(void)	dump: Wait up to 1 ms for the controller to be idle
+FFF030FC	sfnor_powerOff	kal_uint32 sfnor_powerOff(void)	dump: Power off: wait for idle, restore the pins
+FFF0310C	sfnor_detect	kal_uint32 sfnor_detect(void)	dump: Is a NOR there? The first READ ID byte is neither 0x00 nor 0xFF
+FFF03134	sfnor_mapOn	void sfnor_mapOn(void)	dump: Open the flash window
+FFF0313C	sfnor_mapOff	void sfnor_mapOff(void)	dump: Close the flash window
+FFF03144	sfnor_pinSave	void sfnor_pinSave(void)	dump: Save the pin registers and select the flash pins (mode 1), set the direction bit 0 and bit 11 of 0xA0010328
+FFF03196	sfnor_pinRestore	void sfnor_pinRestore(void)	dump: Restore the pin registers; bit 11 goes back through the set or clear register
+FFF031E4	sfnorc_setMode	void sfnorc_setMode(kal_uint32 mode)	dump: Transfer mode (1: single line), set once the controller is idle or after 1 ms
+FFF03226	sfnorc_run	void sfnorc_run(void)	dump: Start the transfer and wait for its end (no timeout)
+FFF0323E	sfnorc_stop	void sfnorc_stop(void)	dump: Leave the transfer mode
+FFF0324A	sfnor_cmd	void sfnor_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 out_len, kal_uint32 in_len)	dump: General transfer: copy out_len bytes into the GPRAM, run, copy in_len reply bytes out of it
+FFF032B2	sfnor_sendList	void sfnor_sendList(const kal_uint8 *list)	dump: Send a command list: {mode (1 or 3), length, bytes} 
+FFF032DE	sfnorc_isIdle	kal_uint32 sfnorc_isIdle(void)	dump: Controller idle?
+FFF032EE	sfnor_sendListAlias	void sfnor_sendListAlias(const kal_uint8 *list)	dump: sfnor_sendList
+FFF032F0	sfnor_readId	void sfnor_readId(kal_uint8 *id)	dump: READ ID: three bytes
+FFF0330A	sfnorc_miscBit0	kal_uint32 sfnorc_miscBit0(void)	dump: Bit 0 of 0xA0140018
+FFF0331A	sfnorc_miscField	kal_uint32 sfnorc_miscField(void)	dump: Bits 12-15 of 0xA0140018
+FFF03324	sfnorc_kick	void sfnorc_kick(void)	dump: Pulse bit 3 of the controller register
 FFF03340	usbdl_linkUp	unsigned int usbdl_linkUp(void)	dump: Bring the USB link up once: UART back to 115200, power the controller.
 FFF03368	usbdl_linkDown	unsigned int usbdl_linkDown(void)	dump: Take the USB link down again.
 FFF03382	usbdl_log_print	void __fastcall usbdl_log_print(const char *text)	dump: prints text + 0x0A 0x0D
@@ -309,6 +375,8 @@ FFF080B4	brom_secCallEnc	unsigned int __fastcall brom_secCallEnc(unsigned int a,
 FFF080C6	brom_secCallDec	unsigned int __fastcall brom_secCallDec(unsigned int a, unsigned int b, unsigned int c, const unsigned int *d)	dump: brom_desRun(...,0,*d)
 FFF080E0	brom_keyParts	void __fastcall brom_keyParts(const unsigned char *key, unsigned int len, const unsigned char **out)	dump: three 7-byte parts for lengths 14/21
 FFF08104	brom_keyCopy3	void __fastcall brom_keyCopy3(const unsigned char *key, unsigned int len, unsigned char *dst)	dump: copies the three parts
+FFF0812C	brom_flashMapOn	void brom_flashMapOn(void)	dump: 0xA0510000 |= 2 (serial flash window at 0)
+FFF08138	brom_flashMapOff	void brom_flashMapOff(void)	dump: 0xA0510000 &= ~2
 FFF08148	brom_main	void brom_main(void)	dump: gate, time-stamp init, selectTransport(0), brom_bootMain; never returns in practice
 FFF08160	brom_rangeCheck	unsigned int __fastcall brom_rangeCheck(unsigned int addr, unsigned int len, void *ranges, unsigned int n)	dump: overlap of [addr,addr+len) with [start,end) ranges
 FFF081D4	brom_rangeCheckGroups	unsigned int __fastcall brom_rangeCheckGroups(unsigned int addr, unsigned int len, void *groups, unsigned int n, unsigned int mask)	dump: rangeCheck over groups matching mask

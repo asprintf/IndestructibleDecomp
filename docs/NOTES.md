@@ -219,6 +219,56 @@ Every op takes `(handle, work, argument block, opt)`; a status below 0xFF is suc
   r0 is not compared when both sides end in the same fault. A hook must not draw from `R` at run time (the two sides
   and the shards would see different numbers).
 
+## Boot devices: SPI-NAND and serial NOR (batch 9)
+
+Descriptor table at `0xFFF0BDA4` (32 bytes each: type, init, deinit, map switch or 0, header read, image lookup, load,
+minimum level; ended by type 10), see `inc/brom_bootdev.h`: type 1 serial NOR (`src/sfnor.c`), type 8 SPI-NAND
+(`src/snand.c`), type 9 SD/eMMC on the controller at 0xA0270000 (`0xFFF016D0..0xFFF02F43`, not yet). The header read
+fills a 0x804-byte block (word 0 = first page; +4 device header; +0x204 "BRLYT" layout, 180 bytes, 8 entries of 20 bytes
+from +20: "BBBB", device type byte, kind +6, start +8, end +12, flags +16 bit 0; +0x404 "BRTTBL"; +0x604 one more
+sector). The active device context is reached through the hand-over slot 0x70002914, whose address the ROM keeps as a
+constant at `0xFFF0BE58` (`g_brom_bdev_slot`, defined next to `brom_handoffTables`). `brom_handoffTables` hands the
+next stage the operations table of the boot device: type 8 -> `0xFFF0B440` (SPI-NAND: init, power on, set record, power
+off, bad-block check, read, set/clear remap), type 9 -> `0xFFF0B460`.
+
+- SPI-NAND (`0xFFF006D4..0xFFF016CF`): controller at 0xA0240000 with a MAC interface (+0x500 control: bits 2-3 start,
+  bit 1 done, bit 0 busy, bits 3-4 mode; +0x504/+0x508 bytes out/in; GPRAM +0x800: command bytes first, the answer
+  behind them). Commands 0x13 page read, 0x03 read cache (column << 8), 0x0F/0x1F get/set feature (0xC0 status: bit 0
+  busy, bits 4-5 ECC, 2 = uncorrectable -> 0x31; 0xB0 bit 4 ECC enable), 0x06, 0x9F (dummy byte 0x00/0xFF first),
+  0xFF. Probe: geometries {2048, 3} and {512, 3} (table `0xFFF0B434`); page 0 holds 4 copies of a 128-byte record
+  ("BOOTLOADER!" at +0, "NFIINFO" at +16, page size +26, address cycles +28, spare +30, pages per block +32, blocks
+  +34, page/block shift +36/+38); a copy scores 1 per differing tag byte and 1 or 23 per field mismatch; two equal copies
+  (xor of the first 64 bytes) win. Bad block = fewer than 7 bits set in the first spare byte of page 0, 1 (and, for
+  pages >= 2 KB, pages n-3 and n-1). The layout is on the next page, the remap table "BRTTBL" (count +12, at most 0x7C,
+  block numbers from +16) on the page after for layouts of device type 10, then one more sector. Reads skip bad blocks
+  between a partition's start and end. Status codes 0x3800..0x380C, 0x30 = bad block, 0xA0..0xA8 probe.
+- Serial NOR (`0xFFF02F44..0xFFF03337`, plus `brom_flashMapOn/Off` 0xFFF0812C/0xFFF08138 in `src/brom_main.c`): the
+  flash is read through a window at address 0 (0xA0510000 bit 1, opened by descriptor slot 3 with 0 before the header
+  read). Header at 0: "SF_BOOT", step at +16 (at least 0x200); layout at `step`, one more sector at `3 * step` if the
+  layout's word 3 reaches past it. Controller at 0xA0140000 (+8 bit 8 idle, +0x10/+0x14 bytes out/in, GPRAM +0x800)
+  only sends READ ID (first byte neither 0x00 nor 0xFF = present). Codes 0x5000..0x5004, 0x5101.
+- Pins: both save 0xA0010308 and 0xA0010230 and switch the modes at 0xA0020C80/0C90 to 1 for the flash pins
+  (names [guess]). The NOR save path sets bit 11 of 0xA0010328 in both branches of a bit-11 test.
+- 5 functions were missing from IDA's list (nothing references them): `0xFFF00EBA` (returns 1), `0xFFF00ED4`
+  (`bl_delayUs` wrapper), `0xFFF032EE` (tail call of the NOR command-list sender), `0xFFF0330A`, `0xFFF0331A` (NOR status
+  bits); added to `decomp/funcs_rebased.txt` (651 functions).
+- Harness: `check(..., mmio_cb={register: fn(box, value)})` runs a device model on register writes; the SPI-NAND and NOR
+  models (`nand_model`, `nor_model` in tests/difftest.py) answer READ ID, the status/feature reads, page reads and
+  column reads from a dictionary of pages, so the real controller code runs end to end on both sides. A mem entry below
+  0x10000 maps the low 64 KB (the NOR window). `run()` drops both engines (`box.uc = None`) when a case ends: the hook
+  closures keep a box -> engine -> closure -> box cycle that the collector frees late, and with the long chip-model
+  cases a worker grew past 3 GB and was killed by the kernel, which leaves `multiprocessing.Pool` waiting forever
+  (a hung run with idle workers means a lost worker: check `journalctl -k` for an OOM kill). `main()` now uses
+  `ProcessPoolExecutor`, which raises `BrokenProcessPool` instead, and the chip models never build a reply larger
+  than the 1 KB GPRAM. The summary prints CPU seconds per label: a case costs ~13 ms, almost all of it creating
+  the two engines, so `ONLY=` on the batch's labels (~1 min with the build) is the quick check during a batch.
+- `snand_nextBlock` takes the block size from the record copy (`dev->info.block_pages`, +0x274), not from the
+  controller geometry (+0x29A); the device-context fixture keeps the two consistent, and its remap-table count and
+  pointer are no longer random (a random pointer made most cases end in the same fault on both sides).
+- tools/match_c.py: Thumb literal addresses are now computed from the section offset (a function at an offset of
+  2 mod 4 read the wrong pool word: +28 matches in older files), unnamed ROM callees compare as `sub_XXXXXXXX`, tail
+  branches compare by target name, and `ROM_DATA` names ROM data objects that the C defines elsewhere.
+
 ## Compiler (identified 2026-12-13)
 
 The ROM was built with **ARM ADS 1.2 [Build 805]**:
@@ -312,12 +362,9 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
    `0xFFF0A878`, UART host check `0xFFF09880`, `0xFFF04E44`, `0xFFF05080`, `0xFFF09CCA`,
    `0xFFF0AA30` (rest of the hand-over block), `0xFFF00646`; function-table entries
    `0xFFF004C4`, `0xFFF004E0`, `0xFFF00554`, `0xFFF00558`, `0xFFF0A60E`, `0xFFF063C2`.
-2. Command handlers still in ROM: JUMP_DA `0xFFF08FEE`, JUMP_BL `0xFFF08F02`, SEND_DA `0xFFF090C8`, SEND_EPP
-   `0xFFF09570`, SEND_CERT `0xFFF091A8`, SEND_AUTH `0xFFF0920A`, and the unnamed commands 0x88 (`0xFFF0926C`),
-   0xDA (`0xFFF08E54`), 0xE3-0xE6 (`0xFFF093B6`, `0xFFF0948A`, `0xFFF094CA`, `0xFFF0952C`). Access check
-   `0xFFF09D2E`; target-config sources `0xFFF04ED4/04EEC/04F12/05E34/05E08/0A7CC`; UART baud `0xFFF0996A`
-   (divider via `brom_udiv`); UART clock = entry 2 of the function table at 0x70004060.
-   The run-time block list (0x70004574 count, ranges at 0x70004618) is filled by one of these handlers: find which.
+2. Boot devices: the SD/eMMC driver (type 9, controller 0xA0270000, `0xFFF016D0..0xFFF02F43`) is still ROM; so are
+   the boot-device dispatch (`0xFFF09EE4`, `0xFFF09D4C`, `0xFFF09E2A`, `0xFFF0A078`) and `0xFFF0A842` (device select).
+   The run-time block list (0x70004574 count, ranges at 0x70004618): which code fills it is still open.
 3. USB driver: done except what the meaning of the detection registers (`0xA0030800`, `0xA0700A00`,
    `0xA0010224` bit 6) is.
 4. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): meaning unknown.

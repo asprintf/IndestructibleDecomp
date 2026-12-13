@@ -59,7 +59,9 @@ fff00d26 1 118
 fff00d9c 1 134
 fff00e54 1 2
 fff00e56 1 100
+fff00eba 1 4
 fff00ebe 1 2
+fff00ed4 1 8
 fff00edc 1 8
 fff00ee4 1 30
 fff00f02 1 22
@@ -157,7 +159,10 @@ fff0323e 1 12
 fff0324a 1 104
 fff032b2 1 44
 fff032de 1 16
+fff032ee 1 2
 fff032f0 1 26
+fff0330a 1 16
+fff0331a 1 10
 fff03324 1 18
 fff03340 1 40
 fff03368 1 26

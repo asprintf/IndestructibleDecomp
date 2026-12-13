@@ -29,6 +29,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build, match_lib, progress
 
 BASE = 0xFFF00000
+# ROM data objects that the C defines in another file and so references by name
+ROM_DATA = {0xFFF0BE58: "g_brom_bdev_slot"}
 STUB = b"\x78\x47\xc0\x46"                 # bx pc; nop: Thumb entry of an ARM routine
 DEF = re.compile(r"^[A-Za-z_][^;{}()\n:]*?\b(\w+)\s*\([^;{}/]*\)\s*\{", re.M)
 BLOCK = re.compile(r"/\*{10,}.*?\*/", re.S)
@@ -75,11 +77,15 @@ class Rom:
         a &= ~1
         if self.data[a - BASE:a - BASE + 4] == STUB and a + 4 in self.name:
             a += 4
+        if a in self.funcs:
+            return self.name.get(a, "sub_%08X" % a)    # gen_rom_syms.py links unnamed ones as sub_
         return self.name.get(a, "0x%08X" % a)
 
     def word(self, v):
         if (v & ~1) in self.funcs:
             return self.target(v)
+        if v in ROM_DATA:
+            return ROM_DATA[v]
         if BASE <= v < BASE + len(self.data):
             return "<rom-data>"
         return v
@@ -101,6 +107,12 @@ def tokens(code, thumb, start, call_at, lit_at):
                     t = start + i + 4 + off
                     if l < 0xF800: t &= ~3             # BLX: ARM target
                     out.append(("BL", call_at(i, t))); i += 4; continue
+            if 0xE000 <= h < 0xE800:
+                off = (h & 0x7FF) << 1
+                if off & 0x800: off -= 0x1000
+                t = start + i + 4 + off
+                if not (start <= t < start + n):             # tail call: the target's name
+                    out.append(("B", call_at(i, t))); i += 2; continue
             if 0x4800 <= h < 0x5000:
                 la = ((start + i + 4) & ~3) + (h & 0xFF) * 4
                 out.append(("LDR", (h >> 8) & 7, lit_at(la - start))); i += 2; continue
@@ -171,7 +183,7 @@ def compare(rom, obj, name, addr):
         s = obj.rel.get((sec, off + i))
         if s:
             return obj.describe(s, 0)
-        return obj.at.get((sec, (off + t) & ~1), "local+%d" % t)
+        return obj.at.get((sec, t & ~1), "local+%d" % (t - off))     # t: section offset
     def o_lit(lo):
         p = off + lo
         if p < 0 or p + 4 > len(data):
@@ -185,7 +197,8 @@ def compare(rom, obj, name, addr):
         a = addr + lo
         return rom.word(rom.u32(a)) if BASE <= a < BASE + len(rom.data) - 3 else None
 
-    mine = tokens(data[off:off + n], othumb, 0, o_call, o_lit)
+    # start = section offset: a Thumb literal address is word-aligned in the section, not in the function
+    mine = tokens(data[off:off + n], othumb, off, o_call, o_lit)
     theirs_all = rom.data[addr - BASE:addr - BASE + max(rsize, n)]
     theirs = tokens(theirs_all[:n], rthumb, addr, r_call, r_lit)
     if rsize < n <= nxt - addr:
@@ -232,6 +245,8 @@ def main(argv=None):
     c_files = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "src").glob("*.c"))
     results = {}
     with tempfile.TemporaryDirectory() as tmp:
+        if a.names:                                   # only the files that define the named functions
+            c_files = [f for f in c_files if any(n in a.names for n, _ in c_functions(ROOT / f))]
         objs = build.compile_ads(ads, Path(tmp), [f for f in c_files if f not in build.ADS_LIBRARY_STANDIN])
         for f in c_files:
             for name, addr in c_functions(ROOT / f):

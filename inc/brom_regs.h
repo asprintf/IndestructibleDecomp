@@ -33,6 +33,11 @@
 #define DRV_Reg8(addr)           (*(volatile kal_uint8 *)(addr))
 #define DRV_WriteReg8(addr,val)  (*(volatile kal_uint8 *)(addr) = (kal_uint8)(val))
 
+/* Read-modify-write through a local (the open-source MediaTek LK names); ADS
+ * then keeps the address in r0 and the value in r1, as the ROM does.  [dump] */
+#define DRV_SetBits32(addr,bits)   do { kal_uint32 drv_v_ = DRV_Reg32(addr); drv_v_ |= (bits); DRV_WriteReg32((addr), drv_v_); } while (0)
+#define DRV_ClearBits32(addr,bits) do { kal_uint32 drv_v_ = DRV_Reg32(addr); drv_v_ &= ~(bits); DRV_WriteReg32((addr), drv_v_); } while (0)
+
 /* UART used for the BROM log output.  [dump] sub_FFF09870 */
 #define BROM_UART_BASE           (0xA0080000)
 #define BROM_UART_THR            (BROM_UART_BASE + 0x00)   /* tx holding */

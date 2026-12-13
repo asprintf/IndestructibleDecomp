@@ -8,7 +8,7 @@ its index, so the cases do not depend on JOBS.
 The ROM is mapped at 0xFFF00000.  Timer (0xA00C002C) and UART (0xA0080000)
 are mocked.  Not shipped with the ROM; supply your own dump.
 """
-import bisect, os, random, struct, subprocess, sys
+import bisect, os, random, struct, subprocess, sys, time
 from unicorn import *
 from unicorn.arm_const import *
 
@@ -44,7 +44,7 @@ def syms(elf):
     return res
 
 class Box:
-    def __init__(self, rom, elf, mem_init, timer, hooks=None, alias=None, tick=0, budget=20000, fifo=None):
+    def __init__(self, rom, elf, mem_init, timer, hooks=None, alias=None, tick=0, budget=20000, fifo=None, mmio_cb=None):
         self.uc = Uc(UC_ARCH_ARM, UC_MODE_ARM)
         u = self.uc
         u.mem_map(ROM_BASE, 0x10000); u.mem_write(ROM_BASE, rom)
@@ -54,6 +54,8 @@ class Box:
         u.mem_map(0x70000000, 0x10000)
         u.mem_map(TRAP, 0x1000)
         u.mem_map(0xA0000000, 0x100000 * 16)
+        if any(a < 0x10000 for a in mem_init):                 # low memory (a flash window at 0)
+            u.mem_map(0, 0x10000)
         self.uart = []; self.mmio = []; self.log = []; self.timer = timer; self.tick = tick; self.budget = budget
         u.mem_write(0xA0080014, struct.pack("<I", 0x20))       # UART LSR default: tx empty (a test may override)
         for a, b in mem_init.items(): u.mem_write(a, b)
@@ -62,9 +64,12 @@ class Box:
             if addr == 0xA00C002C:
                 self.reads += 1
                 uc.mem_write(addr, struct.pack("<I", self.timer & 0xFFFFFFFF)); self.timer += self.tick
+        # mmio_cb: {register: fn(box, value)} run on a write (a device model answering commands);
+        # it must not draw random numbers (both sides run it)
         def wr(uc, access, addr, size, val, ud):
             if addr == 0xA0080000: self.uart.append(val & 0xFF)
             else: self.mmio.append((addr, val & 0xFFFFFFFF))
+            if mmio_cb and addr in mmio_cb: mmio_cb[addr](self, val & 0xFFFFFFFF)
         u.hook_add(UC_HOOK_MEM_READ, rd, begin=0xA00C002C, end=0xA00C002C)
         # USB endpoint FIFOs (0xA0900020 + 4 * ep): each byte read takes the next byte of `fifo`
         self.fifo = list(fifo or [])
@@ -154,9 +159,9 @@ def canonical(box, addrs):
             w0, w1 = struct.unpack("<II", bytes(box.uc.mem_read(p, 8)))
             box.uc.mem_write(at, struct.pack("<I", (w0 * 0x9E3779B1 ^ w1 ^ 0x5A5A0000) & 0xFFFFFFFF))
 
-def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000, post=None, fifo=None, canon=None, ret64=False):
+def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, budget=20000, post=None, fifo=None, canon=None, ret64=False, mmio_cb=None):
     al = aliases(s, hooks)
-    a = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo); b = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo)
+    a = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo, mmio_cb); b = Box(rom, elf, mem, timer, hooks, al, tick, budget, fifo, mmio_cb)
     ra = a.call(orig, thumb, args); rb = b.call(s[name][0], s[name][1], args)
     if ret64:                                           # 64-bit result: r1 is part of the return value
         for box in (a, b):                              # a stack pointer in r1 (e.g. the character of a semihosting
@@ -165,20 +170,25 @@ def run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks=None, tick=0, bu
         ra |= a.r1 << 32; rb |= b.r1 << 32
     if post: post(b)                                    # e.g. map reconstructed code addresses back to ROM ones
     canonical(a, canon); canonical(b, canon)
-    return ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished, a.reads),
-            (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished, b.reads))
+    out = ((ra, a.sram(), bytes(a.uart), a.mmio, a.log, a.finished, a.reads),
+           (rb, b.sram(), bytes(b.uart), b.mmio, b.log, b.finished, b.reads))
+    a.uc = b.uc = None          # free the engines now: the hook closures make a cycle that the
+    return out                  # collector frees late, and a worker then runs out of memory
 
 def main():
     if JOBS == 1:
         res = [shard(0, 1)]
     else:
+        # ProcessPoolExecutor, not multiprocessing.Pool: when a worker dies (e.g. killed for memory) the
+        # executor raises BrokenProcessPool, where Pool would wait forever for the lost shard
         import multiprocessing as mp
-        with mp.get_context("fork").Pool(JOBS) as pool:
-            res = pool.starmap(shard, [(k, JOBS) for k in range(JOBS)])
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(JOBS, mp_context=mp.get_context("fork")) as ex:
+            res = list(ex.map(shard, range(JOBS), [JOBS] * JOBS))
     n = sum(r[0] for r in res); bad = sum(r[1] for r in res); per = {}
     for r in res:
         for k, v in r[2].items():
-            t = per.setdefault(k, [0, 0, 0]); t[:] = [a + b for a, b in zip(t, v)]
+            t = per.setdefault(k, [0, 0, 0, 0.0]); t[:] = [a + b for a, b in zip(t, v)]
     shown = 0
     for i, text in sorted(m for r in res for m in r[3]):    # the first 10 mismatches in case order
         if shown == 10: break
@@ -187,8 +197,8 @@ def main():
     for r in res:                                           # labels in the order a serial run meets them
         for k, first in r[4].items(): order[k] = min(order.get(k, first), first)
     for k in sorted(per, key=order.get):
-        c, b, f = per[k]
-        print("  %-14s %5d cases  %4d mismatches%s" % (k, c, b, "  (%d end in a fault)" % f if f else ""))
+        c, b, f, sec = per[k]                               # sec: CPU seconds summed over the workers
+        print("  %-14s %5d cases  %4d mismatches %7.1fs%s" % (k, c, b, sec, "  (%d end in a fault)" % f if f else ""))
     print("cases %d, mismatches %d" % (n, bad)); return bad
 
 def shard(me, jobs):
@@ -197,17 +207,19 @@ def shard(me, jobs):
     import io
     rom = open(sys.argv[1], "rb").read(); elf = sys.argv[2]
     s = syms(elf); R = random.Random(1234); bad = 0; n = 0; per = {}; idx = 0; msgs = []; first = {}
-    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None, ticks=False, canon=None, ret64=False):
+    def check(label, name, orig, thumb, args, mem, timer, cmp_ret=True, hooks=None, tick=0, budget=20000, post=None, fifo=None, ticks=False, canon=None, ret64=False, mmio_cb=None):
         nonlocal bad, n, idx
         if ONLY and label.split()[0] not in ONLY: return     # ONLY=name1,name2 runs a subset
         i = idx; idx += 1
         first.setdefault(label.split()[0], i)
         if i % jobs != me: return
         out = io.StringIO(); print_ = lambda *a: print(*a, file=out)
-        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo, canon, ret64); n += 1
+        t0 = time.process_time()
+        o, m = run(rom, elf, s, name, orig, thumb, args, mem, timer, hooks, tick, budget, post, fifo, canon, ret64, mmio_cb); n += 1
         hung = (o[5] is False and m[5] is False) or (isinstance(o[5], str) and o[5] == m[5])   # both cut off by the budget, or the same fault: r0 is arbitrary
         ok = (o[0] == m[0] or not cmp_ret or hung) and o[1:6] == m[1:6] and (not ticks or o[6] == m[6])   # ticks: compare timer reads
-        per.setdefault(label.split()[0], [0, 0, 0]); per[label.split()[0]][0] += 1
+        per.setdefault(label.split()[0], [0, 0, 0, 0.0]); per[label.split()[0]][0] += 1
+        per[label.split()[0]][3] += time.process_time() - t0
         if isinstance(o[5], str): per[label.split()[0]][2] += 1      # original faulted
         if not ok:
             bad += 1; per[label.split()[0]][1] += 1
@@ -427,6 +439,7 @@ def shard(me, jobs):
     batch7(check, R, edge, only, s)
     clib(check, R, edge, s)
     batch8(check, R, edge, s)
+    batch9(check, R, edge, s)
     return n, bad, per, msgs, first
 
 
@@ -2300,5 +2313,385 @@ def batch8(check, R, edge, s):
         m[S11] = bytes(s11); m[0x700043B0] = rb(8)
         m[HDR] = hdrb(kind=pick([10] * 6 + [7, R.getrandbits(16)]), typ=pick([2, 2, 2, 2, 1]))
         check("rcLoad", "brom_rcLoad", ROM_BASE + 0x5FDC, True, [IMG2, pick([0, 1, 2])], m, 0, hooks=SHL)
+
+
+
+# ---------------------------------------------------------------------------
+# Batch 9: boot devices SPI-NAND (src/snand.c, 0xFFF006D4 .. 0xFFF016CF) and serial NOR
+# (src/sfnor.c, 0xFFF02F44 .. 0xFFF03337).  Both sides run against the same Python model of the
+# flash: on every write that starts a controller transfer the model reads the command bytes from
+# the GPRAM and writes its answer behind them, as the chip would.
+# ---------------------------------------------------------------------------
+NC, NC_CTL, NC_GP = 0xA0240000, 0xA0240500, 0xA0240800
+FC, FC_CTL, FC_GP = 0xA0140000, 0xA0140000, 0xA0140800
+SN_DEV, SN_SLOT = 0x7000477C, 0x70002914
+
+def nand_model(psz, ssz, pages, status, ident, cfg, ecc_rows=()):
+    """SPI-NAND behind the controller at 0xA0240000.  pages: {row: bytes} (others read 0xFF); a page
+    is psz data bytes and then ssz spare bytes per 512-byte sector.  status: the GET FEATURE 0xC0
+    answers in turn (the last one repeats); ident: READ ID bytes; cfg: feature 0xB0; ecc_rows: pages whose
+    read ends with an uncorrectable ECC status (0x20), given once after the PAGE READ."""
+    size = psz + ssz * max(1, psz // 512)
+    def run(box, val):
+        if not val & 0x4:                                   # only the start of a transfer (|= 0xC)
+            return
+        m = box.__dict__.setdefault("nand", {"cache": b"\xff" * size, "st": 0, "cfg": cfg})
+        u = box.uc
+        outl, inl = struct.unpack("<II", bytes(u.mem_read(NC + 0x504, 8)))
+        if outl + inl > 0x400:                              # more than the GPRAM: no answer (and no
+            return                                          # gigabyte-sized reply for a bad length)
+        cmd = bytes(u.mem_read(NC_GP, 4))
+        op, rep = cmd[0], b""
+        if op == 0x9F:
+            rep = ident
+        elif op == 0x0F and cmd[1] == 0xC0 and m.get("ecc"):
+            rep = b"\x20"; m["ecc"] = 0
+        elif op == 0x0F and cmd[1] == 0xC0:
+            rep = bytes([status[min(m["st"], len(status) - 1)]]); m["st"] += 1
+        elif op == 0x0F:
+            rep = bytes([m["cfg"] if cmd[1] == 0xB0 else 0x5A])
+        elif op == 0x1F and cmd[1] == 0xB0:
+            m["cfg"] = cmd[2]
+        elif op == 0x13:
+            row = cmd[1] << 16 | cmd[2] << 8 | cmd[3]
+            m["cache"] = pages.get(row, b"\xff" * size); m["ecc"] = row in ecc_rows
+        elif op == 0x03:
+            col = cmd[1] << 8 | cmd[2]
+            rep = (m["cache"][col:col + inl]).ljust(inl, b"\xff")
+        if rep:
+            u.mem_write(NC_GP + outl, rep[:inl])
+    return {NC_CTL: run}
+
+def nor_model(ident):
+    """Serial NOR controller at 0xA0140000: READ ID answers `ident`."""
+    def run(box, val):
+        if not val & 0x4:
+            return
+        u = box.uc
+        outl, inl = struct.unpack("<II", bytes(u.mem_read(FC + 0x10, 8)))
+        if bytes(u.mem_read(FC_GP, 1))[0] == 0x9F and outl + inl <= 0x400:
+            u.mem_write(FC_GP + outl, ident[:inl])
+    return {FC_CTL: run}
+
+def batch9(check, R, edge, s):
+    rb = lambda n: bytes(R.getrandbits(8) for _ in range(n))
+    pick = R.choice
+    U16 = lambda *v: struct.pack("<%dH" % len(v), *[x & 0xFFFF for x in v])
+    STK = lambda w: STACK_TOP - 0x10000 <= w < STACK_TOP
+    def rd32(box, a, k=1): return list(struct.unpack("<%dI" % k, bytes(box.uc.mem_read(a, 4 * k))))
+    def stk(box, k): return rd32(box, box.uc.reg_read(UC_ARM_REG_SP), k)
+    def blk(box, p, n):                   # a buffer argument: its content (a stack address is not logged)
+        if STK(p) or 0x70000000 <= p <= 0x70008000 - n:
+            return (0 if STK(p) else p, bytes(box.uc.mem_read(p, n)))
+        return p
+    V = {}
+    F = 0x41000000
+    CB = F                                                  # progress callback (stage, status, buf, len)
+    def cb(box, args):
+        args.append(box.r3); args[2] = blk(box, args[2], min(box.r3, 64)) if box.r3 < 0x10000 else args[2]; return 0
+    # boot-device selection (ROM 0xFFF0A842) reads the device list at *0x70004678
+    DEVLIST = 0x70007F00
+    def sel_mem():
+        return {0x70004678: U32(DEVLIST), 0x70004674: U32(R.getrandbits(16)),
+                DEVLIST: bytes([1, 0]) + U16(R.getrandbits(16)) + bytes([8, 0]) + U16(R.getrandbits(16))
+                         + bytes([9, 0]) + U16(R.getrandbits(16)) + bytes([10, 0, 0, 0])}
+    # ---- SPI-NAND: pure helpers
+    for v in edge + [0x12345678, 0x00FF00FF] + [R.getrandbits(32) for _ in range(30)]:
+        check("snSwap", "snand_swap32", ROM_BASE + 0xEE4, True, [v], {}, 0)
+        check("snCmdAddr", "snand_cmdAddr", ROM_BASE + 0xF02, True, [pick([3, 0x13, 0x1FF, R.getrandbits(32)]), v], {}, 0)
+    for _ in range(200):
+        check("snOnes", "snand_countOnes", ROM_BASE + 0x1202, True, [R.getrandbits(32), pick([0, 1, 8, 31, 32, 33, R.getrandbits(6)])], {}, 0)
+    check("snHooks", "snand_hook", ROM_BASE + 0xE54, True, [R.getrandbits(32)], {}, 0, cmp_ret=False)
+    check("snHooks", "snand_hookOn", ROM_BASE + 0xEBE, True, [R.getrandbits(32)], {}, 0, cmp_ret=False)
+    check("snHooks", "snand_true", ROM_BASE + 0xEBA, True, [], {}, 0)
+    for _ in range(10):
+        t, d = R.getrandbits(32), pick([0, 1, 5, 1000])
+        check("snDelay", "snand_delayUs", ROM_BASE + 0xED4, True, [d], {}, t, cmp_ret=False, tick=500, ticks=True, budget=200000)
+        check("snDelay", "snand_delayMs", ROM_BASE + 0xEDC, True, [pick([0, 1, 2])], {}, t, cmp_ret=False, tick=5000, ticks=True, budget=200000)
+
+    def dev_bytes(psz=None, ssz=None, bp=None, fdm=8, bmt=None, info=b""):
+        d = bytearray(rb(0x2BC))
+        if psz is not None:
+            struct.pack_into("<HHH", d, 0x296, psz, ssz, bp)
+            d[0x2A0] = fdm; d[0x2A1] = psz >> 9
+            ps = {512: 9, 2048: 11, 4096: 12}.get(psz, 11)      # the record's copy (+0x254): page size,
+            struct.pack_into("<HHHHHHH", d, 0x26E, psz, 3, ssz * max(1, psz // 512), bp,      # spare,
+                             pick([8, 16, 1024]), ps, ps + {32: 5, 64: 6, 128: 7}.get(bp, 6))  # pages, blocks
+        if bmt is None:                   # a random count and pointer would read anywhere
+            bmt = pick([(0, 0, 0)] * 3 + [(R.randrange(1, 8), 0x70007100, bp or 64)])
+        struct.pack_into("<III", d, 0, *bmt)
+        if info:
+            d[0x254:0x254 + len(info)] = info
+        return bytes(d)
+    def ctx(dev, at=SN_DEV):
+        m = {SN_SLOT: U32(at), at: dev, 0x70007100: U32(*[R.randrange(16) for _ in range(8)])}
+        m[NC_CTL] = U32(pick([2, 2, 2, 0x2 | (R.getrandbits(32) & ~3)]))
+        m[NC_GP] = rb(0x200)
+        return m
+    # ---- geometry, remap table
+    for _ in range(300):
+        geom = 0x70007000
+        m = ctx(dev_bytes()); m[geom] = U16(R.getrandbits(16), pick([512, 2048, 4096, R.getrandbits(16)]), R.getrandbits(16))
+        m[geom + 8] = U16(pick([16, 26, 27, 28, 0, 64, R.getrandbits(16)]), pick([32, 64, R.getrandbits(16)]))
+        check("snGeom", "snand_setGeometry", ROM_BASE + 0x11A8, True, [geom, geom + 8], m, 0, cmp_ret=False)
+        check("snDevInit", "snand_devInit", ROM_BASE + 0xAA8, True, [SN_DEV], m, 0, cmp_ret=False)
+        check("snBmt", "snand_clearBmt", ROM_BASE + 0xA22, True, [], m, 0, cmp_ret=False)
+        check("snBmt", "snand_setBmt", ROM_BASE + 0xA04, True, [pick([0, 1, 0x7C, R.getrandbits(32)]), pick([0, 0x70007100])], m, 0, cmp_ret=False)
+        unit = pick([32, 64, 128])
+        m = ctx(dev_bytes(bmt=(pick([0, 0, 1, 5, 0x7C]), 0x70007100, unit))); m[0x70007100] = rb(0x200)
+        check("snMapPage", "snand_mapPage", ROM_BASE + 0xA34, True, [pick([0, 1, unit - 1, unit, 4 * unit + 3, R.getrandbits(14), R.getrandbits(32)]), 0x70007300], m, 0)
+    # ---- controller primitives (with the chip model)
+    def ident_n(): return pick([b"\x00\xc8\x21", b"\xff\xef\xaa", b"\x00\x00\x00", b"\xff\xff\xff", b"\xc2\x20\x16", rb(3),
+                                b"\x00\x00\xc8", b"\xff\xff\x01"])     # only the third byte differs
+    for _ in range(150):
+        model = nand_model(2048, 16, {}, [pick([0, 1, 0x20, 0x10])] * 2 + [0], ident_n(), pick([0, 0x10, 0xFF, R.getrandbits(8)]))
+        m = ctx(dev_bytes())
+        check("snCtrl", "snandc_setMode", ROM_BASE + 0xF18, True, [pick([0, 1, 2, R.getrandbits(32)])], m, 0, cmp_ret=False)
+        check("snCtrl", "snandc_run", ROM_BASE + 0xF32, True, [], m, 0, cmp_ret=False)
+        check("snCtrl", "snandc_stop", ROM_BASE + 0xF4A, True, [], m, 0, cmp_ret=False)
+        check("snCmdWord", "snand_cmdWord", ROM_BASE + 0xF56, True, [R.getrandbits(32), pick([0, 1, 3, 4])], m, 0, cmp_ret=False, mmio_cb=model)
+        out = 0x70007000; m[out] = rb(16)
+        check("snCmd", "snand_cmd", ROM_BASE + 0xF74, True, [pick([0, 1, 2]), out, 0x70007100, pick([0, 1, 2, 4, 5, 9]), pick([0, 1, 3, 8])], m, 0, cmp_ret=False, mmio_cb=model)
+        check("snReadId", "snand_readId", ROM_BASE + 0x14F4, True, [0x70007100], m, 0, cmp_ret=False, mmio_cb=model)
+        check("snDetect", "snand_detect", ROM_BASE + 0x167C, True, [], m, 0, mmio_cb=model)
+        t, tk = R.getrandbits(32), pick([100, 3000, 40000])        # 100: 30 us (782 ticks) takes 8 reads
+        m[NC + 0x224] = U16(pick([0, 0, 0x1000, 0x123]))
+        check("snReset", "snand_reset", ROM_BASE + 0x150E, True, [pick([0, 1, 2, 3, R.getrandbits(32)])], m, t, cmp_ret=False, mmio_cb=model, tick=tk, ticks=True, budget=200000)
+        check("snReset", "snand_waitReady", ROM_BASE + 0x15D0, True, [R.getrandbits(32)], m, t, cmp_ret=False, mmio_cb=model, tick=tk, ticks=True, budget=200000)
+        check("snEcc", "snand_setEcc", ROM_BASE + 0x15D4, True, [pick([0, 1, 2])], m, 0, cmp_ret=False, mmio_cb=model)
+        m[0xA0010308] = rb(2); m[0xA0010230] = rb(2); m[0xA0020C80] = rb(4); m[0xA0020C90] = rb(4)
+        check("snPinmux", "snand_pinmux", ROM_BASE + 0xE56, True, [pick([0, 1, 2])], m, 0, cmp_ret=False)
+        check("snPower", "snand_powerOn", ROM_BASE + 0x1624, True, [1, 0x30C77FFF], m, t, cmp_ret=False, mmio_cb=model, tick=tk, ticks=True, budget=300000)
+        check("snPower", "snand_powerOff", ROM_BASE + 0x1662, True, [], m, t, cmp_ret=False, mmio_cb=model, tick=tk, ticks=True, budget=300000)
+        check("snPower", "snand_init", ROM_BASE + 0xAB8, True, [], m, t, mmio_cb=model, tick=tk, ticks=True, budget=300000)
+        check("snPower", "snand_deinit", ROM_BASE + 0xAD6, True, [], m, t, mmio_cb=model, tick=tk, ticks=True, budget=300000)
+    # ---- flash images
+    def sects(psz): return max(1, psz // 512)
+    def mkpage(psz, ssz, data=b"", marker=0xFF):
+        sp = bytearray(rb(ssz * sects(psz)) if R.random() < 0.5 else b"\xff" * (ssz * sects(psz)))
+        sp[0] = marker
+        return bytes(data[:psz]).ljust(psz, b"\xff") + bytes(sp)
+    def bad_marker(): return pick([0x00, 0x3F, 0x7E, 0x0F, 0xFE, 0x7F])   # < 7 bits: bad; 0xFE/0x7F: 7 bits, good
+    def info_rec(psz, ssz, bp, nblocks, cycles=None):
+        ps = {512: 9, 2048: 11, 4096: 12}.get(psz, 11)
+        bs = ps + {32: 5, 64: 6, 128: 7}.get(bp, 6)
+        r = (b"BOOTLOADER!\0" + rb(4) + b"NFIINFO\0" + U16(0, psz, cycles or pick([3, 3, 3, 4, 5, 6]))
+             + U16(ssz * sects(psz), bp, nblocks, ps, bs) + rb(24))
+        return r + rb(64)
+    def damage(rec):
+        r = bytearray(rec); k = pick(range(9))
+        if k == 0: r[R.randrange(12)] ^= 1 << R.randrange(8)
+        elif k == 1: r[16 + R.randrange(8)] ^= 1 << R.randrange(8)
+        elif k == 2: struct.pack_into("<H", r, 26, pick([512, 2048, 4096, 1024, R.getrandbits(16)]))
+        elif k == 3: struct.pack_into("<H", r, 28, pick([2, 3, 4, 5, 6, 7, R.getrandbits(16)]))
+        elif k == 4: r[40 + R.randrange(24)] ^= 0xFF                  # inside the 64 summed bytes
+        elif k == 5: r[64 + R.randrange(64)] ^= 0xFF                  # outside
+        elif k == 6: r = bytearray(rb(128))
+        elif k == 7: struct.pack_into("<H", r, 26, 4096)
+        elif k == 8: struct.pack_into("<H", r, 26, 1024)
+        return bytes(r)
+    def info_page(psz, ssz, bp, nblocks, marker=0xFF, clean=False):
+        base = info_rec(psz, ssz, bp, nblocks, 3 if clean else None)
+        if clean:                                                     # a probe that succeeds (mostly)
+            return mkpage(psz, ssz, b"".join([base] * 4) + rb(psz), marker)
+        recs = [base] * 4
+        for _ in range(pick([0, 0, 0, 1, 1, 2, 3, 4])):
+            i = R.randrange(4); recs[i] = damage(recs[i])
+        if R.random() < 0.15:                                         # two pairs
+            other = info_rec(psz, ssz, bp, nblocks); recs[2] = recs[3] = other
+        elif R.random() < 0.1:                                        # four good copies, no two alike (-1)
+            recs = [r[:40] + rb(24) + r[64:] for r in recs]
+        elif R.random() < 0.1:                                        # an odd page size in every copy:
+            recs = [r[:26] + U16(1024) + r[28:] for r in recs]        # small errors in both geometries (0xA7)
+        return mkpage(psz, ssz, b"".join(recs) + rb(psz), marker)
+    def geometry():
+        psz = pick([2048, 2048, 2048, 512, 4096])
+        return psz, 16, pick([32, 64, 64])
+    def nand(psz, ssz, pages, status=None, ident=None, cfg=None, ecc_rows=()):
+        return nand_model(psz, ssz, pages, status or [pick([0, 0, 0, 1, 0x20, 0x10, 0x30])] + [pick([0, 0x20, 0x01])] * 2 + [0],
+                          ident or pick([b"\x00\xc8\x21", b"\xff\xef\xaa"]), R.getrandbits(8) if cfg is None else cfg, ecc_rows)
+    BUF = 0x70005000
+    # ---- page reads
+    for _ in range(400):
+        psz, ssz, bp = geometry()
+        pages = {}
+        for row in pick([[0, 1, 5], [R.randrange(1 << 16)], [3, 64, 65]]):
+            pages[row] = mkpage(psz, ssz, rb(psz), pick([0xFF, 0xFF, bad_marker()]))
+        unit = bp
+        bmt = pick([(0, 0, 0), (0, 0, 0), (4, 0x70007100, unit)])
+        m = ctx(dev_bytes(psz, ssz, bp, bmt=bmt)); m[0x70007100] = U32(*[R.randrange(4) for _ in range(4)]); m[BUF] = rb(0x900)
+        row = pick(list(pages) + [R.randrange(1 << 16)])
+        nsect = pick([1, 1, 2, sects(psz), 0])
+        col = pick([0, 0, 512, 1024, R.randrange(psz)]) if psz > 512 else 0
+        sp = pick([0, 0x70007200])
+        model = nand(psz, ssz, pages)
+        check("snReadSect", "snand_readSectors", ROM_BASE + 0xFDC, True, [row, col, nsect, BUF, sp], m, R.getrandbits(32), mmio_cb=model, tick=pick([200, 40000]), ticks=True, budget=400000)
+        m[SN_DEV + 0x29C] = U32(nsect)
+        check("snReadSect", "snand_readCur", ROM_BASE + 0x115A, True, [row, col, BUF, sp], m, R.getrandbits(32), mmio_cb=model, tick=40000, budget=400000)
+        pos = pick([0, 512 + ssz, 2 * (512 + ssz), R.randrange(psz + 64), 511 + ssz, 2 * (512 + ssz) - 1])
+        check("snReadSect", "snand_readPage", ROM_BASE + 0x1178, True, [row, pos, nsect, BUF, sp, R.getrandbits(32), 1, 1], m, R.getrandbits(32), mmio_cb=model, tick=40000, budget=400000)
+    # ---- bad-block check and multi-page read
+    for _ in range(300):
+        psz, ssz, bp = geometry()
+        pages = {}
+        nb = 6
+        for b in range(nb):
+            for p in (0, 1, bp - 3, bp - 1, 2, bp - 2):
+                pages[b * bp + p] = mkpage(psz, ssz, rb(psz), pick([0xFF] * 6 + [bad_marker()]))
+        m = ctx(dev_bytes(psz, ssz, bp)); m[BUF] = rb(0x1000)
+        model = nand(psz, ssz, pages)
+        check("snBad", "snand_isBadBlock", ROM_BASE + 0x121E, True, [pick(range(nb + 1))], m, R.getrandbits(32), mmio_cb=model, tick=40000, budget=600000)
+        page = pick([0, 1, bp - 1, bp - 2, bp, 2 * bp - 1, 3 * bp + 5, R.randrange(nb * bp)])
+        ln = pick([0, 1, 4, 180, 512, 513, psz, psz + 4, 2 * psz, 3 * psz + 700, R.randrange(4 * psz)])
+        out = pick([BUF, BUF, BUF + 2, 0])
+        m[0x70007300] = rb(8)
+        check("snRead", "snand_read", ROM_BASE + 0x130C, True,
+              [page, out, ln, pick([0, 1, 4, 5, R.getrandbits(4)]), pick([0x70007300, 0]), pick([0x70007304, 0])], m, R.getrandbits(32),
+              mmio_cb=model, tick=40000, budget=3000000)
+        end = pick([page + 1, page + bp, page + 3 * bp, nb * bp, R.randrange(8 * bp)])
+        check("snNextBlock", "snand_nextBlock", ROM_BASE + 0xCC8, True, [page, end, 0x70007300], m, R.getrandbits(32), mmio_cb=model, tick=40000, budget=3000000)
+    # ---- device record vote, probe, info
+    for _ in range(400):
+        psz, ssz, bp = geometry()
+        nblocks = pick([0, 16, 32, 8])
+        pages = {0: info_page(psz, ssz, bp, nblocks, pick([0xFF] * 4 + [bad_marker()]))}
+        good = 0
+        if R.random() < 0.4:                                          # bad blocks at the start
+            good = pick([1, 2, 3])
+            for b in range(good):
+                pages[b * bp] = info_page(psz, ssz, bp, nblocks, bad_marker()) if b == 0 else mkpage(psz, ssz, rb(psz), bad_marker())
+            pages[good * bp] = info_page(psz, ssz, bp, nblocks)
+        if R.random() < 0.1:                                          # all blocks bad (small device)
+            nblocks = 8
+            for b in range(3): pages[b * bp] = mkpage(psz, ssz, rb(psz), 0)
+        m = ctx(dev_bytes(psz, ssz, bp)); m[BUF] = rb(0x900)
+        model = nand(psz, ssz, pages)
+        check("snVote", "snand_voteInfo", ROM_BASE + 0x6D4, True, [pick([0, 0, good * bp, 1]), pick([0, 1]), BUF], m, R.getrandbits(32), mmio_cb=model, tick=40000, budget=600000)
+        check("snProbe", "snand_probe", ROM_BASE + 0x906, True, [0x70007300, BUF], m, R.getrandbits(32), mmio_cb=model, tick=40000, budget=6000000)
+        m[0x70007400] = info_rec(psz, ssz, bp, nblocks)
+        if R.random() < 0.3: m[0x70007400] = damage(m[0x70007400])
+        elif R.random() < 0.15:                                       # page size below 512: one sector
+            r = bytearray(m[0x70007400]); struct.pack_into("<H", r, 26, pick([0, 256, 511]))
+            struct.pack_into("<H", r, 30, pick([16, 32, 52, 54, 56])); m[0x70007400] = bytes(r)   # 1 or 2 sectors: known/unknown
+        check("snSetInfo", "snand_setInfo", ROM_BASE + 0x14AE, True, [0x70007400], m, 0, cmp_ret=False)
+        for k in range(4):
+            m[0x70007500 + 20 + 20 * k] = (U32(pick([0x42424242] * 5 + [R.getrandbits(32)])) + bytes([pick([0, 9, 9, 10, 10, 1, R.getrandbits(8)])])
+                                          + rb(11) + U32(pick([1, 1, 0, R.getrandbits(32)])))
+        check("snLytType", "snand_brlytType", ROM_BASE + 0xAE0, True, [0x70007500, 0x70007300], m, 0)
+    # ---- descriptor functions: header read, image lookup, load
+    HDRV = 0x70007A00
+    def find(box, args):                  # brom_imgFindFirst(img, type, &out): *out = HDRV
+        if STK(args[2]) or 0x70000000 <= args[2] < 0x70007FFC: box.uc.mem_write(args[2], U32(V["hdr"]))
+        args[0] = blk(box, args[0], 56); args[2] = 0 if STK(args[2]) else args[2]; return V["find"]
+    def layout(box, args): args[1:] = [0, 0]; return V["layout"]
+    IH = {ROM_BASE + 0x9A5A: ("findFirst", find), ROM_BASE + 0x9AF0: ("checkLayout", layout), CB: ("cb", cb)}
+    def brlyt(end, types):
+        b = bytearray(b"BRLYT\0" + rb(6) + U32(end) + rb(4))
+        for t in types:
+            b += U32(pick([0x42424242] * 6 + [R.getrandbits(32)])) + bytes([t]) + rb(3) + U32(R.getrandbits(32), R.getrandbits(32), pick([1, 1, 0]))
+        return bytes(b).ljust(180, b"\0")
+    for _ in range(300):
+        psz, ssz, bp = pick([(2048, 16, 64)] * 4 + [geometry()])
+        good = pick([0, 0, 0, 1])
+        clean = R.random() < 0.8
+        pages = {good * bp: info_page(psz, ssz, bp, 16, clean=clean)}
+        if good: pages[0] = info_page(psz, ssz, bp, 16, bad_marker(), clean=clean)
+        p0 = good * bp
+        n_ent = pick([1, 2, 8])
+        if R.random() < 0.7:                                          # one device type throughout
+            t = pick([10, 10, 10, 9, 0]); types = [t] * n_ent
+        else:
+            types = [pick([0, 9, 10, 10, 1]) for _ in range(n_ent)]
+        lyt = brlyt(pick([p0 + 2, p0 + 3, p0 + 4, p0 + 9, R.getrandbits(32)]), types)
+        if R.random() < 0.1: lyt = b"BRLYX" + lyt[5:]
+        pages[p0 + 1] = mkpage(psz, ssz, lyt.ljust(psz, b"\0"))
+        cnt = pick([1, 4, 0x7C, 0, 0x7D, R.getrandbits(32)])
+        bbt = (b"BRTTBL\0" if R.random() < 0.9 else b"BRTTBX\0") + rb(5) + U32(cnt) + U32(*[R.randrange(8) for _ in range(4)])
+        pages[p0 + 2] = mkpage(psz, ssz, bbt.ljust(psz, b"\0"))
+        pages[p0 + 3] = mkpage(psz, ssz, rb(psz), pick([0xFF, 0xFF, 0]))
+        m = ctx(dev_bytes(psz, ssz, bp)); m.update(sel_mem()); m[0x70005000] = rb(0x804)
+        model = nand(psz, ssz, pages, ident=pick([b"\x00\xc8\x21"] * 5 + [b"\x00\x00\x00", b"\x55\x55\x55"]),
+                     status=[0], ecc_rows=pick([(), (), (), (p0 + 1,), (p0 + 2,), (p0 + 3,)]))
+        check("snHeader", "snand_readHeader", ROM_BASE + 0xB32, True, [0x70005000, pick([CB | 1, CB | 1, 0])], m, R.getrandbits(32),
+              hooks=IH, mmio_cb=model, tick=40000, budget=8000000)
+    for _ in range(300):
+        psz, ssz, bp = geometry()
+        nb = 6
+        pages = {}
+        for b in range(nb):
+            mk = pick([0xFF] * 5 + [bad_marker()])
+            for p in range(bp):
+                if p < 4 or p >= bp - 3: pages[b * bp + p] = mkpage(psz, ssz, rb(psz), mk if p in (0, 1, bp - 3, bp - 1) else 0xFF)
+        V["hdr"], V["find"], V["layout"] = HDRV, pick([0, 0, 0, 0x8001]), pick([0, 0, 0xFE, 0x8008])
+        start = pick([0, 1, bp, 2 * bp + 1, R.randrange(nb * bp)])
+        part = 0x70007700
+        m = ctx(dev_bytes(psz, ssz, bp)); m[HDRV] = rb(0x40); m[0x70006800] = rb(0x100)
+        m[part] = U32(0x42424242) + bytes([9, 0]) + U16(1) + U32(start, pick([start + 1, start + bp, nb * bp, start + 3 * bp, 0]), 1)
+        ln = pick([0, 4, 512, psz, psz + 100, 2 * psz, 3 * psz + 4])
+        m[0x70007600] = U32(0x70006800, ln, part, 0, 0)
+        model = nand(psz, ssz, pages)
+        check("snFind", "snand_findImage", ROM_BASE + 0xD26, True, [R.randrange(8), 0x70007600], m, R.getrandbits(32), hooks=IH, mmio_cb=model, tick=40000, budget=3000000)
+        check("snLoad", "snand_load", ROM_BASE + 0xD9C, True, [R.randrange(8), 0x70007600, pick([CB | 1, 0])], m, R.getrandbits(32), hooks=IH, mmio_cb=model, tick=40000, budget=8000000)
+
+    # ---- serial NOR
+    def nor_ctx():
+        m = {FC_CTL: U32(pick([2, 2, 2, 0x2 | (R.getrandbits(32) & ~3)])), FC + 8: U32(pick([0x100, 0x100, 0, R.getrandbits(32)])),
+             FC + 0x18: rb(4), FC_GP: rb(0x40), 0xA0510000: rb(4),
+             0xA0010308: rb(2), 0xA0010318: rb(2), 0xA0010328: rb(2), 0xA0010230: rb(2), 0xA0020C80: rb(4), 0xA0020C90: rb(4),
+             0x700040A8: rb(12)}
+        return m
+    def ident_f(): return pick([b"\xc8\x40\x16", b"\xef\x40\x17", b"\x00\x00\x00", b"\xff\xff\xff", rb(3)])
+    for _ in range(200):
+        m = nor_ctx(); model = nor_model(ident_f()); t, tk = R.getrandbits(32), pick([3000, 40000])
+        check("sfCtrl", "sfnorc_setMode", ROM_BASE + 0x31E4, True, [pick([0, 1, 2])], m, t, cmp_ret=False, tick=tk, ticks=True, budget=200000)
+        check("sfCtrl", "sfnorc_run", ROM_BASE + 0x3226, True, [], m, 0, cmp_ret=False)
+        check("sfCtrl", "sfnorc_stop", ROM_BASE + 0x323E, True, [], m, 0, cmp_ret=False)
+        check("sfCtrl", "sfnorc_kick", ROM_BASE + 0x3324, True, [], m, 0, cmp_ret=False)
+        check("sfCtrl", "sfnorc_isIdle", ROM_BASE + 0x32DE, True, [], m, 0)
+        check("sfCtrl", "sfnorc_miscBit0", ROM_BASE + 0x330A, True, [], m, 0)
+        check("sfCtrl", "sfnorc_miscField", ROM_BASE + 0x331A, True, [], m, 0)
+        out = 0x70007000; m[out] = rb(32)
+        check("sfCmd", "sfnor_cmd", ROM_BASE + 0x324A, True, [pick([0, 1, 3]), out, 0x70007100, pick([0, 1, 2, 4, 5, 9]), pick([0, 1, 3, 8])], m, t, cmp_ret=False, mmio_cb=model, tick=tk, budget=200000)
+        check("sfReadId", "sfnor_readId", ROM_BASE + 0x32F0, True, [0x70007100], m, t, cmp_ret=False, mmio_cb=model, tick=tk, budget=200000)
+        check("sfDetect", "sfnor_detect", ROM_BASE + 0x310C, True, [], m, t, mmio_cb=model, tick=tk, budget=200000)
+        lst = b""
+        for _ in range(pick([0, 1, 3])):
+            n = pick([0, 1, 4]); lst += bytes([pick([1, 3]), n]) + rb(n)
+        m[0x70007200] = lst + bytes([pick([0, 2, 0xFF])])
+        check("sfList", "sfnor_sendList", ROM_BASE + 0x32B2, True, [pick([0x70007200, 0x70007200, 0])], m, t, cmp_ret=False, mmio_cb=model, tick=tk, budget=400000)
+        check("sfList", "sfnor_sendListAlias", ROM_BASE + 0x32EE, True, [0x70007200], m, t, cmp_ret=False, mmio_cb=model, tick=tk, budget=400000)
+        check("sfPins", "sfnor_pinSave", ROM_BASE + 0x3144, True, [], m, 0, cmp_ret=False)
+        check("sfPins", "sfnor_pinRestore", ROM_BASE + 0x3196, True, [], m, 0, cmp_ret=False)
+        check("sfMap", "sfnor_map", ROM_BASE + 0x2F68, True, [pick([0, 1, R.getrandbits(32)])], m, 0, cmp_ret=False)
+        check("sfMap", "sfnor_mapOn", ROM_BASE + 0x3134, True, [], m, 0, cmp_ret=False)
+        check("sfMap", "sfnor_mapOff", ROM_BASE + 0x313C, True, [], m, 0, cmp_ret=False)
+        check("sfMap", "brom_flashMapOn", ROM_BASE + 0x812C, True, [], m, 0, cmp_ret=False)
+        check("sfMap", "brom_flashMapOff", ROM_BASE + 0x8138, True, [], m, 0, cmp_ret=False)
+        check("sfPower", "sfnor_waitIdle", ROM_BASE + 0x30CC, True, [], m, t, tick=tk, ticks=True, budget=200000)
+        check("sfPower", "sfnor_powerOn", ROM_BASE + 0x30AC, True, [], m, t, cmp_ret=False, tick=tk, ticks=True, budget=200000)
+        check("sfPower", "sfnor_powerOff", ROM_BASE + 0x30FC, True, [], m, t, tick=tk, ticks=True, budget=200000)
+        check("sfPower", "sfnor_init", ROM_BASE + 0x2F44, True, [], m, t, tick=tk, ticks=True, budget=200000)
+        check("sfPower", "sfnor_deinit", ROM_BASE + 0x2F4E, True, [], m, t, tick=tk, ticks=True, budget=200000)
+    for _ in range(400):
+        m = nor_ctx(); m.update(sel_mem()); model = nor_model(pick([b"\xc8\x40\x16"] * 6 + [b"\x00\x00\x00", b"\xff\x12\x34"]))
+        step = pick([0x200, 0x400, 0x1000, 0x1FF, 0, 0x3000, 0x5000])
+        flash = bytearray(rb(0x10000))
+        tag = pick([b"SF_BOOT\0", b"SF_BOOT\0", b"SF_BOOT\0", b"SF_BOOX\0"])
+        flash[0:20] = tag + rb(8) + U32(step)
+        if step < 0x5400:
+            lyt = brlyt(pick([3 * step, 3 * step + 1, 3 * step + 0x200, 0, R.getrandbits(32)]), [9])
+            if R.random() < 0.1: lyt = b"BRLYX" + lyt[5:]
+            flash[step:step + 180] = lyt
+        m[0] = bytes(flash); m[0x70005000] = rb(0x804)
+        check("sfHeader", "sfnor_readHeader", ROM_BASE + 0x2F7A, True, [0x70005000, pick([CB | 1, CB | 1, 0])], m, R.getrandbits(32),
+              hooks=IH, mmio_cb=model, tick=40000, budget=1000000)
+        V["hdr"], V["find"], V["layout"] = HDRV, pick([0, 0, 0, 0x8001]), pick([0, 0, 0xFE, 0x8008])
+        part = 0x70007700
+        m[HDRV] = rb(0x40); m[0x70006800] = rb(0x400)
+        m[part] = U32(0x42424242) + bytes([1, 0]) + U16(1) + U32(pick([0, 0x200, 0x1234, R.randrange(0xF000)]), 0, 1)
+        m[0x70007600] = U32(0x70006800, pick([0, 1, 4, 0x100, 0x3FF, 0x400]), part, 0, 0)
+        check("sfFind", "sfnor_findImage", ROM_BASE + 0x303C, True, [R.randrange(8), 0x70007600], m, 0, hooks=IH)
+        check("sfLoad", "sfnor_load", ROM_BASE + 0x3068, True, [R.randrange(8), 0x70007600, pick([CB | 1, 0])], m, 0, hooks=IH, budget=200000)
+
 
 if __name__ == "__main__": sys.exit(1 if main() else 0)

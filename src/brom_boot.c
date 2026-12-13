@@ -34,6 +34,7 @@
 #include "brom_bootimg.h"
 #include "brom_retry.h"
 #include "brom_boot.h"
+#include "brom_bootdev.h"
 #include "brom_cmd.h"
 #include "brom_clib.h"
 #include "brom_secflow.h"
@@ -419,7 +420,9 @@ Assumptions : was sub_FFF0AA30 (0xFFF0AA30).  Block +0x8DC = 0xFFF0BBCC,
               a first word of 10).  For the pair whose first word is the
               first byte of *0x700064D4, +0x8EC gets the index of its
               second word in the list at 0xFFF0BE4C (0-terminated).
-              Contents of the tables [unknown].
+              The pairs map a boot device type to its operations table:
+              8 (SPI-NAND) -> 0xFFF0B440 (src/snand.c), 9 -> 0xFFF0B460
+              (SD/eMMC); 0xFFF0BE4C lists the two tables.
 ***********************************************************/
 void brom_handoffTables(void)
 {
@@ -448,3 +451,9 @@ void brom_handoffTables(void)
       }
    }
 }
+
+/* Hand-over slot of the active boot device context (0x70002914, set by
+ * sub_FFF0AA24).  The ROM keeps its address in this constant (0xFFF0BE58),
+ * which the device drivers load by name.  [dump] */
+void **const g_brom_bdev_slot = (void **)0x70002914;
+

@@ -38,6 +38,7 @@ Assumptions : was sub_FFF09BC8 (0xFFF09BC8).  Only checked when flag 0x1
 ***********************************************************/
 kal_uint32 brom_imgCheckBlocks(const kal_uint8 *img, const kal_uint8 *auth)
 {
+   kal_uint32 r = 0;
    kal_uint32 n;
    kal_uint32 min;
 
@@ -51,24 +52,22 @@ kal_uint32 brom_imgCheckBlocks(const kal_uint8 *img, const kal_uint8 *auth)
       return BROM_IMG_ERR_BLK_NULL;
    }
 
-   if (0 == (BROM_IMG_U32(auth, 0x28) & 1))
+   if (0 != (BROM_IMG_U32(auth, 0x28) & 1))
    {
-      return 0;
+      n = BROM_IMG_U32(auth, 0x30);
+
+      if ((0 == n) || (n > 10))
+      {
+         return BROM_IMG_ERR_BLK_COUNT;
+      }
+
+      min = BROM_IMG_U32(auth, 0x2C);
+
+      if ((0 == min) || (n < min))
+      {
+         return BROM_IMG_ERR_BLK_RANGE;
+      }
    }
 
-   n = BROM_IMG_U32(auth, 0x30);
-
-   if ((0 == n) || (n > 10))
-   {
-      return BROM_IMG_ERR_BLK_COUNT;
-   }
-
-   min = BROM_IMG_U32(auth, 0x2C);
-
-   if ((0 == min) || (n < min))
-   {
-      return BROM_IMG_ERR_BLK_RANGE;
-   }
-
-   return 0;
+   return r;
 }

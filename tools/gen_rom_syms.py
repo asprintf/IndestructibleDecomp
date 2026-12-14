@@ -35,7 +35,7 @@ def c_data_defs(files=None):
     known = data_syms(); out = {}
     for f in files or sorted(glob.glob(str(ROOT / "src/*.c"))):
         text = re.sub(r"/\*.*?\*/", "", open(f).read(), flags=re.S)
-        for m in re.finditer(r"^(?!extern\b|static\b|typedef\b)[A-Za-z_][^;(){}=\n]*?\b(\w+)\s*(\[[^\]]*\])?\s*[;=]",
+        for m in re.finditer(r"^(?!extern\b|static\b|typedef\b)[A-Za-z_][^;(){}=\n]*?\b(\w+)\s*(\[[^\]]*\])*\s*[;=]",
                              text, re.M):
             if m.group(1) in known:
                 out[m.group(1)] = str(Path(f).resolve().relative_to(ROOT))

@@ -363,7 +363,7 @@ kal_uint32 msdc_sendCmd(msdc_ctx_t *ctx, kal_uint32 cmd, kal_uint32 arg)
    {
       return ret;
    }
-   return ret;
+   return 0;
 }
 /**********************************************************
 Description : Write val into the field `mask` of a register.
@@ -500,6 +500,7 @@ kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk)
 {
    kal_uint32 max = 25000;
    kal_uint32 f   = ctx->flags;
+   kal_uint32 m26 = 26000;
    kal_uint8  t;
 
    if (f & MSDC_F_SD)
@@ -510,7 +511,7 @@ kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk)
       }
       else if (f & MSDC_F_26M)
       {
-         max = 26000;
+         max = m26;
       }
    }
    else
@@ -522,14 +523,18 @@ kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk)
       }
       else if (t & 1)
       {
-         max = 26000;
+         max = m26;
       }
    }
    if (ctx->max_clk < max)
    {
       max = ctx->max_clk;
    }
-   return (clk <= max) ? 1 : 0;
+   if (clk <= max)
+   {
+      return 1;
+   }
+   return 0;
 }
 /**********************************************************
 Description : CMD13 (card status).
@@ -578,11 +583,11 @@ kal_uint32 msdc_waitDataBusy(msdc_ctx_t *ctx)
          ctx->timeout = 1;
       }
    }
-   if ((DRV_Reg16(SDC_STA) & 0x10) || ctx->timeout)
+   if ((0 == (DRV_Reg16(SDC_STA) & 0x10)) && (0 == ctx->timeout))
    {
-      return MSDC_ERR_DATA_BUSY;
+      return 0;
    }
-   return 0;
+   return MSDC_ERR_DATA_BUSY;
 }
 /**********************************************************
 Description : CMD12 (stop a multiple block read), up to 30 tries, then wait
@@ -599,13 +604,15 @@ kal_uint32 msdc_stopTrans(msdc_ctx_t *ctx, kal_uint32 wait)
    kal_uint32 n;
    kal_uint32 ret;
 
-   for (i = 0; i < 30; i++)
+   i = 0;
+   while (i < 30)
    {
       ret = msdc_sendCmd(ctx, MSDC_CMD12, 0);
       if (0 == ret)
       {
          break;
       }
+      i++;
    }
    if (i >= 30)
    {
@@ -689,12 +696,12 @@ Assumptions : was sub_FFF02186 (0xFFF02186).  After one block the card
 ***********************************************************/
 kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal_uint32 nblk)
 {
-   kal_uint32 st;
+   kal_uint32 ret;
    kal_uint32 words;
    kal_uint32 n;
    kal_uint32 i;
    kal_uint32 w;
-   kal_uint32 ret;
+   kal_uint32 st;
 
    if (0 == buf)
    {
@@ -796,6 +803,7 @@ Assumptions : was sub_FFF022A4 (0xFFF022A4).  The R1 check result is
 ***********************************************************/
 kal_uint32 msdc_setBlkLen(msdc_ctx_t *ctx, kal_uint32 len)
 {
+   kal_uint32 v_;
    kal_uint32 ret;
 
    if (len > 0x800)
@@ -813,7 +821,8 @@ kal_uint32 msdc_setBlkLen(msdc_ctx_t *ctx, kal_uint32 len)
    }
    msdc_checkR1(ctx);
    ctx->blklen = len;
-   DRV_WriteReg32(SDC_CFG, (DRV_Reg32(SDC_CFG) >> 12) << 12);
+   v_ = DRV_Reg32(SDC_CFG);
+   DRV_WriteReg32(SDC_CFG, (v_ >> 12) << 12);
    DRV_SetBits32(SDC_CFG, len);
    return 0;
 }
@@ -1037,13 +1046,17 @@ Assumptions : was sub_FFF024CC (0xFFF024CC).
 ***********************************************************/
 void msdc_powerPin(kal_uint32 off)
 {
+   kal_uint32 v;
+
    if (off)
    {
-      DRV_WriteReg32(MSDC_GPIO_DOUT_SET, MSDC_POWER_PIN | DRV_Reg32(MSDC_GPIO_DOUT_SET));
+      v = DRV_Reg32(MSDC_GPIO_DOUT_SET);
+      DRV_WriteReg32(MSDC_GPIO_DOUT_SET, v | MSDC_POWER_PIN);
    }
    else
    {
-      DRV_WriteReg32(MSDC_GPIO_DOUT_CLR, MSDC_POWER_PIN | DRV_Reg32(MSDC_GPIO_DOUT_CLR));
+      v = DRV_Reg32(MSDC_GPIO_DOUT_CLR);
+      DRV_WriteReg32(MSDC_GPIO_DOUT_CLR, v | MSDC_POWER_PIN);
    }
 }
 /**********************************************************
@@ -1054,11 +1067,22 @@ Assumptions : was sub_FFF024E8 (0xFFF024E8).
 ***********************************************************/
 void msdc_pinmux(void)
 {
+   kal_uint32 v;
+
    DRV_SetBits32(MSDC_IOCON1, 0x6000);
-   DRV_WriteReg32(MSDC_GPIO_MODE_A, ((DRV_Reg32(MSDC_GPIO_MODE_A) << 12) >> 12) | 0x22200000);
-   DRV_WriteReg32(MSDC_GPIO_MODE_A, (DRV_Reg32(MSDC_GPIO_MODE_A) & ~0xF0000) | 0x20000);
+   v = DRV_Reg32(MSDC_GPIO_MODE_A);
+   v = (v << 12) >> 12;
+   v |= 0x22200000;
+   DRV_WriteReg32(MSDC_GPIO_MODE_A, v);
+   v = DRV_Reg32(MSDC_GPIO_MODE_A);
+   v &= ~0xF0000;
+   v |= 0x20000;
+   DRV_WriteReg32(MSDC_GPIO_MODE_A, v);
    DRV_WriteReg32(MSDC_GPIO_MODE_B, ((DRV_Reg32(MSDC_GPIO_MODE_B) >> 4) << 4) | 2);
-   DRV_WriteReg32(MSDC_GPIO_MODE_A, (DRV_Reg32(MSDC_GPIO_MODE_A) & ~0xF000) | 0x2000);
+   v = DRV_Reg32(MSDC_GPIO_MODE_A);
+   v &= ~0xF000;
+   v |= 0x2000;
+   DRV_WriteReg32(MSDC_GPIO_MODE_A, v);
 }
 /**********************************************************
 Description : Empty.
@@ -1109,11 +1133,25 @@ void msdc_hwInit(msdc_ctx_t *ctx)
    ctx->ps = ps;
    if (ps & 8)
    {
-      ctx->present = (2 == ctx->cd_level) ? 0 : 1;
+      if (2 == ctx->cd_level)
+      {
+         ctx->present = 0;
+      }
+      else
+      {
+         ctx->present = 1;
+      }
    }
    else
    {
-      ctx->present = (2 == ctx->cd_level) ? 1 : 0;
+      if (2 == ctx->cd_level)
+      {
+         ctx->present = 1;
+      }
+      else
+      {
+         ctx->present = 0;
+      }
    }
    ctx->hw_on = 1;
 }
@@ -1448,9 +1486,9 @@ Assumptions : was sub_FFF02A70 (0xFFF02A70).  Sets the OCR, MSDC_F_SD,
 ***********************************************************/
 kal_uint32 msdc_opCondHcs(msdc_ctx_t *ctx)
 {
+   kal_uint32 total;
    kal_uint32 ocr = 0;
    kal_uint32 cnt = 0;
-   kal_uint32 total;
    kal_uint32 n;
    kal_uint32 ret;
 
@@ -1762,11 +1800,11 @@ Assumptions : was sub_FFF02DD4 (0xFFF02DD4).  The results of the clock
 ***********************************************************/
 kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)
 {
-   kal_uint16 rca;
-   kal_uint32 scr[4];
-   kal_uint32 csd[4];
-   kal_uint32 cid[4];
    kal_uint32 ret;
+   kal_uint32 cid[4];
+   kal_uint32 csd[4];
+   kal_uint32 scr[4];
+   kal_uint16 rca;
 
    if (1 == ctx->ready)
    {

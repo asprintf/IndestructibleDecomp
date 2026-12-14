@@ -92,26 +92,26 @@ kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *
       {
          pos = POS_FIRST_BEFORE;
       }
-      else if (ranges->end > addr)
+      else if (ranges->end <= addr)
       {
-         pos = POS_FIRST_INSIDE;
+         pos = POS_FIRST_AFTER;
       }
       else
       {
-         pos = POS_FIRST_AFTER;
+         pos = POS_FIRST_INSIDE;
       }
 
       if (ranges->start > last)
       {
          pos |= POS_LAST_BEFORE;
       }
-      else if (ranges->end > last)
+      else if (ranges->end <= last)
       {
-         pos |= POS_LAST_INSIDE;
+         pos |= POS_LAST_AFTER;
       }
       else
       {
-         pos |= POS_LAST_AFTER;
+         pos |= POS_LAST_INSIDE;
       }
 
       if ((POS_FIRST_INSIDE | POS_LAST_INSIDE) == pos)

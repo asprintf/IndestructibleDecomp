@@ -125,20 +125,18 @@ Assumptions : was sub_FFF08322 (0xFFF08322).
 ***********************************************************/
 kal_bool brom_retryDelayRunning(void)
 {
-   volatile kal_uint32 *timer = g_brom_retry_timer;
-
    if (KAL_FALSE == brom_retryActive())
    {
       return KAL_TRUE;
    }
 
-   if (0 == (timer[0] | timer[1]))
+   if (0 == (g_brom_retry_timer[0] | g_brom_retry_timer[1]))
    {
-      timer[0] = bl_getTick();
-      timer[1] = bl_msToTicks(g_brom_retry.delay_ms);
+      g_brom_retry_timer[0] = bl_getTick();
+      g_brom_retry_timer[1] = bl_msToTicks(g_brom_retry.delay_ms);
    }
 
-   if (KAL_FALSE == bl_isTimeout(timer[0], timer[1]))
+   if (KAL_FALSE == bl_isTimeout(g_brom_retry_timer[0], g_brom_retry_timer[1]))
    {
       return KAL_TRUE;
    }
@@ -333,16 +331,14 @@ void brom_bootCheck(kal_uint32 *entry_ptr)
 
    if ((brom_bootImgStatus2() >= 0xFF) || (brom_bootImgEntry(entry_ptr) >= 0xFF))
    {
-      brom_retryInit();
-      brom_bootFail(1);
-      return;
+      goto fail;
    }
 
    brom_retryClear();
    rec = brom_bootImgRecord(7);
    brom_logSummary();
 
-   if ((BROM_SIG_UART != g_brom_uart1_sig[0]) || (BROM_SIG_1_EN != g_brom_uart1_sig[1]))
+   if ((BROM_SIG_UART != g_brom_uart1_sig0) || (BROM_SIG_1_EN != g_brom_uart1_sig1))
    {
       if ((0 == g_brom_status) && (0 != rec) && (0 != (BROM_REC_U32(rec, BROM_REC_FLAGS) & 1)))
       {
@@ -355,6 +351,12 @@ void brom_bootCheck(kal_uint32 *entry_ptr)
       brom_logPuts("Jump to BL\n\r\n\r");
       brom_logFlush();
    }
+
+   return;
+
+fail:
+   brom_retryInit();
+   brom_bootFail(1);
 }
 /**********************************************************
 Description : Empty hook at the start of the prelude.
@@ -425,7 +427,6 @@ void brom_bootMain(void)
 {
    kal_uint32 entry;
    kal_uint32 usb;
-   kal_bool   host = KAL_FALSE;
 
    brom_bootPrelude();
 
@@ -437,9 +438,10 @@ void brom_bootMain(void)
    {
       if ((0 == (g_brom_boot_mode & 1)) && (0 != bl_uartWaitHost()))
       {
-         host = KAL_TRUE;
+         goto command_loop;
       }
-      else if (0 == (g_brom_boot_mode & 2))
+
+      if (0 == (g_brom_boot_mode & 2))
       {
          usb = usbdl_detect();
 
@@ -448,7 +450,9 @@ void brom_bootMain(void)
             if (0 != usbdl_waitStartCmd())
             {
                g_brom_handoff_flags |= BROM_HANDOFF_F_USBDL;
-               host = KAL_TRUE;
+command_loop:
+               brom_commandLoop();
+               goto hang;
             }
             else
             {
@@ -464,21 +468,17 @@ void brom_bootMain(void)
       }
    }
 
-   if (KAL_FALSE != host)
-   {
-      brom_commandLoop();
-      while (1)
-      {
-         /* not reached */
-      }
-   }
-
    brom_bootCheck(&entry);
    brom_jumpViaTable(entry, 1);
 
    while (1)
    {
       /* not reached */
+   }
+
+hang:
+   while (1)
+   {
    }
 }
 /**********************************************************
@@ -488,29 +488,26 @@ Output      : None
 Assumptions : was sub_FFF0863E (0xFFF0863E).  Source words at 0x70004218..
               0x700043B4 and 0x70004548 are not identified yet.
 ***********************************************************/
+typedef struct
+{
+   kal_uint32 w[4];
+} brom_me_id_copy_t;
+
 void brom_prepareHandoff(kal_uint32 *addr_ptr, kal_uint32 *size_ptr)
 {
-   volatile kal_uint32 *words = (volatile kal_uint32 *)(BROM_HANDOFF_ADDR + BROM_HANDOFF_WORDS_OFS);
-   volatile kal_uint32 *copy  = (volatile kal_uint32 *)(BROM_HANDOFF_ADDR + BROM_HANDOFF_COPY_OFS);
-   volatile kal_uint32 *src   = (volatile kal_uint32 *)0x70004548;
-   kal_uint32 i;
+   g_brom_bl_param.cert_img  = g_brom_cert_img;
+   g_brom_bl_param.tables[0] = g_brom_cert_len;
+   g_brom_bl_param.tables[1] = g_brom_auth_img;
+   g_brom_bl_param.tables[2] = g_brom_auth_len;
+   g_brom_bl_param.tables[3] = g_brom_rc_img;
+   g_brom_bl_param.tables[4] = g_brom_rc_len;
 
-   words[0] = *(volatile kal_uint32 *)0x70004218;
-   words[1] = *(volatile kal_uint32 *)0x7000421C;
-   words[2] = *(volatile kal_uint32 *)0x70004224;
-   words[3] = *(volatile kal_uint32 *)0x70004228;
-   words[4] = *(volatile kal_uint32 *)0x700043B0;
-   words[5] = *(volatile kal_uint32 *)0x700043B4;
-
-   for (i = 0; i < 4; i++)
-   {
-      copy[i] = src[i];
-   }
+   *(brom_me_id_copy_t *)g_brom_bl_param.me_id = *(const brom_me_id_copy_t *)g_brom_me_id;
 
    brom_handoffTables();
 
-   *addr_ptr = BROM_HANDOFF_ADDR;
-   *size_ptr = BROM_HANDOFF_SIZE;
+   *addr_ptr = (kal_uint32)&g_brom_bl_param;
+   *size_ptr = sizeof(brom_bl_param_t);
 }
 /**********************************************************
 Description : Leave the BROM: protection off, hand-over block, drain the

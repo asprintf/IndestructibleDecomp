@@ -50,46 +50,54 @@ Assumptions : was sub_FFF03814 (0xFFF03814).
 ***********************************************************/
 void usbd_clearState(void)
 {
-   kal_uint32 i;
-   kal_uint32 *z = (kal_uint32 *)g_usbd.zero_14;
+   kal_uint8 i = 0;
 
-   z[0] = 0;
-   z[1] = 0;
-   z[2] = 0;
-   z[3] = 0;
+   memset(g_usbd.zero_14, 0, 16);
 
-   for (i = 0; i < 3; i++)
+   while (i < 3)
    {
       __rt_memclr_w(&g_usbd.iface[i], sizeof(usbd_iface_t));
+      i++;
    }
 
-   for (i = 0; i < 2; i++)
+   i = 0;
+   while (i < 2)
    {
       __rt_memclr_w(&g_usbd.ep_in[i], sizeof(usbd_ep_t));
+      i++;
    }
 
-   for (i = 0; i < 3; i++)
+   i = 0;
+   while (i < 3)
    {
       __rt_memclr_w(&g_usbd.ep_out[i], sizeof(usbd_ep_t));
+      i++;
    }
 
-   for (i = 0; i < 1; i++)
+   i = 0;
+   while (i < 1)
    {
       __rt_memclr_w(&g_usbd.ep_intr[i], sizeof(usbd_ep_t));
+      i++;
    }
 
-   for (i = 0; i < 10; i++)
+   i = 0;
+   while (i < 10)
    {
       g_usbd.str[i] = 0;
+      i++;
    }
 
-   g_usbd.conf_buf = 0;
+   g_usbd.conf_buf      = 0;
    *(kal_uint32 *)&g_usbd.enabled = 0;     /* enabled, state, remote_wakeup, self_powered */
-   g_usbd.config    = 0;
-   g_usbd.alt       = 0;
-   g_usbd.ep0_rx_cb = 0;
-   *(kal_uint32 *)&g_usbd.n_in = 0;        /* n_in, n_out, n_intr, n_iface */
-   g_usbd.n_str     = 0;
+   g_usbd.config        = 0;
+   g_usbd.alt           = 0;
+   g_usbd.ep0_rx_cb     = 0;
+   g_usbd.n_in          = 0;
+   g_usbd.n_out         = 0;
+   g_usbd.n_intr        = 0;
+   g_usbd.n_iface       = 0;
+   g_usbd.n_str         = 0;
 }
 /**********************************************************
 Description : Install the handler for the next EP0 OUT data stage.
@@ -133,30 +141,26 @@ Assumptions : was sub_FFF038EA (0xFFF038EA).
 void usbd_resetEps(void)
 {
    kal_uint32 i;
-   usbd_ep_t *ep;
 
    g_usbd.state = USBD_STATE_DEFAULT;
 
    for (i = 0; i < g_usbd.n_in; i = (kal_uint8)(i + 1))
    {
-      ep = &g_usbd.ep_in[i];
-      usbhw_cfgTxEp(ep->desc[2] & 0x7F, USBD_EP_MAXP(ep), 1);
-      ep->word_1c = 0xFFFFFFFF;
+      usbhw_cfgTxEp(g_usbd.ep_in[i].desc[2] & ~0x80, ((kal_uint16)(g_usbd.ep_in[i].desc[5] << 8) | g_usbd.ep_in[i].desc[4]), 1);
+      g_usbd.ep_in[i].word_1c = 0xFFFFFFFF;
    }
 
    for (i = 0; i < g_usbd.n_out; i = (kal_uint8)(i + 1))
    {
-      ep = &g_usbd.ep_out[i];
-      usbhw_cfgRxEp(ep->desc[2] & 0x7F, USBD_EP_MAXP(ep), 1);
-      ep->word_1c = 0;
-      ep->word_20 = 0;
+      usbhw_cfgRxEp(g_usbd.ep_out[i].desc[2] & ~0x80, ((kal_uint16)(g_usbd.ep_out[i].desc[5] << 8) | g_usbd.ep_out[i].desc[4]), 1);
+      g_usbd.ep_out[i].word_1c = 0;
+      g_usbd.ep_out[i].word_20 = 0;
    }
 
    for (i = 0; i < g_usbd.n_intr; i = (kal_uint8)(i + 1))
    {
-      ep = &g_usbd.ep_intr[i];
-      usbhw_cfgTxEp(ep->desc[2] & 0x7F, USBD_EP_MAXP(ep), 2);
-      ep->word_1c = 0xFFFFFFFF;
+      usbhw_cfgTxEp(g_usbd.ep_intr[i].desc[2] & ~0x80, ((kal_uint16)(g_usbd.ep_intr[i].desc[5] << 8) | g_usbd.ep_intr[i].desc[4]), 2);
+      g_usbd.ep_intr[i].word_1c = 0xFFFFFFFF;
    }
 
    g_usbd.self_powered  = 0;
@@ -179,28 +183,28 @@ void usbd_ep0TxData(void)
 {
    kal_int32 n;
 
-   if (g_usbd.xfer.remain > 64)
-   {
-      n = 64;
-      g_usbd.xfer.remain -= 64;
-   }
-   else
+   if (g_usbd.xfer.remain <= 64)
    {
       n = g_usbd.xfer.remain;
       g_usbd.xfer.remain = 0;
+   }
+   else
+   {
+      n = 64;
+      g_usbd.xfer.remain -= 64;
    }
 
    usbhw_writeFifo(0, (kal_uint16)n, g_usbd.xfer.ptr);
    g_usbd.xfer.ptr += n;
 
-   if (n >= 64)
-   {
-      usbhw_ep0Ctrl(USBHW_EP0_TX_READY, 0, 0);
-   }
-   else
+   if (n < 64)
    {
       g_usbd.ep0_state = USBD_EP0_IDLE;
       usbhw_ep0Ctrl(USBHW_EP0_TX_READY, 0, 1);
+   }
+   else
+   {
+      usbhw_ep0Ctrl(USBHW_EP0_TX_READY, 0, 0);
    }
 }
 /**********************************************************
@@ -402,46 +406,57 @@ Assumptions : was sub_FFF03B8E (0xFFF03B8E).
 ***********************************************************/
 kal_uint32 usbd_getDescriptor(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
+   kal_uint32 r = 0;
    kal_uint16 value;
    kal_uint32 index;
 
    if (0x80 != USBD_REQ_TYPE(setup))
    {
-      return 1;
+      r = 1;
    }
-
-   value = USBD_WVALUE(setup);
-   index = value & 0xFF;
-
-   switch (value & 0xFF00)
+   else
    {
-      case 0x100:
-         usbd_ep0Send(xfer, setup, g_usbd.dev_desc, 18);
-         break;
+      value = USBD_WVALUE(setup);
 
-      case 0x200:
-         if (g_usbd.dev_desc[17] <= index)
-         {
-            return 1;
-         }
+      switch (value & 0xFF00)
+      {
+         case 0x100:
+            usbd_ep0Send(xfer, setup, g_usbd.dev_desc, 18);
+            break;
 
-         usbd_ep0Send(xfer, setup, g_usbd.conf_buf, ((const kal_uint16 *)g_usbd.conf_buf)[1]);
-         break;
+         case 0x200:
+            index = value & 0xFF;
 
-      case 0x300:
-         if (g_usbd.n_str <= index)
-         {
-            return 1;
-         }
+            if (g_usbd.dev_desc[17] <= index)
+            {
+               r = 1;
+            }
+            else
+            {
+               usbd_ep0Send(xfer, setup, g_usbd.conf_buf, ((const kal_uint16 *)g_usbd.conf_buf)[1]);
+            }
+            break;
 
-         usbd_ep0Send(xfer, setup, g_usbd.str[index], g_usbd.str[index][0]);
-         break;
+         case 0x300:
+            index = value & 0xFF;
 
-      default:
-         return 1;
+            if (g_usbd.n_str <= index)
+            {
+               r = 1;
+            }
+            else
+            {
+               usbd_ep0Send(xfer, setup, g_usbd.str[index], g_usbd.str[index][0]);
+            }
+            break;
+
+         default:
+            r = 1;
+            break;
+      }
    }
 
-   return 0;
+   return r;
 }
 /**********************************************************
 Description : SET_ADDRESS.  The address is written at once; the state
@@ -495,18 +510,18 @@ void usbd_stdRequest(usbd_xfer_t *xfer, const kal_uint8 *setup)
 
    switch (USBD_REQ(setup))
    {
-      case 0:  stall = usbd_getStatus(xfer, setup);          break;
-      case 1:  stall = usbd_feature(setup, 0);               break;
-      case 3:  stall = usbd_feature(setup, 1);               break;
       case 5:  stall = usbd_setAddress(xfer, setup);         break;
       case 6:  stall = usbd_getDescriptor(xfer, setup);      break;
-      case 8:  stall = usbd_getConfiguration(xfer, setup);   break;
       case 9:
          usbdl_evtLog(1, USBD_WVALUE(setup));
          stall = usbd_setConfiguration(xfer, setup);
          break;
-      case 10: stall = usbd_getInterface(xfer, setup);       break;
       case 11: stall = usbd_setInterface(xfer, setup);       break;
+      case 8:  stall = usbd_getConfiguration(xfer, setup);   break;
+      case 10: stall = usbd_getInterface(xfer, setup);       break;
+      case 3:  stall = usbd_feature(setup, 1);               break;
+      case 1:  stall = usbd_feature(setup, 0);               break;
+      case 0:  stall = usbd_getStatus(xfer, setup);          break;
       case 12:                                    /* SYNCH_FRAME */
       default:
          usbdl_evtLog(5, USBD_WVALUE(setup));

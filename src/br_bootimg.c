@@ -258,7 +258,7 @@ Assumptions : was sub_FFF0A7CC (0xFFF0A7CC).  Bit 3 of
 kal_uint32 brom_eppParamPresent(const kal_uint8 **out)
 {
    kal_uint32 present = 0;
-   const kal_uint8 *p = (const kal_uint8 *)BROM_EPP_PARAM_ADDR;
+   const kal_uint8 *p = g_brom_bl_param.hdr.ext;   /* BROM_EPP_PARAM_ADDR */
 
    if (0 == brom_isEppParam(p))
    {

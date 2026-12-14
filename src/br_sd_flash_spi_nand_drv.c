@@ -210,10 +210,10 @@ Assumptions : was sub_FFF00FDC (0xFFF00FDC).
 ***********************************************************/
 kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, kal_uint8 *buf, kal_uint8 *spare)
 {
+   kal_uint32   status;
    snand_dev_t *dev  = SNAND_DEV;
    kal_uint32   phys = 0;
    kal_uint32   pos  = col;
-   kal_uint32   status;
    kal_uint32   sta;
    kal_uint32   dur;
    kal_uint32   start;
@@ -411,8 +411,8 @@ kal_uint32 snand_isBadBlock(kal_uint32 block)
 {
    snand_dev_t *dev    = SNAND_DEV;
    kal_uint8   *spare  = dev->spare;
-   kal_uint8   *marker = dev->spare;
    kal_uint32   n      = 1;
+   kal_uint8   *marker = dev->spare;
    kal_uint8   *buf    = dev->page;
    kal_uint32   p;
    kal_uint32   i;
@@ -465,14 +465,14 @@ Assumptions : was sub_FFF0130C (0xFFF0130C).
 kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint32 flags,
                       kal_uint32 *next_page, kal_uint32 *left)
 {
-   kal_uint32     status = 0;
+   kal_uint32     cnt;
    snand_dev_t   *dev    = SNAND_DEV;
    kal_uint32     psz;
    kal_uint32     ppb;
    kal_uint8     *p;
    kal_uint32     rest;
    kal_uint32     col;
-   kal_uint32     cnt;
+   kal_uint32     status = 0;
    kal_uint32     full;
    kal_uint32     sects;
    kal_uint32     tail;

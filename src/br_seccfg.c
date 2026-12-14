@@ -99,13 +99,18 @@ Assumptions : was sub_FFF063C2 (0xFFF063C2).  With parameter flag 0x4 the
 ***********************************************************/
 void brom_ftRebootCheck(const kal_uint8 *rec, const kal_uint8 *dev, const kal_uint8 *cfg)
 {
+   kal_uint32 zero;
+   kal_uint32 sbc;
    kal_uint32 hard = 0;
-   kal_uint32 sbc  = brom_scSbc();
-   kal_uint32 zero = brom_secZero();
-   kal_uint32 bit5 = brom_scBit5();
-   kal_uint8 *param = *(kal_uint8 *volatile *)0x70004214;
+   kal_uint32 bit5;
+   kal_uint8 *param;
    kal_uint32 flags;
    kal_bool   active;
+
+   sbc   = brom_scSbc();
+   zero  = brom_secZero();
+   bit5  = brom_scBit5();
+   param = g_brom_sec_param;
 
    if ((0 != param) && (0 != ((flags = *(volatile kal_uint32 *)(param + 0x40)) & 4)))
    {
@@ -117,38 +122,45 @@ void brom_ftRebootCheck(const kal_uint8 *rec, const kal_uint8 *dev, const kal_ui
       goto reboot;
    }
 
-   if ((0 == sbc) && (0 == (bit5 | zero)))
+   if (0 != sbc)
    {
-      if ((0 == rec) || (rec[13] >= 5))
-      {
-         hard = 1;
-         goto reboot;
-      }
-
-      switch (rec[13])
-      {
-         case 1:
-            return;
-         case 3:
-            if (*(volatile const kal_uint16 *)(rec + 14) < 0xFF)
-            {
-               return;
-            }
-            hard = 1;
-            goto reboot;
-         case 4:
-            if ((0 != dev) && ((0 != dev[8]) || (0 != dev[9])))
-            {
-               break;
-            }
-            hard = 1;
-            goto reboot;
-         default:
-            hard = 1;
-            goto reboot;
-      }
+      goto check;
    }
 
+   if (0 == (bit5 | zero))
+   {
+      if (0 != rec)
+      {
+         switch (rec[13])
+         {
+            case 0:
+               break;
+            case 1:
+               return;
+            case 2:
+               break;
+            case 3:
+               if (*(volatile const kal_uint16 *)(rec + 14) < 0xFF)
+               {
+                  return;
+               }
+               break;
+            case 4:
+               if ((0 != dev) && ((0 != dev[8]) || (0 != dev[9])))
+               {
+                  goto check;
+               }
+               break;
+            default:
+               break;
+         }
+      }
+
+      hard = 1;
+      goto reboot;
+   }
+
+check:
    if ((0 == rec) || (rec[13] < 4) || (*(volatile const kal_uint16 *)(rec + 14) >= 0xFF) || (0 == cfg))
    {
       return;

@@ -173,8 +173,10 @@ typedef struct
    void       (*pins_off)(msdc_ctx_t *ctx);
 } msdc_ops_t;
 
-#define MSDC_CTX_ADDR            (0x70004C38)
-#define MSDC_REQ_ADDR            (0x70004098)
+extern msdc_ctx_t g_msdc_ctx;                 /* 0x70004C38: driver context */
+#define MSDC_CTX_ADDR            ((kal_uint32)&g_msdc_ctx)
+extern msdc_req_t g_msdc_req;                 /* 0x70004098: read request */
+#define MSDC_REQ_ADDR            (&g_msdc_req)
 #define MSDC_BUF_ADDR            (0x70004A38)
 extern kal_uint8 g_msdc_retry;                 /* 0x70004094: 1: retry slowly */
 extern kal_uint32 g_msdc_level;                /* 0x70004668: boot level */
@@ -273,7 +275,7 @@ extern kal_uint32 msdc_findImage(kal_uint32 idx, brom_bdev_rec_t *rec);         
 extern kal_uint32 msdc_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb); /* sub_FFF01964 */
 extern kal_uint32 msdc_cardInit(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms, msdc_req_t *req); /* sub_FFF01A18 */
 extern kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_uint32 ms);     /* sub_FFF01A46 */
-extern kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay);                  /* sub_FFF01B08 */
+extern kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms);   /* sub_FFF01B08 */
 extern kal_uint32 msdc_tune(msdc_ctx_t *ctx);                                         /* sub_FFF01B20 */
 extern void       msdc_pinsOn(msdc_ctx_t *ctx);                                       /* sub_FFF01C18 */
 extern void       msdc_pinsOff(msdc_ctx_t *ctx);                                      /* sub_FFF01C66 */

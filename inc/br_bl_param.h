@@ -53,7 +53,8 @@ typedef struct
    brom_bdev_hdr_t  hdr;                                      /* +0x004 0x70002044             */
    brom_bdev_rec_t  rec[BROM_BL_PARAM_RECORDS];               /* +0x808 0x70002848             */
    kal_uint32       flags;                                    /* +0x8A8 BROM_HANDOFF_F_* (br_boot.h) */
-   kal_uint8        unk_8ac[0x14];                            /* +0x8AC                        */
+   kal_uint32       me_id[4];                                 /* +0x8AC copy of g_brom_me_id   */
+   kal_uint32       cert_img;                                 /* +0x8BC g_brom_cert_img        */
    kal_uint32       tables[13];                               /* +0x8C0 see brom_handoffTables; [5]
                                                                  = device context (brom_bdevSetCtx) */
 } brom_bl_param_t;

@@ -25,6 +25,7 @@
 #define __BR_BOOT_H__
 
 #include "br_sw_types.h"
+#include "br_bl_param.h"
 
 /* Hand-over block passed to the next stage (address in r4, size in r5 at the
  * jump, see brom_reset_tail).  Only the fields written here are named.  [dump] */
@@ -34,7 +35,7 @@
 #define BROM_HANDOFF_COPY_OFS    (0x8AC)    /* 16 bytes copied from 0x70004548 */
 #define BROM_HANDOFF_WORDS_OFS   (0x8BC)    /* 6 words, see brom_prepareHandoff */
 #define BROM_HANDOFF_TABLES_OFS  (0x8C0)    /* ROM table pointers, see brom_handoffTables */
-#define g_brom_handoff_flags     (*(volatile kal_uint32 *)(BROM_HANDOFF_ADDR + BROM_HANDOFF_FLAGS_OFS))
+#define g_brom_handoff_flags     (g_brom_bl_param.flags)   /* BROM_HANDOFF_ADDR + BROM_HANDOFF_FLAGS_OFS */
 #define BROM_HANDOFF_F_IMAGE     (0x01)     /* image found (set by brom_bootLoadImage)  [dump] */
 #define BROM_HANDOFF_F_USBDL     (0x02)     /* start command received, entering the command loop */
 #define BROM_HANDOFF_F_RETRY     (0x04)     /* this boot is a retry               */
@@ -66,6 +67,9 @@ extern brom_func_table_t *const g_brom_func_table;          /* BROM_FUNC_TABLE_P
 extern kal_uint8 g_brom_bootcfg;               /* 0x70004544: brom_getBootCfg result */
 extern kal_uint16 g_brom_boot_mode;            /* 0x7000467C: bit 0: skip UART, bit 1: skip USB */
 extern kal_uint32 g_brom_uart1_sig[];          /* 0x700064CC: "UART" "1_EN": keep log */
+/* The two words one by one: br_boot.c loads each address separately.  [dump] */
+extern kal_uint32 g_brom_uart1_sig0;           /* 0x700064CC: "UART" */
+extern kal_uint32 g_brom_uart1_sig1;           /* 0x700064D0: "1_EN" */
 #define BROM_SIG_UART            (0x54524155)   /* "UART" */
 #define BROM_SIG_1_EN            (0x4E455F31)   /* "1_EN" */
 

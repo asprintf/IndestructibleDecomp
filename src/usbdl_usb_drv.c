@@ -305,16 +305,16 @@ Input       : ep, type -- unused, disable -- 1 disables
 Output      : None
 Assumptions : was sub_FFF040C4 (0xFFF040C4).
 ***********************************************************/
-void usbhw_txEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable)
+void usbhw_txEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable, kal_uint32 a, kal_uint32 b)
 {
-   kal_uint8 bit = (kal_uint8)(1 << ep);
-
+   (void)a;
+   (void)b;
    (void)type;
    DRV_WriteReg8(USB_INDEX, ep);
 
    if (1 == disable)
    {
-      DRV_WriteReg8(USB_INTRTXE, DRV_Reg8(USB_INTRTXE) & ~bit);
+      DRV_WriteReg8(USB_INTRTXE, DRV_Reg8(USB_INTRTXE) & ~(1 << ep));
       DRV_WriteReg8(USB_TXCSR, 0x48);
       DRV_WriteReg8(USB_TXCSR, 0x48);
       DRV_WriteReg8(USB_TXCSR2, 0);
@@ -325,7 +325,7 @@ void usbhw_txEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable)
       DRV_WriteReg8(USB_TXCSR, 0x48);
       DRV_WriteReg8(USB_TXCSR, 0x48);
       DRV_WriteReg8(USB_TXCSR2, 0);
-      DRV_WriteReg8(USB_INTRTXE, DRV_Reg8(USB_INTRTXE) | bit);
+      DRV_WriteReg8(USB_INTRTXE, DRV_Reg8(USB_INTRTXE) | (1 << ep));
    }
 }
 /**********************************************************
@@ -334,16 +334,16 @@ Input       : ep, type -- unused, disable -- 1 disables
 Output      : None
 Assumptions : was sub_FFF040FC (0xFFF040FC).
 ***********************************************************/
-void usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable)
+void usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable, kal_uint32 a, kal_uint32 b)
 {
-   kal_uint8 bit = (kal_uint8)(1 << ep);
-
+   (void)a;
+   (void)b;
    (void)type;
    DRV_WriteReg8(USB_INDEX, ep);
 
    if (1 == disable)
    {
-      DRV_WriteReg8(USB_INTRRXE, DRV_Reg8(USB_INTRRXE) & ~bit);
+      DRV_WriteReg8(USB_INTRRXE, DRV_Reg8(USB_INTRRXE) & ~(1 << ep));
       DRV_WriteReg8(USB_RXCSR, 0x90);
       DRV_WriteReg8(USB_RXCSR, 0x90);
       DRV_WriteReg8(USB_RXCSR2, 0);
@@ -354,20 +354,23 @@ void usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable)
       DRV_WriteReg8(USB_RXCSR, 0x90);
       DRV_WriteReg8(USB_RXCSR, 0x90);
       DRV_WriteReg8(USB_RXCSR2, 0);
-      DRV_WriteReg8(USB_INTRRXE, DRV_Reg8(USB_INTRRXE) | bit);
+      DRV_WriteReg8(USB_INTRRXE, DRV_Reg8(USB_INTRRXE) | (1 << ep));
    }
 }
 /**********************************************************
-Description : Read bytes from an endpoint FIFO.
-Input       : ep, count, buf
+Description : Read bytes from an endpoint FIFO (the body).
+Input       : ep, count, buf, mode (unused; usbhw_readFifo passes 0)
 Output      : None
-Assumptions : was sub_FFF0415E (0xFFF0415E).  Hangs when count != 0
+Assumptions : was sub_FFF04134 (0xFFF04134), the target of
+              usbhw_readFifo's tail call.  Hangs when count != 0
               and buf is NULL.  The count is truncated to 16 bits after
               the first byte, as in the ROM.
 ***********************************************************/
-void usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf)
+void usbhw_readFifoEx(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf, kal_uint32 mode)
 {
    volatile kal_uint8 *fifo;
+
+   (void)mode;
 
    if ((0 != count) && (0 == buf))
    {
@@ -384,6 +387,16 @@ void usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf)
       *buf++ = *fifo;
       count = (kal_uint16)(count - 1);
    }
+}
+/**********************************************************
+Description : Read bytes from an endpoint FIFO.
+Input       : ep, count, buf
+Output      : None
+Assumptions : was sub_FFF0415E (0xFFF0415E).  Calls the body with mode 0.
+***********************************************************/
+void usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf)
+{
+   usbhw_readFifoEx(ep, count, buf, 0);
 }
 /**********************************************************
 Description : Write bytes into an endpoint FIFO.
@@ -483,8 +496,22 @@ void usbhw_ep0Status(kal_uint8 *setup_end, kal_uint8 *sent_stall)
 
    DRV_WriteReg8(USB_INDEX, 0);
    csr = DRV_Reg8(USB_CSR0);
-   *sent_stall = (kal_uint8)((0 != (csr & USB_CSR0_SENTSTALL)) ? 1 : 0);
-   *setup_end  = (kal_uint8)((0 != (csr & USB_CSR0_SETUPEND)) ? 1 : 0);
+   if (csr & USB_CSR0_SENTSTALL)
+   {
+      *sent_stall = 1;
+   }
+   else
+   {
+      *sent_stall = 0;
+   }
+   if (csr & USB_CSR0_SETUPEND)
+   {
+      *setup_end = 1;
+   }
+   else
+   {
+      *setup_end = 0;
+   }
 }
 /**********************************************************
 Description : EP0 handshake.
@@ -495,7 +522,7 @@ Assumptions : was sub_FFF04230 (0xFFF04230).
 ***********************************************************/
 void usbhw_ep0Ctrl(kal_uint32 op, kal_uint32 stall, kal_uint32 end)
 {
-   kal_uint8 v;
+   kal_uint32 v;
 
    if (USBHW_EP0_CLR_STALL == op)
    {
@@ -511,7 +538,14 @@ void usbhw_ep0Ctrl(kal_uint32 op, kal_uint32 stall, kal_uint32 end)
       return;
    }
 
-   v = (USBHW_EP0_RX_DONE == op) ? USB_CSR0_SVDRXPKTRDY : USB_CSR0_TXPKTRDY;
+   if (USBHW_EP0_RX_DONE == op)
+   {
+      v = USB_CSR0_SVDRXPKTRDY;
+   }
+   else
+   {
+      v = USB_CSR0_TXPKTRDY;
+   }
 
    if (1 == stall)
    {
@@ -534,14 +568,18 @@ Assumptions : was sub_FFF04278 (0xFFF04278).
 ***********************************************************/
 kal_uint32 usbhw_ep0RxCount(void)
 {
-   DRV_WriteReg8(USB_INDEX, 0);
+   kal_uint32 n = 0;
+   kal_uint8 csr;
 
-   if (0 != (DRV_Reg8(USB_CSR0) & USB_CSR0_RXPKTRDY))
+   DRV_WriteReg8(USB_INDEX, 0);
+   csr = DRV_Reg8(USB_CSR0);
+
+   if (0 != (csr & USB_CSR0_RXPKTRDY))
    {
-      return DRV_Reg8(USB_COUNT0);
+      n = DRV_Reg8(USB_COUNT0);
    }
 
-   return 0;
+   return n;
 }
 /**********************************************************
 Description : Mark the TX FIFO of an endpoint as ready to send.
@@ -564,11 +602,14 @@ Assumptions : was sub_FFF042C4 (0xFFF042C4).
 kal_uint32 usbhw_rxCount(kal_uint32 ep)
 {
    kal_uint32 count = 0;
+   kal_uint8  csr;
 
    usbhw_assert(ep, 1, 0x673);
    DRV_WriteReg8(USB_INDEX, ep);
 
-   if (0 != (DRV_Reg8(USB_RXCSR) & 1))
+   csr = DRV_Reg8(USB_RXCSR);
+
+   if (0 != (csr & 1))
    {
       count = DRV_Reg8(USB_RXCOUNT);
    }

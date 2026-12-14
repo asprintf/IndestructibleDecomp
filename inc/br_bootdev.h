@@ -65,6 +65,8 @@ typedef struct
 } brom_bdevsel_t;
 
 extern brom_bdevsel_t g_brom_bdevsel;                   /* 0x70004674 */
+/* g_brom_bdevsel.list on its own: br_bootdev.c loads its address directly.  [dump] */
+extern const brom_bdev_sel_t *g_brom_bdev_list;        /* 0x70004678 */
 extern kal_uint8 g_brom_bdev_type;             /* 0x7000408D: last brom_bdevSelect */
 
 /* Callbacks for the header read and the load, kept across a reset of the

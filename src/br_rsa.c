@@ -43,9 +43,9 @@ Assumptions : was sub_FFF06E64 (0xFFF06E64).  The first argument is not
 ***********************************************************/
 kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_arg_t *arg)
 {
-   const brom_rsa_key_t *key = arg->key;
-   kal_uint32  flags;
    kal_uint16 *mod;
+   kal_uint32  flags;
+   const brom_rsa_key_t *key = arg->key;
 
    (void)unused;
    __rt_memclr_w(ctx, 0x24);

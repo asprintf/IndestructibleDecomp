@@ -220,6 +220,7 @@ typedef struct
 } usbacm_flags_t;
 
 extern usbacm_flags_t g_usbacm_flags;                   /* 0x700041C4 */
+extern kal_uint8 g_usbacm_opened;                       /* 0x700041C8: g_usbacm_flags.opened by its own name (usbdl_usb_port.c) */
 extern usbacm_uart_t  g_usbacm_uart;                    /* 0x700041CC */
 extern usbacm_state_t g_usbacm;                         /* 0x700041D8 */
 

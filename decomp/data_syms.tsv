@@ -4,7 +4,9 @@ addr	name	what
 70002040	g_brom_bl_param	
 70002040	g_brom_scratch_end	end of g_brom_scratch (= g_brom_bl_param)
 70002940	g_brom_cert_buf	certificate buffer
+70002940	g_brom_sec_sum_a	alias of g_brom_cert_buf (brom_secSramSum)
 70002D40	g_brom_auth_buf	authentication record buffer; end of g_brom_cert_buf
+70002D40	g_brom_sec_sum_b	alias of g_brom_auth_buf (brom_secSramSum)
 70003640	g_brom_e5_buf	E5 / RC buffer; end of g_brom_auth_buf
 70003A60	g_brom_e5_buf_end	end of g_brom_e5_buf
 70003F60	g_brom_mpu_table_a	MPU region table A, copied from ROM at reset
@@ -16,6 +18,7 @@ addr	name	what
 7000408D	g_brom_bdev_type	last brom_bdevSelect
 70004090	g_brom_mpu_programmed	
 70004094	g_msdc_retry	1: retry slowly
+70004098	g_msdc_req	read request
 700040A8	g_sfnor_pins	
 700040B4	g_usbdl_state	
 700040E0	g_usbdl_evt_seq	
@@ -28,6 +31,7 @@ addr	name	what
 70004160	g_usbd_conf_buf	configuration descriptor buffer
 700041BC	g_usbdl_port	USB download port: mode, configured, rx_index
 700041C4	g_usbacm_flags	CDC-ACM: tx_done, opened
+700041C8	g_usbacm_opened	g_usbacm_flags.opened by its own name (usbdl_usb_port.c)
 700041CC	g_usbacm_uart	CDC-ACM: line coding, UART form
 700041D8	g_usbacm	CDC-ACM function state
 70004214	g_brom_sec_param	parameter block, flags word at +0x40
@@ -38,7 +42,12 @@ addr	name	what
 70004228	g_brom_auth_len	
 7000422C	g_brom_chal_idx	
 70004230	BROM_ME_SRC	16 bytes
+70004240	g_brom_me_iv	16 bytes
+70004250	g_brom_me_key	32 bytes
+70004270	g_brom_me_efg	3 x 16 bytes
 700042A0	BROM_CHAL_BUF	4 x 16 bytes
+700042E0	g_brom_chal_key	32 bytes
+70004300	g_brom_chal_efg	3 x 16 bytes
 70004330	g_brom_rnd_pool	32 words
 700043B0	g_brom_rc_img	
 700043B4	g_brom_rc_len	
@@ -69,17 +78,25 @@ addr	name	what
 70004668	g_msdc_level	boot level
 70004670	g_brom_img_scrubbed	
 70004674	g_brom_bdevsel	
+70004678	g_brom_bdev_list	g_brom_bdevsel.list (br_bootdev.c)
 7000467C	g_brom_boot_mode	bit 0: skip UART, bit 1: skip USB
 70004764	g_ts_ctrl	
+70004C38	g_msdc_ctx	SD/eMMC driver context, 0x308 bytes
 70004F4C	g_usbd	
 70005140	g_usbd_tx	USB bulk IN buffer: count, 64 bytes
 70005184	g_usbd_rx	USB bulk OUT buffer: count, 64 bytes
-700051C8	g_brom_cert_ok	2 magic words
-700051D0	g_brom_agbd_ok	2 magic words, image
+700051C8	g_brom_cert_ok0	magic word
+700051CC	g_brom_cert_ok1	magic word
+700051C8	g_brom_sec_ok	the five words below as one struct (br_secflow.c)
+700051D0	g_brom_agbd_ok0	magic word
+700051D4	g_brom_agbd_ok1	magic word
+700051D8	g_brom_agbd_img	image for brom_agbdRun
 700051DC	g_brom_rc	
 700061B8	g_brom_retry	
 700061CC	g_brom_log_buf	
 700064CC	g_brom_uart1_sig	"UART" "1_EN": keep log
+700064CC	g_brom_uart1_sig0	word 0 of g_brom_uart1_sig (br_boot.c)
+700064D0	g_brom_uart1_sig1	word 1 of g_brom_uart1_sig (br_boot.c)
 700064D4	g_brom_bdev_state	
 FFF0B310	BROM_SIG_EMPTY	
 FFF0B318	BROM_SIG_FPE_INVALID	
@@ -89,6 +106,7 @@ FFF0B34C	BROM_SIG_FPE_UNDERFLOW
 FFF0B358	BROM_SIG_FPE_INEXACT	
 FFF0B368	BROM_SIG_HEAP_BAD	
 FFF0B380	BROM_SIG_UNKNOWN	
+FFF0B478	USBDL_START_CMD	start handshake A0 0A 50 05
 FFF0B4E0	USBD_LANGID_DESC	04 03 09 04
 FFF0B4E4	BROM_SEC_OUTBUF	
 FFF0B4E8	g_brom_func_table	ROM word: address of the function table 0x70004060
@@ -98,7 +116,13 @@ FFF0B51C	BROM_DEC_LADDER	3 x 16 bytes
 FFF0BBC0	BROM_SEC_CTX_A	0x70005248
 FFF0BBC4	BROM_SEC_CTX_B2	0x70005258
 FFF0BBC8	BROM_SEC_CTX_B	0x70005258
+FFF0BBCC	BROM_SECSVC_TABLE	security service table (br_secsvc.c)
+FFF0BC1C	g_brom_sec_tab_b	security table B
+FFF0BC34	g_brom_sec_tab_a	security table A
+FFF0BC44	g_brom_sec_tab_c	security table C
 FFF0BD94	BROM_EPP_ARG_TABLE	
 FFF0BDA4	BROM_BDEV_TABLE	
 FFF0BE24	BROM_BDEV_LIST	
+FFF0BE34	BROM_BDEV_OPS_PAIRS	device type -> operations table, ended by 10
+FFF0BE4C	BROM_BDEV_OPS_LIST	operations tables, 0-terminated
 FFF0BE5C	BROM_SIG_MSG	13 x 23 bytes, signals 1..13

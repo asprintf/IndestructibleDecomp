@@ -151,14 +151,14 @@ Assumptions : was sub_FFF00B32 (0xFFF00B32).
 kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
 {
    kal_uint32   st    = 0;
-   kal_uint32   ret;
-   snand_dev_t *dev   = SNAND_DEV;
+   kal_uint8    type;
+   kal_uint32   page;
    kal_uint8   *hdr   = (kal_uint8 *)blk + BROM_BDEV_HDR_OFS;
    kal_uint32  *brlyt = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_BRLYT_OFS);
    kal_uint32  *bbt   = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_BBT_OFS);
    kal_uint8   *ext   = (kal_uint8 *)blk + BROM_BDEV_EXT_OFS;
-   kal_uint32   page;
-   kal_uint8    type;
+   snand_dev_t *dev   = SNAND_DEV;
+   kal_uint32   ret;
 
    if (0 == snand_detect())
    {
@@ -258,21 +258,31 @@ kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next)
    kal_uint32 last;
    kal_uint32 b;
 
-   last = BROM_UDIV(bp, end);
    if (0 != rest)
    {
-      last++;
+      last = BROM_UDIV(SNAND_DEV->info.block_pages, end) + 1;
+   }
+   else
+   {
+      last = BROM_UDIV(SNAND_DEV->info.block_pages, end);
    }
    b = BROM_UDIV(bp, page);
-   while (++b < last)
+   for (;;)
    {
+      b++;
+
+      if (last <= b)
+      {
+         status = SNAND_ERR_NO_BLOCK;
+         break;
+      }
+
       if (1 != snand_isBadBlock(b))
       {
-         goto found;
+         break;
       }
    }
-   status = SNAND_ERR_NO_BLOCK;
-found:
+
    *next = b * bp;
    return status;
 }
@@ -286,12 +296,12 @@ Assumptions : was sub_FFF00D26 (0xFFF00D26).
 ***********************************************************/
 kal_uint32 snand_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
-   kal_uint8        buf[56];
-   const kal_uint8 *hdr;
    kal_uint32       next = 0;
    kal_uint32       left = 0;
    kal_uint32       page = rec->part->start;
    kal_uint32       end  = rec->part->end;
+   const kal_uint8 *hdr;
+   kal_uint8        buf[56];
    kal_uint32       st;
    kal_uint32       ret;
 
@@ -347,9 +357,8 @@ kal_uint32 snand_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
    kal_uint8  *dst  = (kal_uint8 *)rec->load_addr;
    kal_uint32  len  = rec->load_len;
    kal_uint32  end  = rec->part->end;
-   kal_uint32  done;
 
-   while (0 != len)
+   while (0 < len)
    {
       st = snand_read(page, dst, len, 0, &next, &left);
       if (SNAND_ERR_BAD_BLOCK == st)
@@ -369,9 +378,8 @@ kal_uint32 snand_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
          }
          page = next;
       }
-      done = len;
+      dst += len - left;
       len  = left;
-      dst += done - left;
    }
    if (0 != cb)
    {

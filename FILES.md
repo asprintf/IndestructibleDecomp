@@ -21,7 +21,7 @@ file names the user provided (names only; the contents are ours).
 | src/br_GFH_epp_param.c | EPP_PARAM section test and probe (2) | [hint] | [dump] tested |
 | src/br_imgrange.c, inc/br_imgrange.h | image range list for the memory commands, scrub before a DA runs (3) | ours | [dump] tested |
 | src/br_seccfg.c, inc/br_seccfg.h | security configuration bits (0xA01C0060/0130), key registers and control word (0xA0110000), reboot path (function table entry 7), crypto size checks, more configuration/control bits (45) | ours | [dump] tested |
-| src/br_sec.c, inc/br_sec.h | security helpers: SBC/SLA/DAA flags, 0xA0710 lock, key tables, crypto call wrappers, boot set-up and ME ID derivation (26) | ours | [dump] tested |
+| inc/br_sec.h (code in src/br_secflow.c) | security helpers: SBC/SLA/DAA flags, 0xA0710 lock, key tables, crypto call wrappers, boot set-up and ME ID derivation (26) | ours | [dump] tested |
 | src/br_secsvc.c, inc/br_secsvc.h | signature service (table 0xFFF0BBCC): signature verify, cipher jobs and key ladder, hash job, image verify, hardware-key cipher (16) | ours | [dump] tested |
 | src/br_secflow.c, inc/br_secflow.h | check flows of the security commands: certificate, auth record, challenge/response, DA blocks, 0x88 and EPP images, counter block 0xA0710200, RC record, hand-off set-up, kind-9 patch image, RC record and section-2 decryption checks (41) | ours | [dump] tested |
 | inc/br_shared_flash_drv.h | boot-device descriptor (table 0xFFF0BDA4), progress callback, hand-over slot `g_brom_bdev_slot` | [hint] | [dump] |

@@ -225,6 +225,7 @@ FFF040A4	usbhw_cfgTxEp	void usbhw_cfgTxEp(unsigned int ep, unsigned int maxp, un
 FFF040B4	usbhw_cfgRxEp	void usbhw_cfgRxEp(unsigned int ep, unsigned int maxp, unsigned int type)	dump: Configure an RX (OUT) endpoint.
 FFF040C4	usbhw_txEpEnable	void usbhw_txEpEnable(unsigned int ep, unsigned int type, unsigned int disable)	dump: Enable or disable a TX endpoint and its interrupt.
 FFF040FC	usbhw_rxEpEnable	void usbhw_rxEpEnable(unsigned int ep, unsigned int type, unsigned int disable)	dump: Enable or disable an RX endpoint and its interrupt.
+FFF04134	usbhw_readFifoEx	void usbhw_readFifoEx(unsigned int ep, unsigned int count, unsigned __int8 *buf, unsigned int mode)	body of usbhw_readFifo (tail-call target, not in the IDA function list)
 FFF0415E	usbhw_readFifo	void usbhw_readFifo(unsigned int ep, unsigned int count, unsigned __int8 *buf)	dump: Read bytes from an endpoint FIFO.
 FFF04162	usbhw_writeFifo	void usbhw_writeFifo(unsigned int ep, unsigned int count, const unsigned __int8 *buf)	dump: Write bytes into an endpoint FIFO.
 FFF0418C	usbhw_setHalt	void usbhw_setHalt(unsigned int ep, unsigned int dir, unsigned int set)	dump: Set or clear the halt (stall) state of an endpoint.

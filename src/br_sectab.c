@@ -32,11 +32,14 @@
 #include "br_secsvc.h"
 #include "br_boot.h"
 
-#define BROM_SEC_TAB_A           (0xFFF0BC34)
+extern const kal_uint32 g_brom_sec_tab_a[];  /* 0xFFF0BC34 */
+#define BROM_SEC_TAB_A           (g_brom_sec_tab_a)
 
-#define BROM_SEC_TAB_B           (0xFFF0BC1C)
+extern const kal_uint32 g_brom_sec_tab_b[];  /* 0xFFF0BC1C */
+#define BROM_SEC_TAB_B           (g_brom_sec_tab_b)
 
-#define BROM_SEC_TAB_C           (0xFFF0BC44)
+extern const kal_uint32 g_brom_sec_tab_c[];  /* 0xFFF0BC44 */
+#define BROM_SEC_TAB_C           (g_brom_sec_tab_c)
 
 #define BROM_SEC_KICK_ON         (0xA0010324)   /* half-word */
 
@@ -79,11 +82,11 @@ Assumptions : was sub_FFF0678A (0xFFF0678A), was sub_FFF0678E (0xFFF0678E),
               was sub_FFF06794 (0xFFF06794), was sub_FFF06798 (0xFFF06798),
               was sub_FFF0679C (0xFFF0679C).  Contents [unknown].
 ***********************************************************/
-const kal_uint32 *brom_secTabA(void)  { return (const kal_uint32 *)BROM_SEC_TAB_A; }
-kal_uint32 brom_secTabAWord(void)     { return *(const kal_uint32 *)BROM_SEC_TAB_A; }
-const kal_uint32 *brom_secTabB(void)  { return (const kal_uint32 *)BROM_SEC_TAB_B; }
-const kal_uint32 *brom_secTabC(void)  { return (const kal_uint32 *)BROM_SEC_TAB_C; }
-kal_uint32 brom_secTabCWord(void)     { return *(const kal_uint32 *)BROM_SEC_TAB_C; }
+const kal_uint32 *brom_secTabA(void)  { return BROM_SEC_TAB_A; }
+kal_uint32 brom_secTabAWord(void)     { return BROM_SEC_TAB_A[0]; }
+const kal_uint32 *brom_secTabB(void)  { return BROM_SEC_TAB_B; }
+const kal_uint32 *brom_secTabC(void)  { return BROM_SEC_TAB_C; }
+kal_uint32 brom_secTabCWord(void)     { return BROM_SEC_TAB_C[0]; }
 /**********************************************************
 Description : Write 1 to one of two engine registers.
 Input       : which -- non-zero: 0xA0010324, zero: 0xA0010314

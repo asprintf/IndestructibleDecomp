@@ -143,13 +143,13 @@ Assumptions : was sub_FFF033D2 (0xFFF033D2).  Kicks the watchdog every
 ***********************************************************/
 kal_int32 usbdl_waitStartCmd(void)
 {
+   kal_uint8  byte;
    kal_uint32 idx = 0;
    kal_int32  ok  = 0;
    kal_uint32 start;
    kal_uint32 duration;
    kal_uint32 kick_stamp;
    kal_uint32 kick_period;
-   kal_uint8  byte;
 
    bl_timeStampMark(20, 0);
    start       = g_usbdl_state.wait_start;

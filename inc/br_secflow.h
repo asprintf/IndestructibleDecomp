@@ -97,15 +97,31 @@ extern kal_uint32 g_brom_auth_img;             /* 0x70004224 */
 extern kal_uint32 g_brom_auth_len;             /* 0x70004228 */
 extern kal_uint32 g_brom_chal_idx;             /* 0x7000422C */
 extern kal_uint8 BROM_CHAL_BUF[];                       /* 0x700042A0: 4 x 16 bytes */
-#define BROM_CHAL_KEY            (0x700042E0)                /* 32 bytes, loaded into the key registers */
-#define BROM_CHAL_E              (0x70004300)
-#define BROM_CHAL_F              (0x70004310)
-#define BROM_CHAL_G              (0x70004320)
+extern kal_uint8 g_brom_chal_key[];                 /* 0x700042E0: 32 bytes, loaded into the key registers */
+#define BROM_CHAL_KEY            ((kal_uint32)g_brom_chal_key)
+extern kal_uint8 g_brom_chal_efg[3][16];            /* 0x70004300: three 16-byte blocks */
+#define BROM_CHAL_E              ((kal_uint32)g_brom_chal_efg[0])
+#define BROM_CHAL_F              ((kal_uint32)g_brom_chal_efg[1])
+#define BROM_CHAL_G              ((kal_uint32)g_brom_chal_efg[2])
 extern kal_uint32 g_brom_rnd_pool[];           /* 0x70004330: 32 words */
 extern kal_uint32 g_brom_rc_img;               /* 0x700043B0 */
 extern kal_uint32 g_brom_rc_len;               /* 0x700043B4 */
-extern kal_uint32 g_brom_cert_ok[];            /* 0x700051C8: 2 magic words */
-extern kal_uint32 g_brom_agbd_ok[];            /* 0x700051D0: 2 magic words, image */
+/* The five words one by one: br_bootdev.c loads each address separately.  [dump] */
+extern kal_uint32 g_brom_cert_ok0;             /* 0x700051C8: magic BROM_CERT_OK0 */
+extern kal_uint32 g_brom_cert_ok1;             /* 0x700051CC: magic BROM_CERT_OK1 */
+extern kal_uint32 g_brom_agbd_ok0;             /* 0x700051D0: magic BROM_AGBD_OK0 */
+extern kal_uint32 g_brom_agbd_ok1;             /* 0x700051D4: magic BROM_AGBD_OK1 */
+extern kal_uint32 g_brom_agbd_img;             /* 0x700051D8: image for brom_agbdRun */
+
+/* The same five words as one object: br_secflow.c reaches the AGBD words from the
+   certificate words' address.  [dump] */
+typedef struct
+{
+   kal_uint32 cert[2];                          /* g_brom_cert_ok0, g_brom_cert_ok1 */
+   kal_uint32 agbd[3];                          /* g_brom_agbd_ok0, g_brom_agbd_ok1, g_brom_agbd_img */
+} brom_sec_ok_t;
+
+extern brom_sec_ok_t g_brom_sec_ok;            /* 0x700051C8 */
 #define BROM_CERT_OK0            (0x3B6C243C)
 #define BROM_CERT_OK1            (0x0F843E0A)
 #define BROM_AGBD_OK0            (0x51E85825)

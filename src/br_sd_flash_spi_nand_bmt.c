@@ -227,15 +227,15 @@ kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
 {
    kal_uint8      idx    = 0;
    kal_uint8      same   = 0;
+   kal_uint32     geom;
    kal_uint32     page   = 0;
+   snand_spare_t  spare;
    kal_uint32     status = 0;
    kal_int32      last   = 0;
-   kal_int32      r;
-   kal_uint32     geom;
    kal_uint16     blk;
    kal_uint32     max;
    snand_dev_t   *dev    = SNAND_DEV;
-   snand_spare_t  spare;
+   kal_int32      r;
 
    *first_page       = 0;
    spare.spare       = 16;

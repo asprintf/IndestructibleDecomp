@@ -35,8 +35,9 @@ typedef unsigned long long brom_divres_t;
 
 #define BROM_DIV_QUOT(r)          ((kal_uint32)(r))
 #define BROM_DIV_REM(r)           ((kal_uint32)((r) >> 32))
-#define BROM_UDIV(divisor, n)     BROM_DIV_QUOT(__rt_udiv((divisor), (n)))
-#define BROM_SDIV(divisor, n)     ((kal_int32)BROM_DIV_QUOT(__rt_sdiv((divisor), (n))))
+/* A plain quotient: ADS compiles `/` into the same library call (divisor in r0). */
+#define BROM_UDIV(divisor, n)     ((kal_uint32)(n) / (kal_uint32)(divisor))
+#define BROM_SDIV(divisor, n)     ((kal_int32)(n) / (kal_int32)(divisor))
 
 /* State of rand()/srand() (the library object's .bss, placed at 0x70004680). */
 #define BROM_RAND_STATE_ADDR      (0x70004680)
@@ -64,6 +65,14 @@ extern brom_divres_t __rt_sdiv(kal_int32 divisor, kal_int32 dividend);        /*
 extern brom_divres_t __rt_udiv(kal_uint32 divisor, kal_uint32 dividend);      /* 0xFFF0B054 */
 extern kal_int32     strcmp(const kal_char *a, const kal_char *b);            /* 0xFFF0B11C */
 extern void          __rt_div0(void);                                       /* 0xFFF0B1DC */
+
+/* memset: ADS expands a small constant-size memset into stores (the ROM's stmia pairs) and calls
+   the library otherwise; the gcc build (no builtins) calls the library routine. */
+#ifdef __GNUC__
+#define memset(d, c, n)           __rt_memset((d), (c), (n))
+#else
+extern void         *memset(void *dst, int c, unsigned int n);
+#endif
 
 /* Semihosting operations used by the library.  [dump] */
 #define BROM_SH_WRITEC            (0x03)

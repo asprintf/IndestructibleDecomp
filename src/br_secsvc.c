@@ -93,9 +93,9 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
                             kal_uint32 hash_only, kal_uint8 *opt)
 {
    kal_uint8      *expect = 0;
-   kal_uint8       digest[32];
-   brom_sec_buf_t  hin;
    brom_rsa_arg_t  pin;
+   brom_sec_buf_t  hin;
+   kal_uint8       digest[32];
    kal_uint32      status = BROM_SVC_ERR_ARG;
 
    if ((0 == job) || (0 == job->hash.start) || (0 == job->hash.finish) || (0 == job->hash.run)
@@ -289,15 +289,16 @@ Assumptions : was sub_FFF069E8 (0xFFF069E8).  The ladder output stays in
 kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *job,
                           kal_uint32 encrypt, kal_uint8 *opt)
 {
-   kal_uint32     i;
-   brom_des_arg_t tmp;
-   kal_uint32     blk[4];
    kal_uint32     status;
+   kal_uint32     blk[4];
+   brom_des_arg_t tmp;
+   kal_uint32     i;
 
    if ((0 == job) || (0 == job->arg.key) || (0 == job->ops.start) || (0 == job->ops.finish)
        || ((0 != encrypt) && (0 == job->ops.encrypt)) || ((0 == encrypt) && (0 == job->ops.decrypt)))
    {
-      return BROM_SVC_ERR_ARG;
+      status = BROM_SVC_ERR_ARG;
+      goto done;
    }
 
    if (0 != job->ladder_on)
@@ -311,7 +312,7 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
       status = job->ops.start(h, work, &tmp, opt);
       if (!BROM_SVC_DONE(status))
       {
-         return status;
+         goto done;
       }
 
       for (i = 0; i < 3; i++)
@@ -319,23 +320,21 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
          if (0 == job->ladder[i])
          {
             status = BROM_SVC_ERR_NO_PART;
-            job->ops.finish(h, work, &tmp, opt);
-            return status;
+            goto fail_tmp;
          }
 
          tmp.in = job->ladder[i];
          status = job->ops.decrypt(h, work, &tmp, opt);
          if (!BROM_SVC_DONE(status))
          {
-            job->ops.finish(h, work, &tmp, opt);
-            return status;
+            goto fail_tmp;
          }
       }
 
       status = job->ops.finish(h, work, &tmp, opt);
       if (!BROM_SVC_DONE(status))
       {
-         return status;
+         goto done;
       }
 
       tmp = job->arg;
@@ -344,7 +343,7 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
       status = job->ops.start(h, work, &tmp, opt);
       if (!BROM_SVC_DONE(status))
       {
-         return status;
+         goto done;
       }
    }
    else
@@ -352,26 +351,39 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
       status = job->ops.start(h, work, job, opt);
       if (!BROM_SVC_DONE(status))
       {
-         return status;
+         goto done;
       }
    }
 
    if (0 == encrypt)
    {
       status = job->ops.decrypt(h, work, job, opt);
+      if (!BROM_SVC_DONE(status))
+      {
+         goto fail_job;
+      }
    }
    else
    {
       status = job->ops.encrypt(h, work, job, opt);
+      if (!BROM_SVC_DONE(status))
+      {
+         goto fail_job;
+      }
    }
 
-   if (!BROM_SVC_DONE(status))
-   {
-      job->ops.finish(h, work, job, opt);
-      return status;
-   }
+   status = job->ops.finish(h, work, job, opt);
+   goto done;
 
-   return job->ops.finish(h, work, job, opt);
+fail_tmp:
+   job->ops.finish(h, work, &tmp, opt);
+   goto done;
+
+fail_job:
+   job->ops.finish(h, work, job, opt);
+
+done:
+   return status;
 }
 /**********************************************************
 Description : Cipher job, decrypt / encrypt.
@@ -511,30 +523,32 @@ Assumptions : was sub_FFF06C44 (0xFFF06C44).  Service table entry 3.
 ***********************************************************/
 kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_t *req, kal_uint8 *opt)
 {
-   kal_uint8        *sig;
-   kal_uint32        data_len;
-   const kal_uint8  *img;
-   kal_uint32        type;
-   brom_sig_job_t    job;
+   void *work_ = work;
    const kal_uint8  *hdr;
+   brom_sig_job_t    job;
+   kal_uint32        type;
+   const kal_uint8  *img;
+   kal_uint32        data_len;
+   kal_uint8        *sig;
    kal_uint32        sig_len;
    kal_uint32        status;
 
    if (0 == req)
    {
-      return BROM_SVC_ERR_ARG;
+      status = BROM_SVC_ERR_ARG;
+      goto done;
    }
 
    status = brom_imgFindFirst(req->img, 0, &hdr);
    if (!BROM_SVC_DONE(status))
    {
-      return status;
+      goto done;
    }
 
    status = brom_imgCheckLayout(hdr);
    if (!BROM_SVC_DONE(status))
    {
-      return status;
+      goto done;
    }
 
    type     = BROM_IMG_U8(hdr, 27);
@@ -553,12 +567,14 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
    switch (type)
    {
       case BROM_IMG_SIG_NONE:
-         return BROM_SVC_ERR_IMG_NO_SIG;
+         status = BROM_SVC_ERR_IMG_NO_SIG;
+         goto done;
 
       case BROM_IMG_SIG_HASH:
          if (brom_secTabAWord() > sig_len)
          {
-            return BROM_IMG_ERR_LAYOUT;
+            status = BROM_IMG_ERR_LAYOUT;
+            goto done;
          }
          job.pk    = brom_noPk;
          job.flags = 0;
@@ -567,7 +583,8 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
       case BROM_IMG_SIG_RSA:
          if (sig_len < 256)
          {
-            return BROM_IMG_ERR_LAYOUT;
+            status = BROM_IMG_ERR_LAYOUT;
+            goto done;
          }
          job.key   = req->key;
          job.pk    = *(const brom_pk_desc_t *)brom_secTabB();
@@ -581,21 +598,24 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
       case BROM_IMG_SIG_BLOCK:
          if (0 != ((kal_uint32)sig & 3))
          {
-            return BROM_SVC_ERR_IMG_ALIGN;
+            status = BROM_SVC_ERR_IMG_ALIGN;
+            goto done;
          }
          if (1 != *(const kal_uint32 *)sig)
          {
-            return BROM_SVC_ERR_IMG_MARKER;
+            goto bad_marker;
          }
          if (sig_len < 0x124)
          {
-            return BROM_IMG_ERR_LAYOUT;
+            status = BROM_IMG_ERR_LAYOUT;
+            goto done;
          }
+         img = sig;
          if (0 != (req->flags & BROM_IMGV_PK))
          {
             job.key     = req->key;
             job.pk      = *(const brom_pk_desc_t *)brom_secTabB();
-            job.sig     = sig + 36;
+            job.sig     = (kal_uint8 *)img + 36;
             job.sig_len = 256;
             job.flags   = 0;
             if (0 == (req->flags & BROM_IMGV_NO_PK))
@@ -606,19 +626,19 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
          else
          {
             job.pk      = brom_noPk;
-            job.sig     = sig + 4;
+            job.sig     = (kal_uint8 *)img + 4;
             job.sig_len = 32;
             job.flags   = 0;
          }
          break;
 
       default:
-         return BROM_SVC_ERR_IMG_TYPE;
+         goto bad_type;
    }
 
    if (BROM_IMG_SIG_4 == type)
    {
-      return status;
+      goto done;
    }
 
    if (0 != (req->flags & BROM_IMGV_COPY_DIGEST))
@@ -631,7 +651,18 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
       job.flags |= BROM_SIG_PK_MODE81;
    }
 
-   return brom_sigVerify(h, work, &job, opt);
+   status = brom_sigVerify(h, work_, &job, opt);
+   goto done;
+
+bad_marker:
+   status = BROM_SVC_ERR_IMG_MARKER;
+   goto done;
+
+bad_type:
+   status = BROM_SVC_ERR_IMG_TYPE;
+
+done:
+   return status;
 }
 /**********************************************************
 Description : En/decrypt a buffer in place with the block cipher and
@@ -644,8 +675,9 @@ Assumptions : was sub_FFF06DC6 (0xFFF06DC6).  Reached only by the tail
 ***********************************************************/
 kal_uint32 brom_hwCipher(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req, kal_uint32 encrypt)
 {
-   brom_des_arg_t    arg;
+   void *w = work;
    brom_cipher_job_t job;
+   brom_des_arg_t    arg;
 
    if (0 == req)
    {
@@ -668,10 +700,10 @@ kal_uint32 brom_hwCipher(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req, 
    job.ladder[2] = req->ladder[2];
    if (0 != encrypt)
    {
-      return brom_cipherEncrypt(h, work, &job, (kal_uint8 *)&req->opt);
+      return brom_cipherEncrypt(h, w, &job, (kal_uint8 *)&req->opt);
    }
 
-   return brom_cipherDecrypt(h, work, &job, (kal_uint8 *)&req->opt);
+   return brom_cipherDecrypt(h, w, &job, (kal_uint8 *)&req->opt);
 }
 /**********************************************************
 Description : brom_hwCipher, decrypt / encrypt.

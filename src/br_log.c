@@ -126,6 +126,7 @@ Assumptions : was sub_FFF087F4 (0xFFF087F4).  With KIND_SEQ the line starts
 ***********************************************************/
 void brom_logFormat(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d)
 {
+   kal_uint32 b_ = b;
    kal_char *line = (kal_char *)g_brom_log.line;
 
    if (0 != (g_brom_log.kind & BROM_LOG_KIND_SEQ))
@@ -143,7 +144,7 @@ void brom_logFormat(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d)
    line[3] = ' ';
    brom_hexFormat(a, &line[4], 4);
    line[8] = ' ';
-   brom_hexFormat(b, &line[9], 4);
+   brom_hexFormat(b_, &line[9], 4);
 
    if (0 != (g_brom_log.kind & BROM_LOG_KIND_EXTRA))
    {
@@ -183,10 +184,15 @@ Assumptions : was sub_FFF08890 (0xFFF08890).
 ***********************************************************/
 kal_uint32 brom_waitHwReady(kal_uint32 us)
 {
-   kal_uint32 limit      = bl_usToTicks(us);
-   kal_uint32 start      = bl_getTick();
-   kal_uint32 period     = bl_usToTicks(100);
-   kal_uint32 last_retry = bl_getTick();
+   kal_uint32 start;
+   kal_uint32 limit;
+   kal_uint32 period;
+   kal_uint32 last_retry;
+
+   limit      = bl_usToTicks(us);
+   start      = bl_getTick();
+   period     = bl_usToTicks(100);
+   last_retry = bl_getTick();
 
    while ((0 == brom_hwCfgReady()) && (KAL_FALSE == bl_isTimeout(start, limit)))
    {
@@ -198,12 +204,12 @@ kal_uint32 brom_waitHwReady(kal_uint32 us)
       }
    }
 
-   if (0 != brom_hwCfgReady())
+   if (0 == brom_hwCfgReady())
    {
-      return 1;
+      return 0;
    }
 
-   return 0;
+   return 1;
 }
 /**********************************************************
 Description : Read the boot configuration after waiting up to 1000 us for

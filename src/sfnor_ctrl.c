@@ -140,14 +140,19 @@ Assumptions : was sub_FFF032B2 (0xFFF032B2).  Only reached through
 ***********************************************************/
 void sfnor_sendList(const kal_uint8 *list)
 {
+   const kal_uint8 *list_ = list;
    kal_uint32 i = 0;
 
-   if (0 != list)
+   if (0 != list_)
    {
-      while ((1 == list[i]) || (3 == list[i]))
+      for (;;)
       {
-         sfnor_cmd(list[i], list + i + 2, 0, list[i + 1], 0);
-         i += list[i + 1] + 2;
+         if ((1 != list_[i]) && (3 != list_[i]))
+         {
+            break;
+         }
+         sfnor_cmd(list_[i], list_ + i + 2, 0, list_[i + 1], 0);
+         i += list_[i + 1] + 2;
       }
    }
 }

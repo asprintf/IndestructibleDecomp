@@ -79,28 +79,28 @@ Assumptions : was sub_FFF0AA30 (0xFFF0AA30).  Block +0x8DC = 0xFFF0BBCC,
               8 (SPI-NAND) -> 0xFFF0B440 (src/br_sd_flash_spi_nand.c), 9 -> 0xFFF0B460
               (SD, g_msdc_ops in src/br_sd_flash_msdc.c); 0xFFF0BE4C lists the two tables.
 ***********************************************************/
+extern const kal_uint32 BROM_SECSVC_TABLE[];           /* 0xFFF0BBCC */
+extern const kal_uint32 BROM_BDEV_OPS_PAIRS[];         /* 0xFFF0BE34 */
+extern const kal_uint32 BROM_BDEV_OPS_LIST[];          /* 0xFFF0BE4C */
+
 void brom_handoffTables(void)
 {
-   volatile kal_uint32 *blk = (volatile kal_uint32 *)(BROM_HANDOFF_ADDR + BROM_HANDOFF_TABLES_OFS);
-   const kal_uint32 *pairs = (const kal_uint32 *)0xFFF0BE34;
-   const kal_uint32 *list  = (const kal_uint32 *)0xFFF0BE4C;
-   const kal_uint8 *dev    = *(const kal_uint8 *volatile *)0x700064D4;
    kal_uint32 i;
    kal_uint32 j;
 
-   blk[7]  = 0xFFF0BBCC;
-   blk[8]  = 0xFFF0BD94;
-   blk[12] = 0xFFF0BE34;
+   g_brom_bl_param.tables[7]  = (kal_uint32)BROM_SECSVC_TABLE;
+   g_brom_bl_param.tables[8]  = (kal_uint32)BROM_EPP_ARG_TABLE;
+   g_brom_bl_param.tables[12] = (kal_uint32)BROM_BDEV_OPS_PAIRS;
 
-   for (i = 0; 10 != pairs[2 * i]; i++)
+   for (i = 0; 10 != BROM_BDEV_OPS_PAIRS[2 * i]; i++)
    {
-      if (pairs[2 * i] == *dev)
+      if (BROM_BDEV_OPS_PAIRS[2 * i] == g_brom_bdev_state.keep.dev->type)
       {
-         for (j = 0; 0 != list[j]; j++)
+         for (j = 0; 0 != BROM_BDEV_OPS_LIST[j]; j++)
          {
-            if (pairs[2 * i + 1] == list[j])
+            if (BROM_BDEV_OPS_PAIRS[2 * i + 1] == BROM_BDEV_OPS_LIST[j])
             {
-               blk[11] = j;
+               g_brom_bl_param.tables[11] = j;
             }
          }
       }

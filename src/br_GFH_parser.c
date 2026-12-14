@@ -55,14 +55,15 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
 
    if (0 != ((kal_uint32)img & 3))
    {
-      return BROM_IMG_ERR_ALIGN;
+      r = BROM_IMG_ERR_ALIGN;
+      goto done;
    }
 
    r = brom_imgCheckFileInfo(img);
 
    if (r >= 0xFF)
    {
-      return r;
+      goto done;
    }
 
    total = BROM_IMG_U32(img, 0x28);
@@ -79,7 +80,8 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
 
       if (BROM_IMG_MAGIC != (BROM_IMG_U32(sec, 0) & 0xFFFFFF))
       {
-         return BROM_IMG_ERR_NOT_FOUND;
+         r = BROM_IMG_ERR_NOT_FOUND;
+         goto done;
       }
 
       len  = BROM_IMG_U16(sec, 4);
@@ -87,7 +89,8 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
 
       if ((len < 8) || (total < off))
       {
-         return BROM_IMG_ERR_SECTION;
+         r = BROM_IMG_ERR_SECTION;
+         goto done;
       }
 
       if (BROM_IMG_U16(sec, 6) == type)
@@ -95,14 +98,18 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
          if (seen == index)
          {
             *out = sec;
-            return 0;
+            r = 0;
+            goto done;
          }
 
          seen++;
       }
    }
 
-   return BROM_IMG_ERR_NOT_FOUND;
+   r = BROM_IMG_ERR_NOT_FOUND;
+
+done:
+   return r;
 }
 /**********************************************************
 Description : First section of a type.

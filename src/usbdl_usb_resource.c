@@ -189,7 +189,10 @@ Assumptions : was sub_FFF044E2 (0xFFF044E2).
 ***********************************************************/
 void usbd_clearCounts(void)
 {
-   *(kal_uint32 *)&g_usbd.n_in = 0;        /* n_in, n_out, n_intr, n_iface */
+   g_usbd.n_in = 0;
+   g_usbd.n_out = 0;
+   g_usbd.n_intr = 0;
+   g_usbd.n_iface = 0;
    g_usbd.n_str = 0;
 }
 /**********************************************************
@@ -203,12 +206,12 @@ Assumptions : was sub_FFF044EC (0xFFF044EC).  Device ids: from
 ***********************************************************/
 void usbd_buildDescriptors(void)
 {
-   kal_uint32 total = 0;
+   kal_uint16 pid;
    kal_uint8  mode  = g_usbdl_port.mode;
    kal_uint32 i;
    kal_uint32 j;
    kal_uint16 vid;
-   kal_uint16 pid;
+   kal_uint32 total = 0;
    kal_uint8 *d = g_usbd.dev_desc;
 
    usbd_clearCounts();

@@ -117,6 +117,7 @@ Assumptions : was sub_FFF01A46 (0xFFF01A46).
 ***********************************************************/
 kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_uint32 ms)
 {
+   msdc_req_t *req_ = req;
    kal_uint32 blk;
    kal_uint32 left;
    kal_uint32 pos;
@@ -126,11 +127,11 @@ kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_u
    kal_uint32 ret;
 
    ctx->delay = delay;
-   blk  = req->addr >> 9;
-   left = req->len;
-   if ((req->addr & (BROM_BDEV_SECTOR - 1)) || (left & (BROM_BDEV_SECTOR - 1)))
+   blk  = req_->addr >> 9;
+   left = req_->len;
+   if ((req_->addr & (BROM_BDEV_SECTOR - 1)) || (left & (BROM_BDEV_SECTOR - 1)))
    {
-      pos = req->addr;
+      pos = req_->addr;
       out = 0;
       while (left)
       {
@@ -142,26 +143,26 @@ kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_u
          off = pos - (blk << 9);
          for (i = off; (i < BROM_BDEV_SECTOR) && (off + left > i); i++)
          {
-            req->buf[out++] = ctx->buf[i];
+            req_->buf[out++] = ctx->buf[i];
          }
          i -= off;
          left -= i;
          pos += i;
          blk++;
       }
-      ret = (req->addr + req->len == pos) ? 0 : MSDC_ERR_SHORT;
+      ret = (req_->addr + req_->len == pos) ? 0 : MSDC_ERR_SHORT;
    }
    else
    {
       if (!(ctx->flags & MSDC_F_BLOCK_ADDR))
       {
-         blk = req->addr;
+         blk = req_->addr;
       }
       ctx->read_ms = ms;
-      ret = msdc_readBlocks(ctx, blk, req->buf, left >> 9);
+      ret = msdc_readBlocks(ctx, blk, req_->buf, left >> 9);
    }
 end:
-   if (((MSDC_ERR_CMD_CRC == ret) || (MSDC_ERR_DAT_CRC == ret)) && (1 == req->retry))
+   if (((MSDC_ERR_CMD_CRC == ret) || (MSDC_ERR_DAT_CRC == ret)) && (1 == req_->retry))
    {
       ret = MSDC_ERR_RETRY_CRC;
    }
@@ -170,12 +171,14 @@ end:
 /**********************************************************
 Description : Switch the card off (ops table entry 2): only the context
               flags change.
-Input       : ctx, delay (ms wait)
+Input       : ctx, delay (ms wait), ms (unused; the ops-table shape of
+              msdc_cardInit, the caller passes 2000)
 Output      : 0
 Assumptions : was sub_FFF01B08 (0xFFF01B08).
 ***********************************************************/
-kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay)
+kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms)
 {
+   (void)ms;
    ctx->delay = delay;
    msdc_resetFifo(ctx);
    ctx->hw_on = 0;

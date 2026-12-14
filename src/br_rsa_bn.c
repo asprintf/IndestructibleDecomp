@@ -81,12 +81,12 @@ Assumptions : was sub_FFF06FF4 (0xFFF06FF4).  The top limb's length is
 ***********************************************************/
 kal_int32 brom_bnBitLen(const brom_bn_t *a)
 {
-   kal_int32  len = a->len;
+   kal_uint32 probe;
    kal_int32  i;
    kal_uint32 top = 0;
-   kal_int32  step = 8;
-   kal_int32  bits = 8;
-   kal_uint32 probe;
+   kal_int32  step;
+   kal_int32  bits;
+   kal_int32  len = a->len;
 
    for (i = 0; i < len; i++)
    {
@@ -100,6 +100,8 @@ kal_int32 brom_bnBitLen(const brom_bn_t *a)
    {
       return 0;
    }
+   step = 8;
+   bits = 8;
    probe = (kal_uint32)step << 5;
    do
    {
@@ -247,12 +249,12 @@ Assumptions : was sub_FFF070F4 (0xFFF070F4).  q is bisected between
 void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
 {
    kal_int32         n    = eng->mod_len;
-   const kal_uint16 *ntop = eng->mod->d + eng->mod->len - n;
+   kal_uint32        hi;
+   kal_uint32        lo;
    kal_uint16       *prod = eng->qd_prod;
    kal_uint16       *diff = eng->qd_diff;
    kal_uint32        top2;
-   kal_uint32        hi;
-   kal_uint32        lo;
+   const kal_uint16 *ntop = eng->mod->d + eng->mod->len - n;
    kal_uint16        cur;
    kal_uint16        prev;
    kal_int32         need_mul;
@@ -527,22 +529,23 @@ Assumptions : was sub_FFF0752E (0xFFF0752E).  Nothing is redone when the
 ***********************************************************/
 void brom_rsaSetMod(brom_rsa_eng_t *eng, brom_bn_t *mod, kal_uint32 n0inv)
 {
+   brom_rsa_eng_t *eng_ = eng;
    kal_int32         n   = brom_bnSigLen(mod);
    const kal_uint16 *top = mod->d + mod->len - n;
    kal_int32         k;
 
-   eng->mod = mod;
-   if ((eng->mod_len == n) && (0 == brom_bnCmpN(&eng->mult[1][1], top, n)))
+   eng_->mod = mod;
+   if ((eng_->mod_len == n) && (0 == brom_bnCmpN(&eng_->mult[1][1], top, n)))
    {
       return;
    }
-   eng->mod_len = n;
-   eng->n0inv = (kal_uint16)n0inv;
-   eng->mult[1][0] = 0;
-   brom_bnCopy(&eng->mult[1][1], top, (kal_uint32)n);
+   eng_->mod_len = n;
+   eng_->n0inv = (kal_uint16)n0inv;
+   eng_->mult[1][0] = 0;
+   brom_bnCopy(&eng_->mult[1][1], top, (kal_uint32)n);
    for (k = 2; k < BROM_RSA_MULT_CACHE; k++)
    {
-      brom_bnAddN(eng->mult[1], n + 1, eng->mult[k - 1], eng->mult[k]);
+      brom_bnAddN(eng_->mult[1], n + 1, eng_->mult[k - 1], eng_->mult[k]);
    }
 }
 /**********************************************************
@@ -559,17 +562,17 @@ Assumptions : was sub_FFF075BE (0xFFF075BE).  busy is decremented on
 ***********************************************************/
 kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
 {
-   kal_int32   ret = BROM_RSA_EXP_OK;
+   brom_bn_t   y;
    kal_int32   blk;
    kal_int32   n;
    kal_int32   q;
    kal_int32   r;
    kal_int32   pos;
    kal_int32   last;
-   brom_bn_t   mod;
+   kal_int32   ret = BROM_RSA_EXP_OK;
    brom_bn_t   e;
+   brom_bn_t   mod;
    brom_bn_t   x;
-   brom_bn_t   y;
    kal_uint16 *src;
 
    if (0 != eng->busy)

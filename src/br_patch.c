@@ -67,14 +67,14 @@ Assumptions : was sub_FFF05AF0 (0xFFF05AF0).  The function table is the
 ***********************************************************/
 kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, const kal_uint8 *marks)
 {
-   kal_uint32       result = 0;
-   kal_uint32       lo;
+   brom_patch_get_t get;
+   kal_uint32       fn;
    kal_uint32       hi;
    kal_uint32       n;
-   kal_uint32       fn;
+   kal_uint32       lo;
    kal_uint32       r;
    kal_uint8        i;
-   brom_patch_get_t get;
+   kal_uint32       result = 0;
 
    lo  = BROM_IMG_U32(fi, 0x1C) + BROM_IMG_U32(fi, 0x28);
    hi  = lo + (BROM_HDR_LEN(fi) - BROM_IMG_U32(fi, 0x28) - BROM_HDR_SIG_LEN(fi));
@@ -209,11 +209,11 @@ kal_uint32 brom_patchCheck(const kal_uint8 *img)
 {
    kal_uint32               result = 0;
    kal_uint32               status;
-   const brom_patch_desc_t *desc;
+   brom_imgv_req_t          req;
    const kal_uint8         *fi;
    const kal_uint8         *s14;
+   const brom_patch_desc_t *desc;
    const kal_uint8         *marks;
-   brom_imgv_req_t          req;
 
    brom_clearStatus(2);
    status = brom_patchSections(img, &fi, &s14, &desc, &marks);

@@ -110,10 +110,10 @@ Assumptions : was sub_FFF07EBA (0xFFF07EBA).  For decrypt the mode
 kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
                        kal_uint32 encrypt, kal_uint32 opts)
 {
-   const kal_uint32 *in;
+   kal_uint32        i;
    kal_uint32       *out;
    kal_uint32        len;
-   kal_uint32        i;
+   const kal_uint32 *in;
 
    (void)unused;
    if (0 != encrypt)
@@ -252,6 +252,8 @@ Assumptions : was sub_FFF0806E (0xFFF0806E).  0x10: write 2 to
 ***********************************************************/
 kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 {
+   kal_uint8 *c = ctx;
+
    (void)a;
 
    if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x10))
@@ -262,14 +264,14 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
    if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x20))
    {
       brom_desSetKeys(0);
-      __rt_memclr_w(ctx, 24);
-      __rt_memclr_w(ctx + 24, 24);
+      __rt_memclr_w(c, 24);
+      __rt_memclr_w(c + 24, 24);
    }
 
    if (0 == (*(volatile const kal_uint32 *)(cfg + 16) & 0x40))
    {
       brom_secEngineKick(0);
-      __rt_memclr_w(ctx, 48);
+      __rt_memclr_w(c, 48);
    }
 
    return 0;

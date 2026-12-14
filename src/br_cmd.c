@@ -883,9 +883,9 @@ Assumptions : was sub_FFF093B6 (0xFFF093B6).  Only while SLA is on and
 ***********************************************************/
 kal_uint32 brom_cmdE3(void)
 {
-   kal_uint8  sig[256];
-   kal_uint32 chal_len;
    kal_uint8 *chal;
+   kal_uint32 chal_len;
+   kal_uint8  sig[256];
    kal_uint32 keylen;
    kal_uint32 n;
    kal_uint32 status;
@@ -1027,9 +1027,9 @@ Assumptions : was sub_FFF0952C (0xFFF0952C).  On success the status is
 ***********************************************************/
 kal_uint32 brom_cmdE6(void)
 {
-   kal_uint32 word;
-   kal_uint8 *data;
    kal_uint32 status;
+   kal_uint8 *data;
+   kal_uint32 word;
 
    status = brom_rcGet(&data, &word);
 
@@ -1097,12 +1097,13 @@ kal_uint32 brom_cmdSendEpp(void)
          {
             brom_sendWord16((kal_uint16)status, 1);
             brom_sendWord32(out, 1);
-            return status;
+            goto done;
          }
       }
    }
 
    brom_sendWord16((kal_uint16)status, 1);
+done:
    return status;
 }
 /**********************************************************
@@ -1132,22 +1133,24 @@ Assumptions : was sub_FFF0965A (0xFFF0965A).  The FIFO control register
 kal_uint32 brom_cmdSetBaud(void)
 {
    kal_uint32 baud;
+   kal_uint32 status = 0;
 
    baud = brom_recvWord32();
    brom_sendWord32(baud, 1);
 
    if ((baud < BROM_BAUD_MIN) || (baud > BROM_BAUD_MAX))
    {
-      brom_sendWord16(BROM_ERR_BAUD, 1);
-      return BROM_ERR_BAUD;
+      brom_sendWord16(status = BROM_ERR_BAUD, 1);
    }
-
-   brom_sendWord16(0, 1);
-   bl_uartWaitTxEmpty();
-   bl_uartSetBaud(brom_uartClock(), baud);
-   DRV_WriteReg8(BROM_UART_FCR, 0x93);
-   DRV_WriteReg8(BROM_UART_FCR, 0x95);
-   return 0;
+   else
+   {
+      brom_sendWord16(0, 1);
+      bl_uartWaitTxEmpty();
+      bl_uartSetBaud(brom_uartClock(), baud);
+      DRV_WriteReg8(BROM_UART_FCR, 0x93);
+      DRV_WriteReg8(BROM_UART_FCR, 0x95);
+   }
+   return status;
 }
 /**********************************************************
 Description : Command 0xDD: log length (u32), then the log buffer itself.

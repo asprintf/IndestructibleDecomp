@@ -179,7 +179,7 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 Three algorithm descriptors in ROM data, each `{word, op1, op2, op3[, op4]}`:
 - `0xFFF0BC34` SHA-1 `{1, 20, start, nop, run}` (`src/br_sha1.c`). Standard SHA-1 (checked against hashlib), state 0x6C bytes, message schedule in shared SRAM at 0x700043BC (80 words). The state keeps a SHA-0 switch (+0x5C = 0 drops the rotate); init always picks SHA-1. Start refuses an unaligned buffer (0x6007) and length 0 (0x600A).
 - `0xFFF0BC1C` RSA `{0x100, start, nop, unsupported (0x6004), run}` (`src/br_rsa.c`). 16-bit limbs, most significant first; `x^e mod N` right to left with Montgomery multiplication (R = 2^(16 n), `n0inv` = -N^-1 mod 2^16 comes with the key); x R mod N by long division with quotient digits found by bisection. Only 1024- and 2048-bit moduli (64/128 limbs, block length 63/127). Run (mode 0) keeps the low n-1 limbs of each result (checked against Python `pow` for both key sizes). Engine work area 0xE34 bytes after a 0x2C-byte job header = the 0xE60 of `brom_secNeedWorkA`.
-- `0xFFF0BC44` block cipher `{8, start, cleanup, encrypt, decrypt}` (`src/br_des.c`, the last three in `src/br_sec.c`). Hardware engine at 0xA01100BC..0xA01100F7: mode register (4, or 6 with an IV), two input and two output words per 8-byte block, done bit 15 of 0xA01100C0, three keys of two words built from 7-byte parts (key lengths 7/14/21): triple DES is a [guess].
+- `0xFFF0BC44` block cipher `{8, start, cleanup, encrypt, decrypt}` (`src/br_des.c`). Hardware engine at 0xA01100BC..0xA01100F7: mode register (4, or 6 with an IV), two input and two output words per 8-byte block, done bit 15 of 0xA01100C0, three keys of two words built from 7-byte parts (key lengths 7/14/21): triple DES is a [guess].
 
 ROM quirks reproduced: the quotient-digit search reads table entry 0 (never written) for digit 0, and loops forever when that entry is not zero or when a digit above 0xFFFF would be needed; the Montgomery multiplication loops forever when one subtraction does not reduce the result; `brom_rsaExp` with an input length of 0 walks backwards through memory; `brom_rsaExp` always decrements `busy`, also when it refused because the engine was busy.
 
@@ -432,7 +432,7 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
 
 ## Security-area leftovers (batch 12)
 
-`src/br_sec.c` (6), `src/br_secflow.c` (7), `src/br_seccfg.c` (12).
+`src/br_sec.c` (6, since merged into `src/br_secflow.c`), `src/br_secflow.c` (7), `src/br_seccfg.c` (12).
 - Boot set-up `brom_secBootInit` (0xFFF05080, from the boot prelude): fills the eight buffers of the `.data` table
   at 0x70004020 ({pointer, byte length}: 0x700042A0/40, 0x700042E0/20, 0x70004300/30, 0x70004230/10,
   0x70004240/10, 0x70004250/20, 0x70004270/30, 0x70004330/80) with `rand()` after `srand(entry number)`, so their

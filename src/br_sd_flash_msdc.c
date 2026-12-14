@@ -38,6 +38,12 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_msdc_export_v1.h"
 
+/* This object's .bss: the retry flag and the read request (0x70004094 .. 0x700040A7).  [dump] */
+kal_uint8  g_msdc_retry;                     /* 0x70004094: 1: retry slowly */
+msdc_req_t g_msdc_req;                       /* 0x70004098 */
+
+#define MSDC_CTX                 (&g_msdc_ctx)
+
 #define MSDC_INIT_MS             (2000)
 
 #define MSDC_HDR_LEN             (20)
@@ -64,29 +70,24 @@ Assumptions : was sub_FFF016D0 (0xFFF016D0).  The card status goes to
 ***********************************************************/
 kal_uint32 msdc_init(void)
 {
-   msdc_ctx_t *ctx = (msdc_ctx_t *)MSDC_CTX_ADDR;
-   msdc_req_t *req = (msdc_req_t *)MSDC_REQ_ADDR;
    kal_uint32  ret = 0;
    kal_uint32  st;
 
-   __rt_memclr_w(ctx, sizeof(msdc_ctx_t));
-   req->addr  = 0;
-   req->buf   = 0;
-   req->len   = 0;
-   req->retry = 0;
-   ctx->buf     = (kal_uint8 *)MSDC_BUF_ADDR;
-   ctx->buf_len = BROM_BDEV_SECTOR;
+   __rt_memclr_w(&g_msdc_ctx, sizeof(msdc_ctx_t));
+   memset(&g_msdc_req, 0, sizeof(msdc_req_t));
+   g_msdc_ctx.buf     = (kal_uint8 *)MSDC_BUF_ADDR;
+   g_msdc_ctx.buf_len = BROM_BDEV_SECTOR;
    if (1 == g_msdc_retry)
    {
-      req->retry = 1;
+      g_msdc_req.retry = 1;
    }
    bl_timeStampMark(MSDC_TS_INIT, 0);
-   msdc_pinsOn(ctx);
-   st = msdc_cardInit(ctx, bl_delayMs, MSDC_INIT_MS, req);
+   msdc_pinsOn(&g_msdc_ctx);
+   st = msdc_cardInit(&g_msdc_ctx, bl_delayMs, MSDC_INIT_MS, &g_msdc_req);
    bl_timeStampMark(MSDC_TS_INIT, 1);
-   if (st > 0)
+   if (0 < st)
    {
-      msdc_pinsOff(ctx);
+      msdc_pinsOff(&g_msdc_ctx);
       ret = MSDC_ERR_INIT;
    }
    g_brom_bdev_detail = st;
@@ -105,14 +106,13 @@ Assumptions : was sub_FFF01752 (0xFFF01752).
 ***********************************************************/
 kal_uint32 msdc_deinit(void)
 {
-   msdc_ctx_t *ctx = (msdc_ctx_t *)MSDC_CTX_ADDR;
    kal_uint32  ret = 0;
    kal_uint32  st;
 
    bl_timeStampMark(MSDC_TS_DEINIT, 0);
-   st = msdc_cardOff(ctx, bl_delayMs);
-   msdc_pinsOff(ctx);
-   if (st > 0)
+   st = msdc_cardOff(&g_msdc_ctx, bl_delayMs, MSDC_INIT_MS);
+   msdc_pinsOff(&g_msdc_ctx);
+   if (0 < st)
    {
       ret = MSDC_ERR_INIT;
    }
@@ -130,30 +130,29 @@ Assumptions : was sub_FFF0178C (0xFFF0178C).  Word 0 of the block gets the
 ***********************************************************/
 kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
 {
-   msdc_req_t *req   = (msdc_req_t *)MSDC_REQ_ADDR;
+   kal_uint32  ret   = 0;
    kal_uint8  *hdr   = (kal_uint8 *)blk + BROM_BDEV_HDR_OFS;
    kal_uint8  *brlyt = (kal_uint8 *)blk + BROM_BDEV_BRLYT_OFS;
    kal_uint8  *ext   = (kal_uint8 *)blk + BROM_BDEV_EXT_OFS;
-   kal_uint32  ret   = 0;
    kal_uint32  st;
    kal_uint32  step;
    kal_uint32  addr;
 
    bl_timeStampMark(MSDC_TS_HEADER, 0);
    blk[0] = g_msdc_level << MSDC_LEVEL_SHIFT;
-   req->addr = blk[0];
-   req->buf  = hdr;
-   req->len  = MSDC_HDR_LEN;
+   g_msdc_req.addr = blk[0];
+   g_msdc_req.buf  = hdr;
+   g_msdc_req.len  = MSDC_HDR_LEN;
    if (1 == g_msdc_retry)
    {
-      req->retry = 1;
+      g_msdc_req.retry = 1;
    }
-   st = msdc_read((msdc_ctx_t *)MSDC_CTX_ADDR, req, bl_delayMs, MSDC_INIT_MS);
+   st = msdc_read(&g_msdc_ctx, &g_msdc_req, bl_delayMs, MSDC_INIT_MS);
    if (cb)
    {
       cb(0, st, hdr, MSDC_HDR_LEN);
    }
-   if (st > 0)
+   if (0 < st)
    {
       ret = MSDC_ERR_HDR_READ;
    }
@@ -170,19 +169,19 @@ kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
       }
       else
       {
-         req->addr = (g_msdc_level << MSDC_LEVEL_SHIFT) + step;
-         req->buf  = brlyt;
-         req->len  = BROM_BDEV_BRLYT_LEN;
+         g_msdc_req.addr = (g_msdc_level << MSDC_LEVEL_SHIFT) + step;
+         g_msdc_req.buf  = brlyt;
+         g_msdc_req.len  = BROM_BDEV_BRLYT_LEN;
          if (1 == g_msdc_retry)
          {
-            req->retry = 1;
+            g_msdc_req.retry = 1;
          }
-         st = msdc_read((msdc_ctx_t *)MSDC_CTX_ADDR, req, bl_delayMs, MSDC_INIT_MS);
+         st = msdc_read(&g_msdc_ctx, &g_msdc_req, bl_delayMs, MSDC_INIT_MS);
          if (cb)
          {
             cb(1, st, brlyt, BROM_BDEV_BRLYT_LEN);
          }
-         if (st > 0)
+         if (0 < st)
          {
             ret = MSDC_ERR_BRLYT_READ;
          }
@@ -195,19 +194,19 @@ kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
             addr = (g_msdc_level << MSDC_LEVEL_SHIFT) + 3 * step;
             if (((kal_uint32 *)brlyt)[BROM_BRLYT_END_WORD] > addr)
             {
-               req->addr = addr;
-               req->buf  = ext;
-               req->len  = BROM_BDEV_SECTOR;
+               g_msdc_req.addr = addr;
+               g_msdc_req.buf  = ext;
+               g_msdc_req.len  = BROM_BDEV_SECTOR;
                if (1 == g_msdc_retry)
                {
-                  req->retry = 1;
+                  g_msdc_req.retry = 1;
                }
-               st = msdc_read((msdc_ctx_t *)MSDC_CTX_ADDR, req, bl_delayMs, MSDC_INIT_MS);
+               st = msdc_read(&g_msdc_ctx, &g_msdc_req, bl_delayMs, MSDC_INIT_MS);
                if (cb)
                {
                   cb(3, st, ext, BROM_BDEV_SECTOR);
                }
-               if (st > 0)
+               if (0 < st)
                {
                   ret = MSDC_ERR_EXT_READ;
                   goto out;
@@ -238,21 +237,20 @@ Assumptions : was sub_FFF018EC (0xFFF018EC).
 ***********************************************************/
 kal_uint32 msdc_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
-   msdc_req_t      *req = (msdc_req_t *)MSDC_REQ_ADDR;
-   kal_uint8        buf[MSDC_IMG_LEN];
+   kal_uint32       st;
    const kal_uint8 *hdr;
    kal_uint32       ret;
-   kal_uint32       st;
+   kal_uint8        buf[MSDC_IMG_LEN];
 
    (void)idx;
-   req->addr = (g_msdc_level << MSDC_LEVEL_SHIFT) + rec->part->start;
-   req->buf  = buf;
-   req->len  = MSDC_IMG_LEN;
+   g_msdc_req.addr = (g_msdc_level << MSDC_LEVEL_SHIFT) + rec->part->start;
+   g_msdc_req.buf  = buf;
+   g_msdc_req.len  = MSDC_IMG_LEN;
    if (1 == g_msdc_retry)
    {
-      req->retry = 1;
+      g_msdc_req.retry = 1;
    }
-   st = msdc_read((msdc_ctx_t *)MSDC_CTX_ADDR, req, bl_delayMs, MSDC_INIT_MS);
+   st = msdc_read(&g_msdc_ctx, &g_msdc_req, bl_delayMs, MSDC_INIT_MS);
    if (st)
    {
       ret = MSDC_ERR_IMG_READ;
@@ -286,28 +284,29 @@ Assumptions : was sub_FFF01964 (0xFFF01964).
 ***********************************************************/
 kal_uint32 msdc_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
 {
-   msdc_req_t *req = (msdc_req_t *)MSDC_REQ_ADDR;
    kal_uint32  ret = 0;
+   kal_uint32  start;
    kal_uint32  dst;
    kal_uint32  len;
    kal_uint32  st;
 
    bl_timeStampMark(MSDC_TS_LOAD, 0);
-   dst = rec->load_addr;
-   len = rec->load_len;
-   req->addr = (g_msdc_level << MSDC_LEVEL_SHIFT) + rec->part->start;
-   req->buf  = (kal_uint8 *)dst;
-   req->len  = len;
+   start = rec->part->start;
+   dst   = rec->load_addr;
+   len   = rec->load_len;
+   g_msdc_req.addr = (g_msdc_level << MSDC_LEVEL_SHIFT) + start;
+   g_msdc_req.buf  = (kal_uint8 *)dst;
+   g_msdc_req.len  = len;
    if (1 == g_msdc_retry)
    {
-      req->retry = 1;
+      g_msdc_req.retry = 1;
    }
-   st = msdc_read((msdc_ctx_t *)MSDC_CTX_ADDR, req, bl_delayMs, MSDC_INIT_MS);
+   st = msdc_read(&g_msdc_ctx, &g_msdc_req, bl_delayMs, MSDC_INIT_MS);
    if (cb)
    {
       cb(idx, st, (void *)dst, len);
    }
-   if (st > 0)
+   if (0 < st)
    {
       ret = MSDC_ERR_LOAD;
    }

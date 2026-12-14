@@ -83,7 +83,7 @@ typedef struct
 #define USBDL_STATE_ADDR   (0x700040B4)
 extern usbdl_state_t g_usbdl_state;            /* USBDL_STATE_ADDR */
 
-#define USBDL_START_CMD          ((const kal_uint8 *)0xFFF0B478)   /* A0 0A 50 05, ROM data */
+extern const kal_uint8 USBDL_START_CMD[];               /* 0xFFF0B478: A0 0A 50 05, ROM data */
 #define USBDL_INFO_FNS           (0xFFF0B47C)   /* two ROM function pointers */
 #define USBDL_DEV_INFO           (0xFFF0B484)   /* ROM data: vendor id, string table */
 

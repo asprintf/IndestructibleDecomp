@@ -133,10 +133,10 @@ Assumptions : was sub_FFF05914 (0xFFF05914).  The last block result goes
 ***********************************************************/
 kal_uint32 brom_counterInit(kal_uint32 *value)
 {
-   kal_uint32 e[12];
-   kal_uint32 d[8];
-   kal_uint32 c[4];
    kal_uint32 k[4];
+   kal_uint32 c[4];
+   kal_uint32 d[8];
+   kal_uint32 e[12];
    kal_uint32 seed;
    kal_uint32 status;
    kal_uint32 r;

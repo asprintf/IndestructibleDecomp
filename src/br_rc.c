@@ -47,6 +47,10 @@
 
 #define BROM_TS_RC               (3)        /* time-stamp ids  [dump] */
 
+/* The loaded RC image, one .bss area at 0x700043B0 (brom_prepareHandoff hands it over).  [dump] */
+kal_uint32 g_brom_rc_img;                    /* 0x700043B0 */
+kal_uint32 g_brom_rc_len;                    /* 0x700043B4 */
+
 
 /**********************************************************
 Description : Address of the RC receive buffer (0x70003640).
@@ -175,43 +179,49 @@ Assumptions : was sub_FFF05EC2 (0xFFF05EC2).  Called by brom_secWrapB.
 kal_uint32 brom_rcCheck(kal_uint32 data, kal_uint32 update)
 {
    kal_uint8        digest[32];
-   kal_uint32       status;
+   kal_uint32       r;
    const kal_uint8 *e;
    kal_uint32       i;
 
    if (0 == brom_rcValid())
    {
-      return g_brom_rc.status;
+      r = g_brom_rc.status;
    }
-
-   status = brom_secWrapA(data, (kal_uint32)digest);
-   if (!BROM_SF_OK(status))
+   else
    {
-      return BROM_RC_ERR_HASH;
-   }
+      r = brom_secWrapA(data, (kal_uint32)digest);
 
-   e = g_brom_rc.list;
-   for (i = 0; i < g_brom_rc.sec.count; i++)
-   {
-      if (0 == memcmp(digest, e, brom_secTabAWord()))
+      if (!BROM_SF_OK(r))
       {
-         if (g_brom_rc.index > i)
-         {
-            return BROM_RC_ERR_OLD_ENTRY;
-         }
-
-         if (0 != update)
-         {
-            g_brom_rc.index = i;
-         }
-
-         return status;
+         r = BROM_RC_ERR_HASH;
       }
+      else
+      {
+         e = g_brom_rc.list;
 
-      e += 32;
+         for (i = 0; i < g_brom_rc.sec.count; i++, e += 32)
+         {
+            if (0 == memcmp(digest, e, brom_secTabAWord()))
+            {
+               if (g_brom_rc.index > i)
+               {
+                  r = BROM_RC_ERR_OLD_ENTRY;
+               }
+               else if (0 != update)
+               {
+                  g_brom_rc.index = i;
+               }
+
+               goto done;
+            }
+         }
+
+         r = BROM_RC_ERR_NOT_LISTED;
+      }
    }
 
-   return BROM_RC_ERR_NOT_LISTED;
+done:
+   return r;
 }
 /**********************************************************
 Description : Key of an RC image: none unless brom_scOne(); then section
@@ -262,31 +272,36 @@ kal_uint32 brom_rcSections(const kal_uint8 *img, const kal_uint8 **hdr, const ka
    s = brom_imgFindFirst(img, 0, hdr);
    if (!BROM_SF_OK(s))
    {
-      return s;
+      r = s;
+      goto done;
    }
 
    s = brom_imgCheckLayout(*hdr);
    if (!BROM_SF_OK(s))
    {
-      return s;
+      r = s;
+      goto done;
    }
 
    if (!BROM_SF_OK(brom_imgFindFirst(img, BROM_SEC_TYPE_RC3, sec3)) && (0 == brom_scOne()))
    {
-      return BROM_RC_ERR_NO_SEC3;
+      r = BROM_RC_ERR_NO_SEC3;
+      goto done;
    }
 
    if (!BROM_SF_OK(brom_imgFindFirst(img, BROM_SEC_TYPE_RC11, sec11)))
    {
-      return BROM_RC_ERR_NO_SEC11;
+      r = BROM_RC_ERR_NO_SEC11;
+      goto done;
    }
 
    s = brom_rcCheckLayout(*hdr, *sec11);
    if (!BROM_SF_OK(s))
    {
-      return s;
+      r = s;
    }
 
+done:
    return r;
 }
 /**********************************************************
@@ -305,13 +320,13 @@ Assumptions : was sub_FFF05FDC (0xFFF05FDC).  On failure the record is
 kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
 {
    const kal_uint8 *img = (const kal_uint8 *)buf;
-   kal_uint8        mode;
-   kal_uint32       same = 0;
-   kal_uint8        digest[32];
-   const kal_uint8 *sec11;
-   const kal_uint8 *sec3;
-   const kal_uint8 *hdr;
    brom_imgv_req_t  req;
+   const kal_uint8 *hdr;
+   const kal_uint8 *sec3;
+   const kal_uint8 *sec11;
+   kal_uint8        digest[32];
+   kal_uint32       same = 0;
+   kal_uint8        mode;
    kal_uint32       result = 0;
    kal_uint32       status;
    kal_uint32       field;
@@ -376,13 +391,15 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
 
       if (BROM_IMG_U16(sec11, 40) == g_brom_rc.sec.version)
       {
-         if (0 != memcmp(g_brom_rc.digest, digest, brom_secTabAWord()))
+         if (0 == memcmp(g_brom_rc.digest, digest, brom_secTabAWord()))
+         {
+            same = 1;
+         }
+         else
          {
             result = BROM_RC_ERR_DIGEST;
             goto done;
          }
-
-         same = 1;
       }
       else if (BROM_IMG_U16(sec11, 40) < g_brom_rc.sec.version)
       {
@@ -418,8 +435,7 @@ done:
    if (!BROM_SF_OK(result))
    {
       g_brom_rc.flags &= ~BROM_RC_VALID;
-      g_brom_rc.sec3 = 0;
-      g_brom_rc.list = 0;
+      memset(&g_brom_rc.sec3, 0, 8);
       g_brom_rc_img  = 0;
       g_brom_rc_len  = 0;
    }

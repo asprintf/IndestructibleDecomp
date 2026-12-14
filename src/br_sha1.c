@@ -40,8 +40,10 @@ Assumptions : was sub_FFF07A68 (0xFFF07A68).  The first argument is not
 ***********************************************************/
 kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in)
 {
+   brom_sha1_ctx_t *c = ctx;
+
    (void)unused;
-   __rt_memclr_w(ctx, sizeof(brom_sha1_ctx_t));
+   __rt_memclr_w(c, sizeof(brom_sha1_ctx_t));
    if (0 != (in->buf & 3))
    {
       return BROM_SHA1_ERR_ALIGN;
@@ -50,7 +52,7 @@ kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_se
    {
       return BROM_SHA1_ERR_EMPTY;
    }
-   brom_sha1Init(ctx);
+   brom_sha1Init(c);
    return 0;
 }
 /**********************************************************
@@ -71,8 +73,9 @@ Assumptions : was sub_FFF07A9A (0xFFF07A9A).
 ***********************************************************/
 kal_uint32 brom_sha1Run(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in, kal_uint8 *digest)
 {
+   brom_sha1_ctx_t *ctx_ = ctx;
    (void)unused;
-   brom_sha1Update(ctx, (const kal_uint8 *)in->buf, (kal_int32)in->len);
-   brom_sha1Final(ctx, digest);
+   brom_sha1Update(ctx_, (const kal_uint8 *)in->buf, (kal_int32)in->len);
+   brom_sha1Final(ctx_, digest);
    return 0;
 }

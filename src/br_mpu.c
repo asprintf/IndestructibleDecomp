@@ -54,12 +54,14 @@ Assumptions : was sub_FFF00350 (0xFFF00350).
 ***********************************************************/
 void brom_mpuClearStatus(void)
 {
-   kal_uint32 i;
-
-   for (i = 0; i < 8; i++)
-   {
-      DRV_WriteReg32(BROM_MPU_STATUS(i), 0);
-   }
+   DRV_WriteReg32(BROM_MPU_STATUS(0), 0);
+   DRV_WriteReg32(BROM_MPU_STATUS(1), 0);
+   DRV_WriteReg32(BROM_MPU_STATUS(2), 0);
+   DRV_WriteReg32(BROM_MPU_STATUS(3), 0);
+   DRV_WriteReg32(BROM_MPU_STATUS(4), 0);
+   DRV_WriteReg32(BROM_MPU_STATUS(5), 0);
+   DRV_WriteReg32(BROM_MPU_STATUS(6), 0);
+   DRV_WriteReg32(BROM_MPU_STATUS(7), 0);
 }
 /**********************************************************
 Description : Set start and end of a region (4 KB granularity).
@@ -178,17 +180,20 @@ Assumptions : was sub_FFF00432 (0xFFF00432).
 ***********************************************************/
 kal_uint32 brom_mpuEnable(void)
 {
-   kal_uint32 ctrl;
+   kal_uint32 r = 0;
 
-   if (0 == DRV_Reg32(BROM_MPU_MASK))
+   if (0 != DRV_Reg32(BROM_MPU_MASK))
    {
-      return 0;
+      r = 1;
    }
 
-   ctrl = DRV_Reg32(BROM_MPU_CTRL) | BROM_MPU_CTRL_ENABLE;
-   DRV_WriteReg32(BROM_MPU_CTRL, ctrl);
+   if (0 != r)
+   {
+      r = DRV_Reg32(BROM_MPU_CTRL) | BROM_MPU_CTRL_ENABLE;
+      DRV_WriteReg32(BROM_MPU_CTRL, r);
+   }
 
-   return ctrl;
+   return r;
 }
 /**********************************************************
 Description : Disable the controller and clear its status words.

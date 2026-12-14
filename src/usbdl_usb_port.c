@@ -160,9 +160,9 @@ kal_uint32 usbdl_usbStart(void)
    g_usbacm.lc.format = 0;
    g_usbacm.lc.parity = 0;
    g_usbacm.lc.bits   = 8;
-   g_usbacm_flags.opened    = 1;
-   usbhw_txEpEnable(*g_usbacm.tx_ep, 1, 0);
-   usbhw_rxEpEnable(*g_usbacm.rx_ep, 1, 0);
+   g_usbacm_opened    = 1;
+   usbhw_txEpEnable(*g_usbacm.tx_ep, 1, 0, 1, 0);
+   usbhw_rxEpEnable(*g_usbacm.rx_ep, 1, 0, 1, 0);
    return 1;
 }
 /**********************************************************
@@ -257,31 +257,25 @@ Assumptions : was sub_FFF04844 (0xFFF04844).  Installed as flush and
 kal_int32 usbdl_flush(void)
 {
    kal_uint8 ep;
-   kal_uint8 done;
+   kal_int32 r = g_usbd.state;
 
-   if (USBD_STATE_CONFIGURED != g_usbd.state)
+   if ((USBD_STATE_CONFIGURED == r) && (0 != g_usbd_tx.count))
    {
-      return g_usbd.state;
+      usbdl_evtLog(10, g_usbd_tx.count);
+      ep = *g_usbacm.tx_ep;
+      g_usbacm_flags.tx_done = 0;
+      usbhw_writeFifo(ep, (kal_uint16)g_usbd_tx.count, g_usbd_tx.buf);
+      usbhw_txReady(ep);
+
+      while (0 == (r = g_usbacm_flags.tx_done))
+      {
+         usbhw_isr();
+      }
+
+      g_usbd_tx.count = 0;
    }
 
-   if (0 == g_usbd_tx.count)
-   {
-      return USBD_STATE_CONFIGURED;
-   }
-
-   usbdl_evtLog(10, g_usbd_tx.count);
-   ep = *g_usbacm.tx_ep;
-   g_usbacm_flags.tx_done = 0;
-   usbhw_writeFifo(ep, (kal_uint16)g_usbd_tx.count, g_usbd_tx.buf);
-   usbhw_txReady(ep);
-
-   while (0 == (done = g_usbacm_flags.tx_done))
-   {
-      usbhw_isr();
-   }
-
-   g_usbd_tx.count = 0;
-   return done;
+   return r;
 }
 /**********************************************************
 Description : Take the next received byte from the buffer.

@@ -62,35 +62,37 @@ Assumptions : was sub_FFF07AF0 (0xFFF07AF0).
 ***********************************************************/
 void brom_sha1Update(brom_sha1_ctx_t *ctx, const kal_uint8 *data, kal_int32 len)
 {
+   brom_sha1_ctx_t *ctx_ = ctx;
+   kal_int32 len_ = len;
    kal_uint32 lo;
-   kal_uint32 count = (kal_uint32)len;
+   kal_uint32 count = (kal_uint32)len_;
    kal_int32  idx;
    kal_uint32 w;
 
-   ctx->len_hi += (kal_uint32)(len >> 29);
-   lo = ctx->len_lo + ((kal_uint32)len & 0x1FFFFFFF);
-   ctx->len_hi += lo >> 29;
-   ctx->len_lo = lo & 0x1FFFFFFF;
+   ctx_->len_hi += (kal_uint32)(len_ >> 29);
+   lo = ctx_->len_lo + ((kal_uint32)len_ & 0x1FFFFFFF);
+   ctx_->len_hi += lo >> 29;
+   ctx_->len_lo = lo & 0x1FFFFFFF;
 
-   idx = ctx->word_idx;
-   w = ctx->block[idx];
+   idx = ctx_->word_idx;
+   w = ctx_->block[idx];
    while (0 != count--)
    {
       w = (w << 8) | *data++;
-      if (++ctx->byte_idx >= 4)
+      if (++ctx_->byte_idx >= 4)
       {
-         ctx->block[idx++] = w;
+         ctx_->block[idx++] = w;
          w = 0;
          if (idx >= 16)
          {
-            brom_sha1Block(ctx);
+            brom_sha1Block(ctx_);
             idx = 0;
          }
-         ctx->byte_idx = 0;
+         ctx_->byte_idx = 0;
       }
    }
-   ctx->block[idx] = w;
-   ctx->word_idx = idx;
+   ctx_->block[idx] = w;
+   ctx_->word_idx = idx;
 }
 /**********************************************************
 Description : Append the 0x80 byte to the partial word and clear the rest

@@ -286,10 +286,6 @@ kal_uint32 brom_bdevLoadRec(kal_uint32 idx, brom_bdev_rec_t *rec,
    r = dev->load(idx, rec, cb);
    bl_timeStampSetInfo(ts, idx, len, addr);
    rec->state = BROM_REC_LOADED;
-   goto done;
-
-fail:
-   rec->state = BROM_REC_FAILED;
 
 done:
    rec->status = (kal_uint16)r;
@@ -302,6 +298,10 @@ done:
    bl_timeStampMark(ts, 1);
 
    return r;
+
+fail:
+   rec->state = BROM_REC_FAILED;
+   goto done;
 }
 /**********************************************************
 Description : Go through the eight layout entries: each used one ("BBBB",
@@ -413,19 +413,19 @@ Assumptions : was sub_FFF09EE4 (0xFFF09EE4).  Time stamp 10.  Every
 ***********************************************************/
 kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
 {
-   kal_bool   kept = KAL_FALSE;
+   brom_bdev_cb_t lcb;
    kal_uint32 i;
    kal_uint32 r;
    kal_uint32 r2;
    const brom_bdev_desc_t *d;
    brom_bdev_cb_t hcb;
-   brom_bdev_cb_t lcb;
+   kal_bool   kept = KAL_FALSE;
 
    *dev     = 0;
    *load_cb = 0;
    bl_timeStampMark(BROM_TS_BDEV_OPEN, 0);
 
-   for (i = 0; BROM_BDEV_END != g_brom_bdevsel.list[i].type; i++)
+   for (i = 0; BROM_BDEV_END != g_brom_bdev_list[i].type; i++)
    {
       do
       {
@@ -439,7 +439,7 @@ kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
          }
          else
          {
-            d = brom_bdevFind(g_brom_bdevsel.list[i].type);
+            d = brom_bdevFind(g_brom_bdev_list[i].type);
 
             if (0 == d)
             {
@@ -500,7 +500,11 @@ kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
 
             *dev     = d;
             *load_cb = lcb;
-            goto done;
+
+done:
+            bl_timeStampMark(BROM_TS_BDEV_OPEN, 1);
+
+            return r;
          }
 
          if (0 != d->map)
@@ -525,11 +529,7 @@ kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
    }
 
    r = BROM_BDEV_NONE;
-
-done:
-   bl_timeStampMark(BROM_TS_BDEV_OPEN, 1);
-
-   return r;
+   goto done;
 }
 /**********************************************************
 Description : Load the images: open a device, scan its layout and load
@@ -544,10 +544,10 @@ Assumptions : was sub_FFF0A078 (0xFFF0A078).  A failed record is logged
 ***********************************************************/
 kal_uint32 brom_bdevLoadAll(void)
 {
-   kal_uint32 count = 0;
+   const brom_brlyt_entry_t *part;
    const brom_bdev_desc_t *dev;
    brom_bdev_cb_t load_cb;
-   const brom_brlyt_entry_t *part;
+   kal_uint32 count = 0;
    brom_bdev_rec_t *rec;
    kal_uint32 r;
    kal_uint32 r2;
@@ -587,7 +587,7 @@ kal_uint32 brom_bdevLoadAll(void)
                      if (BROM_BDEV_RETRY == r2)
                      {
                         r = r2;
-                        break;
+                        goto unmap;
                      }
 
                      if (BROM_BDEV_RC_LOCKED != r2)
@@ -604,6 +604,7 @@ kal_uint32 brom_bdevLoadAll(void)
             }
          }
 
+unmap:
          if (0 != dev->map)
          {
             brom_mpuModeBAIfOn();
@@ -783,16 +784,16 @@ Assumptions : was sub_FFF0A298 (0xFFF0A298).  The record ends in state 4.
 ***********************************************************/
 kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
-   const brom_brlyt_entry_t *part = rec->part;
+   const kal_uint8 *s3;
    kal_uint32 sbc = brom_secSbc();
    kal_uint32 r;
    kal_uint32 ts;
    kal_uint8  mode;
+   const kal_uint8 *s8;
+   const brom_brlyt_entry_t *part = rec->part;
    const kal_uint8 *fi;
    const kal_uint8 *s2;
    const kal_uint8 *s7;
-   const kal_uint8 *s8;
-   const kal_uint8 *s3;
    brom_imgv_req_t req;
 
    IMGV_AS_ROM(mode, 0);
@@ -894,12 +895,12 @@ Assumptions : was sub_FFF0A3B2 (0xFFF0A3B2).  Log tags 'R' (RC), 'S'
 ***********************************************************/
 kal_uint32 brom_imgVerifyAll(void)
 {
-   kal_uint32 count = 0;
+   brom_bdev_rec_t *rec;
    kal_uint32 first;
    kal_uint32 r;
    kal_uint32 i;
    const brom_brlyt_entry_t *part;
-   brom_bdev_rec_t *rec;
+   kal_uint32 count = 0;
 
    first = brom_patchRecCheck();
    brom_clearStatus(2);
@@ -923,7 +924,7 @@ kal_uint32 brom_imgVerifyAll(void)
 
    brom_clearStatus(2);
 
-   if ((BROM_CERT_OK0 == g_brom_cert_ok[0]) && (BROM_CERT_OK1 == g_brom_cert_ok[1]))
+   if ((BROM_CERT_OK0 == g_brom_cert_ok0) && (BROM_CERT_OK1 == g_brom_cert_ok1))
    {
       brom_clockUp();
       r = brom_certCheck((kal_uint32)g_brom_cert_buf);
@@ -973,9 +974,9 @@ kal_uint32 brom_imgVerifyAll(void)
       }
    }
 
-   if ((BROM_AGBD_OK0 == g_brom_agbd_ok[0]) && (BROM_AGBD_OK1 == g_brom_agbd_ok[1]))
+   if ((BROM_AGBD_OK0 == g_brom_agbd_ok0) && (BROM_AGBD_OK1 == g_brom_agbd_ok1))
    {
-      r = brom_agbdRun(g_brom_agbd_ok[2]);
+      r = brom_agbdRun(g_brom_agbd_img);
       brom_logTagged((kal_uint16)r, (kal_uint16)g_brom_bdev_detail, 13, 'M');
       brom_clearStatus(2);
    }

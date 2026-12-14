@@ -49,12 +49,11 @@ kal_uint32 brom_imgCheckFileInfo(const kal_uint8 *img)
       return BROM_IMG_ERR_HEADER;
    }
 
-   size = BROM_IMG_U32(img, 0x28);
-
-   if ((0 == size) || (size > 0x100000))
+   if ((0 == BROM_IMG_U32(img, 0x28)) || (BROM_IMG_U32(img, 0x28) > 0x100000))
    {
       return BROM_IMG_ERR_SIZE;
    }
+   size = BROM_IMG_U32(img, 0x28);
 
    max = BROM_IMG_U32(img, 0x20);
 
@@ -83,7 +82,6 @@ Assumptions : was sub_FFF09AF0 (0xFFF09AF0).  +0x24 must be -1 or not
 kal_uint32 brom_imgCheckLayout(const kal_uint8 *img)
 {
    kal_uint32 r = brom_imgCheckFileInfo(img);
-   kal_uint32 v24;
    kal_uint32 v2c;
    kal_uint32 v30;
    kal_uint8  b1b;
@@ -93,9 +91,7 @@ kal_uint32 brom_imgCheckLayout(const kal_uint8 *img)
       return r;
    }
 
-   v24 = BROM_IMG_U32(img, 0x24);
-
-   if ((0xFFFFFFFF != v24) && (v24 < BROM_IMG_U32(img, 0x20)))
+   if ((0xFFFFFFFF != BROM_IMG_U32(img, 0x24)) && (BROM_IMG_U32(img, 0x24) < BROM_IMG_U32(img, 0x20)))
    {
       return BROM_IMG_ERR_REGION;
    }

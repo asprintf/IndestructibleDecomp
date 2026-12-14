@@ -79,12 +79,12 @@ Assumptions : was sub_FFF06234 (0xFFF06234).  Time stamp 15.  The first
 kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_uint8 *s2)
 {
    kal_uint32      mode = 0;
+   brom_hwc_req_t  req;
+   brom_des_key_t  key;
    kal_uint32      r = 0;
    kal_uint32      off = 0;
    kal_uint32      zero;
    kal_uint32      bit5;
-   brom_des_key_t  key;
-   brom_hwc_req_t  req;
 
    if (0 != brom_secSbcOff())
    {
@@ -103,7 +103,7 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
          r = BROM_DEC_ERR_NOT_ALLOWED;
       }
 
-      return r;
+      goto done;
    }
 
    zero = brom_secZero();
@@ -116,17 +116,19 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
          r = BROM_IMG_ERR_SEC_NULL;
       }
 
-      return r;
+      goto done;
    }
 
    if (((0 != zero) && (0 == BROM_IMG_U8(s2, 8))) || ((0 == zero) && (0 != BROM_IMG_U8(s2, 8))))
    {
-      return BROM_DEC_ERR_SIGNED;
+      r = BROM_DEC_ERR_SIGNED;
+      goto done;
    }
 
    if ((0 != bit5) && (0 == BROM_IMG_U8(s2, 9)))
    {
-      return BROM_DEC_ERR_ENCRYPTED;
+      r = BROM_DEC_ERR_ENCRYPTED;
+      goto done;
    }
 
    if (0 != BROM_IMG_U8(s2, 8))
@@ -141,14 +143,14 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
 
    if (0 == mode)
    {
-      return r;
+      goto done;
    }
 
    r = brom_imgCheckArea(fi, s2);
 
    if (!BROM_SF_OK(r))
    {
-      return r;
+      goto done;
    }
 
    __rt_memclr_w(&req, sizeof(req));
@@ -179,5 +181,7 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
       }
    }
 
+
+done:
    return r;
 }

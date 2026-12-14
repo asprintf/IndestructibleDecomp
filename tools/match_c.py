@@ -94,11 +94,18 @@ class Rom:
         return v
 
 
-def tokens(code, thumb, start, call_at, lit_at):
+def tokens(code, thumb, start, call_at, lit_at, data_spans=()):
     """Instruction tokens of `code` (bytes at address `start`). call_at(off, target) gives the name
-    of a BL target, lit_at(off_of_literal) the meaning of a literal word."""
+    of a BL target, lit_at(off_of_literal) the meaning of a literal word.  data_spans: (from, to)
+    offsets of data inside the code (a literal pool after a branch), compared word by word through
+    lit_at."""
     out, i, n = [], 0, len(code)
     while i < n:
+        span = next((sp for sp in data_spans if sp[0] <= i < sp[1]), None)
+        if span is not None:
+            if (start + i) & 3 or i + 4 > span[1]:
+                out.append(("PAD",) if i + 2 <= n else None); i += 2; continue
+            out.append(("WORD", lit_at(i))); i += 4; continue
         if thumb:
             if i + 2 > n: break
             h = struct.unpack_from("<H", code, i)[0]
@@ -167,8 +174,13 @@ class ObjFuncs:
                 self.rel[(sec, off)] = self.o.syms[info >> 8]
 
     def code_end(self, sec, off, size):
-        """End of code: the first data mapping symbol ($d) inside the function, else its size."""
-        ends = [v for v, m in self.o.thumb_at.get(sec, []) if m == "d" and off < v < off + size]
+        """End of code: the first data mapping symbol ($d) after the function's last code mapping
+        symbol, else its size.  Data between two pieces of code (a switch's jump table) is compared
+        as part of the code."""
+        maps = self.o.thumb_at.get(sec, [])
+        code = [v for v, m in maps if m in ("t", "a") and off <= v < off + size]
+        last = max(code) if code else off
+        ends = [v for v, m in maps if m == "d" and last < v < off + size]
         return min(ends) - off if ends else size
 
     def describe(self, sym, addend):
@@ -193,6 +205,13 @@ def compare(rom, obj, name, addr):
         return "mode", 0.0, "ROM %s, ADS %s" % ("Thumb" if rthumb else "ARM", "Thumb" if othumb else "ARM"), None
     data = obj.o.data[sec]
     n = obj.code_end(sec, off, size)
+    # literal pools between pieces of code (ADS dumps one after a branch when the range runs out)
+    maps = sorted(obj.o.thumb_at.get(sec, []))
+    spans = []
+    for k, (v, m) in enumerate(maps):
+        if m == "d" and off <= v < off + n:
+            e = next((w for w, m2 in maps[k + 1:] if m2 in ("t", "a")), off + n)
+            spans.append((v - off, min(e, off + n) - off))
 
     def o_call(i, t):
         s = obj.rel.get((sec, off + i))
@@ -218,9 +237,9 @@ def compare(rom, obj, name, addr):
         return rom.word(rom.u32(a)) if BASE <= a < BASE + len(rom.data) - 3 else None
 
     # start = section offset: a Thumb literal address is word-aligned in the section, not in the function
-    mine = tokens(data[off:off + n], othumb, off, o_call, o_lit)
+    mine = tokens(data[off:off + n], othumb, off, o_call, o_lit, spans)
     theirs_all = rom.data[addr - BASE:addr - BASE + max(rsize, n)]
-    theirs = tokens(theirs_all[:n], rthumb, addr, r_call, r_lit)
+    theirs = tokens(theirs_all[:n], rthumb, addr, r_call, r_lit, spans)
     if rsize < n <= nxt - addr:
         rsize = n                           # IDA's size can leave out a return after a call that never returns
     ok = mine == theirs and n <= rsize

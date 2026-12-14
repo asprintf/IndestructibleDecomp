@@ -75,10 +75,11 @@ def measure(src):
     counts["total"] = len(funcs)
     counts["bytes"] = {k: sum(sizes[a] for a in funcs if status[a] == k) for k in STAGES}
     counts["bytes"]["total"] = sum(sizes.values())
-    matched = set()
+    matched, scores = set(), {}
     mj = src.text("docs/progress/match.json")
     if mj:
         for a, r in json.loads(mj).get("functions", {}).items():
+            scores[int(a, 16)] = r.get("score", 0.0)
             if r.get("status") in ("match", "library"):
                 matched.add(int(a, 16))
     for f in src.list("src", ".S"):
@@ -86,12 +87,19 @@ def measure(src):
     matched = {a for a in matched if status.get(a) in ("tested", "reconstructed")}
     counts["matched"] = len(matched)
     counts["bytes"]["matched"] = sum(sizes[a] for a in matched)
-    return {"counts": counts, "status": status, "matched": matched, "funcs": funcs, "sizes": sizes, "named": named,
+    return {"counts": counts, "status": status, "matched": matched, "scores": scores, "funcs": funcs, "sizes": sizes, "named": named,
             "outside_list": sorted((set(named) | recon) - set(funcs))}
 
 def byte_percent(c):
     b = c.get("bytes") or {}
     return 100.0 * (b.get("tested", 0) + b.get("reconstructed", 0)) / b["total"] if b.get("total") else 0.0
+
+def match_percent(c):
+    return 100.0 * c.get("matched", 0) / c["total"] if c["total"] else 0.0
+
+def match_byte_percent(c):
+    b = c.get("bytes") or {}
+    return 100.0 * b.get("matched", 0) / b["total"] if b.get("total") else 0.0
 
 def percent(c):
     return 100.0 * (c["tested"] + c["reconstructed"]) / c["total"] if c["total"] else 0.0
@@ -170,22 +178,30 @@ def progress_svg(m):
     head = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" role="img" aria-label="Reconstruction progress: %.1f%% of functions, %.1f%% of code bytes">'
             % (W, ty + 22 + 12 * 17, percent(c), byte_percent(c)), STYLE,
             '<rect class="bg" width="%d" height="%d" rx="8"/>' % (W, ty + 22 + 12 * 17),
-            '<text x="%d" y="26" font-size="15" font-weight="600">BROM: %d/%d functions reconstructed (%.1f%%, %d tested), %.1f%% of code bytes (%d/%d)</text>'
-            % (pad, c["tested"] + c["reconstructed"], c["total"], percent(c), c["tested"], byte_percent(c),
-               c["bytes"]["tested"] + c["bytes"]["reconstructed"], c["bytes"]["total"]),
-            '<text class="m" font-size="11" x="%d" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes; byte-matched = identical with ADS 1.2.</text>' % pad]
+            '<text x="%d" y="26" font-size="15" font-weight="600">BROM: %d/%d functions byte-matched (%.1f%%), %.1f%% of code bytes</text>'
+            % (pad, c["matched"], c["total"], match_percent(c), match_byte_percent(c)),
+            '<text class="m" font-size="11" x="%d" y="46">%d/%d reconstructed, %d tested. Tiles: 4 KB bands of the ROM; cells: functions sized by code bytes; byte-matched = identical with ADS 1.2.</text>'
+            % (pad, c["tested"] + c["reconstructed"], c["total"], c["tested"])]
     lx = pad
     for name in SHOWN:
         n = sum(1 for a in funcs if shown(m, a) == name)
+        if not n: continue
         head.append('<rect class="%s" x="%d" y="55" width="11" height="11" rx="2"/><text font-size="12" x="%d" y="65">%s <tspan class="m">%d</tspan></text>'
                     % (CLASS[name], lx, lx + 16, LABEL[name] if name != "tested" else "tested, not matched", n)); lx += 158
-    body = out + ['<text x="%d" y="%d" font-size="13" font-weight="600">Largest functions still unidentified (bytes)</text>' % (pad, ty)]
     un = sorted((a for a in funcs if st[a] == "unidentified"), key=lambda a: -sizes[a])[:12]
-    mx = max([sizes[a] for a in un] + [1]); y = ty + 18
-    for a in un:
-        bw = 480.0 * sizes[a] / mx
-        body.append('<text class="m" font-size="11" x="%d" y="%d">%08X</text><rect class="f4" x="%d" y="%d" width="%.1f" height="9" rx="2"/><text font-size="11" x="%.1f" y="%d">%d</text>'
-                    % (pad, y + 9, a, pad + 70, y, bw, pad + 76 + bw, y + 9, sizes[a])); y += 17
+    if un:
+        title, rows, cls = "Largest functions still unidentified (bytes)", un, "f4"
+    else:                                             # everything identified: the open work is byte-matching
+        title, cls = "Largest functions not yet byte-matched (bytes, ADS match score)", "f1"
+        rows = sorted((a for a in funcs if a not in m.get("matched", ())), key=lambda a: -sizes[a])[:12]
+    body = out + ['<text x="%d" y="%d" font-size="13" font-weight="600">%s</text>' % (pad, ty, title)]
+    mx = max([sizes[a] for a in rows] + [1]); y = ty + 18
+    for a in rows:
+        bw = 420.0 * sizes[a] / mx
+        nm = named.get(a, ("sub_%08X" % a, ""))[0]
+        sc = "" if un else ", %.0f%%" % (100 * m.get("scores", {}).get(a, 0.0))
+        body.append('<text class="m" font-size="11" x="%d" y="%d">%08X</text><text font-size="11" x="%d" y="%d">%s</text><rect class="%s" x="%d" y="%d" width="%.1f" height="9" rx="2"/><text font-size="11" x="%.1f" y="%d">%d%s</text>'
+                    % (pad, y + 9, a, pad + 66, y + 9, esc(nm[:26]), cls, pad + 230, y, bw, pad + 236 + bw, y + 9, sizes[a], sc)); y += 17
     return "\n".join(head + body + ["</svg>"])
 
 def pct_color(p):

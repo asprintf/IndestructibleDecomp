@@ -67,7 +67,7 @@ def nice_max(v):
 
 def chart(points):
     W, H, L, R, T, B = 640, 300, 52, 170, 40, 44
-    top = nice_max(max([known(p) for p in points] + [1]))
+    top = max([p["total"] for p in points] + [1])     # the axis ends at the number of functions
     days = [dt.date.fromisoformat(p["day"]) for p in points]
     d0, d1 = days[0], days[-1]; span = max((d1 - d0).days, 1)
     X = lambda d: L + (W - L - R) * ((d - d0).days / span if len(points) > 1 else 0.5)
@@ -78,11 +78,20 @@ def chart(points):
     for i in range(5):
         v = top * i / 4
         out.append('<line class="g" x1="%d" x2="%d" y1="%.1f" y2="%.1f"/>' % (L, W - R, Y(v), Y(v)))
-        out.append('<text class="m" font-size="11" x="%d" y="%.1f" text-anchor="end">%d</text>' % (L - 6, Y(v) + 4, v))
-    ticks = sorted({0, len(points) - 1})
+        out.append('<text class="m" font-size="11" x="%d" y="%.1f" text-anchor="end">%d%%</text>' % (L - 6, Y(v) + 4, 25 * i))
+    ticks = range(len(points)) if len(points) <= 8 else sorted({0, len(points) // 2, len(points) - 1})
     for i in ticks:
         out.append('<text class="m" font-size="11" x="%.1f" y="%d" text-anchor="middle">%s</text>' % (X(days[i]), H - 22, points[i]["day"]))
-    series = [("identified", known, "3"), ("reconstructed (all)", done, "2"), ("tested", lambda p: p["tested"], "1")]
+    series = [("identified", known, "3"), ("reconstructed", done, "2"), ("tested", lambda p: p["tested"], "1"),
+              ("byte-matched", lambda p: p.get("matched", 0), "0")]
+    # a series equal to the one before it at every point adds nothing: merge their labels
+    merged = []
+    for s in series:
+        if merged and all(s[1](p) == merged[-1][1](p) for p in points):
+            merged[-1] = (merged[-1][0] + " = " + s[0], merged[-1][1], merged[-1][2])
+        else:
+            merged.append(s)
+    series = merged
     for name, f, col in series:
         pts = " ".join("%.1f,%.1f" % (X(d), Y(f(p))) for d, p in zip(days, points))
         if len(points) > 1: out.append('<polyline class="l s%s" points="%s"/>' % (col, pts))

@@ -8,13 +8,10 @@
 .s0{stroke:#e76624}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>
 <rect class="bg" width="820" height="656" rx="8"/>
-<text x="20" y="26" font-size="15" font-weight="600">BROM: 652/652 functions reconstructed (100.0%, 652 tested), 100.0% of code bytes (43922/43922)</text>
-<text class="m" font-size="11" x="20" y="46">Each tile is a 4 KB band of the ROM (0xFFF00000-0xFFF0FFFF); each cell is one function, sized by its code bytes; byte-matched = identical with ADS 1.2.</text>
+<text x="20" y="26" font-size="15" font-weight="600">BROM: 439/652 functions byte-matched (67.3%), 34.4% of code bytes</text>
+<text class="m" font-size="11" x="20" y="46">652/652 reconstructed, 652 tested. Tiles: 4 KB bands of the ROM; cells: functions sized by code bytes; byte-matched = identical with ADS 1.2.</text>
 <rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">439</tspan></text>
 <rect class="f1" x="178" y="55" width="11" height="11" rx="2"/><text font-size="12" x="194" y="65">tested, not matched <tspan class="m">213</tspan></text>
-<rect class="f2" x="336" y="55" width="11" height="11" rx="2"/><text font-size="12" x="352" y="65">written, untested <tspan class="m">0</tspan></text>
-<rect class="f3" x="494" y="55" width="11" height="11" rx="2"/><text font-size="12" x="510" y="65">named <tspan class="m">0</tspan></text>
-<rect class="f4" x="652" y="55" width="11" height="11" rx="2"/><text font-size="12" x="668" y="65">unidentified <tspan class="m">0</tspan></text>
 <g><title>0xFFF05000: 44 of 44 functions reconstructed</title>
 <rect class="f1 sep1" x="21.0" y="88.0" width="53.8" height="40.3"><title>FFF05FDC brom_rcLoad, 412 bytes, tested</title></rect>
 <rect class="f1 sep1" x="74.8" y="88.0" width="51.7" height="40.3"><title>FFF05178 brom_certCheck, 396 bytes, tested</title></rect>
@@ -702,5 +699,17 @@
 <rect class="f0 sep1" x="792.9" y="390.9" width="6.1" height="10.4"><title>FFF0B1DC __rt_div0, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="792.9" y="401.3" width="6.1" height="1.7"><title>FFF0B26C __call_via_r2, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 </g>
-<text x="20" y="430" font-size="13" font-weight="600">Largest functions still unidentified (bytes)</text>
+<text x="20" y="430" font-size="13" font-weight="600">Largest functions not yet byte-matched (bytes, ADS match score)</text>
+<text class="m" font-size="11" x="20" y="457">FFF006D4</text><text font-size="11" x="86" y="457">snand_voteInfo</text><rect class="f1" x="250" y="448" width="420.0" height="9" rx="2"/><text font-size="11" x="676.0" y="457">562, 62%</text>
+<text class="m" font-size="11" x="20" y="474">FFF0786C</text><text font-size="11" x="86" y="474">brom_rsaMontMul</text><rect class="f1" x="250" y="465" width="379.6" height="9" rx="2"/><text font-size="11" x="635.6" y="474">508, 28%</text>
+<text class="m" font-size="11" x="20" y="491">FFF067E8</text><text font-size="11" x="86" y="491">brom_sigVerifyEx</text><rect class="f1" x="250" y="482" width="369.2" height="9" rx="2"/><text font-size="11" x="625.2" y="491">494, 43%</text>
+<text class="m" font-size="11" x="20" y="508">FFF07C4C</text><text font-size="11" x="86" y="508">brom_sha1Block</text><rect class="f1" x="250" y="499" width="367.7" height="9" rx="2"/><text font-size="11" x="623.7" y="508">492, 10%</text>
+<text class="m" font-size="11" x="20" y="525">FFF027B2</text><text font-size="11" x="86" y="525">msdc_parseCsd</text><rect class="f1" x="250" y="516" width="343.8" height="9" rx="2"/><text font-size="11" x="599.8" y="525">460, 85%</text>
+<text class="m" font-size="11" x="20" y="542">FFF0A3B2</text><text font-size="11" x="86" y="542">brom_imgVerifyAll</text><rect class="f1" x="250" y="533" width="343.8" height="9" rx="2"/><text font-size="11" x="599.8" y="542">460, 86%</text>
+<text class="m" font-size="11" x="20" y="559">FFF075BE</text><text font-size="11" x="86" y="559">brom_rsaExp</text><rect class="f1" x="250" y="550" width="324.3" height="9" rx="2"/><text font-size="11" x="580.3" y="559">434, 49%</text>
+<text class="m" font-size="11" x="20" y="576">FFF0130C</text><text font-size="11" x="86" y="576">snand_read</text><rect class="f1" x="250" y="567" width="312.4" height="9" rx="2"/><text font-size="11" x="568.4" y="576">418, 51%</text>
+<text class="m" font-size="11" x="20" y="593">FFF070F4</text><text font-size="11" x="86" y="593">brom_rsaQuotDigit</text><rect class="f1" x="250" y="584" width="312.4" height="9" rx="2"/><text font-size="11" x="568.4" y="593">418, 40%</text>
+<text class="m" font-size="11" x="20" y="610">FFF05FDC</text><text font-size="11" x="86" y="610">brom_rcLoad</text><rect class="f1" x="250" y="601" width="307.9" height="9" rx="2"/><text font-size="11" x="563.9" y="610">412, 75%</text>
+<text class="m" font-size="11" x="20" y="627">FFF00B32</text><text font-size="11" x="86" y="627">snand_readHeader</text><rect class="f1" x="250" y="618" width="303.4" height="9" rx="2"/><text font-size="11" x="559.4" y="627">406, 85%</text>
+<text class="m" font-size="11" x="20" y="644">FFF05178</text><text font-size="11" x="86" y="644">brom_certCheck</text><rect class="f1" x="250" y="635" width="295.9" height="9" rx="2"/><text font-size="11" x="551.9" y="644">396, 63%</text>
 </svg>

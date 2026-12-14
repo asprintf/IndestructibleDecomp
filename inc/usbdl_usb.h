@@ -36,12 +36,18 @@
 #define USBDL_PARAM_F_TIMEOUT_C4   (0x080)  /* +88 valid                    */
 #define USBDL_PARAM_F_TIMEOUT_C8   (0x100)  /* +92 valid                    */
 
+/* Log text; copied as a whole (a structure assignment).  [dump] size */
+typedef struct
+{
+   kal_char   text[64];
+} usbdl_msg_t;
+
 typedef struct
 {
    kal_uint32 unk_00[2];            /* +0x00 [unknown]                      */
    kal_uint32 flags;                /* +0x08                                */
    kal_uint32 timeout_cc;           /* +0x0C                                */
-   kal_char   msg[64];              /* +0x10 replacement log text           */
+   usbdl_msg_t msg;                 /* +0x10 replacement log text           */
    kal_uint8  unk_50;               /* +0x50 [unknown]                      */
    kal_uint8  byte_51;              /* +0x51 (81)                           */
    kal_uint8  mode;                 /* +0x52 (82)                           */
@@ -75,7 +81,7 @@ typedef struct
 } usbdl_state_t;
 
 #define USBDL_STATE_ADDR   (0x700040B4)
-#define g_usbdl_state      (*(volatile usbdl_state_t *)USBDL_STATE_ADDR)
+extern usbdl_state_t g_usbdl_state;            /* USBDL_STATE_ADDR */
 
 #define USBDL_START_CMD          ((const kal_uint8 *)0xFFF0B478)   /* A0 0A 50 05, ROM data */
 #define USBDL_INFO_FNS           (0xFFF0B47C)   /* two ROM function pointers */
@@ -83,8 +89,8 @@ typedef struct
 
 /* Event log: optional ring of 64 records of 12 bytes plus a 16-bit index at
  * +768, adopted when the block at 0x70004F40 carries "USBD" "LDBG". [dump] */
-#define g_usbdl_evt_seq          (*(volatile kal_uint32 *)0x700040E0)
-#define g_usbdl_evt_log          (*(kal_uint8 *volatile *)0x700040E4)
+extern kal_uint32 g_usbdl_evt_seq;             /* 0x700040E0 */
+extern kal_uint8 *g_usbdl_evt_log;             /* 0x700040E4 */
 #define USBDL_EVT_SIG_ADDR       (0x70004F40)
 #define USBDL_EVT_SIG0           (0x44425355)   /* "USBD" */
 #define USBDL_EVT_SIG1           (0x4742444C)   /* "LDBG" */

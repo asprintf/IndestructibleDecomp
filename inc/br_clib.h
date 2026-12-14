@@ -73,15 +73,15 @@ extern void          __rt_div0(void);                                       /* 0
 /* Texts of the default signal handler, in the ROM.  [dump] addresses */
 #define BROM_SIG_COUNT            (13)
 #define BROM_SIG_MSG_LEN          (23)
-#define BROM_SIG_MSG              ((const kal_char *)0xFFF0BE5C)   /* 13 x 23 bytes, signals 1..13 */
-#define BROM_SIG_EMPTY            ((const kal_char *)0xFFF0B310)
-#define BROM_SIG_FPE_INVALID      ((const kal_char *)0xFFF0B318)
-#define BROM_SIG_FPE_DIV0         ((const kal_char *)0xFFF0B330)
-#define BROM_SIG_FPE_OVERFLOW     ((const kal_char *)0xFFF0B340)
-#define BROM_SIG_FPE_UNDERFLOW    ((const kal_char *)0xFFF0B34C)
-#define BROM_SIG_FPE_INEXACT      ((const kal_char *)0xFFF0B358)
-#define BROM_SIG_HEAP_BAD         ((const kal_char *)0xFFF0B368)
-#define BROM_SIG_UNKNOWN          ((const kal_char *)0xFFF0B380)
+extern const kal_char BROM_SIG_MSG[];                   /* 0xFFF0BE5C: 13 x 23 bytes, signals 1..13 */
+extern const kal_char BROM_SIG_EMPTY[];                 /* 0xFFF0B310 */
+extern const kal_char BROM_SIG_FPE_INVALID[];           /* 0xFFF0B318 */
+extern const kal_char BROM_SIG_FPE_DIV0[];              /* 0xFFF0B330 */
+extern const kal_char BROM_SIG_FPE_OVERFLOW[];          /* 0xFFF0B340 */
+extern const kal_char BROM_SIG_FPE_UNDERFLOW[];         /* 0xFFF0B34C */
+extern const kal_char BROM_SIG_FPE_INEXACT[];           /* 0xFFF0B358 */
+extern const kal_char BROM_SIG_HEAP_BAD[];              /* 0xFFF0B368 */
+extern const kal_char BROM_SIG_UNKNOWN[];               /* 0xFFF0B380 */
 
 typedef kal_uint64 (*brom_via_fn_t)();
 

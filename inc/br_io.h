@@ -43,14 +43,19 @@ typedef struct
 } brom_io_t;
 
 #define BROM_IO_ADDR      (0x70004558)
-#define g_brom_io         (*(volatile brom_io_t *)BROM_IO_ADDR)
+extern volatile brom_io_t g_brom_io;                   /* BROM_IO_ADDR */
+
+/* g_brom_io.drain as the other files see it: the ROM's callers outside
+ * br_io load 0x70004568 on its own, so it was a global of its own (br_io
+ * reaches it from its data-area base).  [dump] */
+extern brom_drain_fn g_brom_io_drain;           /* 0x70004568 */
 
 #define BROM_IO_UART      (0)
 #define BROM_IO_USB       (1)
 #define BROM_IO_NO_TIMEOUT (-1)          /* timeout argument of every read/write call  [dump] */
 #define BROM_UART_BAUD    (115200)       /* set when the UART transport is selected  [dump] */
 
-extern void       brom_selectTransport(kal_uint32 kind);                 /* sub_FFF08A16 */
+extern void       brom_selectTransport(kal_uint8 kind);                  /* sub_FFF08A16 */
 extern kal_uint8  brom_recvByte(void);                                  /* sub_FFF08A54 */
 extern void       brom_sendByte(kal_uint8 value, kal_int32 flush);      /* sub_FFF08A6A */
 extern kal_uint16 brom_recvWord16(void);                                /* sub_FFF08A8A */

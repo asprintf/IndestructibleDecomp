@@ -30,6 +30,6 @@ extern void     brom_haltIfMpuEnabled(void);      /* sub_FFF00140 */
 extern void     brom_main(void);             /* sub_FFF08148 */
 
 /* Not reconstructed yet: provided by the ROM itself (tests/run.sh). */
-extern kal_int32 brom_selectTransport(kal_int32 mode);   /* sub_FFF08A16 */
+/* brom_selectTransport: see br_io.h */
 
 #endif /* __BR_MAIN_H__ */

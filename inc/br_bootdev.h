@@ -30,6 +30,7 @@
 #include "br_sw_types.h"
 #include "br_header_block.h"
 #include "br_shared_flash_drv.h"
+#include "br_range.h"
 
 /* Entry of the device list (ROM 0xFFF0BE24, ended by type 10): when a
  * device's driver calls brom_bdevSelect, the mask of the devices still to
@@ -41,7 +42,7 @@ typedef struct
    kal_uint16 mask;
 } brom_bdev_sel_t;
 
-#define BROM_BDEV_LIST           ((const brom_bdev_sel_t *)0xFFF0BE24)
+extern const brom_bdev_sel_t BROM_BDEV_LIST[];          /* 0xFFF0BE24 */
 #define BROM_BDEV_MASK_DEFAULT   (0x302)    /* types 1, 8, 9  [dump] */
 
 /* Boot level, at 0x70004668: a device is tried only when its min_level is
@@ -53,7 +54,7 @@ typedef struct
    kal_uint32 max_level;                    /* 0x7000466C highest min_level of the devices */
 } brom_bootlevel_t;
 
-#define g_brom_bootlevel         (*(brom_bootlevel_t *)0x70004668)
+extern brom_bootlevel_t g_brom_bootlevel;               /* 0x70004668 */
 
 /* Devices that may be tried, at 0x70004674.  [dump] */
 typedef struct
@@ -63,8 +64,8 @@ typedef struct
    const brom_bdev_sel_t *list;             /* 0x70004678 */
 } brom_bdevsel_t;
 
-#define g_brom_bdevsel           (*(brom_bdevsel_t *)0x70004674)
-#define g_brom_bdev_type         (*(volatile kal_uint8 *)0x7000408D)   /* last brom_bdevSelect */
+extern brom_bdevsel_t g_brom_bdevsel;                   /* 0x70004674 */
+extern kal_uint8 g_brom_bdev_type;             /* 0x7000408D: last brom_bdevSelect */
 
 /* Callbacks for the header read and the load, kept across a reset of the
  * state below; cb_type: the device type they are for (10: none).  [dump] */
@@ -77,16 +78,30 @@ typedef struct
    brom_bdev_cb_t          load_cb;         /* +0x0C */
 } brom_bdev_keep_t;
 
+/* Loaded image ranges the memory commands may access (src/br_cmd.c),
+ * cleared as a whole by brom_imgScrub.  [dump] */
+#define BROM_IMG_MAX             (8)
+
+typedef struct
+{
+   brom_range_t      range[BROM_IMG_MAX];   /* +0x00 0x700064E4 */
+   kal_uint32        hash[BROM_IMG_MAX][2]; /* +0x40 0x70006524 descriptor words +8, +12 */
+   kal_uint32        count;                 /* +0x80 0x70006564 */
+} brom_img_ranges_t;
+
 /* Boot device state, 0xC4 bytes at 0x700064D4 (cleared by
- * brom_bdevResetState, except keep).  The middle holds the image ranges
- * (br_imgrange.h) and g_brom_bootimg (br_bootimg.h); the three record
- * pointers are that structure's desc, desc2 and the next word.  [dump] */
+ * brom_bdevResetState, except keep).  rec_boot, rec_type* and rec_kind9 are
+ * the boot image information read by br_bootimg.c.  [dump] */
 typedef struct
 {
    brom_bdev_keep_t  keep;                  /* +0x00 0x700064D4 */
-   kal_uint8         unk_10[0x84];
+   brom_img_ranges_t img;                   /* +0x10 0x700064E4 */
    brom_bdev_rec_t  *rec_boot;              /* +0x94 0x70006568 kind 1  */
-   kal_uint8         unk_98[0x14];
+   void             *rec_type0;             /* +0x98 records of types 0, 2, 7 and 8 */
+   void             *rec_type2;             /* +0x9C in the loaded image (set by    */
+   void             *rec_type7;             /* +0xA0 brom_imgVerifyRec)             */
+   void             *rec_type8;             /* +0xA4 */
+   kal_uint32        unk_a8;
    brom_bdev_rec_t  *rec_kind9;             /* +0xAC 0x70006580 kind 9  */
    const kal_uint8  *patch_fi;              /* +0xB0 0x70006584 sections of the checked kind-9 */
    const kal_uint8  *patch_s14;             /* +0xB4                image (brom_patchCheck) */
@@ -96,7 +111,7 @@ typedef struct
 } brom_bdev_state_t;
 
 #define BROM_BDEV_STATE_ADDR     (0x700064D4)
-#define g_brom_bdev_state        (*(brom_bdev_state_t *)BROM_BDEV_STATE_ADDR)
+extern brom_bdev_state_t g_brom_bdev_state;             /* BROM_BDEV_STATE_ADDR */
 
 /* Time stamp ids.  [dump] */
 #define BROM_TS_BDEV_OPEN        (10)

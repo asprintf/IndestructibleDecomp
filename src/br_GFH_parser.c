@@ -16,7 +16,8 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF099D0 .. 0xFFF09A9B
+ *   ROM 0xFFF099D0 .. 0xFFF09A9B, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends)
  *   File name: [hint]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -103,7 +104,6 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
 
    return BROM_IMG_ERR_NOT_FOUND;
 }
-
 /**********************************************************
 Description : First section of a type.
 Input       : img, type, out
@@ -114,7 +114,6 @@ kal_uint32 brom_imgFindFirst(const kal_uint8 *img, kal_uint32 type, const kal_ui
 {
    return brom_imgFindSection(img, 0, type, out, 0);
 }
-
 /**********************************************************
 Description : index-th section of a type, with a checked output pointer.
 Input       : img, type, out -- set to NULL first; index

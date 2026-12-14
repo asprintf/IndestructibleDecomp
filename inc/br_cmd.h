@@ -84,15 +84,33 @@
 #define BROM_BAUD_MAX              (921600)
 
 /* Command state in SRAM, cleared by brom_cmdInit.  [dump] addresses, names [guess] */
-#define g_brom_cmd_wrote           (*(volatile kal_uint8 *)0x7000456C)   /* set by every write command */
-#define BROM_CMD_STATE_ADDR        (0x70004574)
-#define BROM_CMD_STATE_SIZE        (0xF4)
-#define g_brom_block_count         (*(volatile kal_uint32 *)0x70004574)
-#define g_brom_block_ranges        ((const brom_range_t *)0x70004618)     /* BROM_BLOCK_MAX entries */
+extern kal_uint8 g_brom_cmd_wrote;             /* 0x7000456C: set by every write command */
 #define BROM_BLOCK_MAX             (10)
-#define g_brom_me_id               ((const kal_uint8 *)0x70004548)        /* 16 bytes */
+
+/* Download-agent block (SEND_DA).  [dump] */
+typedef struct
+{
+   kal_uint32 addr;
+   kal_uint32 len;
+   kal_uint32 code_end;     /* addr + len - sig_len */
+   kal_uint32 sig_len;
+} brom_da_block_t;
+
+/* One object at 0x70004574, 0xF4 bytes: the code addresses the block list
+ * from its start (count + 0xA4).  [dump] */
+typedef struct
+{
+   kal_uint32               block_count;                   /* +0x00 */
+   brom_da_block_t          da_blocks[BROM_BLOCK_MAX];     /* +0x04 */
+   brom_range_t             block_ranges[BROM_BLOCK_MAX];  /* +0xA4 */
+} brom_cmd_state_t;
+
+extern brom_cmd_state_t g_brom_cmd_state;               /* 0x70004574 */
+#define g_brom_block_count         (g_brom_cmd_state.block_count)
+#define g_brom_block_ranges        ((const brom_range_t *)g_brom_cmd_state.block_ranges)
+extern const kal_uint8 g_brom_me_id[];                  /* 0x70004548: 16 bytes */
 #define BROM_ME_ID_LEN             (16)
-#define g_brom_log_len             (*(volatile kal_uint32 *)0x70004518)   /* g_brom_log.used */
+extern kal_uint32 g_brom_log_len;              /* 0x70004518: g_brom_log.used */
 
 /* GET_TARGET_CONFIG bits.  Bit values [dump]; meanings from the public
  * protocol [guess]: 1 secure boot, 2 SLA, 4 DAA. */

@@ -69,7 +69,7 @@ typedef struct
 } sfnor_pins_t;
 
 #define SFNOR_PINS_ADDR          (0x700040A8)
-#define g_sfnor_pins             (*(volatile sfnor_pins_t *)SFNOR_PINS_ADDR)
+extern sfnor_pins_t g_sfnor_pins;              /* SFNOR_PINS_ADDR */
 
 extern kal_uint32 sfnor_init(void);                                                    /* sub_FFF02F44 */
 extern kal_uint32 sfnor_deinit(void);                                                  /* sub_FFF02F4E */

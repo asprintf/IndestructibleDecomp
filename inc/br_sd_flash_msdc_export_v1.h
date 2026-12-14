@@ -176,8 +176,8 @@ typedef struct
 #define MSDC_CTX_ADDR            (0x70004C38)
 #define MSDC_REQ_ADDR            (0x70004098)
 #define MSDC_BUF_ADDR            (0x70004A38)
-#define g_msdc_retry             (*(volatile kal_uint8 *)0x70004094)    /* 1: retry slowly */
-#define g_msdc_level             (*(volatile kal_uint32 *)0x70004668)   /* boot level      */
+extern kal_uint8 g_msdc_retry;                 /* 0x70004094: 1: retry slowly */
+extern kal_uint32 g_msdc_level;                /* 0x70004668: boot level */
 #define MSDC_LEVEL_SHIFT         (19)       /* each level 512 KB further on the card */
 
 /* Controller registers.  [dump] addresses, names [guess] */

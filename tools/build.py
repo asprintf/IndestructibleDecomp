@@ -17,7 +17,7 @@ Linked with armlink; old ADS ELF marks Thumb code with $t mapping symbols, not w
 usage: build.py OUTDIR [--cc auto|ads|gcc] [--keep-objs]
        writes OUTDIR/recon.elf and OUTDIR/recon.elf.bin; prints the compiler used
 """
-import argparse, os, shutil, subprocess, sys
+import argparse, os, re, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -44,11 +44,20 @@ SCATTER = """LR_RECON %s
     {
         rand.o (+ZI)
     }
-}
+%s}
+"""
+# a C file that defines data objects of decomp/data_syms.tsv: its zero-initialised data area at
+# the lowest of their addresses (the area holds them in definition order, as in the ROM)
+DATA_REGION = """    ER_DATA_%s 0x%08X UNINIT
+    {
+        %s.o (+ZI)
+    }
 """
 GCC = "arm-none-eabi-gcc"
+# -fcommon: a data object a C file defines without a value merges into its absolute ROM address
+# from rom_syms.S
 GCC_FLAGS = ["-std=gnu89", "-Os", "-Wall", "-Wextra", "-march=armv5te", "-mthumb", "-mthumb-interwork",
-             "-ffreestanding", "-fno-builtin", "-nostdlib", "-nostartfiles"]
+             "-fcommon", "-ffreestanding", "-fno-builtin", "-nostdlib", "-nostartfiles"]
 
 
 def find_ads():
@@ -138,10 +147,24 @@ def build_ads(ads, out, keep):
                    + [s for s, _ in armasm if s != "lib_refs"], check=True, cwd=ROOT)
     elf = out / "recon.elf"
     scat = out / "recon.scat"
-    scat.write_text(SCATTER % (CODE_BASE, CODE_BASE))
+    sys.path.insert(0, str(ROOT / "tools"))
+    import gen_rom_syms
+    addr = gen_rom_syms.data_syms(); defs = gen_rom_syms.c_data_defs()
+    files = {}
+    for n, f in defs.items():
+        files.setdefault(f, []).append(addr[n])
+    scat.write_text(SCATTER % (CODE_BASE, CODE_BASE, "".join(
+        DATA_REGION % (Path(f).stem, min(a), Path(f).stem) for f, a in sorted(files.items()))))
     run([ads["armlink"], "-scatter", str(scat), "-entry", CODE_BASE, "-noremove", "-o", str(elf)]
         + [str(o) for o in objs.values()] + [str(o) for _, o in armasm] + [str(syms), ads["lib"]], "armlink")
     run([ads["fromelf"], "-nodebug", "-bin", "-o", str(elf) + ".bin", str(elf)], "fromelf")
+    if defs:                                # each C-defined data object must sit at its ROM address
+        syms = subprocess.run([ads["fromelf"], "-s", str(elf)], capture_output=True, text=True).stdout
+        got = {m.group(1): int(m.group(2), 16) for m in re.finditer(r"^\s*\d+\s+(\w+)\s+(0x[0-9a-fA-F]+)", syms, re.M)}
+        bad = ["%s at 0x%08X, ROM 0x%08X" % (n, got.get(n, 0), addr[n]) for n in sorted(defs) if got.get(n) != addr[n]]
+        if bad:
+            sys.exit("build: data not at its ROM address (definition order or a missing entry in"
+                     " decomp/data_syms.tsv):\n  " + "\n  ".join(bad))
     if not keep:
         for o in list(objs.values()) + [o for _, o in armasm]: o.unlink()
 

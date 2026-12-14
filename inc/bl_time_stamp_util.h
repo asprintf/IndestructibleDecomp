@@ -65,7 +65,7 @@ typedef struct
 } ts_ctrl_t;
 
 #define TS_CTRL_ADDR       (0x70004764)
-#define g_ts_ctrl          (*(volatile ts_ctrl_t *)TS_CTRL_ADDR)
+extern ts_ctrl_t g_ts_ctrl;                             /* TS_CTRL_ADDR */
 
 extern void       bl_timeStampClear(ts_table_t *table);               /* sub_FFF00578 */
 extern void       bl_timeStampInit(void);                              /* sub_FFF00590 */

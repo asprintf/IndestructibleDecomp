@@ -44,13 +44,17 @@ typedef struct
    kal_uint32 seq;                          /* 0x7000451C error record counter        */
    kal_uint32 kind;                         /* 0x70004520 BROM_LOG_KIND_*             */
    kal_char   line[BROM_LOG_LINE_SIZE];     /* 0x70004524 record being formatted      */
-   kal_uint32 status;                       /* 0x7000453C boot status / error code    */
-   kal_uint32 status_detail;                /* 0x70004540                             */
 } brom_log_t;
 
 #define BROM_LOG_ADDR          (0x70004514)
-#define g_brom_log             (*(volatile brom_log_t *)BROM_LOG_ADDR)
-#define g_brom_log_buf         ((kal_char *)BROM_LOG_BUF_ADDR)
+extern brom_log_t g_brom_log;                  /* BROM_LOG_ADDR */
+extern kal_char g_brom_log_buf[];                       /* BROM_LOG_BUF_ADDR */
+
+/* Boot status / error code right after the log record; its detail word
+ * (0x70004540) is g_brom_bdev_detail (boot-device detail code).  Separate globals: the ROM loads each
+ * address on its own.  [dump] */
+extern kal_uint32 g_brom_status;               /* 0x7000453C */
+extern kal_uint32 g_brom_bdev_detail;          /* 0x70004540 */
 
 /* Error codes seen with brom_logError.  [dump] values, meaning [guess] */
 #define BROM_ERR_BOOTCFG_WAIT  (0x1014)   /* ready bit not seen within 1000 us       */

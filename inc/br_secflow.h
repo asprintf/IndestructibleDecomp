@@ -91,31 +91,31 @@ typedef struct
 #define BROM_DEC_ERR_NOT_ALLOWED (0x7008)
 
 /* Security state in SRAM.  [dump] addresses, names [guess] */
-#define g_brom_cert_img          (*(volatile kal_uint32 *)0x70004218)
-#define g_brom_cert_len          (*(volatile kal_uint32 *)0x7000421C)
-#define g_brom_auth_img          (*(volatile kal_uint32 *)0x70004224)
-#define g_brom_auth_len          (*(volatile kal_uint32 *)0x70004228)
-#define g_brom_chal_idx          (*(volatile kal_uint32 *)0x7000422C)
-#define BROM_CHAL_BUF            ((kal_uint8 *)0x700042A0)   /* 4 x 16 bytes */
+extern kal_uint32 g_brom_cert_img;             /* 0x70004218 */
+extern kal_uint32 g_brom_cert_len;             /* 0x7000421C */
+extern kal_uint32 g_brom_auth_img;             /* 0x70004224 */
+extern kal_uint32 g_brom_auth_len;             /* 0x70004228 */
+extern kal_uint32 g_brom_chal_idx;             /* 0x7000422C */
+extern kal_uint8 BROM_CHAL_BUF[];                       /* 0x700042A0: 4 x 16 bytes */
 #define BROM_CHAL_KEY            (0x700042E0)                /* 32 bytes, loaded into the key registers */
 #define BROM_CHAL_E              (0x70004300)
 #define BROM_CHAL_F              (0x70004310)
 #define BROM_CHAL_G              (0x70004320)
-#define g_brom_rnd_pool          ((volatile kal_uint32 *)0x70004330)   /* 32 words */
-#define g_brom_rc_img            (*(volatile kal_uint32 *)0x700043B0)
-#define g_brom_rc_len            (*(volatile kal_uint32 *)0x700043B4)
-#define g_brom_cert_ok           ((volatile kal_uint32 *)0x700051C8)   /* 2 magic words */
-#define g_brom_agbd_ok           ((volatile kal_uint32 *)0x700051D0)   /* 2 magic words, image */
+extern kal_uint32 g_brom_rnd_pool[];           /* 0x70004330: 32 words */
+extern kal_uint32 g_brom_rc_img;               /* 0x700043B0 */
+extern kal_uint32 g_brom_rc_len;               /* 0x700043B4 */
+extern kal_uint32 g_brom_cert_ok[];            /* 0x700051C8: 2 magic words */
+extern kal_uint32 g_brom_agbd_ok[];            /* 0x700051D0: 2 magic words, image */
 #define BROM_CERT_OK0            (0x3B6C243C)
 #define BROM_CERT_OK1            (0x0F843E0A)
 #define BROM_AGBD_OK0            (0x51E85825)
 #define BROM_AGBD_OK1            (0x97588CC0)
 
 /* Buffer for public-key results, a ROM word (0x700060B8).  [dump] */
-#define BROM_SEC_OUTBUF          (*(kal_uint8 *const *)0xFFF0B4E4)
+extern kal_uint8 *const BROM_SEC_OUTBUF;                /* 0xFFF0B4E4 */
 #define BROM_SEC_OUTBUF_LEN      (256)
 /* Passed to the EPP code as its fourth argument.  [dump] address, contents [unknown] */
-#define BROM_EPP_ARG_TABLE       ((const void *)0xFFF0BD94)
+extern const kal_uint32 BROM_EPP_ARG_TABLE[];                /* 0xFFF0BD94 */
 #define BROM_RANGE_MASK_LOAD     (0x19F)
 
 /* Counter block.  [dump] registers (16 bit), meaning [guess] */
@@ -155,7 +155,7 @@ typedef struct
 } brom_rc_t;
 
 #define BROM_RC_ADDR             (0x700051DC)
-#define g_brom_rc                (*(brom_rc_t *)BROM_RC_ADDR)
+extern brom_rc_t g_brom_rc;                             /* BROM_RC_ADDR */
 #define BROM_RC_MAGIC0           (0x495F4352)   /* "RC_I" */
 #define BROM_RC_MAGIC1           (0x0054494E)   /* "NIT" */
 #define BROM_RC_LOADED           (1)

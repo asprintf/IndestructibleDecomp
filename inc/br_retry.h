@@ -47,13 +47,13 @@ typedef struct
 } brom_retry_t;
 
 #define BROM_RETRY_ADDR         (0x700061B8)
-#define g_brom_retry            (*(volatile brom_retry_t *)BROM_RETRY_ADDR)
+extern brom_retry_t g_brom_retry;              /* BROM_RETRY_ADDR */
 
 /* Retry allowed (.data, initial value 1).  [dump] */
-#define g_brom_retry_enable     (*(volatile kal_uint8 *)0x7000408C)
+extern kal_uint8 g_brom_retry_enable;   /* 0x7000408C */
 
 /* Delay timer: start tick and duration, 0/0 = not started.  [dump] */
-#define g_brom_retry_timer      ((volatile kal_uint32 *)0x7000450C)
+extern kal_uint32 g_brom_retry_timer[];        /* 0x7000450C */
 
 extern kal_uint8  brom_retryCount(void);          /* sub_FFF082CC */
 extern kal_bool   brom_retryArmed(void);          /* sub_FFF082D2 */

@@ -15,12 +15,10 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF03F0C .. 0xFFF04382, 0xFFF04DF8
+ *   ROM 0xFFF03F0C .. 0xFFF0436F, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends)
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *   The ROM writes some CSRs twice in a row and reads the interrupt
- *   status registers once after power-up without using the values;
- *   both are kept.
  *
  *============================================================================
  ****************************************************************************/
@@ -46,16 +44,17 @@ void usbhw_assert(kal_uint32 ep, kal_uint32 dir, kal_uint32 line)
    (void)dir;
    (void)line;
 }
-
 /**********************************************************
 Description : Forget all interrupt callbacks and halt flags.
-Input       : None
+Input       : unused -- the caller passes 0
 Output      : None
 Assumptions : was sub_FFF03F0E (0xFFF03F0E).
 ***********************************************************/
-void usbhw_resetCallbacks(void)
+void usbhw_resetCallbacks(kal_uint32 unused)
 {
    kal_uint32 i;
+
+   (void)unused;
 
    g_usbhw_suspended = 0;
    g_usbhw_reset_cb  = 0;
@@ -73,7 +72,6 @@ void usbhw_resetCallbacks(void)
       USBHW_RX_HALT(i + 1) = 0;
    }
 }
-
 /**********************************************************
 Description : Clear the suspend flag and all halt flags.
 Input       : None
@@ -96,7 +94,6 @@ void usbhw_clearHalts(void)
       USBHW_RX_HALT(i + 1) = 0;
    }
 }
-
 /**********************************************************
 Description : Install an interrupt callback.
 Input       : kind -- USBHW_CB_RESET / _EP0 / _TX / _RX, others ignored
@@ -107,26 +104,27 @@ Assumptions : was sub_FFF03F66 (0xFFF03F66).
 ***********************************************************/
 void usbhw_setCallback(kal_uint32 kind, kal_uint32 ep, usbhw_cb_t fn)
 {
-   if (USBHW_CB_RESET == kind)
+   switch (kind)
    {
-      g_usbhw_reset_cb = fn;
-   }
-   else if (USBHW_CB_EP0 == kind)
-   {
-      g_usbhw_ep0_cb = fn;
-   }
-   else if (USBHW_CB_TX == kind)
-   {
-      usbhw_assert(ep, 0, 0xC0);
-      USBHW_TX_CB(ep) = fn;
-   }
-   else if (USBHW_CB_RX == kind)
-   {
-      usbhw_assert(ep, 1, 0xC4);
-      USBHW_RX_CB(ep) = fn;
+      case USBHW_CB_RESET:
+         g_usbhw_reset_cb = fn;
+         break;
+
+      case USBHW_CB_EP0:
+         g_usbhw_ep0_cb = fn;
+         break;
+
+      case USBHW_CB_TX:
+         usbhw_assert(ep, 0, 0xC0);
+         USBHW_TX_CB(ep) = fn;
+         break;
+
+      case USBHW_CB_RX:
+         usbhw_assert(ep, 1, 0xC4);
+         USBHW_RX_CB(ep) = fn;
+         break;
    }
 }
-
 /**********************************************************
 Description : Halt flag of an endpoint.
 Input       : ep, dir -- 0 = TX (IN), otherwise RX (OUT)
@@ -144,7 +142,6 @@ kal_uint8 usbhw_isHalted(kal_uint32 ep, kal_uint32 dir)
 
    return USBHW_RX_HALT(ep);
 }
-
 /**********************************************************
 Description : Switch bit 0 of the PHY control register.
 Input       : on -- 1 sets the bit, anything else clears it
@@ -163,7 +160,6 @@ void usbhw_setPullup(kal_uint32 on)
       DRV_WriteReg8(USB_PHY_CTRL, (DRV_Reg8(USB_PHY_CTRL) >> 1) << 1);
    }
 }
-
 /**********************************************************
 Description : Power the USB block up or down.
 Input       : on -- 0 = down, otherwise up
@@ -195,7 +191,6 @@ void usbhw_power(kal_uint32 on)
       brom_ftabCall5(0);
    }
 }
-
 /**********************************************************
 Description : Call entry 6 of the function table (usbhw_power).
 Input       : on
@@ -206,7 +201,6 @@ void usbhw_powerViaTable(kal_uint32 on)
 {
    ((usbhw_power_fn)g_brom_func_table->fn2_7[4])(on);
 }
-
 /**********************************************************
 Description : Set the pull-up bit.
 Input       : None
@@ -217,7 +211,6 @@ void usbhw_pullupOn(void)
 {
    usbhw_setPullup(1);
 }
-
 /**********************************************************
 Description : Write 0x11 to the POWER register.
 Input       : None
@@ -228,7 +221,6 @@ void usbhw_setPowerReg(void)
 {
    DRV_WriteReg8(USB_POWER, 0x11);
 }
-
 /**********************************************************
 Description : Enable the EP0 interrupt.
 Input       : None
@@ -239,7 +231,6 @@ void usbhw_enableEp0Intr(void)
 {
    DRV_WriteReg8(USB_INTRTXE, DRV_Reg8(USB_INTRTXE) | 1);
 }
-
 /**********************************************************
 Description : Disable all endpoint interrupts, enable the bus events
               suspend/resume/reset.
@@ -255,7 +246,6 @@ void usbhw_resetIntrEnables(void)
    DRV_WriteReg8(USB_INTRUSBE, 0);
    DRV_WriteReg8(USB_INTRUSBE, 7);
 }
-
 /**********************************************************
 Description : Re-initialise the controller after a bus reset.
 Input       : None
@@ -270,7 +260,6 @@ void usbhw_reinit(void)
    usbhw_resetIntrEnables();
    usbhw_enableEp0Intr();
 }
-
 /**********************************************************
 Description : Program the function address.
 Input       : addr, defer -- nothing is written unless defer == 0
@@ -284,7 +273,6 @@ void usbhw_setAddress(kal_uint32 addr, kal_uint32 defer)
       DRV_WriteReg8(USB_FADDR, addr);
    }
 }
-
 /**********************************************************
 Description : Configure a TX (IN) endpoint.
 Input       : ep, maxp -- max packet size, type -- unused
@@ -298,7 +286,6 @@ void usbhw_cfgTxEp(kal_uint32 ep, kal_uint32 maxp, kal_uint32 type)
    DRV_WriteReg8(USB_TXCSR, 0x48);
    DRV_WriteReg8(USB_TXMAXP, maxp);
 }
-
 /**********************************************************
 Description : Configure an RX (OUT) endpoint.
 Input       : ep, maxp -- max packet size, type -- unused
@@ -312,7 +299,6 @@ void usbhw_cfgRxEp(kal_uint32 ep, kal_uint32 maxp, kal_uint32 type)
    DRV_WriteReg8(USB_RXCSR, 0x90);
    DRV_WriteReg8(USB_RXMAXP, maxp);
 }
-
 /**********************************************************
 Description : Enable or disable a TX endpoint and its interrupt.
 Input       : ep, type -- unused, disable -- 1 disables
@@ -342,7 +328,6 @@ void usbhw_txEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable)
       DRV_WriteReg8(USB_INTRTXE, DRV_Reg8(USB_INTRTXE) | bit);
    }
 }
-
 /**********************************************************
 Description : Enable or disable an RX endpoint and its interrupt.
 Input       : ep, type -- unused, disable -- 1 disables
@@ -372,7 +357,6 @@ void usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable)
       DRV_WriteReg8(USB_INTRRXE, DRV_Reg8(USB_INTRRXE) | bit);
    }
 }
-
 /**********************************************************
 Description : Read bytes from an endpoint FIFO.
 Input       : ep, count, buf
@@ -401,7 +385,6 @@ void usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf)
       count = (kal_uint16)(count - 1);
    }
 }
-
 /**********************************************************
 Description : Write bytes into an endpoint FIFO.
 Input       : ep, count, buf
@@ -429,14 +412,13 @@ void usbhw_writeFifo(kal_uint32 ep, kal_uint32 count, const kal_uint8 *buf)
       count = (kal_uint16)(count - 1);
    }
 }
-
 /**********************************************************
 Description : Set or clear the halt (stall) state of an endpoint.
 Input       : ep, dir -- 1 = RX, otherwise TX; set -- 1 sets
 Output      : None
 Assumptions : was sub_FFF0418C (0xFFF0418C).
 ***********************************************************/
-void usbhw_setHalt(kal_uint32 ep, kal_uint32 dir, kal_uint32 set)
+void usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set)
 {
    kal_uint8 v;
 
@@ -444,18 +426,22 @@ void usbhw_setHalt(kal_uint32 ep, kal_uint32 dir, kal_uint32 set)
 
    if (1 == set)
    {
-      DRV_WriteReg8(USB_INDEX, ep);
-
       if (1 == dir)
       {
-         v = (kal_uint8)(DRV_Reg8(USB_RXCSR) | 0x20 | 0x90);
+         DRV_WriteReg8(USB_INDEX, ep);
+         v = DRV_Reg8(USB_RXCSR);
+         v |= 0x20;
+         v |= 0x90;
          DRV_WriteReg8(USB_RXCSR, v);
          DRV_WriteReg8(USB_RXCSR, v);
          USBHW_RX_HALT(ep) = 1;
       }
       else
       {
-         v = (kal_uint8)(DRV_Reg8(USB_TXCSR) | 0x10 | 0x48);
+         DRV_WriteReg8(USB_INDEX, ep);
+         v = DRV_Reg8(USB_TXCSR);
+         v |= 0x10;
+         v |= 0x48;
          DRV_WriteReg8(USB_TXCSR, v);
          DRV_WriteReg8(USB_TXCSR, v);
          USBHW_TX_HALT(ep) = 1;
@@ -463,25 +449,28 @@ void usbhw_setHalt(kal_uint32 ep, kal_uint32 dir, kal_uint32 set)
    }
    else
    {
-      DRV_WriteReg8(USB_INDEX, ep);
-
       if (1 == dir)
       {
-         v = (kal_uint8)((DRV_Reg8(USB_RXCSR) & ~0x20) | 0x90);
+         DRV_WriteReg8(USB_INDEX, ep);
+         v = DRV_Reg8(USB_RXCSR);
+         v &= ~0x20;
+         v |= 0x90;
          DRV_WriteReg8(USB_RXCSR, v);
          DRV_WriteReg8(USB_RXCSR, v);
          USBHW_RX_HALT(ep) = 0;
       }
       else
       {
-         v = (kal_uint8)((DRV_Reg8(USB_TXCSR) & ~0x10) | 0x48);
+         DRV_WriteReg8(USB_INDEX, ep);
+         v = DRV_Reg8(USB_TXCSR);
+         v &= ~0x10;
+         v |= 0x48;
          DRV_WriteReg8(USB_TXCSR, v);
          DRV_WriteReg8(USB_TXCSR, v);
          USBHW_TX_HALT(ep) = 0;
       }
    }
 }
-
 /**********************************************************
 Description : Read the EP0 SETUPEND and SENTSTALL flags.
 Input       : setup_end, sent_stall -- receive 1 or 0
@@ -497,7 +486,6 @@ void usbhw_ep0Status(kal_uint8 *setup_end, kal_uint8 *sent_stall)
    *sent_stall = (kal_uint8)((0 != (csr & USB_CSR0_SENTSTALL)) ? 1 : 0);
    *setup_end  = (kal_uint8)((0 != (csr & USB_CSR0_SETUPEND)) ? 1 : 0);
 }
-
 /**********************************************************
 Description : EP0 handshake.
 Input       : op    -- USBHW_EP0_* ; other values act like TX_READY
@@ -538,7 +526,6 @@ void usbhw_ep0Ctrl(kal_uint32 op, kal_uint32 stall, kal_uint32 end)
    DRV_WriteReg8(USB_INDEX, 0);
    DRV_WriteReg8(USB_CSR0, v);
 }
-
 /**********************************************************
 Description : Bytes waiting in the EP0 FIFO.
 Input       : None
@@ -556,7 +543,6 @@ kal_uint32 usbhw_ep0RxCount(void)
 
    return 0;
 }
-
 /**********************************************************
 Description : Mark the TX FIFO of an endpoint as ready to send.
 Input       : ep
@@ -569,7 +555,6 @@ void usbhw_txReady(kal_uint32 ep)
    DRV_WriteReg8(USB_INDEX, ep);
    DRV_WriteReg8(USB_TXCSR, 1);
 }
-
 /**********************************************************
 Description : Bytes waiting in an RX endpoint.
 Input       : ep
@@ -590,7 +575,6 @@ kal_uint32 usbhw_rxCount(kal_uint32 ep)
 
    return count;
 }
-
 /**********************************************************
 Description : Release the RX FIFO of an endpoint.
 Input       : ep
@@ -603,7 +587,6 @@ void usbhw_rxClear(kal_uint32 ep)
    DRV_WriteReg8(USB_INDEX, ep);
    DRV_WriteReg8(USB_RXCSR, 0);
 }
-
 /**********************************************************
 Description : Keep a copy of INTRTX without the EP0 bit.
 Input       : None
@@ -612,9 +595,9 @@ Assumptions : was sub_FFF04306 (0xFFF04306).
 ***********************************************************/
 void usbhw_latchTxIntr(void)
 {
-   g_usbhw_tx_latch = (kal_uint8)((DRV_Reg8(USB_INTRTX) >> 1) << 1);
+   g_usbhw_tx_latch = DRV_Reg8(USB_INTRTX);
+   g_usbhw_tx_latch = (kal_uint8)((g_usbhw_tx_latch >> 1) << 1);
 }
-
 /**********************************************************
 Description : Poll the controller and run the interrupt callbacks.
 Input       : None
@@ -665,62 +648,4 @@ void usbhw_isr(void)
    {
       g_usbhw_suspended = 1;
    }
-}
-
-/**********************************************************
-Description : Gate the USB clock off.
-Input       : unused
-Output      : None
-Assumptions : was sub_FFF04370 (0xFFF04370).  Register meaning [guess].
-***********************************************************/
-void usbhw_clockOff(kal_uint32 unused)
-{
-   (void)unused;
-   DRV_WriteReg16(USB_PDN_SET, 4);
-}
-
-/**********************************************************
-Description : Gate the USB clock on.
-Input       : unused
-Output      : None
-Assumptions : was sub_FFF04378 (0xFFF04378).  Register meaning [guess].
-***********************************************************/
-void usbhw_clockOn(kal_uint32 unused)
-{
-   (void)unused;
-   DRV_WriteReg16(USB_PDN_CLR, 4);
-}
-
-/**********************************************************
-Description : PHY hook (empty in the ROM).
-Input       : on
-Output      : None
-Assumptions : was nullsub_9 (0xFFF04382).
-***********************************************************/
-void usbhw_phyHook(kal_uint32 on)
-{
-   (void)on;
-}
-
-/**********************************************************
-Description : Wait until bit 6 of the half-word at 0xA0710000 clears.
-Input       : us -- time-out in microseconds
-Output      : 1 when clear, 0 on time-out
-Assumptions : was sub_FFF04DF8 (0xFFF04DF8).  Called from 0xFFF04E24
-              (outside the USB code); the block is unknown.
-***********************************************************/
-kal_uint32 brom_waitA0710Idle(kal_uint32 us)
-{
-   kal_uint32 ticks = bl_usToTicks(us);
-   kal_uint32 start = bl_getTick();
-
-   while (0 != (DRV_Reg16(0xA0710000) & 0x40))
-   {
-      if (bl_isTimeout(start, ticks))
-      {
-         return 0;
-      }
-   }
-
-   return 1;
 }

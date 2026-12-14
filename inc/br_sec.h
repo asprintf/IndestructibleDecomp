@@ -29,9 +29,9 @@
 #include "br_sw_types.h"
 
 /* Security state in SRAM.  [dump] addresses, names [guess] */
-#define g_brom_sec_param         (*(kal_uint8 *volatile *)0x70004214)   /* parameter block, flags word at +0x40 */
-#define g_brom_sec_auth          (*(kal_uint8 *volatile *)0x70004220)   /* authentication record, flags at +0x28 */
-#define g_brom_auth_ok           (*(volatile kal_uint8 *)0x70004545)    /* set by command 0xE3 on success */
+extern kal_uint8 *g_brom_sec_param;            /* 0x70004214: parameter block, flags word at +0x40 */
+extern kal_uint8 *g_brom_sec_auth;             /* 0x70004220: authentication record, flags at +0x28 */
+extern kal_uint8 g_brom_auth_ok;               /* 0x70004545: set by command 0xE3 on success */
 
 #define BROM_SEC_PARAM_FLAGS(p)  (*(volatile kal_uint32 *)((p) + 0x40))
 #define BROM_SEC_AUTH_FLAGS(p)   (*(volatile kal_uint32 *)((p) + 0x28))
@@ -39,16 +39,16 @@
 #define BROM_SEC_AUTH_KEYLEN(p)  (*(volatile kal_uint32 *)((p) + 0x384)) /* key length in half-words? [guess] */
 
 /* Crypto context pointers, held in ROM words.  [dump] */
-#define BROM_SEC_CTX_A           (*(void *const *)0xFFF0BBC0)            /* 0x70005248 */
-#define BROM_SEC_CTX_B           (*(void *const *)0xFFF0BBC8)            /* 0x70005258 */
-#define BROM_SEC_CTX_B2          (*(void *const *)0xFFF0BBC4)            /* 0x70005258 */
+extern void *const BROM_SEC_CTX_A;                      /* 0xFFF0BBC0: 0x70005248 */
+extern void *const BROM_SEC_CTX_B;                      /* 0xFFF0BBC8: 0x70005258 */
+extern void *const BROM_SEC_CTX_B2;                     /* 0xFFF0BBC4: 0x70005258 */
 #define BROM_SEC_KEYTAB_A        (0xFFF0B54C)                            /* entries of 272 bytes */
 #define BROM_SEC_KEYTAB_B        (0xFFF0B98C)
 #define BROM_SEC_ENTRY_SIZE      (272)
 
 /* ME ID derivation (brom_meIdDerive): the source blocks, filled from rand()
  * by brom_secBootInit through the table at 0x70004020.  [dump] */
-#define BROM_ME_SRC              ((const volatile kal_uint32 *)0x70004230)   /* 16 bytes */
+extern const kal_uint32 BROM_ME_SRC[];         /* 0x70004230: 16 bytes */
 #define BROM_ME_IV               (0x70004240)                                 /* 16 bytes */
 #define BROM_ME_KEY              (0x70004250)                                 /* 32 bytes */
 #define BROM_ME_E                (0x70004270)
@@ -66,7 +66,7 @@ typedef struct
 } brom_seed_buf_t;
 
 #define BROM_SEED_BUFS           (8)
-#define g_brom_seed_tab          ((volatile brom_seed_buf_t *)0x70004020)
+extern brom_seed_buf_t g_brom_seed_tab[];      /* 0x70004020 */
 
 /* Status codes.  [dump] values */
 #define BROM_SEC_ERR_ME_ID          (0x700C)

@@ -58,6 +58,6 @@ typedef struct
                                                                  = device context (brom_bdevSetCtx) */
 } brom_bl_param_t;
 
-#define g_brom_bl_param          (*(brom_bl_param_t *)BROM_BL_PARAM_ADDR)
+extern brom_bl_param_t g_brom_bl_param;                 /* BROM_BL_PARAM_ADDR */
 
 #endif /* __BR_BL_PARAM_H__ */

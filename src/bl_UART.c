@@ -15,7 +15,8 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF09860 .. 0xFFF099CD (0xFFF09880: UART host check)
+ *   ROM 0xFFF09860 .. 0xFFF099CB, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends)
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -45,7 +46,6 @@ kal_uint8 bl_uartGetChar(void)
 
    return DRV_Reg8(BROM_UART_RBR);
 }
-
 /**********************************************************
 Description : Blocking transmit of one byte on the log UART.
 Input       : ch -- byte to send
@@ -61,7 +61,6 @@ void bl_uartPutChar(kal_uint8 ch)
 
    DRV_WriteReg32(BROM_UART_THR, ch);
 }
-
 /**********************************************************
 Description : Look for a download host on the UART for 150 ms: it has to
               send the start command A0 0A 50 05.  Each matching byte is
@@ -118,7 +117,6 @@ kal_uint32 bl_uartWaitHost(void)
 
    return found;
 }
-
 /**********************************************************
 Description : UART transport read: receive count bytes (no timeout).
 Input       : buf, count, timeout -- ignored (always -1 from the callers)
@@ -138,7 +136,6 @@ kal_int32 bl_uartReadBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 
    return 0;
 }
-
 /**********************************************************
 Description : UART transport write: send count bytes.
 Input       : buf, count, timeout -- ignored (always -1 from the callers)
@@ -158,7 +155,6 @@ kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 ti
 
    return 0;
 }
-
 /**********************************************************
 Description : Wait until the transmitter is idle, at most 3 ms.
 Input       : None
@@ -179,17 +175,6 @@ void bl_uartWaitTxEmpty(void)
       }
    }
 }
-
-/**********************************************************
-Description : Hook called before the baud rate is changed (empty).
-Input       : None
-Output      : None
-Assumptions : was nullsub_13 (0xFFF099CC).
-***********************************************************/
-void bl_uartBaudHook(void)
-{
-}
-
 /**********************************************************
 Description : Program the UART for 8N1 at `baud` from input `clock`.
 Input       : clock -- UART input clock in Hz, baud

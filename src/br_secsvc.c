@@ -18,16 +18,10 @@
  *   ladder, a plain hash job, image verification driven by the image
  *   header, and the cipher with hardware keys.
  *
- *   Service table entries (ROM order): brom_secNeed16, brom_secArgInit,
- *   brom_secNeedWorkC, brom_imgVerify, brom_hwDecrypt, brom_hwEncrypt,
- *   brom_secNeedWorkA, brom_sigVerify, brom_cipherDecrypt,
- *   brom_cipherEncrypt, brom_cipherPlainDec, brom_cipherPlainEnc,
- *   brom_hashJob, brom_secNeedWorkB, brom_secTabA, brom_secTabAWord,
- *   brom_secTabB, brom_secTabC, brom_secTabCWord, brom_secEngineKick.
- *
  * Source:
  * -------
- *   ROM 0xFFF067E8 .. 0xFFF06E63
+ *   ROM 0xFFF067D0 .. 0xFFF06E63, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends)
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -35,20 +29,50 @@
  ****************************************************************************/
 #include "br_sw_types.h"
 #include "br_clib.h"
+#include "br_regs.h"
+#include "br_mpu.h"
+#include "br_timer.h"
+#include "bl_time_stamp_util.h"
+#include "br_sec.h"
 #include "br_seccfg.h"
+#include "br_secsvc.h"
+#include "br_boot.h"
 #include "br_GFH.h"
 #include "br_imgrange.h"
-#include "br_secsvc.h"
 
 #define BROM_SVC_DONE(s)         ((s) < 0xFF)   /* op results below 0xFF are success  [dump] */
+
 #define BROM_SVC_LADDER_FLAGS    (0x5B)         /* cipher flags for the ladder steps  [dump] */
+
 #define BROM_SVC_HWC_FLAGS       (0x33)         /* cipher flags with hardware keys  [dump] */
+
 #define BROM_SVC_PK_FLAGS        (0x01)
+
 #define BROM_SVC_PK_FLAGS81      (0x81)
 
 /* The empty public-key descriptor used for hash-only signatures (0xFFF0BBAC). */
 static const brom_pk_desc_t brom_noPk = { 0, 0, 0, 0, 0 };
 
+/**********************************************************
+Description : Size check: is n at least 0xE60 (work area A)?
+Input       : n; need (may be NULL)
+Output      : 0, or 0x6029
+Assumptions : was sub_FFF067D0 (0xFFF067D0).
+***********************************************************/
+kal_uint32 brom_secNeedWorkA(kal_uint32 n, kal_uint32 *need)
+{
+   if (n < BROM_SEC_WORK_SIZE)
+   {
+      if (0 != need)
+      {
+         *need = BROM_SEC_WORK_SIZE;
+      }
+
+      return BROM_SEC_ERR_BUF_E60_A;
+   }
+
+   return 0;
+}
 /**********************************************************
 Description : Verify a signature: hash the data with the job's hash
               descriptor, optionally run the public-key op on the
@@ -238,7 +262,6 @@ done:
 
    return status;
 }
-
 /**********************************************************
 Description : Verify a signature (brom_sigVerifyEx with hash_only 0).
 Input       : h, work, job, opt
@@ -249,7 +272,6 @@ kal_uint32 brom_sigVerify(brom_sec_handle_t *h, void *work, const brom_sig_job_t
 {
    return brom_sigVerifyEx(h, work, job, 0, opt);
 }
-
 /**********************************************************
 Description : Run a cipher job.  With ladder_on, first decrypt the three
               16-byte ladder inputs one after the other into a local
@@ -351,7 +373,6 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
 
    return job->ops.finish(h, work, job, opt);
 }
-
 /**********************************************************
 Description : Cipher job, decrypt / encrypt.
 Input       : h, work, job, opt
@@ -368,7 +389,6 @@ kal_uint32 brom_cipherEncrypt(brom_sec_handle_t *h, void *work, brom_cipher_job_
 {
    return brom_cipherJob(h, work, job, 1, opt);
 }
-
 /**********************************************************
 Description : Cipher job without the ladder: copies the argument block
               and the descriptor, clears ladder_on; the ops get opt 0.
@@ -395,7 +415,6 @@ kal_uint32 brom_cipherPlain(brom_sec_handle_t *h, void *work, const brom_cipher_
 
    return brom_cipherEncrypt(h, work, &j, 0);
 }
-
 /**********************************************************
 Description : brom_cipherPlain, decrypt / encrypt.
 Input       : h, work, req, opt (not used)
@@ -412,7 +431,6 @@ kal_uint32 brom_cipherPlainEnc(brom_sec_handle_t *h, void *work, const brom_ciph
 {
    return brom_cipherPlain(h, work, req, 1, opt);
 }
-
 /**********************************************************
 Description : Hash a buffer: clear the 32-byte digest, then start, run
               and finish the job's hash descriptor.
@@ -438,7 +456,6 @@ kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job, 
 
    return status;
 }
-
 /**********************************************************
 Description : Size check: is n at least 0xE60?
 Input       : n; need -- receives 0xE60 when n is too small (may be NULL)
@@ -459,7 +476,6 @@ kal_uint32 brom_secNeedWorkC(kal_uint32 n, kal_uint32 *need)
 
    return 0;
 }
-
 /**********************************************************
 Description : Build an image verification request {img, flags, 0, no
               key}; brom_imgvReqInit1 with flags BROM_IMGV_PK.
@@ -480,7 +496,6 @@ void brom_imgvReqInit1(brom_imgv_req_t *req, const kal_uint8 *img)
 {
    brom_imgvReqInit(req, img, BROM_IMGV_PK);
 }
-
 /**********************************************************
 Description : Verify an image: find its header section (type 0), check
               the layout, build a signature job from the header (data =
@@ -618,7 +633,6 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
 
    return brom_sigVerify(h, work, &job, opt);
 }
-
 /**********************************************************
 Description : En/decrypt a buffer in place with the block cipher and
               hardware keys (flags 0x33), after the key ladder.
@@ -659,7 +673,6 @@ kal_uint32 brom_hwCipher(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req, 
 
    return brom_cipherDecrypt(h, work, &job, (kal_uint8 *)&req->opt);
 }
-
 /**********************************************************
 Description : brom_hwCipher, decrypt / encrypt.
 Input       : h, work, req

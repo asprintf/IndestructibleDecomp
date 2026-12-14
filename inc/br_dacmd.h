@@ -42,32 +42,22 @@
 
 /* One-shot flags after g_brom_cmd_wrote (0x7000456C), cleared by
  * brom_cmdInit.  [dump] */
-#define g_brom_cert_done           (*(volatile kal_uint8 *)0x7000456D)
-#define g_brom_auth_done           (*(volatile kal_uint8 *)0x7000456E)
-#define g_brom_cmd88_done          (*(volatile kal_uint8 *)0x7000456F)
-#define g_brom_e3_done             (*(volatile kal_uint8 *)0x70004570)
-#define g_brom_e5_done             (*(volatile kal_uint8 *)0x70004571)
-#define g_brom_epp_done            (*(volatile kal_uint8 *)0x70004572)
+extern kal_uint8 g_brom_cert_done;             /* 0x7000456D */
+extern kal_uint8 g_brom_auth_done;             /* 0x7000456E */
+extern kal_uint8 g_brom_cmd88_done;            /* 0x7000456F */
+extern kal_uint8 g_brom_e3_done;               /* 0x70004570 */
+extern kal_uint8 g_brom_e5_done;               /* 0x70004571 */
+extern kal_uint8 g_brom_epp_done;              /* 0x70004572 */
 
-/* Download-agent blocks, after g_brom_block_count (0x70004574). */
-typedef struct
-{
-   kal_uint32 addr;
-   kal_uint32 len;
-   kal_uint32 code_end;     /* addr + len - sig_len */
-   kal_uint32 sig_len;
-} brom_da_block_t;
+/* Download-agent blocks: g_brom_cmd_state.da_blocks (br_cmd.h). */
+#define g_brom_da_blocks           (g_brom_cmd_state.da_blocks)
 
-#define g_brom_da_blocks           ((volatile brom_da_block_t *)0x70004578)
-
-/* Buffers.  [dump] */
-#define BROM_RESV_BUF_A            (0x70002004)
-#define BROM_RESV_BUF_A_SIZE       (0x2C)
-#define BROM_RESV_BUF_B            (0x70002030)
-#define BROM_RESV_BUF_B_SIZE       (0x10)
-#define BROM_CERT_BUF              (0x70002940)
-#define BROM_AUTH_BUF              (0x70002D40)
-#define BROM_E5_BUF                (0x70003640)
+/* Buffers, back to back in SRAM: the ROM takes their sizes as differences
+ * of these addresses.  [dump] addresses, names [guess] */
+extern kal_uint8 g_brom_cert_buf[];            /* 0x70002940 */
+extern kal_uint8 g_brom_auth_buf[];            /* 0x70002D40: end of g_brom_cert_buf */
+extern kal_uint8 g_brom_e5_buf[];              /* 0x70003640: end of g_brom_auth_buf */
+extern kal_uint8 g_brom_e5_buf_end[];          /* 0x70003A60 */
 #define BROM_CMD88_MAGIC           (0xFFF0BD9C)   /* c4 08 11 a9 */
 
 extern kal_uint32 brom_cmdResvBuf(void);                                         /* sub_FFF08E54, 0xDA */

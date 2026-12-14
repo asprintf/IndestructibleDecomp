@@ -14,7 +14,8 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF089B8, 0xFFF089D4, 0xFFF089DC, 0xFFF089E4, 0xFFF089F6
+ *   ROM 0xFFF089B8 .. 0xFFF08A0F, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends)
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -45,7 +46,6 @@ void bl_watchdogEnable(kal_int32 enable)
 
    DRV_WriteReg32(BROM_WDT_MODE, mode);
 }
-
 /**********************************************************
 Description : Reset the chip through the watchdog.
 Input       : None
@@ -56,7 +56,6 @@ void bl_watchdogSwReset(void)
 {
    DRV_WriteReg32(BROM_WDT_SWRST, BROM_WDT_SWRST_KEY);
 }
-
 /**********************************************************
 Description : Restart (feed) the watchdog.
 Input       : None
@@ -67,7 +66,6 @@ void bl_watchdogKick(void)
 {
    DRV_WriteReg32(BROM_WDT_RESTART, BROM_WDT_RESTART_KEY);
 }
-
 /**********************************************************
 Description : Was the last reset caused by the watchdog?
 Input       : None
@@ -83,7 +81,6 @@ kal_uint32 bl_watchdogWasReset(void)
 
    return 0;
 }
-
 /**********************************************************
 Description : Write the mode register back with the key (bits unchanged).
 Input       : None
@@ -92,5 +89,5 @@ Assumptions : was sub_FFF089F6 (0xFFF089F6).
 ***********************************************************/
 void bl_watchdogRewriteMode(void)
 {
-   DRV_WriteReg32(BROM_WDT_MODE, DRV_Reg32(BROM_WDT_MODE) | BROM_WDT_MODE_KEY);
+   DRV_SetBits32(BROM_WDT_MODE, BROM_WDT_MODE_KEY);
 }

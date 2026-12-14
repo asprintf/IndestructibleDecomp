@@ -54,10 +54,10 @@ typedef struct
 #define BROM_RANGE_EXTRA_MAX    (1)
 
 /* Fixed in SRAM.  [dump] */
-#define g_brom_range_table      (*(const brom_range_group_t *volatile *)0x700044FC)
-#define g_brom_range_count      (*(volatile kal_uint32 *)0x70004500)
-#define g_brom_range_extra      ((brom_range_t *)0x70004504)            /* BROM_RANGE_EXTRA_MAX entries */
-#define g_brom_range_extra_grp  (*(volatile brom_range_group_t *)0x70004080) /* .data: mask 0x80, count 0 */
+extern const brom_range_group_t *g_brom_range_table; /* 0x700044FC */
+extern kal_uint32 g_brom_range_count;          /* 0x70004500 */
+extern brom_range_t g_brom_range_extra[];               /* 0x70004504: BROM_RANGE_EXTRA_MAX entries */
+extern brom_range_group_t g_brom_range_extra_grp; /* 0x70004080: .data: mask 0x80, count 0 */
 
 extern kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *ranges, kal_uint32 count); /* sub_FFF08160 */
 extern kal_uint32 brom_rangeCheckGroups(kal_uint32 addr, kal_uint32 len, const brom_range_group_t *groups,

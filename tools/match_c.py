@@ -31,6 +31,9 @@ import build, match_lib, progress
 BASE = 0xFFF00000
 # ROM data objects that the C defines in another file and so references by name
 ROM_DATA = {0xFFF0BE58: "g_brom_bdev_slot"}
+# data objects the C declares extern and the link places at their addresses (gen_rom_syms.py)
+DATA_SYMS = {l.split("\t")[1]: int(l.split("\t")[0], 16)
+             for l in list(open(ROOT / "decomp/data_syms.tsv"))[1:] if l.strip()}
 STUB = b"\x78\x47\xc0\x46"                 # bx pc; nop: Thumb entry of an ARM routine
 DEF = re.compile(r"^[A-Za-z_][^;{}()\n:]*?\b(\w+)\s*\([^;{}/]*\)\s*\{", re.M)
 BLOCK = re.compile(r"/\*{10,}.*?\*/", re.S)
@@ -130,7 +133,10 @@ def tokens(code, thumb, start, call_at, lit_at):
                     t += 2 * ((w >> 24) & 1); kind = "BL"
                 else:
                     kind = "BL" if w & 0x01000000 else ("B", w >> 28)
-                out.append((kind, call_at(i, t))); i += 4; continue
+                r = call_at(i, t)                 # a relocation (the called name) comes first
+                if kind != "BL" and start <= t < start + n and str(r).startswith(("0x", "local+")):
+                    r = "local+%d" % (t - start)      # a branch inside the function
+                out.append((kind, r)); i += 4; continue
             if (w & 0x0F7F0000) == 0x051F0000:
                 d = w & 0xFFF
                 la = start + i + 8 + (d if w & 0x00800000 else -d)
@@ -150,6 +156,11 @@ class ObjFuncs:
             if info & 0xF == 2 and sh in self.o.data and not n.startswith("$"):
                 self.funcs[n] = (sh, v, self.o.sizes[k])
                 self.at[(sh, v)] = n
+        # a data area this object defines: its ROM address, from a decomp/data_syms.tsv object in it
+        self.secbase = {}
+        for n, v, info, sh in self.o.syms:
+            if info & 0xF == 1 and sh and n in DATA_SYMS:
+                self.secbase[sh] = DATA_SYMS[n] - v
         self.rel = {}
         for sec, rels in self.o.rels.items():
             for off, info in rels:
@@ -162,6 +173,10 @@ class ObjFuncs:
 
     def describe(self, sym, addend):
         n, v, info, sh = sym
+        if sh == 0 and n in DATA_SYMS:                  # a data object placed at its ROM address
+            return DATA_SYMS[n] + addend
+        if sh in self.secbase:                          # this object's own data placed at its ROM address
+            return self.secbase[sh] + v + addend
         if sh == 0:                                     # undefined: a function or data elsewhere
             return n if addend in (0, 1) else (n, addend)
         if info & 0xF == 2 or (sh, addend & ~1) in self.at:
@@ -191,7 +206,8 @@ def compare(rom, obj, name, addr):
         w = struct.unpack_from("<I", data, p)[0]
         s = obj.rel.get((sec, p))
         if s:
-            return obj.describe(s, w)
+            d = obj.describe(s, w)
+            return rom.word(d) if isinstance(d, int) and BASE <= d < BASE + len(rom.data) else d
         # an absolute ROM address in the C (a ROM table or constant used by address) means the
         # same as that word in the ROM's literal pool
         return rom.word(w) if BASE <= w < BASE + len(rom.data) else w

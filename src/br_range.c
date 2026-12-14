@@ -14,20 +14,48 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF08160, 0xFFF081D4, 0xFFF08234, 0xFFF08274, 0xFFF082B0
- *   File name: [guess] (no original name known)
+ *   ROM 0xFFF08160 .. 0xFFF082AF, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends)
+ *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
  *============================================================================
  ****************************************************************************/
 #include "br_range.h"
+#include "bl_time_stamp_util.h"
+#include "bl_UART_SW.h"
+#include "usbdl_usb.h"
+#include "br_io.h"
+#include "br_log.h"
+#include "br_hwcfg.h"
+#include "br_mpu.h"
+#include "br_bootimg.h"
+#include "br_retry.h"
+#include "br_boot.h"
+#include "br_shared_flash_drv.h"
+#include "br_cmd.h"
+#include "br_clib.h"
+#include "br_secflow.h"
+#include "br_bl_param.h"
+#include "br_bootdev.h"
+
+/* This object's data, at 0x700044FC in SRAM (tools/build.py places it; the
+ * code reaches every item from one base address).  [dump] addresses */
+const brom_range_group_t *g_brom_range_table;                  /* 0x700044FC */
+kal_uint32                g_brom_range_count;                  /* 0x70004500 */
+brom_range_t              g_brom_range_extra[BROM_RANGE_EXTRA_MAX]; /* 0x70004504 */
 
 /* Where the first and the last byte lie relative to one range. [dump] */
 #define POS_FIRST_BEFORE   (0x02)
+
 #define POS_FIRST_INSIDE   (0x01)
+
 #define POS_FIRST_AFTER    (0x04)
+
 #define POS_LAST_BEFORE    (0x10)
+
 #define POS_LAST_INSIDE    (0x08)
+
 #define POS_LAST_AFTER     (0x20)
 
 /**********************************************************
@@ -106,7 +134,6 @@ kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *
 
    return BROM_RANGE_FREE;
 }
-
 /**********************************************************
 Description : brom_rangeCheck over every group whose mask matches.
 Input       : addr, len, groups, count, mask
@@ -117,24 +144,43 @@ kal_uint32 brom_rangeCheckGroups(kal_uint32 addr, kal_uint32 len, const brom_ran
                                  kal_uint32 count, kal_uint32 mask)
 {
    kal_uint32 result = BROM_RANGE_FREE;
+   const brom_range_group_t *g = groups;
    kal_uint32 i;
 
    for (i = 0; i < count; i++)
    {
-      if (0 != (groups->mask & mask))
+      if (0 != (g->mask & mask))
       {
-         result = brom_rangeCheck(addr, len, groups->ranges, groups->count);
+         result = brom_rangeCheck(addr, len, g->ranges, g->count);
          if ((result >= 0xFF) || (BROM_RANGE_FREE != result))
          {
             return result;
          }
       }
-      groups++;
+      g++;
    }
 
    return result;
 }
+/**********************************************************
+Description : SRAM set-up before the boot: clear the "RESV" area unless
+              it is already marked, clear the scratch words and install
+              the fixed memory range table.
+Input       : None
+Output      : None
+Assumptions : was sub_FFF08208 (0xFFF08208).
+***********************************************************/
+void brom_sramInit(void)
+{
+   if (*(volatile kal_uint32 *)g_brom_resv != BROM_RESV_SIG)
+   {
+      __rt_memclr_w(g_brom_resv, g_brom_scratch - (kal_uint8 *)g_brom_resv);
+      g_brom_resv[0] = BROM_RESV_SIG;
+   }
 
+   __rt_memclr_w(g_brom_scratch, g_brom_scratch_end - g_brom_scratch);
+   brom_rangeGetRomTable(&g_brom_range_table, &g_brom_range_count);
+}
 /**********************************************************
 Description : Check against the fixed groups, then the extra range.
 Input       : addr, len, mask
@@ -147,14 +193,13 @@ kal_uint32 brom_rangeCheckAll(kal_uint32 addr, kal_uint32 len, kal_uint32 mask)
 
    result = brom_rangeCheckGroups(addr, len, g_brom_range_table, g_brom_range_count, mask);
 
-   if ((result < 0xFF) && (BROM_RANGE_FREE == result) && (g_brom_range_extra_grp.count > 0))
+   if ((result < 0xFF) && (BROM_RANGE_FREE == result) && (0 < g_brom_range_extra_grp.count))
    {
       result = brom_rangeCheckGroups(addr, len, (const brom_range_group_t *)&g_brom_range_extra_grp, 1, mask);
    }
 
    return result;
 }
-
 /**********************************************************
 Description : Add [start, start + len) to the extra group (one slot).
 Input       : start, len
@@ -169,18 +214,6 @@ void brom_rangeAddExtra(kal_uint32 start, kal_uint32 len)
    {
       g_brom_range_extra[n].start = start;
       g_brom_range_extra[n].end   = start + len;
-      g_brom_range_extra_grp.count = n + 1;
+      g_brom_range_extra_grp.count++;
    }
-}
-
-/**********************************************************
-Description : Hand out the fixed group table in ROM.
-Input       : table_ptr, count_ptr
-Output      : None
-Assumptions : was sub_FFF082B0 (0xFFF082B0).
-***********************************************************/
-void brom_rangeGetRomTable(const brom_range_group_t **table_ptr, kal_uint32 *count_ptr)
-{
-   *table_ptr = (const brom_range_group_t *)BROM_RANGE_ROM_TABLE;
-   *count_ptr = BROM_RANGE_ROM_COUNT;
 }

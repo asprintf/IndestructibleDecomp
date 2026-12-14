@@ -32,9 +32,9 @@
 /* Section header: u32 magic ("MMM" in the low 24 bits), u16 length, u16 type. [dump] */
 #define BROM_IMG_MAGIC           (0x004D4D4D)
 #define BROM_IMG_END             (0x45454545)   /* "EEEE" ends the section list */
-#define BROM_IMG_U32(p, off)     (*(volatile const kal_uint32 *)((const kal_uint8 *)(p) + (off)))
-#define BROM_IMG_U16(p, off)     (*(volatile const kal_uint16 *)((const kal_uint8 *)(p) + (off)))
-#define BROM_IMG_U8(p, off)      (*(volatile const kal_uint8 *)((const kal_uint8 *)(p) + (off)))
+#define BROM_IMG_U32(p, off)     (*(const kal_uint32 *)((const kal_uint8 *)(p) + (off)))
+#define BROM_IMG_U16(p, off)     (*(const kal_uint16 *)((const kal_uint8 *)(p) + (off)))
+#define BROM_IMG_U8(p, off)      (*(const kal_uint8 *)((const kal_uint8 *)(p) + (off)))
 
 /* Status codes.  [dump] values, meaning [guess] */
 #define BROM_IMG_ERR_NOT_FOUND   (0x8001)

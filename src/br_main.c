@@ -16,8 +16,9 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF00140, 0xFFF00266, 0xFFF0812C .. 0xFFF08147, 0xFFF08148
- *   File name: [guess] (no original name known)
+ *   ROM 0xFFF08148 .. 0xFFF0815F, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends)
+ *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
  *============================================================================
@@ -27,61 +28,8 @@
 #include "br_mpu.h"
 #include "br_boot.h"
 #include "br_main.h"
+#include "br_io.h"
 #include "sfnor.h"
-
-/* Bit 1: serial flash readable at address 0.  [dump] address, meaning [guess] */
-#define BROM_FLASH_MAP           (0xA0510000)
-#define BROM_FLASH_MAP_ON        (0x2)
-
-/**********************************************************
-Description : Wrapper of brom_mpuIsEnabled.
-Input       : None
-Output      : same as brom_mpuIsEnabled
-Assumptions : was sub_FFF00266 (0xFFF00266).
-***********************************************************/
-kal_bool brom_mpuCheck(void)
-{
-   return brom_mpuIsEnabled();
-}
-
-/**********************************************************
-Description : Stop here forever when the protection is already enabled.
-Input       : None
-Output      : None (does not return when gated)
-Assumptions : was sub_FFF00140 (0xFFF00140).
-***********************************************************/
-void brom_haltIfMpuEnabled(void)
-{
-   if (KAL_FALSE != brom_mpuCheck())
-   {
-      while (1)
-      {
-         /* hang */
-      }
-   }
-}
-
-/**********************************************************
-Description : Open the serial flash window at address 0.
-Input       : None
-Output      : None
-Assumptions : was sub_FFF0812C (0xFFF0812C).
-***********************************************************/
-void brom_flashMapOn(void)
-{
-   DRV_WriteReg32(BROM_FLASH_MAP, DRV_Reg32(BROM_FLASH_MAP) | BROM_FLASH_MAP_ON);
-}
-
-/**********************************************************
-Description : Close the serial flash window.
-Input       : None
-Output      : None
-Assumptions : was sub_FFF08138 (0xFFF08138).
-***********************************************************/
-void brom_flashMapOff(void)
-{
-   DRV_WriteReg32(BROM_FLASH_MAP, DRV_Reg32(BROM_FLASH_MAP) & ~BROM_FLASH_MAP_ON);
-}
 
 /**********************************************************
 Description : C entry point called from the reset code.

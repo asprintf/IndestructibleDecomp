@@ -46,13 +46,15 @@ typedef struct
    kal_uint8  pad[3];
 } brom_region_t;
 
-#define BROM_MPU_TABLE_A_ADDR   (0x70003F60)
-#define BROM_MPU_TABLE_B_ADDR   (0x70003FC0)
+/* Initialised data: bl_regionInit copies the tables from ROM 0xFFF0BF88 at
+ * reset.  [dump] */
+extern brom_region_t g_brom_mpu_table_a[BROM_MPU_TABLE_ENTRIES];   /* 0x70003F60 */
+extern brom_region_t g_brom_mpu_table_b[BROM_MPU_TABLE_ENTRIES];   /* 0x70003FC0 */
 
 /* Set once the region start/end registers have been programmed (first byte
  * of .bss).  [dump] sub_FFF0014E */
 #define BROM_MPU_PROGRAMMED_ADDR (0x70004090)
-#define g_brom_mpu_programmed    (*(volatile kal_uint8 *)BROM_MPU_PROGRAMMED_ADDR)
+extern kal_uint8 g_brom_mpu_programmed;        /* BROM_MPU_PROGRAMMED_ADDR */
 
 extern kal_bool   brom_mpuIsEnabled(void);                                              /* sub_FFF00422 */
 extern void       brom_mpuSetMode3(void);                                               /* sub_FFF00340 */

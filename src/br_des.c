@@ -18,7 +18,8 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF07E4C .. 0xFFF0806D
+ *   ROM 0xFFF07E4C .. 0xFFF080DF, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends)
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -32,7 +33,13 @@
 #include "br_sec.h"
 #include "br_seccfg.h"
 #include "br_des.h"
+#include "usbdl_usb_drv.h"
+#include "br_secsvc.h"
+#include "br_secflow.h"
+#include "br_cmd.h"
+#include "bl_time_stamp_util.h"
 
+#define BROM_A01100C0          (0xA01100C0)
 
 /**********************************************************
 Description : Widen a 7-byte key part to 8 bytes: the 7 bytes and a
@@ -60,7 +67,6 @@ void brom_desKeyPart(const kal_uint8 *part, kal_uint8 *out)
       out[7] = 0;
    }
 }
-
 /**********************************************************
 Description : Load the three keys from 3 x 7 bytes, or clear the key
               registers when keys is NULL.
@@ -89,7 +95,6 @@ void brom_desSetKeys(const kal_uint8 *keys)
       DRV_WriteReg32(BROM_DES_KEY + 8 * i + 4, w[1]);
    }
 }
-
 /**********************************************************
 Description : Run the engine over the job's buffer, block by block.
               With flag 3 set and opts bit 1 clear, the keys are then
@@ -150,7 +155,6 @@ kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *
    }
    return 0;
 }
-
 /**********************************************************
 Description : Descriptor op 1: check the job, switch the engine on, set
               the mode (4, or 6 with an IV), load the keys (from the key
@@ -236,4 +240,58 @@ kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t
       }
    }
    return 0;
+}
+/**********************************************************
+Description : Clean up after a crypto operation, as the flags at +16 of
+              `cfg` ask.
+Input       : a -- unused; ctx -- 48-byte area; cfg
+Output      : 0
+Assumptions : was sub_FFF0806E (0xFFF0806E).  0x10: write 2 to
+              0xA01100C0; 0x20: brom_desSetKeys(0) and clear both halves of
+              ctx; flag 0x40 clear: brom_secEngineKick(0) and clear ctx.
+***********************************************************/
+kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
+{
+   (void)a;
+
+   if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x10))
+   {
+      DRV_WriteReg32(BROM_A01100C0, 2);
+   }
+
+   if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x20))
+   {
+      brom_desSetKeys(0);
+      __rt_memclr_w(ctx, 24);
+      __rt_memclr_w(ctx + 24, 24);
+   }
+
+   if (0 == (*(volatile const kal_uint32 *)(cfg + 16) & 0x40))
+   {
+      brom_secEngineKick(0);
+      __rt_memclr_w(ctx, 48);
+   }
+
+   return 0;
+}
+/**********************************************************
+Description : brom_desRun(a, b, c, 1, *d).
+Input       : a, b, c, d
+Output      : its result
+Assumptions : was sub_FFF080B4 (0xFFF080B4).  Direction 1 [guess:
+              encrypt].
+***********************************************************/
+kal_uint32 brom_secCallEnc(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d)
+{
+   return brom_desRun(a, (kal_uint8 *)b, (const brom_des_arg_t *)c, 1, *d);
+}
+/**********************************************************
+Description : brom_desRun(a, b, c, 0, *d).
+Input       : a, b, c, d
+Output      : its result
+Assumptions : was sub_FFF080C6 (0xFFF080C6).
+***********************************************************/
+kal_uint32 brom_secCallDec(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d)
+{
+   return brom_desRun(a, (kal_uint8 *)b, (const brom_des_arg_t *)c, 0, *d);
 }

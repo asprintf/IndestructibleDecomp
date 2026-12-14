@@ -1,0 +1,104 @@
+addr	name	what
+70002000	g_brom_resv	kept across resets while word 0 is "RESV"
+70002030	g_brom_scratch	cleared at boot; end of g_brom_resv
+70002040	g_brom_bl_param	
+70002040	g_brom_scratch_end	end of g_brom_scratch (= g_brom_bl_param)
+70002940	g_brom_cert_buf	certificate buffer
+70002D40	g_brom_auth_buf	authentication record buffer; end of g_brom_cert_buf
+70003640	g_brom_e5_buf	E5 / RC buffer; end of g_brom_auth_buf
+70003A60	g_brom_e5_buf_end	end of g_brom_e5_buf
+70003F60	g_brom_mpu_table_a	MPU region table A, copied from ROM at reset
+70003FC0	g_brom_mpu_table_b	MPU region table B, copied from ROM at reset
+70004020	g_brom_seed_tab	
+70004060	BROM_PATCH_FTAB	the function table
+70004080	g_brom_range_extra_grp	.data: mask 0x80, count 0
+7000408C	g_brom_retry_enable	retry allowed (.data, initial 1)
+7000408D	g_brom_bdev_type	last brom_bdevSelect
+70004090	g_brom_mpu_programmed	
+70004094	g_msdc_retry	1: retry slowly
+700040A8	g_sfnor_pins	
+700040B4	g_usbdl_state	
+700040E0	g_usbdl_evt_seq	
+700040E4	g_usbdl_evt_log	
+700040E8	g_usbd_status	GET_STATUS reply
+700040EC	g_usbhw	USB interrupt state: callbacks, halt flags
+70004130	g_usbd_if_count	USB interfaces registered
+70004132	g_usbd_devclass	device class from usbd_setDevClass
+7000413C	g_usbd_if_entry	interface list
+70004160	g_usbd_conf_buf	configuration descriptor buffer
+700041BC	g_usbdl_port	USB download port: mode, configured, rx_index
+700041C4	g_usbacm_flags	CDC-ACM: tx_done, opened
+700041CC	g_usbacm_uart	CDC-ACM: line coding, UART form
+700041D8	g_usbacm	CDC-ACM function state
+70004214	g_brom_sec_param	parameter block, flags word at +0x40
+70004218	g_brom_cert_img	
+7000421C	g_brom_cert_len	
+70004220	g_brom_sec_auth	authentication record, flags at +0x28
+70004224	g_brom_auth_img	
+70004228	g_brom_auth_len	
+7000422C	g_brom_chal_idx	
+70004230	BROM_ME_SRC	16 bytes
+700042A0	BROM_CHAL_BUF	4 x 16 bytes
+70004330	g_brom_rnd_pool	32 words
+700043B0	g_brom_rc_img	
+700043B4	g_brom_rc_len	
+700043B8	g_brom_reboot_flag	
+700043BC	g_brom_sha1_w	80 words
+700044FC	g_brom_range_table	
+70004500	g_brom_range_count	
+70004504	g_brom_range_extra	BROM_RANGE_EXTRA_MAX entries
+7000450C	g_brom_retry_timer	
+70004514	g_brom_log	
+70004518	g_brom_log_len	g_brom_log.used
+7000453C	g_brom_status	boot status / error code
+70004540	g_brom_bdev_detail	
+70004544	g_brom_bootcfg	brom_getBootCfg result
+70004545	g_brom_auth_ok	set by command 0xE3 on success
+70004548	g_brom_me_id	16 bytes
+70004558	g_brom_io	
+70004568	g_brom_io_drain	g_brom_io.drain as seen outside br_io
+7000456C	g_brom_cmd_wrote	set by every write command
+7000456D	g_brom_cert_done	
+7000456E	g_brom_auth_done	
+7000456F	g_brom_cmd88_done	
+70004570	g_brom_e3_done	
+70004571	g_brom_e5_done	
+70004572	g_brom_epp_done	
+70004574	g_brom_cmd_state	command state: block list count, DA blocks, block ranges (0xF4 bytes)
+70004668	g_brom_bootlevel	
+70004668	g_msdc_level	boot level
+70004670	g_brom_img_scrubbed	
+70004674	g_brom_bdevsel	
+7000467C	g_brom_boot_mode	bit 0: skip UART, bit 1: skip USB
+70004764	g_ts_ctrl	
+70004F4C	g_usbd	
+70005140	g_usbd_tx	USB bulk IN buffer: count, 64 bytes
+70005184	g_usbd_rx	USB bulk OUT buffer: count, 64 bytes
+700051C8	g_brom_cert_ok	2 magic words
+700051D0	g_brom_agbd_ok	2 magic words, image
+700051DC	g_brom_rc	
+700061B8	g_brom_retry	
+700061CC	g_brom_log_buf	
+700064CC	g_brom_uart1_sig	"UART" "1_EN": keep log
+700064D4	g_brom_bdev_state	
+FFF0B310	BROM_SIG_EMPTY	
+FFF0B318	BROM_SIG_FPE_INVALID	
+FFF0B330	BROM_SIG_FPE_DIV0	
+FFF0B340	BROM_SIG_FPE_OVERFLOW	
+FFF0B34C	BROM_SIG_FPE_UNDERFLOW	
+FFF0B358	BROM_SIG_FPE_INEXACT	
+FFF0B368	BROM_SIG_HEAP_BAD	
+FFF0B380	BROM_SIG_UNKNOWN	
+FFF0B4E0	USBD_LANGID_DESC	04 03 09 04
+FFF0B4E4	BROM_SEC_OUTBUF	
+FFF0B4E8	g_brom_func_table	ROM word: address of the function table 0x70004060
+FFF0B4EC	BROM_DEC_KEY	8 words  [dump]
+FFF0B50C	BROM_DEC_IV	
+FFF0B51C	BROM_DEC_LADDER	3 x 16 bytes
+FFF0BBC0	BROM_SEC_CTX_A	0x70005248
+FFF0BBC4	BROM_SEC_CTX_B2	0x70005258
+FFF0BBC8	BROM_SEC_CTX_B	0x70005258
+FFF0BD94	BROM_EPP_ARG_TABLE	
+FFF0BDA4	BROM_BDEV_TABLE	
+FFF0BE24	BROM_BDEV_LIST	
+FFF0BE5C	BROM_SIG_MSG	13 x 23 bytes, signals 1..13

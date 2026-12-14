@@ -41,12 +41,14 @@
 #define BROM_HANDOFF_F_SEC8      (0x08)     /* set by brom_imgVerifyAll after security checks, meaning [unknown] */
 #define BROM_HANDOFF_F_NO_START  (0x10)     /* start command not received         */
 
-/* Kept across resets while its signature "RESV" is present.  [dump] */
-#define BROM_RESV_ADDR           (0x70002000)
+/* SRAM block kept across resets while its first word is the signature
+ * "RESV", then a scratch block cleared at every boot.  The ROM takes their
+ * sizes as differences of the boundary addresses (linker-style symbols).
+ * [dump] addresses, names [guess] */
 #define BROM_RESV_SIG            (0x56534552)   /* "RESV" */
-#define BROM_RESV_SIZE           (0x30)
-#define BROM_SCRATCH_ADDR        (0x70002030)
-#define BROM_SCRATCH_SIZE        (0x10)
+extern kal_uint32 g_brom_resv[];               /* 0x70002000 */
+extern kal_uint8  g_brom_scratch[];            /* 0x70002030: end of g_brom_resv */
+extern kal_uint8  g_brom_scratch_end[];        /* 0x70002040 */
 
 /* Function table in .data (0x70004060, 8 entries); the ROM word 0xFFF0B4E8
  * points to it.  Entry 1 is brom_jump.  [dump] */
@@ -58,12 +60,12 @@ typedef struct
    void         *fn2_7[6];          /* 0xFFF004C4, 0xFFF00558, 0xFFF004E0, 0xFFF00554, 0xFFF03FE6, 0xFFF063C2 */
 } brom_func_table_t;
 #define BROM_FUNC_TABLE_PTR      (0xFFF0B4E8)   /* ROM word: address of the table */
-#define g_brom_func_table        (*(brom_func_table_t *const *)BROM_FUNC_TABLE_PTR)
+extern brom_func_table_t *const g_brom_func_table;          /* BROM_FUNC_TABLE_PTR */
 
 /* SRAM variables used by the boot logic.  [dump] addresses, names [guess] */
-#define g_brom_bootcfg           (*(volatile kal_uint8 *)0x70004544)    /* brom_getBootCfg result  */
-#define g_brom_boot_mode         (*(volatile kal_uint16 *)0x7000467C)   /* bit 0: skip UART, bit 1: skip USB */
-#define g_brom_uart1_sig         ((volatile kal_uint32 *)0x700064CC)    /* "UART" "1_EN": keep log  */
+extern kal_uint8 g_brom_bootcfg;               /* 0x70004544: brom_getBootCfg result */
+extern kal_uint16 g_brom_boot_mode;            /* 0x7000467C: bit 0: skip UART, bit 1: skip USB */
+extern kal_uint32 g_brom_uart1_sig[];          /* 0x700064CC: "UART" "1_EN": keep log */
 #define BROM_SIG_UART            (0x54524155)   /* "UART" */
 #define BROM_SIG_1_EN            (0x4E455F31)   /* "1_EN" */
 

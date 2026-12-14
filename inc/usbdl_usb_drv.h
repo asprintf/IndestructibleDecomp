@@ -85,21 +85,33 @@
 
 typedef void (*usbhw_cb_t)(void);
 
-/* Interrupt state at 0x700040EC.  The TX callbacks are indexed by endpoint
- * from 0x700040FC (slot 0 is the EP0 callback), the RX ones from 0x70004108,
- * so TX slot 3 and RX slot 0 share a word; the ROM only uses TX 1..3 and
- * RX 1..2.  Halt flags likewise: TX at 0x70004113 + ep, RX at 0x70004116 + ep. */
-#define g_usbhw_suspended        (*(volatile kal_uint8 *)0x700040EC)   /* [dump] */
-#define g_usbhw_reset_cb         (*(volatile usbhw_cb_t *)0x700040F0)
-#define g_usbhw_ep0_cb           (*(volatile usbhw_cb_t *)0x700040FC)
-#define USBHW_TX_CB(ep)          (((volatile usbhw_cb_t *)0x700040FC)[ep])
-#define USBHW_RX_CB(ep)          (((volatile usbhw_cb_t *)0x70004108)[ep])
-#define USBHW_TX_HALT(ep)        (((volatile kal_uint8 *)0x70004113)[ep])
-#define USBHW_RX_HALT(ep)        (((volatile kal_uint8 *)0x70004116)[ep])
-#define g_usbhw_tx_latch         (*(volatile kal_uint8 *)0x7000412C)   /* INTRTX copy, bit 0 dropped */
+/* Interrupt state at 0x700040EC.  [dump] offsets */
+typedef struct
+{
+   kal_uint8  suspended;                /* 0x700040EC                           */
+   kal_uint8  pad_01[3];
+   usbhw_cb_t intr_cb[4];               /* 0x700040F0 by USBHW_CB_RESET .. _EP0 */
+   usbhw_cb_t tx_cb[3];                 /* 0x70004100 endpoints 1..3            */
+   usbhw_cb_t rx_cb[2];                 /* 0x7000410C endpoints 1..2            */
+   kal_uint8  tx_halt[3];               /* 0x70004114 endpoints 1..3            */
+   kal_uint8  rx_halt[2];               /* 0x70004117 endpoints 1..2            */
+   kal_uint8  unk_2d[0x13];             /* not used by the ROM                  */
+   kal_uint8  tx_latch;                 /* 0x7000412C INTRTX copy, bit 0 dropped */
+} usbhw_state_t;
+
+extern usbhw_state_t g_usbhw;                  /* 0x700040EC */
+
+#define g_usbhw_tx_latch         (g_usbhw.tx_latch)
+#define g_usbhw_suspended        (g_usbhw.suspended)
+#define g_usbhw_reset_cb         (g_usbhw.intr_cb[USBHW_CB_RESET])
+#define g_usbhw_ep0_cb           (g_usbhw.intr_cb[USBHW_CB_EP0])
+#define USBHW_TX_CB(ep)          (g_usbhw.tx_cb[(ep) - 1])
+#define USBHW_RX_CB(ep)          (g_usbhw.rx_cb[(ep) - 1])
+#define USBHW_TX_HALT(ep)        (g_usbhw.tx_halt[(ep) - 1])
+#define USBHW_RX_HALT(ep)        (g_usbhw.rx_halt[(ep) - 1])
 
 extern void       usbhw_assert(kal_uint32 ep, kal_uint32 dir, kal_uint32 line);   /* sub_FFF03F0C (empty) */
-extern void       usbhw_resetCallbacks(void);                                     /* sub_FFF03F0E */
+extern void       usbhw_resetCallbacks(kal_uint32 unused);                        /* sub_FFF03F0E */
 extern void       usbhw_clearHalts(void);                                         /* sub_FFF03F42 */
 extern void       usbhw_setCallback(kal_uint32 kind, kal_uint32 ep, usbhw_cb_t fn); /* sub_FFF03F66 */
 extern kal_uint8  usbhw_isHalted(kal_uint32 ep, kal_uint32 dir);                  /* sub_FFF03FA8 */
@@ -118,7 +130,7 @@ extern void       usbhw_txEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 di
 extern void       usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable); /* sub_FFF040FC */
 extern void       usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf);        /* sub_FFF0415E */
 extern void       usbhw_writeFifo(kal_uint32 ep, kal_uint32 count, const kal_uint8 *buf); /* sub_FFF04162 */
-extern void       usbhw_setHalt(kal_uint32 ep, kal_uint32 dir, kal_uint32 set);   /* sub_FFF0418C */
+extern void       usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set);   /* sub_FFF0418C */
 extern void       usbhw_ep0Status(kal_uint8 *setup_end, kal_uint8 *sent_stall);   /* sub_FFF04208 */
 extern void       usbhw_ep0Ctrl(kal_uint32 op, kal_uint32 stall, kal_uint32 end); /* sub_FFF04230 */
 extern kal_uint32 usbhw_ep0RxCount(void);                                         /* sub_FFF04278 */

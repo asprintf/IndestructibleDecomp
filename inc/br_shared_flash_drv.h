@@ -31,6 +31,7 @@
 
 #include "br_sw_types.h"
 #include "br_header_block.h"
+#include "br_log.h"
 
 /* Progress callback of the header read and the load: (stage or record index,
  * status, buffer, length).  [dump] */
@@ -55,11 +56,10 @@ typedef struct
  * (src/br_boot.c).  [dump] */
 extern void **const g_brom_bdev_slot;
 
-/* Status word next to the log (0x70004540).  [dump] */
-#define g_brom_bdev_detail       (*(volatile kal_uint32 *)0x70004540)
+/* g_brom_bdev_detail (0x70004540): see br_log.h */
 
 /* Descriptor table in the ROM, ended by type 10.  [dump] */
-#define BROM_BDEV_TABLE          ((const brom_bdev_desc_t *)0xFFF0BDA4)
+extern const brom_bdev_desc_t BROM_BDEV_TABLE[];        /* 0xFFF0BDA4 */
 #define BROM_BDEV_END            (10)
 
 extern void       brom_bdevSelect(kal_uint32 type);                      /* sub_FFF0A842, br_bootdev.c */

@@ -39,7 +39,7 @@ typedef struct
 } brom_sha1_ctx_t;
 
 /* Message schedule, shared scratch in SRAM.  [dump] */
-#define g_brom_sha1_w            ((kal_uint32 *)0x700043BC)   /* 80 words */
+extern kal_uint32 g_brom_sha1_w[];                      /* 0x700043BC: 80 words */
 
 extern kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in);   /* sub_FFF07A68 */
 extern kal_uint32 brom_sha1Nop(void);                                                                /* sub_FFF07A96 */

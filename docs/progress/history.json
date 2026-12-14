@@ -55,20 +55,20 @@
  },
  {
   "day": "2026-12-14",
-  "sha": "a386e5f945",
+  "sha": "9e590b8d17",
   "tested": 652,
-  "reconstructed": 0,
+  "reconstructed": 1,
   "named": 0,
   "unidentified": 0,
-  "total": 652,
+  "total": 653,
   "bytes": {
    "tested": 43922,
-   "reconstructed": 0,
+   "reconstructed": 42,
    "named": 0,
    "unidentified": 0,
-   "total": 43922,
-   "matched": 15092
+   "total": 43964,
+   "matched": 25200
   },
-  "matched": 439
+  "matched": 531
  }
 ]

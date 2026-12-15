@@ -79,6 +79,13 @@ kal_uint32 brom_rcRecCheck(void)
       r = brom_rcLoad(rec->load_addr, 0);
       bl_timeStampMark(ts, 1);
       bl_timeStampSetInfo(ts, 0, rec->load_len, rec->load_addr);
+      /* FAKE MATCH: this check jumps to the next statement.  It gives the
+         ROM's dead `mov r0, r5` after the call. */
+      if (r >= 0xFF)
+      {
+         goto set_state;
+      }
+set_state:
       rec->state  = BROM_REC_CHECKED;
       rec->status = (kal_uint16)r;
 

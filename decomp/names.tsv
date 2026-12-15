@@ -184,7 +184,6 @@ FFF03786	usbdl_evtLog	void usbdl_evtLog(unsigned int code, unsigned int arg)	dum
 FFF037C4	usbdl_evtLogInit	void usbdl_evtLogInit(void)	dump: Adopt the event log buffer named at 0x70004F48 when the signature "USBD" "LDBG" is present, and clear it.
 FFF037FC	usbdl_getDevInfo	const void *usbdl_getDevInfo(void)	dump: ROM device data (vendor id, ...).
 FFF03800	usbdl_getStrTable	const void *usbdl_getStrTable(void)	dump: ROM string table (product id, string descriptors).
-FFF03802	usbdl_addr20	const void *usbdl_addr20(const unsigned __int8 *p)	dump: p + 20.
 FFF03806	usbdl_getInfoFns	const void *usbdl_getInfoFns(void)	dump: The table of the two ROM data getters.
 FFF0380C	usbdl_hookUp	void usbdl_hookUp(void)	dump: Hook before powering up (empty).
 FFF0380E	usbdl_hookDown	void usbdl_hookDown(void)	dump: Hook after powering down (empty).

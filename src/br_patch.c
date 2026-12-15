@@ -72,12 +72,14 @@ kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, c
    kal_uint32       hi;
    kal_uint32       n;
    kal_uint32       lo;
+   kal_uint32       len;
    kal_uint32       r;
    kal_uint8        i;
    kal_uint32       result = 0;
 
+   len = BROM_HDR_LEN(fi) - BROM_IMG_U32(fi, 0x28) - BROM_HDR_SIG_LEN(fi);
    lo  = BROM_IMG_U32(fi, 0x1C) + BROM_IMG_U32(fi, 0x28);
-   hi  = lo + (BROM_HDR_LEN(fi) - BROM_IMG_U32(fi, 0x28) - BROM_HDR_SIG_LEN(fi));
+   hi  = lo + len;
    get = desc->get;
 
    if ((lo > (kal_uint32)get) || (hi <= (kal_uint32)get))

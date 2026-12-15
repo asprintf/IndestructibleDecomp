@@ -514,8 +514,8 @@
   },
   "FFF01E96": {
    "name": "msdc_switchFunc",
-   "status": "differs",
-   "score": 0.899
+   "status": "match",
+   "score": 1.0
   },
   "FFF01F3A": {
    "name": "msdc_sdHighSpeed",
@@ -550,7 +550,7 @@
   "FFF02186": {
    "name": "msdc_readBlocks",
    "status": "differs",
-   "score": 0.735
+   "score": 0.784
   },
   "FFF022A4": {
    "name": "msdc_setBlkLen",
@@ -569,13 +569,13 @@
   },
   "FFF02354": {
    "name": "msdc_readScr",
-   "status": "differs",
-   "score": 0.821
+   "status": "match",
+   "score": 1.0
   },
   "FFF023FE": {
    "name": "msdc_testRead",
    "status": "differs",
-   "score": 0.541
+   "score": 0.531
   },
   "FFF02478": {
    "name": "msdc_checkStatus",
@@ -640,7 +640,7 @@
   "FFF027B2": {
    "name": "msdc_parseCsd",
    "status": "differs",
-   "score": 0.827
+   "score": 0.857
   },
   "FFF0297E": {
    "name": "msdc_readCsd",
@@ -914,11 +914,6 @@
   },
   "FFF03800": {
    "name": "usbdl_getStrTable",
-   "status": "differs",
-   "score": 1.0
-  },
-  "FFF03802": {
-   "name": "usbdl_addr20",
    "status": "match",
    "score": 1.0
   },
@@ -1619,13 +1614,13 @@
   },
   "FFF05914": {
    "name": "brom_counterInit",
-   "status": "differs",
-   "score": 0.962
+   "status": "match",
+   "score": 1.0
   },
   "FFF05A04": {
    "name": "brom_counterCheck",
-   "status": "differs",
-   "score": 0.754
+   "status": "match",
+   "score": 1.0
   },
   "FFF05A82": {
    "name": "brom_counterEnable",
@@ -1640,7 +1635,7 @@
   "FFF05AF0": {
    "name": "brom_patchApply",
    "status": "differs",
-   "score": 0.862
+   "score": 0.947
   },
   "FFF05BB0": {
    "name": "brom_patchSections",
@@ -1719,8 +1714,8 @@
   },
   "FFF061A8": {
    "name": "brom_rcRecCheck",
-   "status": "differs",
-   "score": 0.925
+   "status": "match",
+   "score": 1.0
   },
   "FFF06234": {
    "name": "brom_imgDecryptCheck",
@@ -2004,8 +1999,8 @@
   },
   "FFF069E8": {
    "name": "brom_cipherJob",
-   "status": "differs",
-   "score": 0.929
+   "status": "match",
+   "score": 1.0
   },
   "FFF06B42": {
    "name": "brom_cipherDecrypt",
@@ -2054,8 +2049,8 @@
   },
   "FFF06C44": {
    "name": "brom_imgVerify",
-   "status": "differs",
-   "score": 0.961
+   "status": "match",
+   "score": 1.0
   },
   "FFF06DC6": {
    "name": "brom_hwCipher",
@@ -2379,8 +2374,8 @@
   },
   "FFF08422": {
    "name": "brom_retryInit",
-   "status": "differs",
-   "score": 0.789
+   "status": "match",
+   "score": 1.0
   },
   "FFF08472": {
    "name": "brom_retryClear",
@@ -2579,8 +2574,8 @@
   },
   "FFF08C6C": {
    "name": "brom_cmdWrite",
-   "status": "differs",
-   "score": 0.827
+   "status": "match",
+   "score": 1.0
   },
   "FFF08D90": {
    "name": "brom_cmdRead",
@@ -2729,8 +2724,8 @@
   },
   "FFF0996A": {
    "name": "bl_uartSetBaud",
-   "status": "differs",
-   "score": 0.929
+   "status": "match",
+   "score": 1.0
   },
   "FFF099CC": {
    "name": "bl_uartBaudHook",
@@ -2814,13 +2809,13 @@
   },
   "FFF09D4C": {
    "name": "brom_bdevLoadRec",
-   "status": "differs",
-   "score": 0.911
+   "status": "match",
+   "score": 1.0
   },
   "FFF09E2A": {
    "name": "brom_bdevScanLayout",
-   "status": "differs",
-   "score": 0.833
+   "status": "match",
+   "score": 1.0
   },
   "FFF09EC6": {
    "name": "brom_bdevFind",
@@ -2844,18 +2839,18 @@
   },
   "FFF0A1B0": {
    "name": "brom_imgCheckSigType",
-   "status": "differs",
-   "score": 0.36
+   "status": "match",
+   "score": 1.0
   },
   "FFF0A1DE": {
    "name": "brom_imgSections",
-   "status": "differs",
-   "score": 0.476
+   "status": "match",
+   "score": 1.0
   },
   "FFF0A298": {
    "name": "brom_imgVerifyRec",
    "status": "differs",
-   "score": 0.78
+   "score": 0.902
   },
   "FFF0A3A6": {
    "name": "brom_ftabCall0",
@@ -2864,13 +2859,13 @@
   },
   "FFF0A3B2": {
    "name": "brom_imgVerifyAll",
-   "status": "differs",
-   "score": 0.973
+   "status": "match",
+   "score": 1.0
   },
   "FFF0A57E": {
    "name": "brom_bootNextLevel",
-   "status": "differs",
-   "score": 0.424
+   "status": "match",
+   "score": 1.0
   },
   "FFF0A5C8": {
    "name": "brom_bootLoadImage",

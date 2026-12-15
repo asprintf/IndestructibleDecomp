@@ -186,8 +186,15 @@ kal_uint32 brom_counterInit(kal_uint32 *value)
          if (BROM_SF_OK(r))
          {
             r = brom_counterSet(0xFFFF);
+            /* FAKE MATCH: this check jumps to the code that follows anyway.
+               It gives the ROM's dead `mov r0, r4` after the call. */
+            if (!BROM_SF_OK(r))
+            {
+               goto lock;
+            }
          }
 
+lock:
          status = brom_a0710Lock();
          if (!BROM_SF_OK(status) && (0 == r))
          {
@@ -215,6 +222,7 @@ Assumptions : was sub_FFF05A04 (0xFFF05A04).
 kal_uint32 brom_counterCheck(const kal_uint8 *sec)
 {
    kal_uint32 status = 0;
+   kal_uint32 id;
    kal_uint32 r;
    kal_uint32 v;
 
@@ -223,40 +231,53 @@ kal_uint32 brom_counterCheck(const kal_uint8 *sec)
    {
       r = BROM_CTR_ERR_NO_SEC;
    }
-   else if (BROM_IMG_U32(sec, 8) != brom_counterId())
-   {
-      r = BROM_CTR_ERR_ID;
-   }
    else
    {
-      v = brom_counterGet();
-      if (0xFFFF == v)
+      id = brom_counterId();
+      if (BROM_IMG_U32(sec, 8) != id)
       {
-         v = BROM_IMG_U16(sec, 12);
-         if (v >= 0xFFFF)
-         {
-            v = 0xFFFE;
-         }
-      }
-
-      if (0 == v)
-      {
-         r = BROM_CTR_ERR_ZERO;
+         r = BROM_CTR_ERR_ID;
       }
       else
       {
-         status = brom_a0710Unlock();
-         if (!BROM_SF_OK(status))
+         v = brom_counterGet();
+         if (0xFFFF == v)
          {
-            r = BROM_CTR_ERR_UNLOCK;
+            v = BROM_IMG_U16(sec, 12);
+            if (v >= 0xFFFF)
+            {
+               v = 0xFFFE;
+            }
+         }
+
+         if (0 == v)
+         {
+            r = BROM_CTR_ERR_ZERO;
          }
          else
          {
-            r = brom_counterSet((kal_uint16)(v - 1));
-            status = brom_a0710Lock();
-            if (!BROM_SF_OK(status) && (0 == r))
+            v--;
+            status = brom_a0710Unlock();
+            if (!BROM_SF_OK(status))
             {
-               r = BROM_CTR_ERR_LOCK;
+               r = BROM_CTR_ERR_UNLOCK;
+            }
+            else
+            {
+               r = brom_counterSet((kal_uint16)v);
+               /* FAKE MATCH: this check jumps to the next statement.  It
+                  gives the ROM's dead `mov r0, r4` after the call (a check
+                  compiled out in the original?) */
+               if (!BROM_SF_OK(r))
+               {
+                  goto lock;
+               }
+lock:
+               status = brom_a0710Lock();
+               if (!BROM_SF_OK(status) && (0 == r))
+               {
+                  r = BROM_CTR_ERR_LOCK;
+               }
             }
          }
       }

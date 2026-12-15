@@ -285,6 +285,13 @@ kal_uint32 brom_bdevLoadRec(kal_uint32 idx, brom_bdev_rec_t *rec,
    brom_imgAddRange(rec);
    r = dev->load(idx, rec, cb);
    bl_timeStampSetInfo(ts, idx, len, addr);
+   /* FAKE MATCH: this check jumps to the next statement.  It gives the
+      ROM's dead `mov r0, r4` after the call. */
+   if (r >= 0xFF)
+   {
+      goto loaded;
+   }
+loaded:
    rec->state = BROM_REC_LOADED;
 
 done:
@@ -317,6 +324,7 @@ Assumptions : was sub_FFF09E2A (0xFFF09E2A).
 kal_uint32 brom_bdevScanLayout(void)
 {
    kal_uint32 count = 0;
+   const brom_brlyt_t *brlyt = &g_brom_bl_param.hdr.brlyt;
    kal_uint32 i;
    kal_uint32 r;
    const brom_brlyt_entry_t *part;
@@ -324,7 +332,7 @@ kal_uint32 brom_bdevScanLayout(void)
 
    for (i = 0; i < BROM_BL_PARAM_RECORDS; i++)
    {
-      part = &g_brom_bl_param.hdr.brlyt.entry[i];
+      part = (const brom_brlyt_entry_t *)BROM_BRLYT_ENTRY(brlyt, i);
       rec  = &g_brom_bl_param.rec[i];
 
       if ((BROM_BRLYT_ENTRY_MAGIC == part->magic) && (0 != (part->flags & 1)))
@@ -681,23 +689,26 @@ kal_uint32 brom_imgCheckSigType(kal_uint32 kind, const kal_uint8 *fi)
 
    if (BROM_PART_KIND3 == kind)
    {
-      if (2 != t)
+      if (2 == t)
       {
-         r = BROM_IMGV_SIG_TYPE;
+         goto done;
       }
    }
    else if (0 != brom_secSbc())
    {
-      if (3 != t)
+      if (3 == t)
       {
-         r = BROM_IMGV_SIG_TYPE;
+         goto done;
       }
    }
-   else if ((1 != t) && (3 != t))
+   else if ((1 == t) || (3 == t))
    {
-      r = BROM_IMGV_SIG_TYPE;
+      goto done;
    }
 
+   r = BROM_IMGV_SIG_TYPE;
+
+done:
    return r;
 }
 /**********************************************************
@@ -714,6 +725,7 @@ kal_uint32 brom_imgSections(const brom_bdev_rec_t *rec, const kal_uint8 **fi,
                             const kal_uint8 **s8, const kal_uint8 **s3)
 {
    kal_uint32 r = 0;
+   kal_uint32 st;
    kal_uint32 sbc;
    const kal_uint8 *img;
    const brom_brlyt_entry_t *part;
@@ -725,47 +737,53 @@ kal_uint32 brom_imgSections(const brom_bdev_rec_t *rec, const kal_uint8 **fi,
    *s3 = 0;
    img = (const kal_uint8 *)rec->load_addr;
 
-   r = brom_imgFindFirst(img, 0, fi);
+   st = brom_imgFindFirst(img, 0, fi);
 
-   if (r >= 0xFF)
+   if (st >= 0xFF)
    {
-      return r;
+      r = st;
+      goto done;
    }
 
-   r = brom_imgCheckLayout(*fi);
+   st = brom_imgCheckLayout(*fi);
 
-   if (r >= 0xFF)
+   if (st >= 0xFF)
    {
-      return r;
+      r = st;
+      goto done;
    }
 
    part = rec->part;
 
    if (part->kind != BROM_IMG_U16(*fi, 0x18))
    {
-      return BROM_BDEV_KIND;
+      r = BROM_BDEV_KIND;
+      goto done;
    }
 
    (void)brom_imgFindFirst(img, 2, s2);
 
    if ((brom_imgFindFirst(img, 7, s7) >= 0xFF) && (BROM_PART_BOOT == part->kind))
    {
-      return BROM_IMGV_NO_SEC7;
+      r = BROM_IMGV_NO_SEC7;
+      goto done;
    }
 
    sbc = brom_secSbc();
 
    if ((brom_imgFindFirst(img, 8, s8) >= 0xFF) && (0 != sbc) && (BROM_PART_BOOT == part->kind))
    {
-      return BROM_IMGV_NO_SEC8;
+      r = BROM_IMGV_NO_SEC8;
+      goto done;
    }
 
    if ((brom_imgFindFirst(img, 3, s3) >= 0xFF) && (BROM_PART_KIND3 != part->kind) && (0 != sbc))
    {
-      return BROM_IMGV_NO_SEC3;
+      r = BROM_IMGV_NO_SEC3;
    }
 
-   return 0;
+done:
+   return r;
 }
 /**********************************************************
 Description : Check the image of one record: sections, brom_imgDecryptCheck,
@@ -783,17 +801,17 @@ Assumptions : was sub_FFF0A298 (0xFFF0A298).  The record ends in state 4.
 ***********************************************************/
 kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
+   brom_imgv_req_t req;
+   const kal_uint8 *fi;
+   const kal_uint8 *s2;
+   const kal_uint8 *s7;
+   const kal_uint8 *s8;
    const kal_uint8 *s3;
+   const brom_brlyt_entry_t *part = rec->part;
    kal_uint32 sbc = brom_secSbc();
    kal_uint32 r;
    kal_uint32 ts;
    kal_uint8  mode;
-   const kal_uint8 *s8;
-   const brom_brlyt_entry_t *part = rec->part;
-   const kal_uint8 *fi;
-   const kal_uint8 *s2;
-   const kal_uint8 *s7;
-   brom_imgv_req_t req;
 
    IMGV_AS_ROM(mode, 0);
 
@@ -1006,27 +1024,29 @@ kal_bool brom_bootNextLevel(void)
 {
    kal_uint32 entry;
 
-   if (0 != brom_hwCfgBit8())
+   if (0 == brom_hwCfgBit8())
    {
-      return KAL_FALSE;
-   }
+      if (g_brom_bootlevel.max_level >= g_brom_bootlevel.level)
+      {
+         g_brom_bootlevel.level++;
 
-   if (g_brom_bootlevel.max_level < g_brom_bootlevel.level)
-   {
-      brom_logError(BROM_BDEV_LEVEL, (kal_uint16)g_brom_bootlevel.level);
-      return KAL_FALSE;
-   }
+         if (brom_bootImgStatus2() >= 0xFF)
+         {
+            return KAL_TRUE;
+         }
 
-   g_brom_bootlevel.level++;
+         if (brom_bootImgEntry(&entry) >= 0xFF)
+         {
+            return KAL_TRUE;
+         }
 
-   if (brom_bootImgStatus2() >= 0xFF)
-   {
-      return KAL_TRUE;
-   }
-
-   if (brom_bootImgEntry(&entry) >= 0xFF)
-   {
-      return KAL_TRUE;
+         return KAL_FALSE;
+      }
+      else
+      {
+         brom_logError(BROM_BDEV_LEVEL, (kal_uint16)g_brom_bootlevel.level);
+         return KAL_FALSE;
+      }
    }
 
    return KAL_FALSE;

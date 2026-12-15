@@ -115,7 +115,6 @@ extern void       usbdl_evtLog(kal_uint32 code, kal_uint32 arg);      /* sub_FFF
 extern void       usbdl_evtLogInit(void);                             /* sub_FFF037C4 */
 extern const void *usbdl_getDevInfo(void);                            /* sub_FFF037FC */
 extern const void *usbdl_getStrTable(void);                           /* sub_FFF03800 */
-extern const void *usbdl_addr20(const kal_uint8 *p);                  /* sub_FFF03802 */
 extern const usbdl_info_fn *usbdl_getInfoFns(void);                   /* sub_FFF03806 */
 extern void       usbdl_hookUp(void);                                 /* sub_FFF0380C (empty) */
 extern void       usbdl_hookDown(void);                               /* sub_FFF0380E (empty) */

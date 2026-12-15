@@ -150,7 +150,7 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
 - Quirks kept: FIFO counts are cut to 16 bits only after the first byte (0x10000 moves 65536 bytes);
   `usbd_ep0Send` compares wLength as signed; every CSR enable/disable write is done twice; `bl_usToTicks`
   returns its limit `0x9D49518` for large inputs (like `bl_msToTicks`); `usbacm_vcomInit` sets the reset
-  callbacks on the data endpoints, not its own; `usbdl_getStrTable` and `usbdl_addr20` overlap.
+  callbacks on the data endpoints, not its own; IDA's extra function at `0xFFF03802` is only the tail of `usbdl_getStrTable` (dropped).
 - Not code: `0xFFF04914..0xFFF04950` are the interface name strings; IDA's function at `0xFFF04D90` starts
   inside a literal pool.
 - `tools/usb_scope.py brom.bin [--todo]` measures the USB download path: call graph from the roots (BL/BLX,

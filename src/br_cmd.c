@@ -155,6 +155,9 @@ kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo)
    kal_uint32 value;
    kal_uint32 i;
    kal_int32 byte_only = 0;
+   kal_uint16 v16;
+   volatile kal_uint16 *p16;
+   volatile kal_uint32 *p32;
 
    g_brom_cmd_wrote = 1;
    addr = brom_recvWord32();
@@ -170,9 +173,9 @@ kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo)
          break;
       }
 
-      status = BROM_ERR_WRITE_TOO_LONG;
       if (is16)
       {
+         status = BROM_ERR_WRITE_TOO_LONG;
          if (0 != (addr & 1))
          {
             status = BROM_ERR_WRITE16_ALIGN;
@@ -186,6 +189,7 @@ kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo)
       }
       else
       {
+         status = BROM_ERR_WRITE_TOO_LONG;
          if (0 != (addr & 3))
          {
             status = BROM_ERR_WRITE32_ALIGN;
@@ -218,16 +222,17 @@ kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo)
       {
          for (i = 0; i < count; i++)
          {
-            value = brom_recvWord16();
+            v16 = brom_recvWord16();
             if (echo)
             {
-               brom_sendWord16((kal_uint16)value, 1);
+               brom_sendWord16(v16, 1);
             }
+            p16 = &((volatile kal_uint16 *)addr)[i];
             if (byte_only)
             {
-               value &= 0xFF;
+               v16 &= 0xFF;
             }
-            ((volatile kal_uint16 *)addr)[i] = (kal_uint16)value;
+            *p16 = v16;
          }
       }
       else
@@ -239,11 +244,12 @@ kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo)
             {
                brom_sendWord32(value, 1);
             }
+            p32 = &((volatile kal_uint32 *)addr)[i];
             if (byte_only)
             {
                value &= 0x00FF00FF;
             }
-            ((volatile kal_uint32 *)addr)[i] = value;
+            *p32 = value;
          }
       }
    } while (0);

@@ -289,6 +289,7 @@ Assumptions : was sub_FFF069E8 (0xFFF069E8).  The ladder output stays in
 kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *job,
                           kal_uint32 encrypt, kal_uint8 *opt)
 {
+   void          *w = work;
    kal_uint32     status;
    kal_uint32     blk[4];
    brom_des_arg_t tmp;
@@ -309,7 +310,7 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
       tmp.out     = blk;
       tmp.out_len = 16;
       tmp.flags   = BROM_SVC_LADDER_FLAGS;
-      status = job->ops.start(h, work, &tmp, opt);
+      status = job->ops.start(h, w, &tmp, opt);
       if (!BROM_SVC_DONE(status))
       {
          goto done;
@@ -324,14 +325,14 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
          }
 
          tmp.in = job->ladder[i];
-         status = job->ops.decrypt(h, work, &tmp, opt);
+         status = job->ops.decrypt(h, w, &tmp, opt);
          if (!BROM_SVC_DONE(status))
          {
             goto fail_tmp;
          }
       }
 
-      status = job->ops.finish(h, work, &tmp, opt);
+      status = job->ops.finish(h, w, &tmp, opt);
       if (!BROM_SVC_DONE(status))
       {
          goto done;
@@ -340,7 +341,7 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
       tmp = job->arg;
       tmp.flags |= 4;
       tmp.flags = (tmp.flags >> 1) << 1;
-      status = job->ops.start(h, work, &tmp, opt);
+      status = job->ops.start(h, w, &tmp, opt);
       if (!BROM_SVC_DONE(status))
       {
          goto done;
@@ -348,7 +349,7 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
    }
    else
    {
-      status = job->ops.start(h, work, job, opt);
+      status = job->ops.start(h, w, job, opt);
       if (!BROM_SVC_DONE(status))
       {
          goto done;
@@ -357,7 +358,7 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
 
    if (0 == encrypt)
    {
-      status = job->ops.decrypt(h, work, job, opt);
+      status = job->ops.decrypt(h, w, job, opt);
       if (!BROM_SVC_DONE(status))
       {
          goto fail_job;
@@ -365,22 +366,28 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
    }
    else
    {
-      status = job->ops.encrypt(h, work, job, opt);
+      status = job->ops.encrypt(h, w, job, opt);
       if (!BROM_SVC_DONE(status))
       {
          goto fail_job;
       }
    }
 
-   status = job->ops.finish(h, work, job, opt);
+   status = job->ops.finish(h, w, job, opt);
+   /* FAKE MATCH: the check and the jump after it both go to done.  It
+      gives the ROM's dead `mov r0, r5` after the call. */
+   if (!BROM_SVC_DONE(status))
+   {
+      goto done;
+   }
    goto done;
 
 fail_tmp:
-   job->ops.finish(h, work, &tmp, opt);
+   job->ops.finish(h, w, &tmp, opt);
    goto done;
 
 fail_job:
-   job->ops.finish(h, work, job, opt);
+   job->ops.finish(h, w, job, opt);
 
 done:
    return status;
@@ -659,6 +666,12 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
    }
 
    status = brom_sigVerify(h, work_, &job, opt);
+   /* FAKE MATCH: the check and the jump after it both go to done.  It
+      gives the ROM's dead `mov r0, r4` after the call. */
+   if (!BROM_SVC_DONE(status))
+   {
+      goto done;
+   }
    goto done;
 
 bad_marker:

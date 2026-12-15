@@ -196,15 +196,17 @@ void bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud)
    kal_uint32 div;
    kal_uint32 step;
    kal_uint8  lcr;
+   kal_uint32 point;
 
    bl_uartBaudHook();
    DRV_WriteReg8(BROM_UART_LCR, 3);
    DRV_WriteReg8(BROM_UART_HIGHSPEED, 3);
    count = BROM_UDIV(baud, (baud >> 1) + clock);
    div   = (count + 255) >> 8;
-   step  = BROM_UDIV(div, count) - 1;
-   DRV_WriteReg8(BROM_UART_SAMPLE_COUNT, step);
-   DRV_WriteReg8(BROM_UART_SAMPLE_POINT, step >> 1);
+   step  = BROM_UDIV(div, count);
+   point = (step - 1) >> 1;
+   DRV_WriteReg8(BROM_UART_SAMPLE_COUNT, step - 1);
+   DRV_WriteReg8(BROM_UART_SAMPLE_POINT, point);
    lcr = DRV_Reg8(BROM_UART_LCR);
    DRV_WriteReg8(BROM_UART_LCR, lcr | 0x80);
    DRV_WriteReg8(BROM_UART_DLL, div);

@@ -261,36 +261,32 @@ Assumptions : was sub_FFF08422 (0xFFF08422).  Called when the image check
 ***********************************************************/
 void brom_retryInit(void)
 {
-   if (0 == g_brom_retry_enable)
+   if (0 != g_brom_retry_enable)
    {
-      return;
-   }
+      if (KAL_FALSE == brom_retryArmed())
+      {
+         g_brom_retry.sig_boot = BROM_RETRY_SIG_BOOT;
+         g_brom_retry.sig_rety = BROM_RETRY_SIG_RETY;
+         g_brom_retry.retries  = 0;
 
-   if (KAL_FALSE != brom_retryArmed())
-   {
-      if (g_brom_retry.retries >= 1)
+         if (0 != bl_watchdogWasReset())
+         {
+            g_brom_retry.wdt_reset = 1;
+         }
+         else
+         {
+            g_brom_retry.wdt_reset = 0;
+         }
+
+         if ((BROM_RETRY_SIG_RETY != g_brom_retry.delay_sig1) || (BROM_RETRY_SIG_DELY != g_brom_retry.delay_sig2))
+         {
+            g_brom_retry.delay_ms = BROM_RETRY_DEFAULT_MS;
+         }
+      }
+      else if (g_brom_retry.retries >= 1)
       {
          g_brom_retry_enable = 0;
       }
-      return;
-   }
-
-   g_brom_retry.sig_boot = BROM_RETRY_SIG_BOOT;
-   g_brom_retry.sig_rety = BROM_RETRY_SIG_RETY;
-   g_brom_retry.retries  = 0;
-
-   if (0 != bl_watchdogWasReset())
-   {
-      g_brom_retry.wdt_reset = 1;
-   }
-   else
-   {
-      g_brom_retry.wdt_reset = 0;
-   }
-
-   if ((BROM_RETRY_SIG_RETY != g_brom_retry.delay_sig1) || (BROM_RETRY_SIG_DELY != g_brom_retry.delay_sig2))
-   {
-      g_brom_retry.delay_ms = BROM_RETRY_DEFAULT_MS;
    }
 }
 /**********************************************************

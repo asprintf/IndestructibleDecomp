@@ -436,8 +436,8 @@ kal_uint32 msdc_switchFunc(msdc_ctx_t *ctx, kal_uint32 arg, kal_uint8 *buf)
       {
          w = DRV_Reg32(MSDC_DAT);
          buf[4 * i]     = (kal_uint8)w;
-         buf[4 * i + 1] = (kal_uint8)(w >> 8);
-         buf[4 * i + 2] = (kal_uint8)(w >> 16);
+         buf[4 * i + 1] = (kal_uint8)(w >> 8 & 0xFF);
+         buf[4 * i + 2] = (kal_uint8)(w >> 16 & 0xFF);
          buf[4 * i + 3] = (kal_uint8)(w >> 24);
          i++;
       }
@@ -722,8 +722,8 @@ kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal
       {
          w = DRV_Reg32(MSDC_DAT);
          buf[4 * i]     = (kal_uint8)w;
-         buf[4 * i + 1] = (kal_uint8)(w >> 8);
-         buf[4 * i + 2] = (kal_uint8)(w >> 16);
+         buf[4 * i + 1] = (kal_uint8)(w >> 8 & 0xFF);
+         buf[4 * i + 2] = (kal_uint8)(w >> 16 & 0xFF);
          buf[4 * i + 3] = (kal_uint8)(w >> 24);
          i++;
          if (i >= words)
@@ -927,7 +927,8 @@ kal_uint32 msdc_readScr(msdc_ctx_t *ctx, kal_uint32 *scr)
       }
       if (DRV_Reg16(MSDC_STA) & 4)
       {
-         scr[i++] = DRV_Reg32(MSDC_DAT);
+         scr[i] = DRV_Reg32(MSDC_DAT);
+         i++;
       }
    } while (i < 2);
    ret = msdc_waitData(ctx);
@@ -1361,8 +1362,8 @@ void msdc_parseCsd(msdc_ctx_t *ctx, const kal_uint8 *csd)
 {
    kal_uint32 c_size = 0;
    kal_uint32 mult   = 0;
-   kal_uint64 n;
    kal_uint64 bytes;
+   kal_uint64 n;
 
    msdc_getBits(&ctx->csd_struct, csd, 126, 2);
    msdc_getBits(&ctx->taac, csd, 112, 8);

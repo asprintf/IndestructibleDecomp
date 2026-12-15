@@ -51,22 +51,12 @@ Description : ROM string table (product id, string descriptors).
 Input       : None
 Output      : 0xFFF0B498
 Assumptions : was sub_FFF03800 (0xFFF03800).  Entry 1 of the table at
-              0xFFF0B47C.
+              0xFFF0B47C.  IDA also listed its last two instructions
+              (0xFFF03802) as a function; nothing points there.
 ***********************************************************/
 const void *usbdl_getStrTable(void)
 {
    return (const void *)(USBDL_DEV_INFO + 20);
-}
-/**********************************************************
-Description : p + 20.
-Input       : p
-Output      : p + 20
-Assumptions : was sub_FFF03802 (0xFFF03802).  The last two instructions
-              of usbdl_getStrTable, listed as a function of its own.
-***********************************************************/
-const void *usbdl_addr20(const kal_uint8 *p)
-{
-   return p + 20;
 }
 /**********************************************************
 Description : The table of the two ROM data getters.

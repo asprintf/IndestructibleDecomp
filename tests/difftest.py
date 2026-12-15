@@ -1130,7 +1130,6 @@ def batch4(check, R, edge, only, s):
                        (ROM_BASE + 0x377C, "usbdl_evtSeq"), (ROM_BASE + 0x37FC, "usbdl_getDevInfo"), (ROM_BASE + 0x3800, "usbdl_getStrTable"), (ROM_BASE + 0x3806, "usbdl_getInfoFns"),
                        (ROM_BASE + 0x380C, "usbdl_hookUp"), (ROM_BASE + 0x380E, "usbdl_hookDown")):
             check("dlSmall", nm, a_, True, [], m, 0, cmp_ret=a_ not in (ROM_BASE + 0x380C, ROM_BASE + 0x380E))
-        check("dlSmall", "usbdl_addr20", ROM_BASE + 0x3802, True, [R.getrandbits(32)], m, 0)
         check("dlIds", "usbdl_getDeviceIds", ROM_BASE + 0x36BC, True, [SCR + 0x10, SCR + 0x14], m, 0)
         check("dlEvtLog", "usbdl_evtLog", ROM_BASE + 0x3786, True, [R.getrandbits(8), R.getrandbits(32)], m, 0, cmp_ret=False)
         mm = dict(m); mm[0x70004F40] = U32(pick([0x44425355, 0x44425355, 0]), pick([0x4742444C, 0x4742444C, 1]), pick([EVT, EVT, 0]))

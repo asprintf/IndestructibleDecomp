@@ -163,12 +163,17 @@ Assumptions : was sub_FFF08376 (0xFFF08376).  Nothing without the record.
 ***********************************************************/
 void brom_logImageInfo(void)
 {
-   void *rec = brom_bootImgRecord(7);
+   void      *rec = brom_bootImgRecord(7);
+   kal_uint32 flags;
+   kal_uint32 b52;
+   kal_uint32 b51;
 
    if (0 != rec)
    {
-      brom_logTagged3(BROM_REC_U32(rec, BROM_REC_FLAGS) & 0xFFFF, BROM_REC_U8(rec, 0x52), 0,
-                      BROM_REC_U8(rec, 0x51), 'G');
+      flags = BROM_REC_U32(rec, BROM_REC_FLAGS) & 0xFFFF;
+      b52   = BROM_REC_U8(rec, 0x52);
+      b51   = BROM_REC_U8(rec, 0x51);
+      brom_logTagged3(flags, b52, 0, b51, 'G');
    }
 }
 /**********************************************************

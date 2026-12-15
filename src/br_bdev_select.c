@@ -75,13 +75,13 @@ void brom_bdevSelect(kal_uint32 type)
    const brom_bdev_sel_t *list;
 
    g_brom_bdev_type = (kal_uint8)type;
-   list = g_brom_bdevsel.list;
 
-   for (i = 0; BROM_BDEV_END != list[i].type; i++)
+   for (i = 0; BROM_BDEV_END != g_brom_bdevsel.list[i].type; i++)
    {
-      if (list[i].type == type)
+      if (g_brom_bdevsel.list[i].type == type)
       {
-         g_brom_bdevsel.mask &= list[i].mask;
+         list = g_brom_bdevsel.list;
+         g_brom_bdevsel.mask = list[i].mask & g_brom_bdevsel.mask;
          return;
       }
    }

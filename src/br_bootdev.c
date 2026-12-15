@@ -656,12 +656,11 @@ kal_uint32 brom_imgPickKey(kal_uint32 kind, const kal_uint8 *sec3,
       }
       else
       {
-         sec3 += 8;
-         r = brom_secWrapB((kal_uint32)sec3, 1);
+         r = brom_secWrapB((kal_uint32)(sec3 + 8), 1);
 
          if (r < 0xFF)
          {
-            *key = sec3;
+            *key = sec3 + 8;
          }
       }
    }

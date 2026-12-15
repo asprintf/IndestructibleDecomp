@@ -57,6 +57,7 @@ kal_uint32 brom_bootModeFromImage(void)
    kal_uint32 more = 0;
    kal_uint32 skip = 0;
    kal_uint32 mode;
+   kal_uint32 bit_u;
    const kal_uint8 *rec;
 
    if (0 != brom_scBit8())
@@ -75,14 +76,15 @@ kal_uint32 brom_bootModeFromImage(void)
 
    rec = (const kal_uint8 *)brom_bootImgRecord(7);
 
-   if ((0 != rec) && ('R' == BROM_REC_U8(rec, 0x53)))
+   if ((0 != rec) && ('R' == rec[0x53]))
    {
       bits |= 1;
    }
 
+   bit_u = 2;
    if ((0 != rec) && ('U' == BROM_REC_U8(rec, 0x54)))
    {
-      bits |= 2;
+      bits |= bit_u;
    }
 
    mode = bits | more | g_brom_boot_mode;

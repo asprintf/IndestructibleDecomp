@@ -1141,16 +1141,16 @@ kal_uint32 brom_cmdSetBaud(void)
    if ((baud < BROM_BAUD_MIN) || (baud > BROM_BAUD_MAX))
    {
       brom_sendWord16(status = BROM_ERR_BAUD, 1);
+done:
+      return status;
    }
-   else
-   {
-      brom_sendWord16(0, 1);
-      bl_uartWaitTxEmpty();
-      bl_uartSetBaud(brom_uartClock(), baud);
-      DRV_WriteReg8(BROM_UART_FCR, 0x93);
-      DRV_WriteReg8(BROM_UART_FCR, 0x95);
-   }
-   return status;
+
+   brom_sendWord16(0, 1);
+   bl_uartWaitTxEmpty();
+   bl_uartSetBaud(brom_uartClock(), baud);
+   DRV_WriteReg8(BROM_UART_FCR, 0x93);
+   DRV_WriteReg8(BROM_UART_FCR, 0x95);
+   goto done;
 }
 /**********************************************************
 Description : Command 0xDD: log length (u32), then the log buffer itself.

@@ -232,7 +232,7 @@ kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
    snand_spare_t  spare;
    kal_uint32     status = 0;
    kal_int32      last   = 0;
-   kal_uint16     blk;
+   volatile kal_uint16 blk;             /* FAKE MATCH: volatile only keeps blk on the stack as in the ROM */
    kal_uint32     max;
    snand_dev_t   *dev    = SNAND_DEV;
    kal_int32      r;
@@ -263,17 +263,23 @@ kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
       status = SNAND_PROBE_NO_INFO;
       if (idx == same)
       {
-         if (-4 == r)
+         if (-4 != r)
+         {
+            if (-3 != r)
+            {
+               if ((-2 == r) || (-1 == r))
+               {
+                  status = SNAND_PROBE_VOTE;
+               }
+            }
+            else
+            {
+               status = SNAND_PROBE_READ;
+            }
+         }
+         else
          {
             status = SNAND_PROBE_DIFFER;
-         }
-         else if (-3 == r)
-         {
-            status = SNAND_PROBE_READ;
-         }
-         else if ((-2 == r) || (-1 == r))
-         {
-            status = SNAND_PROBE_VOTE;
          }
       }
    }
@@ -281,13 +287,13 @@ kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
    {
       geom = idx;
       blk  = 0;
-      if (0 != dev->info.blocks)
+      if (0 == dev->info.blocks)
       {
-         max = dev->info.blocks >> 2;
+         max = 1024;
       }
       else
       {
-         max = 1024;
+         max = dev->info.blocks >> 2;
       }
       while (1 == snand_isBadBlock(blk))
       {
@@ -298,7 +304,7 @@ kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
             goto out;
          }
       }
-      if ((blk > 0) &&
+      if ((0 < blk) &&
           (snand_voteInfo((kal_uint32)blk << (dev->info.block_shift - dev->info.page_shift), geom, buf) < 0))
       {
          status = SNAND_PROBE_COPY;
@@ -339,8 +345,7 @@ void snand_clearBmt(void)
 {
    snand_dev_t *dev = SNAND_DEV;
 
-   dev->bmt_count = 0;
-   dev->bmt       = 0;
+   memset(&dev->bmt_count, 0, 8);
    dev->bmt_unit  = 0;
 }
 /**********************************************************
@@ -351,24 +356,28 @@ Assumptions : was sub_FFF00A34 (0xFFF00A34).
 ***********************************************************/
 kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)
 {
-   snand_dev_t *dev   = SNAND_DEV;
-   kal_uint32   count = dev->bmt_count;
+   /* FAKE MATCH: the copy of phys and the division through off only reproduce the ROM's
+    * register use; the real source is unknown. */
+   snand_dev_t *dev;
+   kal_uint32  *out;
    kal_uint32   unit;
    kal_uint32   blk;
    kal_uint32   off;
 
-   if (0 == count)
+   out = phys;
+   dev = SNAND_DEV;
+   if (0 == dev->bmt_count)
    {
-      *phys = page;
+      *out = page;
       return 0;
    }
-   unit = dev->bmt_unit;
-   blk  = BROM_UDIV(unit, page);
+   off  = unit = dev->bmt_unit;
+   blk  = BROM_UDIV(off, page);
    off  = (unit - 1) & page;
-   if (count <= blk)
+   if (dev->bmt_count <= blk)
    {
       return SNAND_ERR_REMAP;
    }
-   *phys = dev->bmt[blk] * unit + off;
+   *out = dev->bmt[blk] * unit + off;
    return 0;
 }

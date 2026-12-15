@@ -216,30 +216,29 @@ void usbdl_initState(void)
 {
    usbdl_param_t *param;
    kal_uint32 secs;
-   volatile usbdl_state_t *st = &g_usbdl_state;
 
-   __rt_memclr_w((void *)st, 0x2C);
+   __rt_memclr_w((void *)&g_usbdl_state, 0x2C);
    param = (usbdl_param_t *)brom_bootImgRecord(7);
-   st->mode = 7;
+   g_usbdl_state.mode = 7;
 
    if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_MODE)))
    {
-      st->mode = (kal_uint8)(param->mode | 2);
+      g_usbdl_state.mode = (kal_uint8)(param->mode | 2);
    }
    else if (0 != brom_hwCfg20Bit2Clear())
    {
-      st->mode &= ~4;
+      g_usbdl_state.mode &= ~4;
    }
 
-   st->log_period      = bl_msToTicks(60000);
-   st->timeout_enabled = 1;
-   st->timeout_c4      = 40000;
-   st->timeout_c8      = 40000;
-   st->timeout_cc      = 40000;
+   g_usbdl_state.log_period      = bl_msToTicks(60000);
+   g_usbdl_state.timeout_enabled = 1;
+   g_usbdl_state.timeout_c4      = 40000;
+   g_usbdl_state.timeout_c8      = 40000;
+   g_usbdl_state.timeout_cc      = 40000;
 
    if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_C4)))
    {
-      st->timeout_c4 = param->timeout_c4;
+      g_usbdl_state.timeout_c4 = param->timeout_c4;
    }
 
    secs = DRV_Reg32(0xA0030814) & 0xFF;
@@ -248,31 +247,31 @@ void usbdl_initState(void)
    {
       if (secs >= 0xFF)
       {
-         st->timeout_c8 = 0xFFFFFFFF;
+         g_usbdl_state.timeout_c8 = 0xFFFFFFFF;
       }
       else
       {
-         st->timeout_c8 = secs * 1000;
+         g_usbdl_state.timeout_c8 = secs * 1000;
       }
    }
    else if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_C8)))
    {
-      st->timeout_c8 = param->timeout_c8;
+      g_usbdl_state.timeout_c8 = param->timeout_c8;
    }
 
    if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_CC)))
    {
-      st->timeout_cc = param->timeout_cc;
+      g_usbdl_state.timeout_cc = param->timeout_cc;
    }
 
    if (3 == g_brom_bootcfg)
    {
-      st->flag_b8 = 1;
+      g_usbdl_state.flag_b8 = 1;
    }
 
-   st->param      = param;
-   st->log_stamp  = bl_getTick();
-   st->wait_start = st->log_stamp;
+   g_usbdl_state.param      = param;
+   g_usbdl_state.log_stamp  = bl_getTick();
+   g_usbdl_state.wait_start = g_usbdl_state.log_stamp;
 }
 /**********************************************************
 Description : Detection source "cable" (bit 2 of the mode).
@@ -457,9 +456,9 @@ Input       : None
 Output      : 0 or 1 (values >= 2 become 0)
 Assumptions : was sub_FFF0368C (0xFFF0368C).
 ***********************************************************/
-kal_uint32 usbdl_getComMode(void)
+kal_uint8 usbdl_getComMode(void)
 {
-   kal_uint32 mode = 0;
+   kal_uint8 mode = 0;
    usbdl_param_t *param = g_usbdl_state.param;
 
    if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_FLAG81)))
@@ -532,7 +531,6 @@ Assumptions : was sub_FFF03786 (0xFFF03786).  Record: code byte,
 ***********************************************************/
 void usbdl_evtLog(kal_uint32 code, kal_uint32 arg)
 {
-   kal_uint32 slot;
    kal_uint16 idx;
 
    if (0 == g_usbdl_evt_log)
@@ -541,10 +539,9 @@ void usbdl_evtLog(kal_uint32 code, kal_uint32 arg)
    }
 
    idx  = *(kal_uint16 *)(g_usbdl_evt_log + 768);
-   slot = 12 * (idx & 0x3F);
-   g_usbdl_evt_log[slot] = (kal_uint8)code;
-   *(kal_uint32 *)(g_usbdl_evt_log + slot + 4) = usbdl_evtSeq();
-   *(kal_uint32 *)(g_usbdl_evt_log + slot + 8) = arg;
+   g_usbdl_evt_log[12 * (idx & 0x3F)] = (kal_uint8)code;
+   *(kal_uint32 *)(g_usbdl_evt_log + 12 * (idx & 0x3F) + 4) = usbdl_evtSeq();
+   *(kal_uint32 *)(g_usbdl_evt_log + 12 * (idx & 0x3F) + 8) = arg;
    idx = (kal_uint16)(idx + 1);
 
    if (64 == idx)

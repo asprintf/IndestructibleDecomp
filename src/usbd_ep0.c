@@ -141,25 +141,36 @@ Assumptions : was sub_FFF038EA (0xFFF038EA).
 void usbd_resetEps(void)
 {
    kal_uint32 i;
+   kal_uint32 hi;
+   kal_uint32 maxp;
 
    g_usbd.state = USBD_STATE_DEFAULT;
 
    for (i = 0; i < g_usbd.n_in; i = (kal_uint8)(i + 1))
    {
-      usbhw_cfgTxEp(g_usbd.ep_in[i].desc[2] & ~0x80, ((kal_uint16)(g_usbd.ep_in[i].desc[5] << 8) | g_usbd.ep_in[i].desc[4]), 1);
+      hi   = g_usbd.ep_in[i].desc[5];
+      maxp = (kal_uint16)(hi << 8);
+      maxp |= g_usbd.ep_in[i].desc[4];
+      usbhw_cfgTxEp(g_usbd.ep_in[i].desc[2] & ~0x80, maxp, 1);
       g_usbd.ep_in[i].word_1c = 0xFFFFFFFF;
    }
 
    for (i = 0; i < g_usbd.n_out; i = (kal_uint8)(i + 1))
    {
-      usbhw_cfgRxEp(g_usbd.ep_out[i].desc[2] & ~0x80, ((kal_uint16)(g_usbd.ep_out[i].desc[5] << 8) | g_usbd.ep_out[i].desc[4]), 1);
+      hi   = g_usbd.ep_out[i].desc[5];
+      maxp = (kal_uint16)(hi << 8);
+      maxp |= g_usbd.ep_out[i].desc[4];
+      usbhw_cfgRxEp(g_usbd.ep_out[i].desc[2] & ~0x80, maxp, 1);
       g_usbd.ep_out[i].word_1c = 0;
       g_usbd.ep_out[i].word_20 = 0;
    }
 
    for (i = 0; i < g_usbd.n_intr; i = (kal_uint8)(i + 1))
    {
-      usbhw_cfgTxEp(g_usbd.ep_intr[i].desc[2] & ~0x80, ((kal_uint16)(g_usbd.ep_intr[i].desc[5] << 8) | g_usbd.ep_intr[i].desc[4]), 2);
+      hi   = g_usbd.ep_intr[i].desc[5];
+      maxp = (kal_uint16)(hi << 8);
+      maxp |= g_usbd.ep_intr[i].desc[4];
+      usbhw_cfgTxEp(g_usbd.ep_intr[i].desc[2] & ~0x80, maxp, 2);
       g_usbd.ep_intr[i].word_1c = 0xFFFFFFFF;
    }
 
@@ -216,12 +227,13 @@ Assumptions : was sub_FFF03A14 (0xFFF03A14).  For an interface the
 ***********************************************************/
 kal_uint32 usbd_getStatus(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
+   kal_uint32 r = 0;
    kal_uint16 index;
 
    switch (USBD_REQ_TYPE(setup))
    {
       case 0x80:
-         g_usbd_status = (kal_uint16)(g_usbd.self_powered | (g_usbd.remote_wakeup << 1));
+         g_usbd_status = (kal_uint16)((g_usbd.remote_wakeup << 1) | g_usbd.self_powered);
          usbd_ep0Send(xfer, setup, (const void *)&g_usbd_status, 2);
          break;
 
@@ -245,10 +257,11 @@ kal_uint32 usbd_getStatus(usbd_xfer_t *xfer, const kal_uint8 *setup)
          break;
 
       default:
-         return 1;
+         r = 1;
+         break;
    }
 
-   return 0;
+   return r;
 }
 /**********************************************************
 Description : CLEAR_FEATURE / SET_FEATURE.
@@ -260,56 +273,63 @@ Assumptions : was sub_FFF03A88 (0xFFF03A88).  Device: remote wake-up
 ***********************************************************/
 kal_uint32 usbd_feature(const kal_uint8 *setup, kal_uint32 set)
 {
+   kal_uint32 r = 0;
    kal_uint16 index;
 
-   if (0 == USBD_REQ_TYPE(setup))
+   switch (USBD_REQ_TYPE(setup))
    {
-      if (1 != USBD_WVALUE(setup))
-      {
-         return 1;
-      }
-
-      g_usbd.remote_wakeup = (kal_uint8)set;
-      return 0;
+      case 0:
+         if (1 == USBD_WVALUE(setup))
+         {
+            g_usbd.remote_wakeup = (kal_uint8)set;
+         }
+         else
+         {
+            r = 1;
+         }
+         break;
+      case 2:
+         if (0 == USBD_WVALUE(setup))
+         {
+            index = USBD_WINDEX(setup);
+            if (0 != index)
+            {
+               if (0 != (index & 0x80))
+               {
+                  if (((index & 0xF) > 3) || (0 == (index & 0xF)))
+                  {
+                     r = 1;
+                  }
+                  else
+                  {
+                     usbhw_setHalt(index & 0xF, 0, set);
+                  }
+               }
+               else
+               {
+                  if (((index & 0xF) > 2) || (0 == (index & 0xF)))
+                  {
+                     r = 1;
+                  }
+                  else
+                  {
+                     usbhw_setHalt(index & 0xF, 1, set);
+                  }
+               }
+            }
+         }
+         else
+         {
+            r = 1;
+         }
+         break;
+      case 1:
+      default:
+         r = 1;
+         break;
    }
 
-   if (2 != USBD_REQ_TYPE(setup))
-   {
-      return 1;
-   }
-
-   if (0 != USBD_WVALUE(setup))
-   {
-      return 1;
-   }
-
-   index = USBD_WINDEX(setup);
-
-   if (0 == index)
-   {
-      return 0;
-   }
-
-   if (0 != (index & 0x80))
-   {
-      if (((index & 0xF) > 3) || (0 == (index & 0xF)))
-      {
-         return 1;
-      }
-
-      usbhw_setHalt(index & 0xF, 0, set);
-   }
-   else
-   {
-      if (((index & 0xF) > 2) || (0 == (index & 0xF)))
-      {
-         return 1;
-      }
-
-      usbhw_setHalt(index & 0xF, 1, set);
-   }
-
-   return 0;
+   return r;
 }
 /**********************************************************
 Description : GET_INTERFACE.
@@ -359,9 +379,11 @@ Assumptions : was sub_FFF03B42 (0xFFF03B42).
 ***********************************************************/
 kal_uint32 usbd_setInterface(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
+   kal_uint32 r = 0;
+
    (void)xfer;
    g_usbd.alt = (kal_uint8)USBD_WVALUE(setup);
-   return 0;
+   return r;
 }
 /**********************************************************
 Description : SET_CONFIGURATION.
@@ -371,6 +393,7 @@ Assumptions : was sub_FFF03B4E (0xFFF03B4E).
 ***********************************************************/
 kal_uint32 usbd_setConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
+   kal_uint32 r = 0;
    kal_uint32 value = USBD_WVALUE(setup) & 0xFF;
 
    (void)xfer;
@@ -396,7 +419,7 @@ kal_uint32 usbd_setConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
       g_usbd.config = (kal_uint8)value;
    }
 
-   return 0;
+   return r;
 }
 /**********************************************************
 Description : GET_DESCRIPTOR: device, configuration, string.
@@ -549,31 +572,40 @@ Assumptions : was sub_FFF03D10 (0xFFF03D10).  Class requests 0x21/0xA1
 ***********************************************************/
 void usbd_setup(void)
 {
-   kal_uint8 *setup = g_usbd.setup;
    kal_uint8 type;
    usbd_req_fn fn;
 
-   usbhw_readFifo(0, 8, setup);
-   type = setup[0];
+   usbhw_readFifo(0, 8, g_usbd.setup);
+   type = g_usbd.setup[0];
 
-   if (0 == (type & 0x60))
+   switch (type & 0x60)
    {
-      usbd_stdRequest(&g_usbd.xfer, setup);
-      return;
+      case 0:
+         usbd_stdRequest(&g_usbd.xfer, g_usbd.setup);
+         break;
+      case 0x20:
+         if ((0xA1 == type) || (0x21 == type))
+         {
+            fn = g_usbd.iface[USBD_WINDEX(g_usbd.setup) & 0xFF].class_req;
+
+            if (0 != fn)
+            {
+               fn(&g_usbd.xfer, g_usbd.setup);
+            }
+            else
+            {
+               usbhw_ep0Ctrl(USBHW_EP0_RX_DONE, 1, 0);
+            }
+         }
+         else
+         {
+            usbhw_ep0Ctrl(USBHW_EP0_RX_DONE, 1, 0);
+         }
+         break;
+      default:
+         usbhw_ep0Ctrl(USBHW_EP0_RX_DONE, 1, 0);
+         break;
    }
-
-   if ((0x20 == (type & 0x60)) && ((0xA1 == type) || (0x21 == type)))
-   {
-      fn = g_usbd.iface[USBD_WINDEX(setup) & 0xFF].class_req;
-
-      if (0 != fn)
-      {
-         fn(&g_usbd.xfer, setup);
-         return;
-      }
-   }
-
-   usbhw_ep0Ctrl(USBHW_EP0_RX_DONE, 1, 0);
 }
 /**********************************************************
 Description : EP0 OUT data stage: hand over to the installed handler.

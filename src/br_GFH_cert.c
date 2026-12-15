@@ -36,6 +36,8 @@ Assumptions : was sub_FFF09C0C (0xFFF09C0C).
 ***********************************************************/
 kal_uint32 brom_imgCheckCert(const kal_uint8 *img, const kal_uint8 *cert)
 {
+   kal_uint32 r = 0;
+
    if (0 == img)
    {
       return BROM_IMG_ERR_HEADER;
@@ -46,10 +48,10 @@ kal_uint32 brom_imgCheckCert(const kal_uint8 *img, const kal_uint8 *cert)
       return BROM_IMG_ERR_CERT_NULL;
    }
 
-   if ((0x4C544353 == BROM_IMG_U32(cert, 8)) && (0x54524543 == BROM_IMG_U32(cert, 12)))
+   if ((0x4C544353 != BROM_IMG_U32(cert, 8)) || (0x54524543 != BROM_IMG_U32(cert, 12)))
    {
-      return 0;
+      return BROM_IMG_ERR_CERT_SIG;
    }
 
-   return BROM_IMG_ERR_CERT_SIG;
+   return r;
 }

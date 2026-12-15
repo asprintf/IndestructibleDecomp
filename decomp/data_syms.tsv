@@ -81,6 +81,7 @@ addr	name	what
 70004678	g_brom_bdev_list	g_brom_bdevsel.list (br_bootdev.c)
 7000467C	g_brom_boot_mode	bit 0: skip UART, bit 1: skip USB
 70004764	g_ts_ctrl	
+7000477C	g_snand_dev	SPI-NAND device context (snand_dev_t, 0x2BC bytes)
 70004C38	g_msdc_ctx	SD/eMMC driver context, 0x308 bytes
 70004F4C	g_usbd	
 70005140	g_usbd_tx	USB bulk IN buffer: count, 64 bytes
@@ -118,6 +119,7 @@ FFF0BBC4	BROM_SEC_CTX_B2	0x70005258
 FFF0BBC8	BROM_SEC_CTX_B	0x70005258
 FFF0BBCC	BROM_SECSVC_TABLE	security service table (br_secsvc.c)
 FFF0BC1C	g_brom_sec_tab_b	security table B
+FFF0BC30	g_brom_rsa_one	the constant 1 as one limb (brom_rsaModExp)
 FFF0BC34	g_brom_sec_tab_a	security table A
 FFF0BC44	g_brom_sec_tab_c	security table C
 FFF0BD94	BROM_EPP_ARG_TABLE	

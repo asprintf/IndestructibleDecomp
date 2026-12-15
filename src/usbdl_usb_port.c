@@ -60,7 +60,14 @@ kal_uint32 usbdl_hostAlive(void)
 {
    if (1 == usbdl_hostWait())
    {
-      g_usbdl_port.configured = (kal_uint8)((USBD_STATE_CONFIGURED == g_usbd.state) ? 1 : 0);
+      if (USBD_STATE_CONFIGURED == g_usbd.state)
+      {
+         g_usbdl_port.configured = 1;
+      }
+      else
+      {
+         g_usbdl_port.configured = 0;
+      }
       return 1;
    }
 
@@ -137,7 +144,7 @@ kal_uint32 usbdl_usbStart(void)
    bl_watchdogKick();
    usbdl_registerAcm(1);
 
-   while ((1 == usbdl_hostAlive()) && (USBD_STATE_CONFIGURED != g_usbd.state))
+   while ((1 == usbdl_hostAlive()) && (g_usbd.state != USBD_STATE_CONFIGURED))
    {
       polls++;
       usbhw_isr();
@@ -285,23 +292,23 @@ Assumptions : was sub_FFF0488C (0xFFF0488C).
 ***********************************************************/
 kal_uint32 usbdl_rxPop(kal_uint8 *out)
 {
+   kal_uint32 ret = 0;
    kal_uint32 i;
 
-   if (0 == g_usbd_rx.count)
+   if (0 < g_usbd_rx.count)
    {
-      return 0;
+      i = g_usbdl_port.rx_index;
+      g_usbdl_port.rx_index = i + 1;
+      *out = g_usbd_rx.buf[i];
+      ret = 1;
+      if (g_usbd_rx.count == i + 1)
+      {
+         g_usbd_rx.count       = 0;
+         g_usbdl_port.rx_index = 0;
+      }
    }
 
-   i = g_usbdl_port.rx_index++;
-   *out = g_usbd_rx.buf[i];
-
-   if (g_usbd_rx.count == i + 1)
-   {
-      g_usbd_rx.count   = 0;
-      g_usbdl_port.rx_index = 0;
-   }
-
-   return 1;
+   return ret;
 }
 /**********************************************************
 Description : Wait for a byte from the host.

@@ -100,6 +100,7 @@ kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
    kal_uint32 *brlyt = blk + BROM_BDEV_BRLYT_OFS / 4;
    kal_uint8  *ext   = (kal_uint8 *)blk + BROM_BDEV_EXT_OFS;
    kal_uint32  at;
+   kal_uint32  base;                    /* the flash is mapped at 0 */
 
    if (0 == sfnor_detect())
    {
@@ -108,8 +109,9 @@ kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
    else
    {
       brom_bdevSelect(1);
-      blk[0] = 0;
-      __rt_memcpy(hdr, (const void *)0, SFNOR_HDR_LEN);
+      base   = 0;
+      blk[0] = (kal_uint32)base;
+      __rt_memcpy(hdr, (const void *)base, SFNOR_HDR_LEN);
       if (0 != cb)
       {
          cb(0, 0, hdr, SFNOR_HDR_LEN);

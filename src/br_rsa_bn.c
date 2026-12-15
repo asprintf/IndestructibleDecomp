@@ -28,14 +28,7 @@
 #include "br_timer.h"
 #include "br_rsa.h"
 
-/* the library divide takes the divisor first and returns both results  [dump] */
-static kal_int32 rsa_srem(kal_int32 divisor, kal_int32 dividend, kal_int32 *rem)
-{
-   brom_divres_t r = __rt_sdiv(divisor, dividend);
-
-   *rem = (kal_int32)BROM_DIV_REM(r);
-   return (kal_int32)r;
-}
+extern const kal_uint16 g_brom_rsa_one;           /* 0xFFF0BC30 */
 
 /* Midpoint of two digit bounds as the ROM forms it: bits 1..16 of the sum. */
 #define RSA_MID(a, b)    ((kal_uint16)((kal_uint32)((a) + (b)) >> 1))
@@ -248,19 +241,21 @@ Assumptions : was sub_FFF070F4 (0xFFF070F4).  q is bisected between
 ***********************************************************/
 void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
 {
-   kal_int32         n    = eng->mod_len;
+   brom_rsa_qd_t *qp = &eng->qd;
+   brom_rsa_red_t *rd = &eng->red;
+   kal_int32         n    = rd->mod_len;
    kal_uint32        hi;
    kal_uint32        lo;
-   kal_uint16       *prod = eng->qd_prod;
-   kal_uint16       *diff = eng->qd_diff;
+   kal_uint16       *prod = qp->prod;
+   kal_uint16       *diff = qp->diff;
    kal_uint32        top2;
-   const kal_uint16 *ntop = eng->mod->d + eng->mod->len - n;
+   const kal_uint16 *ntop = rd->mod->d + rd->mod->len - n;
    kal_uint16        cur;
    kal_uint16        prev;
    kal_int32         need_mul;
    kal_int32         c;
 
-   eng->qd_depth++;
+   qp->depth++;
    top2 = ((kal_uint32)win[0] << 16) + win[1];
    hi = BROM_UDIV(ntop[0], top2 + 1) + 2;
    if (hi > 0x10000)
@@ -276,14 +271,14 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
       need_mul = 1;
       if (cur < 1)
       {
-         brom_bnCopy(prod, eng->mult[cur], (kal_uint32)(n + 1));
+         brom_bnCopy(prod, rd->mult[cur], (kal_uint32)(n + 1));
          need_mul = 0;
       }
       else if (prev > cur)
       {
          if ((kal_int32)(prev - cur) < BROM_RSA_MULT_CACHE)
          {
-            brom_bnSubN(prod, n + 1, eng->mult[prev - cur], prod);
+            brom_bnSubN(prod, n + 1, rd->mult[prev - cur], prod);
             need_mul = 0;
          }
       }
@@ -291,7 +286,7 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
       {
          if ((kal_int32)(cur - prev) < BROM_RSA_MULT_CACHE)
          {
-            brom_bnAddN(prod, n + 1, eng->mult[cur - prev], prod);
+            brom_bnAddN(prod, n + 1, rd->mult[cur - prev], prod);
             need_mul = 0;
          }
       }
@@ -326,7 +321,7 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
          cur = RSA_MID(lo, cur);
       }
    }
-   eng->qd_depth--;
+   qp->depth--;
    if (eng->div_iter > eng->div_max)
    {
       eng->div_max = eng->div_iter;
@@ -401,18 +396,19 @@ Assumptions : was sub_FFF07308 (0xFFF07308).  The dividend is copied
 ***********************************************************/
 void brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, brom_bn_t *rem)
 {
-   const brom_bn_t *mod   = eng->mod;
+   brom_rsa_red_t *rd = &eng->red;
+   const brom_bn_t *mod   = rd->mod;
    kal_int32        qlen  = quot->len;
    kal_uint16      *qd    = quot->d;
    kal_int32        n;
-   kal_uint16      *win   = eng->rem_buf;
+   kal_uint16      *win   = rd->rem_buf;
    kal_int32        left;
    const kal_uint16 *top;
    kal_int32        c;
    kal_uint16       digit;
 
-   eng->red_depth++;
-   n = eng->mod_len;
+   rd->depth++;
+   n = rd->mod_len;
    brom_bnFill(qd, 0, (kal_uint32)qlen);
    brom_bnFill(rem->d, 0, (kal_uint32)rem->len);
    left = brom_bnSigLen(x);
@@ -426,13 +422,13 @@ void brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, br
    }
    else if (0 != n)
    {
-      eng->rem.len = n + 1;
+      rd->rem.len = n + 1;
       win[0] = 0;
       brom_bnCopy(win + 1, top, (kal_uint32)left);
       for (left -= n; left >= 0; left--)
       {
-         eng->rem.d = win;
-         c = brom_bnCmp(&eng->rem, mod);
+         rd->rem.d = win;
+         c = brom_bnCmp(&rd->rem, mod);
          if (c > 0)
          {
             brom_rsaQuotDigit(eng, win, &digit);
@@ -455,7 +451,7 @@ void brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, br
       }
       brom_bnCopy(rem->d + (rem->len - n), win + 1, (kal_uint32)n);
    }
-   eng->red_depth--;
+   rd->depth--;
 }
 /**********************************************************
 Description : out = x^e mod N, right-to-left binary method in
@@ -468,40 +464,46 @@ Assumptions : was sub_FFF07430 (0xFFF07430).  base = x R mod N and
 ***********************************************************/
 void brom_rsaModExp(brom_rsa_eng_t *eng, const brom_bn_t *x, const brom_bn_t *e, brom_bn_t *out)
 {
-   kal_int32  n = eng->mod->len;
-   kal_uint16 one_limb = *(const kal_uint16 *)0xFFF0BC30;     /* the constant 1 in ROM */
-   brom_bn_t  one;
-   brom_bn_t  t;
-   brom_bn_t  quot;
-   brom_bn_t  acc;
-   brom_bn_t  sq;
-   brom_bn_t  base;
-   brom_bn_t  mul;
-   kal_int32  bits;
-   kal_int32  i;
+   kal_int32       bits;
+   brom_rsa_red_t *rd;
+   brom_rsa_mx_t  *mx;
+   kal_int32       n;
+   brom_bn_t       base;
+   brom_bn_t       sq;
+   brom_bn_t       quot;
+   brom_bn_t       acc;
+   brom_bn_t       mul;
+   brom_bn_t       t;
+   brom_bn_t       one;
+   kal_uint16      one_limb;
+   kal_int32       i;
 
+   one_limb = g_brom_rsa_one;
+   rd       = &eng->red;
+   mx       = &eng->mx;
    one.len  = 1;
    one.d    = &one_limb;
+   n        = rd->mod->len;
    base.len = n;
-   base.d   = eng->base;
    acc.len  = n;
-   acc.d    = eng->acc;
    sq.len   = n;
-   sq.d     = eng->tmp;
    mul.len  = n;
-   mul.d    = eng->tmp;
-   quot.d   = eng->quot;
+   base.d   = mx->base;
+   acc.d    = mx->acc;
+   sq.d     = mx->tmp;
+   mul.d    = mx->tmp;
+   t.d      = mx->tmp;
+   quot.d   = mx->quot;
 
    t.len = x->len + n;
-   t.d   = eng->tmp;
-   brom_bnCopy(eng->tmp, x->d, (kal_uint32)x->len);
-   brom_bnFill(eng->tmp + x->len, 0, (kal_uint32)(t.len - x->len));
+   brom_bnCopy(t.d, x->d, (kal_uint32)x->len);
+   brom_bnFill(t.d + x->len, 0, (kal_uint32)(t.len - x->len));
    quot.len = n * 2;
    brom_rsaDivMod(eng, &t, &quot, &base);
 
    t.len = n + 1;
-   eng->tmp[0] = 1;
-   brom_bnFill(eng->tmp + 1, 0, (kal_uint32)(t.len - 1));
+   t.d[0] = 1;
+   brom_bnFill(t.d + 1, 0, (kal_uint32)(t.len - 1));
    brom_rsaDivMod(eng, &t, &quot, &acc);
 
    bits = brom_bnBitLen(e);
@@ -510,10 +512,10 @@ void brom_rsaModExp(brom_rsa_eng_t *eng, const brom_bn_t *x, const brom_bn_t *e,
       if (0 != brom_bnBit(e, i))
       {
          brom_rsaMontMul(eng, &base, &acc, &mul);
-         brom_bnCopy(eng->acc, eng->tmp, (kal_uint32)n);
+         brom_bnCopy(acc.d, mul.d, (kal_uint32)n);
       }
       brom_rsaMontMul(eng, &base, &base, &sq);
-      brom_bnCopy(eng->base, eng->tmp, (kal_uint32)n);
+      brom_bnCopy(base.d, sq.d, (kal_uint32)n);
    }
    brom_rsaMontMul(eng, &acc, &one, out);
 }
@@ -529,23 +531,26 @@ Assumptions : was sub_FFF0752E (0xFFF0752E).  Nothing is redone when the
 ***********************************************************/
 void brom_rsaSetMod(brom_rsa_eng_t *eng, brom_bn_t *mod, kal_uint32 n0inv)
 {
-   brom_rsa_eng_t *eng_ = eng;
+   brom_rsa_mul_t   *mm  = &eng->mul;
+   brom_rsa_red_t   *rd  = &eng->red;
    kal_int32         n   = brom_bnSigLen(mod);
    const kal_uint16 *top = mod->d + mod->len - n;
+   kal_uint16       *m1;
    kal_int32         k;
 
-   eng_->mod = mod;
-   if ((eng_->mod_len == n) && (0 == brom_bnCmpN(&eng_->mult[1][1], top, n)))
+   m1 = rd->mult[1];
+   rd->mod = mod;
+   if ((rd->mod_len == n) && (0 == brom_bnCmpN(m1 + 1, top, n)))
    {
       return;
    }
-   eng_->mod_len = n;
-   eng_->n0inv = (kal_uint16)n0inv;
-   eng_->mult[1][0] = 0;
-   brom_bnCopy(&eng_->mult[1][1], top, (kal_uint32)n);
+   rd->mod_len = n;
+   mm->n0inv   = (kal_uint16)n0inv;
+   m1[0] = 0;
+   brom_bnCopy(m1 + 1, top, (kal_uint32)n);
    for (k = 2; k < BROM_RSA_MULT_CACHE; k++)
    {
-      brom_bnAddN(eng_->mult[1], n + 1, eng_->mult[k - 1], eng_->mult[k]);
+      brom_bnAddN(rd->mult[k - 1], n + 1, m1, rd->mult[k]);
    }
 }
 /**********************************************************
@@ -562,26 +567,26 @@ Assumptions : was sub_FFF075BE (0xFFF075BE).  busy is decremented on
 ***********************************************************/
 kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
 {
+   brom_rsa_exp_t *ex = &eng->exp;
    brom_bn_t   y;
    kal_int32   blk;
    kal_int32   n;
    kal_int32   q;
-   kal_int32   r;
    kal_int32   pos;
-   kal_int32   last;
-   kal_int32   ret = BROM_RSA_EXP_OK;
-   brom_bn_t   e;
+   kal_int32   len;
    brom_bn_t   mod;
    brom_bn_t   x;
-   kal_uint16 *src;
+   kal_int32   ret = BROM_RSA_EXP_OK;
+   brom_bn_t   e;
+   kal_int32   last;
 
-   if (0 != eng->busy)
+   if (0 != ex->busy)
    {
       ret = BROM_RSA_EXP_BUSY;
    }
    else
    {
-      eng->busy = 1;
+      ex->busy = 1;
       blk = job->blk_len;
       mod = job->mod;
       e = job->exp;
@@ -604,7 +609,8 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
          brom_rsaSetMod(eng, &mod, job->n0inv);
          if (0 != job->mode)
          {
-            q = BROM_SDIV(blk, job->in_len + blk - 1);
+            len = job->in_len;
+            q = BROM_SDIV(blk, len + blk - 1);
             if (n * q > out->len)
             {
                ret = BROM_RSA_EXP_OUT_SMALL;
@@ -612,38 +618,37 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
             else
             {
                pos = (q - 1) * blk;
-               last = job->in_len - pos;
+               last = len - pos;
                if (last < blk)
                {
-                  src = eng->blk;
-                  brom_bnFill(src + last, 0, (kal_uint32)(blk - last));
-                  brom_bnCopy(src, job->in + pos, (kal_uint32)last);
+                  x.d = ex->blk;
+                  brom_bnFill(x.d + last, 0, (kal_uint32)(blk - last));
+                  brom_bnCopy(x.d, job->in + pos, (kal_uint32)last);
                }
                else
                {
-                  src = job->in + pos;
+                  x.d = job->in + pos;
                }
                x.len = blk;
                y.len = n;
                y.d = out->d + (q - 1) * n;
                for (;;)
                {
-                  x.d = src;
                   brom_rsaModExp(eng, &x, &e, &y);
                   if (0 == pos)
                   {
                      break;
                   }
                   pos -= blk;
-                  src = job->in + pos;
+                  x.d = job->in + pos;
                   y.d -= n;
                }
             }
          }
          else
          {
-            q = rsa_srem(n, job->in_len, &r);
-            if (0 != r)
+            q = BROM_SDIV(n, job->in_len);
+            if (0 != (job->in_len % n))
             {
                ret = BROM_RSA_EXP_BAD_ARG;
             }
@@ -657,11 +662,11 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
                y.len = n;
                pos = (q - 1) * blk;
                x.d = job->in + (q - 1) * n;
-               y.d = eng->blk;
+               y.d = ex->blk;
                for (;;)
                {
                   brom_rsaModExp(eng, &x, &e, &y);
-                  brom_bnCopy(out->d + pos, eng->blk + (n - blk), (kal_uint32)blk);
+                  brom_bnCopy(out->d + pos, ex->blk + (n - blk), (kal_uint32)blk);
                   if (0 == pos)
                   {
                      break;
@@ -673,7 +678,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
          }
       }
    }
-   eng->busy--;
+   ex->busy--;
    return ret;
 }
 /**********************************************************
@@ -684,14 +689,19 @@ Assumptions : was sub_FFF07770 (0xFFF07770).
 ***********************************************************/
 void brom_rsaEngInit(brom_rsa_eng_t *eng)
 {
-   eng->div_max   = 0;
-   eng->div_iter  = -1;
-   eng->busy      = 0;
-   eng->red_depth = 0;
-   eng->rem.len   = 0;
-   eng->rem.d     = eng->rem_buf;
-   eng->mod_len   = 0;
-   eng->mod       = 0;
-   eng->mul_depth = 0;
-   eng->qd_depth  = 0;
+   brom_rsa_exp_t *ex = &eng->exp;
+   brom_rsa_red_t *rd = &eng->red;
+   brom_rsa_mul_t *mm = &eng->mul;
+   brom_rsa_qd_t  *qd = &eng->qd;
+
+   eng->div_max  = 0;
+   eng->div_iter = -1;
+   ex->busy      = 0;
+   rd->depth     = 0;
+   rd->rem.len   = 0;
+   rd->rem.d     = rd->rem_buf;
+   rd->mod_len   = 0;
+   rd->mod       = 0;
+   mm->depth     = 0;
+   qd->depth     = 0;
 }

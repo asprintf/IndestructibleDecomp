@@ -169,11 +169,16 @@ Assumptions : was sub_FFF00F74 (0xFFF00F74).
 ***********************************************************/
 void snand_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 out_len, kal_uint32 in_len)
 {
-   volatile kal_uint32 *g = (volatile kal_uint32 *)SNANDC_GPRAM;
+   volatile kal_uint32 *g;
    volatile kal_uint8  *r;
-   kal_uint32           i = 0;
+   kal_uint32           i;
    kal_uint32           k;
    kal_uint32           w;
+   kal_uint8           *b;
+
+   b = (kal_uint8 *)&w;
+   i = 0;
+   g = (volatile kal_uint32 *)SNANDC_GPRAM;
 
    while (i < out_len)
    {
@@ -181,7 +186,7 @@ void snand_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 
       w = 0;
       while ((i < out_len) && (k < 4))
       {
-         ((kal_uint8 *)&w)[k] = out[i];
+         b[k] = out[i];
          i++;
          k++;
       }
@@ -193,10 +198,11 @@ void snand_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 
    snandc_setMode(mode);
    snandc_run();
    snandc_stop();
+   i = 0;
    r = (volatile kal_uint8 *)(SNANDC_GPRAM + out_len);
-   for (i = 0; i < in_len; i++)
+   for (; i < in_len; i++, r++)
    {
-      *in++ = *r++;
+      *in++ = *r;
    }
 }
 /**********************************************************

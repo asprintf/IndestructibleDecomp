@@ -1165,27 +1165,44 @@ Assumptions : was sub_FFF025D0 (0xFFF025D0).  The ROM keeps the locals on
 ***********************************************************/
 kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
 {
-   kal_int32           best = 0xFFFFFFF;
-   volatile kal_uint32 use_src;
-   volatile kal_uint32 use_div;
-   volatile kal_uint32 clk = 0;
-   volatile kal_uint32 src = 0;
-   volatile kal_uint32 i   = 0;
-   volatile kal_uint32 c;
-   kal_int32           diff;
-
-   for (; i < 0xFF; i++)
+   kal_int32  best = 0xFFFFFFF;
+   kal_int32  diff;
+   kal_uint32 div0;                     /* divider field 0 divides by 2 */
+   kal_uint32 d;
+   kal_uint32 n;
+   volatile struct
    {
-      c = BROM_UDIV(i ? (i << 2) : 2, ctx->src_clk);
-      if (c <= khz)
+      kal_uint32 use_src;
+      kal_uint32 use_div;
+      kal_uint32 clk;
+      kal_uint32 src;
+      kal_uint32 i;
+      kal_uint32 c;
+   } v;
+
+   v.clk = 0;
+   v.src = 0;
+   v.i   = 0;
+   div0  = 2;
+
+   for (; v.i < 0xFF; v.i++)
+   {
+      n = ctx->src_clk;
+      d = div0;
+      if (0 != v.i)
       {
-         diff = khz - c;
+         d = v.i << 2;
+      }
+      v.c = BROM_UDIV(d, n);
+      if (v.c <= khz)
+      {
+         diff = khz - v.c;
          if (diff <= best)
          {
             best    = diff;
-            clk     = c;
-            use_src = src;
-            use_div = i;
+            v.clk     = v.c;
+            v.use_src = v.src;
+            v.use_div = v.i;
             if (0 == diff)
             {
                break;
@@ -1193,26 +1210,26 @@ kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
          }
       }
    }
-   if (0 == clk)
+   if (0 != v.clk)
    {
-      return MSDC_ERR_CLOCK;
+      DRV_ClearBits32(SDC_CFG, MSDC_SDC_CLK_EN);
+      DRV_ClearBits32(MSDC_CFG, 0x18);
+      DRV_SetBits32(MSDC_CFG, v.use_src << 3);
+      DRV_ClearBits32(MSDC_CFG, 0xFF00);
+      DRV_SetBits32(MSDC_CFG, v.use_div << 8);
+      DRV_SetBits32(SDC_CFG, MSDC_SDC_CLK_EN);
+      ctx->clk = v.clk;
+      if (ctx->clk >= 25000)
+      {
+         DRV_SetBits32(MSDC_IOCON, MSDC_IOCON_EDGE);
+      }
+      else
+      {
+         DRV_ClearBits32(MSDC_IOCON, MSDC_IOCON_EDGE);
+      }
+      return 0;
    }
-   DRV_ClearBits32(SDC_CFG, MSDC_SDC_CLK_EN);
-   DRV_ClearBits32(MSDC_CFG, 0x18);
-   DRV_SetBits32(MSDC_CFG, use_src << 3);
-   DRV_ClearBits32(MSDC_CFG, 0xFF00);
-   DRV_SetBits32(MSDC_CFG, use_div << 8);
-   DRV_SetBits32(SDC_CFG, MSDC_SDC_CLK_EN);
-   ctx->clk = clk;
-   if (clk >= 25000)
-   {
-      DRV_SetBits32(MSDC_IOCON, MSDC_IOCON_EDGE);
-   }
-   else
-   {
-      DRV_ClearBits32(MSDC_IOCON, MSDC_IOCON_EDGE);
-   }
-   return 0;
+   return MSDC_ERR_CLOCK;
 }
 /**********************************************************
 Description : ACMD42 (card-detect pull-up).
@@ -1320,13 +1337,16 @@ Assumptions : was sub_FFF0274C (0xFFF0274C).  Only ceil(len / 8) bytes of
 ***********************************************************/
 void msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 len)
 {
-   kal_uint8 *d = (kal_uint8 *)dst;
    kal_int32  i;
+   kal_uint16 byte;
+   kal_uint16 bit;
 
-   __rt_memclr(d, ((kal_uint32)len >> 3) + ((len & 7) ? 1 : 0));
+   __rt_memclr(((kal_uint8 *)dst), ((kal_uint32)len >> 3) + ((len & 7) ? 1 : 0));
    for (i = 0; i < len; i++)
    {
-      d[i / 8] |= ((src[(kal_uint16)((start + i) / 8)] >> (kal_uint16)((start + i) % 8)) & 1) << (i % 8);
+      byte = (kal_uint16)((start + i) / 8);
+      bit  = (kal_uint16)((start + i) % 8);
+      ((kal_uint8 *)dst)[i / 8] |= ((src[byte] >> bit) & 1) << (i % 8);
    }
 }
 /**********************************************************

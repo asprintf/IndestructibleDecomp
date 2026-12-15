@@ -53,13 +53,13 @@ Assumptions : was sub_FFF0AA98 (0xFFF0AA98).  Meaning of the bits unknown.
 ***********************************************************/
 void bl_timerStart(kal_int32 mode)
 {
-   if (0 == mode)
+   if (0 != mode)
    {
-      DRV_WriteReg32(BROM_TIMER_CTRL, 1);
+      DRV_WriteReg32(BROM_TIMER_CTRL, 3);
    }
    else
    {
-      DRV_WriteReg32(BROM_TIMER_CTRL, 3);
+      DRV_WriteReg32(BROM_TIMER_CTRL, 1);
    }
 }
 /**********************************************************

@@ -59,25 +59,36 @@ void brom_sha1Block(brom_sha1_ctx_t *ctx)
          w[i] = SHA1_ROL(t, 1);
       }
    }
-   for (i = 0; i < 80; i++)
+   for (i = 0; i < 20; i++)
    {
-      t = w[i] + SHA1_ROL(a, 5) + e;
-      if (i < 20)
-      {
-         t += ((b & c) | (d & ~b)) + 0x5A827999;
-      }
-      else if (i < 40)
-      {
-         t += (b ^ c ^ d) + 0x6ED9EBA1;
-      }
-      else if (i < 60)
-      {
-         t += (((c | d) & b) | (c & d)) + 0x8F1BBCDC;
-      }
-      else
-      {
-         t += (b ^ c ^ d) + 0xCA62C1D6;
-      }
+      t = w[i] + SHA1_ROL(a, 5) + e + ((b & c) | (d & ~b)) + 0x5A827999;
+      e = d;
+      d = c;
+      c = SHA1_ROL(b, 30);
+      b = a;
+      a = t;
+   }
+   for (i = 20; i < 40; i++)
+   {
+      t = w[i] + SHA1_ROL(a, 5) + e + (b ^ c ^ d) + 0x6ED9EBA1;
+      e = d;
+      d = c;
+      c = SHA1_ROL(b, 30);
+      b = a;
+      a = t;
+   }
+   for (i = 40; i < 60; i++)
+   {
+      t = w[i] + SHA1_ROL(a, 5) + e + (((c | d) & b) | (c & d)) + 0x8F1BBCDC;
+      e = d;
+      d = c;
+      c = SHA1_ROL(b, 30);
+      b = a;
+      a = t;
+   }
+   for (i = 60; i < 80; i++)
+   {
+      t = w[i] + SHA1_ROL(a, 5) + e + (b ^ c ^ d) + 0xCA62C1D6;
       e = d;
       d = c;
       c = SHA1_ROL(b, 30);

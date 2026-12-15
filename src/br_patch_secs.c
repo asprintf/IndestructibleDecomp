@@ -74,9 +74,14 @@ kal_uint32 brom_patchCheckSecs(const brom_patch_desc_t *desc, const kal_uint8 *m
       {
          r = BROM_PATCH_ERR_MARKS;
       }
-      else if ((kal_uint32)(BROM_IMG_U16(marks, 4) - 8) != n)
+      else
       {
-         r = BROM_PATCH_ERR_SIZE;
+         kal_uint32 len = (kal_uint32)(BROM_IMG_U16(marks, 4) - 8);
+
+         if (n != len)
+         {
+            r = BROM_PATCH_ERR_SIZE;
+         }
       }
    }
 

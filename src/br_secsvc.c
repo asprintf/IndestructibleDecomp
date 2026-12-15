@@ -453,16 +453,23 @@ Assumptions : was sub_FFF06BD6 (0xFFF06BD6).  Service table entry 12.
 ***********************************************************/
 kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job, kal_uint8 *digest, kal_uint8 *opt)
 {
+   /* FAKE MATCH: the copies of work only make ADS give it r5 (and opt r6) as in the ROM:
+    * work and opt are used equally often and ADS breaks the tie the other way.  The real
+    * source is unknown; plain `work` gives the same behaviour. */
+   void      *w1;
+   void      *w;
    kal_uint32 status;
 
+   w1 = work;
+   w  = w1;
    __rt_memclr_w(digest, 32);
-   status = job->ops.start(h, work, job, opt);
+   status = job->ops.start(h, w, job, opt);
    if (BROM_SVC_DONE(status))
    {
-      status = job->ops.run(h, work, job, digest, opt);
+      status = job->ops.run(h, w, job, digest, opt);
       if (BROM_SVC_DONE(status))
       {
-         status = job->ops.finish(h, work, job, opt);
+         status = job->ops.finish(h, w, job, opt);
       }
    }
 

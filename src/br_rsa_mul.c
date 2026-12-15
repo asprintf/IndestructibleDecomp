@@ -42,6 +42,7 @@ void brom_bnMul(const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out)
    kal_int32  k;
    kal_uint32 m;
    kal_uint32 acc;
+   kal_uint32 tmp;
 
    brom_bnFill(out->d, 0, (kal_uint32)lo);
    for (i = lb - 1; i >= 0; i--)
@@ -55,9 +56,9 @@ void brom_bnMul(const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out)
       k = lo - (lb - i);
       for (j = la - 1; j >= 0; j--)
       {
-         acc = out->d[k] + a->d[j] * m + acc;
-         out->d[k] = (kal_uint16)acc;
-         acc >>= 16;
+         tmp = out->d[k] + m * a->d[j] + acc;
+         acc = tmp >> 16;
+         out->d[k] = (kal_uint16)tmp;
          k--;
       }
       out->d[k] = (kal_uint16)(out->d[k] + acc);
@@ -74,10 +75,10 @@ Assumptions : was sub_FFF0786C (0xFFF0786C), ARM code in the ROM.
 ***********************************************************/
 void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out)
 {
-   kal_uint32        n0inv = eng->n0inv;
-   kal_uint16       *t     = eng->prod;
-   const brom_bn_t  *mod   = eng->mod;
-   kal_int32         n     = mod->len;
+   kal_uint32        n0inv;
+   kal_uint16       *t;
+   const brom_bn_t  *mod;
+   kal_int32         n;
    brom_bn_t         p;
    kal_int32         i;
    kal_int32         j;
@@ -86,64 +87,67 @@ void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b
    kal_uint32        acc;
    kal_int32         len;
    const kal_uint16 *sub;
-   kal_uint16       *r;
 
-   eng->mul_depth++;
+   n0inv = eng->mul.n0inv;
+   eng->mul.depth++;
+   t   = eng->mul.prod;
+   mod = eng->red.mod;
+   n   = mod->len;
    p.len = a->len + b->len;
-   p.d   = t + (2 * n + 1 - p.len);
+   p.d   = t + 2 * n + 1 - p.len;
    brom_bnFill(t, 0, (kal_uint32)(2 * n + 1 - p.len));
    brom_bnMul(a, b, &p);
+   p.d = t;
    for (i = 2 * n; i > n; i--)
    {
-      k = 0;
       acc = 0;
-      m = (kal_uint16)(t[i] * n0inv);
+      k = 0;
+      m = (kal_uint16)(p.d[i] * n0inv);
       for (j = n - 1; j >= 0; j--)
       {
          k = i + j - n + 1;
-         acc = t[k] + mod->d[j] * m + acc;
-         t[k] = (kal_uint16)acc;
+         acc = p.d[k] + m * mod->d[j] + acc;
+         p.d[k] = (kal_uint16)acc;
          acc >>= 16;
       }
       while (0 != acc)
       {
          k--;
-         acc = t[k] + acc;
-         t[k] = (kal_uint16)acc;
+         acc = p.d[k] + acc;
+         p.d[k] = (kal_uint16)acc;
          acc >>= 16;
       }
    }
-   r = t;
    if ((0 == t[0]) && (brom_bnCmpN(t + 1, mod->d, n) < 0))
    {
-      r = t + 1;
+      t++;
    }
    else
    {
       len = n;
       if (0 != t[0])
       {
-         sub = eng->mult[1];
+         sub = eng->red.mult[1];
          len = n + 1;
       }
       else
       {
          sub = mod->d;
-         r = t + 1;
+         t++;
       }
-      brom_bnSubN(r, len, sub, r);
+      brom_bnSubN(t, len, sub, t);
       if (n + 1 == len)
       {
-         r++;
+         t++;
       }
    }
-   if (1 == brom_bnCmpN(r, mod->d, n))
+   if (1 == brom_bnCmpN(t, mod->d, n))
    {
       for (;;)
       {
       }
    }
-   brom_bnCopy(out->d, r, (kal_uint32)n);
+   brom_bnCopy(out->d, t, (kal_uint32)n);
    out->len = n;
-   eng->mul_depth--;
+   eng->mul.depth--;
 }

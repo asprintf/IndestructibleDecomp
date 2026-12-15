@@ -229,7 +229,9 @@ Assumptions : was sub_FFF04062 (0xFFF04062).
 ***********************************************************/
 void usbhw_enableEp0Intr(void)
 {
-   DRV_WriteReg8(USB_INTRTXE, DRV_Reg8(USB_INTRTXE) | 1);
+   kal_uint32 off = 0x07;               /* USB_INTRTXE - USB_BASE */
+
+   DRV_WriteReg8(USB_BASE + off, DRV_Reg8(USB_BASE + off) | 1);
 }
 /**********************************************************
 Description : Disable all endpoint interrupts, enable the bus events

@@ -198,6 +198,7 @@ Assumptions : was sub_FFF01B20 (0xFFF01B20).  The loop variables live in
 kal_uint32 msdc_tune(msdc_ctx_t *ctx)
 {
    kal_uint32 ret;
+   kal_uint32 cfg;
 
    MSDC_AS_ROM(ret, 0);
    ctx->max_clk = 49150;
@@ -219,27 +220,32 @@ kal_uint32 msdc_tune(msdc_ctx_t *ctx)
          ctx->tune_clk = BROM_UDIV(ctx->tune_div ? (ctx->tune_div << 2) : 2, ctx->clk_tab[ctx->tune_src]);
          if (msdc_clockOk(ctx, ctx->tune_clk) && ctx->present)
          {
-            if (0 == ctx->tune_clk)
+            if (0 != ctx->tune_clk)
             {
-               return MSDC_ERR_CLOCK;
-            }
-            DRV_ClearBits32(SDC_CFG, MSDC_SDC_CLK_EN);
-            DRV_WriteReg32(MSDC_CFG, (DRV_Reg32(MSDC_CFG) & ~0x18) | ((ctx->tune_src << 3) & 0x18));
-            DRV_WriteReg32(MSDC_CFG, (DRV_Reg32(MSDC_CFG) & ~0xFF00) | ((ctx->tune_div << 8) & 0xFF00));
-            DRV_SetBits32(SDC_CFG, MSDC_SDC_CLK_EN);
-            ctx->clk = ctx->tune_clk;
-            if (ctx->clk >= 25000)
-            {
-               DRV_SetBits32(MSDC_IOCON, MSDC_IOCON_EDGE);
+               DRV_ClearBits32(SDC_CFG, MSDC_SDC_CLK_EN);
+               cfg = DRV_Reg32(MSDC_CFG) & ~0x18;
+               DRV_WriteReg32(MSDC_CFG, cfg | ((ctx->tune_src << 3) & 0x18));
+               cfg = DRV_Reg32(MSDC_CFG) & ~0xFF00;
+               DRV_WriteReg32(MSDC_CFG, cfg | ((ctx->tune_div << 8) & 0xFF00));
+               DRV_SetBits32(SDC_CFG, MSDC_SDC_CLK_EN);
+               ctx->clk = ctx->tune_clk;
+               if (ctx->clk >= 25000)
+               {
+                  DRV_SetBits32(MSDC_IOCON, MSDC_IOCON_EDGE);
+               }
+               else
+               {
+                  DRV_ClearBits32(MSDC_IOCON, MSDC_IOCON_EDGE);
+               }
+               ret = msdc_verifyClock(ctx);
+               if (0 == ret)
+               {
+                  return ret;
+               }
             }
             else
             {
-               DRV_ClearBits32(MSDC_IOCON, MSDC_IOCON_EDGE);
-            }
-            ret = msdc_verifyClock(ctx);
-            if (0 == ret)
-            {
-               return ret;
+               return MSDC_ERR_CLOCK;
             }
          }
       }

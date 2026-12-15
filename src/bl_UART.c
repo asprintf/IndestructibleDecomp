@@ -39,10 +39,12 @@ Assumptions : was sub_FFF09860 (0xFFF09860).  Busy-waits on LSR.DR.
 ***********************************************************/
 kal_uint8 bl_uartGetChar(void)
 {
-   while (0 == (DRV_Reg8(BROM_UART_LSR) & BROM_UART_LSR_DR))
+   kal_uint8 lsr;
+
+   do
    {
-      /* wait */
-   }
+      lsr = DRV_Reg8(BROM_UART_LSR);
+   } while (0 == (lsr & BROM_UART_LSR_DR));
 
    return DRV_Reg8(BROM_UART_RBR);
 }
@@ -54,12 +56,14 @@ Assumptions : was sub_FFF09870 (0xFFF09870).  Busy-waits on LSR.THRE.
 ***********************************************************/
 void bl_uartPutChar(kal_uint8 ch)
 {
-   while (0 == (DRV_Reg32(BROM_UART_LSR) & BROM_UART_LSR_THRE))
-   {
-      /* wait */
-   }
+   kal_uint8 lsr;
 
-   DRV_WriteReg32(BROM_UART_THR, ch);
+   do
+   {
+      lsr = DRV_Reg8(BROM_UART_LSR);
+   } while (0 == (lsr & BROM_UART_LSR_THRE));
+
+   DRV_WriteReg8(BROM_UART_THR, ch);
 }
 /**********************************************************
 Description : Look for a download host on the UART for 150 ms: it has to

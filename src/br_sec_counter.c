@@ -133,6 +133,7 @@ Assumptions : was sub_FFF05914 (0xFFF05914).  The last block result goes
 ***********************************************************/
 kal_uint32 brom_counterInit(kal_uint32 *value)
 {
+   kal_uint32 tick;
    kal_uint32 k[4];
    kal_uint32 c[4];
    kal_uint32 d[8];
@@ -154,7 +155,8 @@ kal_uint32 brom_counterInit(kal_uint32 *value)
       seed = g_brom_rnd_pool[~bl_getTick() & 0x1F];
    }
 
-   seed = (seed << 17) + g_brom_rnd_pool[bl_getTick() & 0x1F];
+   tick = bl_getTick();
+   seed = (seed << 17) + g_brom_rnd_pool[tick & 0x1F];
    brom_randFill(k, 4, seed, 1);
    brom_randFill(c, 4, seed, 0);
    brom_randFill(d, 8, seed, 0);

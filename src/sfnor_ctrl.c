@@ -100,11 +100,16 @@ Assumptions : was sub_FFF0324A (0xFFF0324A).
 ***********************************************************/
 void sfnor_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 out_len, kal_uint32 in_len)
 {
-   volatile kal_uint32 *g = (volatile kal_uint32 *)SFNORC_GPRAM;
+   volatile kal_uint32 *g;
    volatile kal_uint8  *r;
-   kal_uint32           i = 0;
+   kal_uint32           i;
    kal_uint32           k;
    kal_uint32           w;
+   kal_uint8           *b;
+
+   b = (kal_uint8 *)&w;
+   i = 0;
+   g = (volatile kal_uint32 *)SFNORC_GPRAM;
 
    while (i < out_len)
    {
@@ -112,7 +117,7 @@ void sfnor_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 
       w = 0;
       while ((i < out_len) && (k < 4))
       {
-         ((kal_uint8 *)&w)[k] = out[i];
+         b[k] = out[i];
          i++;
          k++;
       }
@@ -124,10 +129,11 @@ void sfnor_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 
    sfnorc_setMode(mode);
    sfnorc_run();
    sfnorc_stop();
+   i = 0;
    r = (volatile kal_uint8 *)(SFNORC_GPRAM + out_len);
-   for (i = 0; i < in_len; i++)
+   for (; i < in_len; i++, r++)
    {
-      *in++ = *r++;
+      *in++ = *r;
    }
 }
 /**********************************************************

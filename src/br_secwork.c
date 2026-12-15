@@ -32,12 +32,6 @@
 #include "br_secsvc.h"
 #include "br_boot.h"
 
-/* remainder of the library divide (divisor first)  [dump] */
-static kal_uint32 brom_umod(kal_uint32 n, kal_uint32 d)
-{
-   return BROM_DIV_REM(__rt_udiv(d, n));
-}
-
 /**********************************************************
 Description : Size check: is n at least 0xE60 (work area B)?
 Input       : n; need (may be NULL)
@@ -68,12 +62,12 @@ Assumptions : was sub_FFF0671C (0xFFF0671C).  The remainder comes from the
 ***********************************************************/
 void brom_xorWords(kal_uint32 *dst, kal_uint32 len, const kal_uint32 *src, const kal_uint32 *key, kal_uint32 key_len)
 {
-   kal_uint32 i;
+   kal_uint32 i = 0;
    kal_uint32 n = len >> 2;
    kal_uint32 k = key_len >> 2;
 
-   for (i = 0; i < n; i++)
+   for (; n > i; i++)
    {
-      dst[i] = key[brom_umod(i, k)] ^ src[i];
+      dst[i] = key[i % k] ^ src[i];
    }
 }

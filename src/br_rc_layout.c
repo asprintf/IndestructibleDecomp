@@ -52,7 +52,9 @@ Assumptions : was sub_FFF05DBC (0xFFF05DBC).
 ***********************************************************/
 kal_uint32 brom_rcCheckLayout(const kal_uint8 *hdr, const kal_uint8 *sec11)
 {
+   kal_uint32 r = 0;
    kal_uint32 n;
+   kal_uint32 need;
 
    if (0 == hdr)
    {
@@ -70,10 +72,11 @@ kal_uint32 brom_rcCheckLayout(const kal_uint8 *hdr, const kal_uint8 *sec11)
       return BROM_RC_ERR_COUNT;
    }
 
-   if (BROM_HDR_LEN(hdr) - BROM_HDR_LIST(hdr) - BROM_HDR_SIG_LEN(hdr) < 32 * n)
+   need = 32 * n;
+   if (BROM_HDR_LEN(hdr) - BROM_HDR_LIST(hdr) - BROM_HDR_SIG_LEN(hdr) < need)
    {
       return BROM_RC_ERR_SPACE;
    }
 
-   return 0;
+   return r;
 }

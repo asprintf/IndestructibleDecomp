@@ -108,7 +108,7 @@ extern kal_uint32 usbdl_wdtFlag(void);                                /* sub_FFF
 extern kal_uint32 usbdl_detect(void);                                 /* sub_FFF0357A */
 extern kal_bool   usbdl_hostWait(void);                               /* sub_FFF035FE */
 extern kal_uint32 usbdl_comModePin(void);                             /* sub_FFF0366C */
-extern kal_uint32 usbdl_getComMode(void);                             /* sub_FFF0368C */
+extern kal_uint8  usbdl_getComMode(void);                              /* sub_FFF0368C */
 extern kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid); /* sub_FFF036BC */
 extern kal_uint32 usbdl_evtSeq(void);                                 /* sub_FFF0377C */
 extern void       usbdl_evtLog(kal_uint32 code, kal_uint32 arg);      /* sub_FFF03786 */

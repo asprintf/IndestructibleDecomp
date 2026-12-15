@@ -77,11 +77,10 @@ Assumptions : was sub_FFF00AB8 (0xFFF00AB8).
 ***********************************************************/
 kal_uint32 snand_init(void)
 {
-   snand_dev_t *dev = (snand_dev_t *)SNAND_DEV_ADDR;
    kal_uint32   on  = 1;
 
-   brom_bdevSetCtx(dev);
-   snand_devInit(dev);
+   brom_bdevSetCtx(&g_snand_dev);
+   snand_devInit(&g_snand_dev);
    snand_powerOn(on, 0x30C77FFF);
    return 0;
 }
@@ -150,15 +149,23 @@ Assumptions : was sub_FFF00B32 (0xFFF00B32).
 ***********************************************************/
 kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
 {
-   kal_uint32   st    = 0;
+   kal_uint32   st;
    kal_uint8    type;
    kal_uint32   page;
-   kal_uint8   *hdr   = (kal_uint8 *)blk + BROM_BDEV_HDR_OFS;
-   kal_uint32  *brlyt = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_BRLYT_OFS);
-   kal_uint32  *bbt   = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_BBT_OFS);
-   kal_uint8   *ext   = (kal_uint8 *)blk + BROM_BDEV_EXT_OFS;
-   snand_dev_t *dev   = SNAND_DEV;
+   kal_uint8   *hdr;
+   kal_uint32  *brlyt;
+   kal_uint32  *bbt;
+   kal_uint8   *ext;
+   snand_dev_t *dev;
    kal_uint32   ret;
+   kal_uint32   next;
+
+   st    = 0;
+   dev   = SNAND_DEV;
+   hdr   = (kal_uint8 *)blk + BROM_BDEV_HDR_OFS;
+   brlyt = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_BRLYT_OFS);
+   bbt   = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_BBT_OFS);
+   ext   = (kal_uint8 *)blk + BROM_BDEV_EXT_OFS;
 
    if (0 == snand_detect())
    {
@@ -183,7 +190,8 @@ kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
    __rt_memclr_w(hdr, BROM_BDEV_SECTOR);
    __rt_memcpy_w(hdr, &dev->info, SNAND_INFO_LEN);
 
-   st = snand_read(page + 1, (kal_uint8 *)brlyt, BROM_BDEV_BRLYT_LEN, 5, 0, 0);
+   next = page + 1;
+   st = snand_read(next, (kal_uint8 *)brlyt, BROM_BDEV_BRLYT_LEN, 5, 0, 0);
    if (0 != cb)
    {
       cb(1, st, brlyt, BROM_BDEV_BRLYT_LEN);
@@ -203,9 +211,10 @@ kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
    {
       goto out;
    }
-   if ((brlyt[BROM_BRLYT_END_WORD] > page + 2) && (10 == type))
+   next = page + 2;
+   if ((brlyt[BROM_BRLYT_END_WORD] > next) && (10 == type))
    {
-      st = snand_read(page + 2, (kal_uint8 *)bbt, BROM_BDEV_SECTOR, 5, 0, 0);
+      st = snand_read(next, (kal_uint8 *)bbt, BROM_BDEV_SECTOR, 5, 0, 0);
       if (0 != cb)
       {
          cb(2, st, bbt, BROM_BDEV_SECTOR);
@@ -227,9 +236,10 @@ kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
       }
       snand_setBmt(bbt[3], bbt + 4);
    }
-   if (brlyt[BROM_BRLYT_END_WORD] > page + 3)
+   next = page + 3;
+   if (brlyt[BROM_BRLYT_END_WORD] > next)
    {
-      st = snand_read(page + 3, ext, BROM_BDEV_SECTOR, 5, 0, 0);
+      st = snand_read(next, ext, BROM_BDEV_SECTOR, 5, 0, 0);
       if (0 != cb)
       {
          cb(3, st, ext, BROM_BDEV_SECTOR);
@@ -319,23 +329,23 @@ kal_uint32 snand_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
          goto out;
       }
    }
-   if (st < SNAND_OK_LIMIT)
-   {
-      ret = brom_imgFindFirst(buf, 0, &hdr);
-      if (ret < 0xFF)
-      {
-         ret = brom_imgCheckLayout(hdr);
-         if (ret < 0xFF)
-         {
-            rec->load_addr = BROM_IMG_U32(hdr, 28);
-            rec->load_len  = BROM_IMG_U32(hdr, 32);
-         }
-      }
-   }
-   else
+   if (st >= SNAND_OK_LIMIT)
    {
       ret = SNAND_ERR_IMG_READ;
+      goto out;
    }
+   ret = brom_imgFindFirst(buf, 0, &hdr);
+   if (ret >= 0xFF)
+   {
+      goto out;
+   }
+   ret = brom_imgCheckLayout(hdr);
+   if (ret >= 0xFF)
+   {
+      goto out;
+   }
+   rec->load_addr = BROM_IMG_U32(hdr, 28);
+   rec->load_len  = BROM_IMG_U32(hdr, 32);
 out:
    g_brom_bdev_detail = st;
    return ret;

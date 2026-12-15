@@ -90,7 +90,7 @@ typedef struct
    kal_uint32   saved_mode1;        /* 0x2B8 0xA0020C90                      */
 } snand_dev_t;
 
-#define SNAND_DEV_ADDR           (0x7000477C)
+extern snand_dev_t g_snand_dev;          /* 0x7000477C, decomp/data_syms.tsv */
 
 /* Operations table handed to the next stage (ROM 0xFFF0B440).  [dump] */
 typedef struct

@@ -110,8 +110,8 @@ Assumptions : was sub_FFF07EBA (0xFFF07EBA).  For decrypt the mode
 kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
                        kal_uint32 encrypt, kal_uint32 opts)
 {
-   kal_uint32        i;
-   kal_uint32       *out;
+   register kal_uint32        i;
+   register kal_uint32       *out;
    kal_uint32        len;
    const kal_uint32 *in;
 
@@ -170,7 +170,7 @@ kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t
 {
    const brom_des_key_t *key = arg->key;
    kal_uint32 flags;
-   kal_uint32 mode;
+   register kal_uint32 mode;
    kal_uint32 i;
 
    (void)unused;

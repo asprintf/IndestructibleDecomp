@@ -47,7 +47,7 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
    kal_uint32 seen = 0;
    kal_uint32 total;
    kal_uint32 off;
-   kal_uint32 len;
+   register kal_uint32 len;
    kal_uint32 r;
    const kal_uint8 *sec;
 

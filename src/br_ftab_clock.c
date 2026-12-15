@@ -42,6 +42,9 @@ Assumptions : was sub_FFF004E0 (0xFFF004E0).  Half-word accesses to
 ***********************************************************/
 kal_uint32 brom_ftClockSwitch(kal_uint32 on)
 {
+   kal_uint32 ret = 0;
+   kal_uint16 v;
+
    if (0 != on)
    {
       DRV_WriteReg16(BROM_CLK_A0170140, DRV_Reg16(BROM_CLK_A0170140) | 2);
@@ -50,18 +53,27 @@ kal_uint32 brom_ftClockSwitch(kal_uint32 on)
       bl_delayUs(25);
       DRV_WriteReg16(BROM_CLK_A0170140, DRV_Reg16(BROM_CLK_A0170140) & ~2);
       bl_delayUs(150);
-      DRV_WriteReg16(BROM_CLK_A0010108, (DRV_Reg16(BROM_CLK_A0010108) & ~0x8000) | 0x8000);
-      DRV_WriteReg16(BROM_CLK_A0010108, (DRV_Reg16(BROM_CLK_A0010108) & 0xEE07) | 0x1110);
+      v = DRV_Reg16(BROM_CLK_A0010108);
+      v &= ~0x8000;
+      v |= 0x8000;
+      DRV_WriteReg16(BROM_CLK_A0010108, v);
+      v = DRV_Reg16(BROM_CLK_A0010108);
+      v &= ~0x11F8;
+      v |= 0x1110;
+      DRV_WriteReg16(BROM_CLK_A0010108, v);
    }
    else
    {
-      DRV_WriteReg16(BROM_CLK_A0010108, (DRV_Reg16(BROM_CLK_A0010108) & 0xEE07) | 0x48);
+      v = DRV_Reg16(BROM_CLK_A0010108);
+      v &= ~0x11F8;
+      v |= 0x48;
+      DRV_WriteReg16(BROM_CLK_A0010108, v);
       DRV_WriteReg16(BROM_CLK_A0010108, DRV_Reg16(BROM_CLK_A0010108) & ~0x8000);
       DRV_WriteReg16(BROM_CLK_A0170140, (DRV_Reg16(BROM_CLK_A0170140) >> 1) << 1);
       bl_delayUs(50);
    }
 
-   return 0;
+   return ret;
 }
 /**********************************************************
 Description : Function table entry 5 (returns 0).

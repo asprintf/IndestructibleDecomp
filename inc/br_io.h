@@ -61,7 +61,7 @@ extern void       brom_sendByte(kal_uint8 value, kal_int32 flush);      /* sub_F
 extern kal_uint16 brom_recvWord16(void);                                /* sub_FFF08A8A */
 extern void       brom_sendWord16(kal_uint16 value, kal_int32 flush);   /* sub_FFF08AC0 */
 extern kal_uint32 brom_recvWord32(void);                                /* sub_FFF08B00 */
-extern kal_int32  brom_sendWord32(kal_uint32 value, kal_int32 flush);   /* sub_FFF08B32 */
+extern void       brom_sendWord32(kal_uint32 value, kal_int32 flush);   /* sub_FFF08B32 */
 extern void       brom_ioReadBuf(kal_uint8 *buf, kal_uint32 len, kal_uint32 checksum); /* sub_FFF08B72 */
 extern kal_uint8 brom_getTransport(void);                               /* sub_FFF08A10 */
 extern void      brom_ioWriteBuf(const kal_uint8 *buf, kal_uint32 len, kal_uint32 unused); /* sub_FFF08BB6 */

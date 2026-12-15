@@ -69,10 +69,7 @@ kal_uint32 brom_secArgInit(brom_sec_arg_t *arg, kal_uint32 buf, kal_uint32 len, 
       return BROM_SEC_ERR_ARG_NULL;
    }
 
-   arg->buf = 0;
-   arg->len = 0;
-   arg->a3  = 0;
-   arg->a4  = 0;
+   memset(arg, 0, sizeof(*arg));
 
    if (0 != buf)
    {

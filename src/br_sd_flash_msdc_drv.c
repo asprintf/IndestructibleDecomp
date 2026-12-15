@@ -458,36 +458,45 @@ Assumptions : was sub_FFF01F3A (0xFFF01F3A).  Sets MSDC_F_HS_SUPPORT.
 ***********************************************************/
 kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx)
 {
-   kal_uint8  *st = ctx->data;
+   kal_uint8  *st;
    kal_uint32 ret;
+   kal_uint32 max_cur;
+   kal_uint32 support;
+   kal_uint32 group1;
 
-   ret = msdc_switchFunc(ctx, MSDC_HS_SWITCH_CHECK, st);
+   ret = msdc_switchFunc(ctx, MSDC_HS_SWITCH_CHECK, ctx->data);
    if (ret)
    {
       return ret;
    }
-   if (0 == ((st[0] << 8) | st[1]))
+   st = ctx->data;
+   max_cur = (st[0] << 8) | st[1];
+   support = (st[12] << 8) | st[13];
+   group1  = st[16] & 0xF;
+   if (0 == max_cur)
    {
       return MSDC_ERR_SWITCH;
    }
-   if (!(((st[12] << 8) | st[13]) & 2) || (1 != (st[16] & 0xF)))
+   if ((support & 2) && (1 == group1))
    {
-      return MSDC_ERR_SWITCH;
+      ret = msdc_switchFunc(ctx, MSDC_HS_SWITCH_SET, st);
+      if (ret)
+      {
+         return ret;
+      }
+      max_cur = (st[0] << 8) | st[1];
+      group1  = st[16] & 0xF;
+      if (0 == max_cur)
+      {
+         return MSDC_ERR_SWITCH;
+      }
+      if (1 == group1)
+      {
+         ctx->flags |= MSDC_F_HS_SUPPORT;
+      }
+      return 0;
    }
-   ret = msdc_switchFunc(ctx, MSDC_HS_SWITCH_SET, st);
-   if (ret)
-   {
-      return ret;
-   }
-   if (0 == ((st[0] << 8) | st[1]))
-   {
-      return MSDC_ERR_SWITCH;
-   }
-   if (1 == (st[16] & 0xF))
-   {
-      ctx->flags |= MSDC_F_HS_SUPPORT;
-   }
-   return 0;
+   return MSDC_ERR_SWITCH;
 }
 /**********************************************************
 Description : Is `clk` within what the card and the board allow?
@@ -1017,7 +1026,7 @@ kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx)
    kal_uint32 ret;
 
    DRV_ClearBits32(MSDC_CLKCTL, 0x40);
-   for (; i < 2; i++)
+   do
    {
       if (0 == i)
       {
@@ -1033,10 +1042,11 @@ kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx)
          ret = msdc_testRead(ctx);
          if (0 == ret)
          {
-            break;
+            return 0;
          }
       }
-   }
+      i++;
+   } while (i < 2);
    return ret;
 }
 /**********************************************************

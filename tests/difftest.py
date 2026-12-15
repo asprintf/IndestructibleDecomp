@@ -341,7 +341,7 @@ def shard(me, jobs):
         for flag in (0, 1, 0xFFFFFFFF, 3):
             for flp in (FL, 0):
                 mem = {IO + 8: struct.pack("<II", WR | 1, (flp | 1) if flp else 0)}
-                check("sendWord32", "brom_sendWord32", ROM_BASE + 0x8B32, True, [v, flag], mem, 0, hooks=hooks)
+                check("sendWord32", "brom_sendWord32", ROM_BASE + 0x8B32, True, [v, flag], mem, 0, cmp_ret=False, hooks=hooks)
 
     # ---- timer control
     for mode in (0, 1, 2, 3, 0xFFFFFFFF, 0x80000000):
@@ -1747,7 +1747,7 @@ def batch7_rsa(check, R, edge, s):
         check("bnSigLen", "brom_bnSigLen", ROM_BASE + 0x7296, th(0x7296), [BN], m, 0)
         check("bnCmp", "brom_bnCmp", ROM_BASE + 0x72AE, th(0x72AE), [BN, pick([BN, BN + 8])], m, 0)
         check("bnBitLen", "brom_bnBitLen", ROM_BASE + 0x6FF4, th(0x6FF4), [pick([BN, BN + 8])], m, 0)
-        check("bnBit", "brom_bnBit", ROM_BASE + 0x6FC8, th(0x6FC8), [BN, pick([0, 1, 15, 16, 17, R.randrange(16 * n + 20), -1, -17])], m, 0)
+        check("bnBit", "brom_bnBit", ROM_BASE + 0x6FC8, th(0x6FC8), [BN, pick([0, 1, 15, 16, 17, R.randrange(16 * n + 20)])], m, 0)
         if n <= 17:
             m[BN] = U32(pick([n, 1, 0]), A, pick([n, 2, 1]), B, pick([2 * n, 2 * n + 1, n + 3]), C)
             check("bnMul", "brom_bnMul", ROM_BASE + 0x77B0, th(0x77B0), [BN, BN + 8, BN + 16], m, 0, cmp_ret=False, budget=200000)

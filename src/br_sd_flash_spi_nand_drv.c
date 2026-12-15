@@ -214,7 +214,7 @@ Input       : page, col, nsect, buf, spare (may be 0)
 Output      : 0, SNAND_ERR_ECC (uncorrectable) or the remap error
 Assumptions : was sub_FFF00FDC (0xFFF00FDC).
 ***********************************************************/
-kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, kal_uint8 *buf, kal_uint8 *spare)
+kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, kal_uint8 *buf, kal_uint8 *volatile spare)
 {
    kal_uint32   status;
    snand_dev_t *dev  = SNAND_DEV;
@@ -231,6 +231,7 @@ kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, 
    volatile kal_uint8 *src;
    kal_uint8   *dst;
 
+   (void)spare;      /* FAKE MATCH: the ROM reads spare (a volatile parameter) once here and drops it */
    status = snand_mapPage(page, &phys);
    if (status >= SNAND_OK_LIMIT)
    {
@@ -249,7 +250,8 @@ kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, 
    DRV_WriteReg32(SNANDC_MAC_INL, 1);
    dur   = bl_usToTicks(SNAND_RDY_US);
    start = bl_getTick();
-   for (t = 0; 1 != t; t = bl_isTimeout(start, dur))
+   t = 0;
+   while (1 != t)
    {
       snandc_setMode(1);
       snandc_run();
@@ -259,6 +261,7 @@ kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, 
       {
          break;
       }
+      t = bl_isTimeout(start, dur);
    }
    if (2 == ((sta << 26) >> 30))
    {
@@ -276,23 +279,23 @@ kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, 
       DRV_WriteReg32(SNANDC_GPRAM, snand_cmdAddr(SNAND_CMD_READ_CACHE, pos << 8));
       DRV_WriteReg32(SNANDC_MAC_OUTL, 4);
       src = (volatile kal_uint8 *)(SNANDC_GPRAM + 4);
-      if (n < SNAND_CHUNK)
-      {
-         chunk = n;
-         n     = 0;
-      }
-      else
+      if (n >= SNAND_CHUNK)
       {
          chunk = SNAND_CHUNK;
          n    -= SNAND_CHUNK;
+      }
+      else
+      {
+         chunk = n;
+         n     = 0;
       }
       DRV_WriteReg32(SNANDC_MAC_INL, chunk);
       snandc_setMode(1);
       snandc_run();
       snandc_stop();
-      for (j = 0; j < chunk; j++)
+      for (j = 0; j < chunk; j++, src++, dst++)
       {
-         *dst++ = *src++;
+         *dst = *src;
       }
       pos += chunk;
    }
@@ -307,11 +310,13 @@ kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, 
       snandc_setMode(1);
       snandc_run();
       snandc_stop();
+      dst = spare;
+      src = (volatile kal_uint8 *)(SNANDC_GPRAM + 4);
       for (t = 0; t < nsect; t++)
       {
          for (j = 0; j < dev->fdm_size; j++)
          {
-            spare[dev->fdm_size * t + j] = SNAND_GPRAM8(4 + dev->spare_size * t + j);
+            *(dst + dev->fdm_size * t + j) = *(src + dev->spare_size * t + j);
          }
       }
    }
@@ -356,7 +361,7 @@ Assumptions : was sub_FFF011A8 (0xFFF011A8).  Unknown spare sizes keep the
 ***********************************************************/
 void snand_setGeometry(const snand_geom_t *geom, const snand_spare_t *spare)
 {
-   snand_dev_t *dev  = SNAND_DEV;
+   register snand_dev_t *dev  = SNAND_DEV;
    kal_uint32   size = geom->page_size;
 
    dev->page_size = (kal_uint16)size;
@@ -415,14 +420,17 @@ Assumptions : was sub_FFF0121E (0xFFF0121E).
 ***********************************************************/
 kal_uint32 snand_isBadBlock(kal_uint32 block)
 {
+   kal_uint32   p      = 0;
    snand_dev_t *dev    = SNAND_DEV;
    kal_uint8   *spare  = dev->spare;
-   kal_uint32   n      = 1;
+   kal_uint32   n;
    kal_uint8   *marker = dev->spare;
-   kal_uint8   *buf    = dev->page;
-   kal_uint32   p;
+   kal_uint8   *buf;
    kal_uint32   i;
+   kal_uint8    m;
 
+   n = 1;
+   buf = dev->page;
    for (p = 0; p < 2; p++)
    {
       for (i = 0; i < n; i++)
@@ -432,7 +440,8 @@ kal_uint32 snand_isBadBlock(kal_uint32 block)
          {
             break;
          }
-         if (snand_countOnes(*marker, 8) < SNAND_SPARE_BAD_BITS)
+         m = *marker;
+         if (snand_countOnes(m, 8) < SNAND_SPARE_BAD_BITS)
          {
             return 1;
          }
@@ -449,7 +458,8 @@ kal_uint32 snand_isBadBlock(kal_uint32 block)
             {
                break;
             }
-            if (snand_countOnes(*marker, 8) < SNAND_SPARE_BAD_BITS)
+            m = *marker;
+         if (snand_countOnes(m, 8) < SNAND_SPARE_BAD_BITS)
             {
                return 1;
             }
@@ -471,18 +481,17 @@ Assumptions : was sub_FFF0130C (0xFFF0130C).
 kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint32 flags,
                       kal_uint32 *next_page, kal_uint32 *left)
 {
-   kal_uint32     cnt;
-   snand_dev_t   *dev    = SNAND_DEV;
+   kal_uint32     status = 0;
    kal_uint32     psz;
    kal_uint32     ppb;
-   kal_uint8     *p;
-   kal_uint32     rest;
    kal_uint32     col;
-   kal_uint32     status = 0;
    kal_uint32     full;
    kal_uint32     sects;
    kal_uint32     tail;
-   brom_divres_t  d;
+   kal_uint32     cnt;
+   snand_dev_t   *dev    = SNAND_DEV;
+   kal_uint8     *p;
+   kal_uint32     rest;
 
    if ((0 == buf) || (0 == len))
    {
@@ -500,17 +509,15 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
    cnt  = 0;
    if (psz > 512)
    {
-      d     = __rt_udiv(psz, len);
-      full  = BROM_DIV_QUOT(d);
-      sects = BROM_DIV_REM(d) >> 9;
-      tail  = BROM_DIV_REM(d) & 0x1FF;
+      full  = len / psz;
+      sects = (len % psz) >> 9;
+      tail  = (len % psz) & 0x1FF;
    }
    else
    {
-      d     = __rt_udiv(psz, len);
-      full  = BROM_DIV_QUOT(d);
+      full  = len / psz;
       sects = 0;
-      tail  = BROM_DIV_REM(d);
+      tail  = len % psz;
    }
    if ((0 == (flags & SNAND_RD_NO_BAD_CHECK)) && (1 == snand_isBadBlock(BROM_UDIV(ppb, page))))
    {
@@ -592,12 +599,8 @@ void snand_setInfo(const snand_info_t *info)
    snand_spare_t  spare;
 
    __rt_memcpy_w(&dev->info, info, SNAND_INFO_LEN);
-   sect = 1;
-   if (0 != (dev->info.geom.page_size >> 9))
-   {
-      sect = dev->info.geom.page_size >> 9;
-   }
-   spare.spare       = (kal_uint16)BROM_UDIV(sect, dev->info.spare_size);
+   sect = dev->info.geom.page_size >> 9;     /* 512-byte sectors per page, at least 1 */
+   spare.spare       = (kal_uint16)(dev->info.spare_size / ((0 != sect) ? sect : 1));
    spare.block_pages = dev->info.block_pages;
    snand_setGeometry(&dev->info.geom, &spare);
 }
@@ -635,18 +638,24 @@ void snand_reset(kal_uint32 what)
    {
       dur   = bl_usToTicks(SNAND_CTRL_US);
       start = bl_getTick();
-      for (t = 0; 1 != t; t = bl_isTimeout(start, dur))
+      t = 0;
+      while (1 != t)
       {
          if (0 == (DRV_Reg16(SNANDC_FIFO_STA) << 20))
          {
             break;
          }
+         t = bl_isTimeout(start, dur);
       }
       DRV_WriteReg16(SNANDC_RESET, 3);
       dur   = bl_usToTicks(SNAND_CTRL_US);
       start = bl_getTick();
-      while (0 != (DRV_Reg16(SNANDC_BUSY) & SNAND_SFC_BUSY_MASK))
+      for (;;)
       {
+         if (0 == (DRV_Reg16(SNANDC_BUSY) & SNAND_SFC_BUSY_MASK))
+         {
+            break;
+         }
          bl_isTimeout(start, dur);
       }
       v = DRV_Reg32(SNANDC_MISC) | SNAND_SFC_MISC_CLR;
@@ -659,7 +668,8 @@ void snand_reset(kal_uint32 what)
       bl_delayUs(30);
       dur   = bl_usToTicks(SNAND_RESET_US);
       start = bl_getTick();
-      for (t = 0; 1 != t; t = bl_isTimeout(start, dur))
+      t = 0;
+      while (1 != t)
       {
          snandc_setMode(1);
          snandc_run();
@@ -669,6 +679,7 @@ void snand_reset(kal_uint32 what)
          {
             break;
          }
+         t = bl_isTimeout(start, dur);
       }
    }
 }

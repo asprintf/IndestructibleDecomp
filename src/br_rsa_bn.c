@@ -48,22 +48,25 @@ void brom_bnCopy(kal_uint16 *dst, const kal_uint16 *src, kal_uint32 n)
 }
 /**********************************************************
 Description : Test one bit, counted from the least significant end.
-Input       : a, bit
+Input       : a, bit -- 0 or more (brom_rsaExp counts up from 0)
 Output      : non-zero if set (the bit's value within its limb)
 Assumptions : was sub_FFF06FC8 (0xFFF06FC8).  bit / 16 rounds toward
-              zero; register shifts of 32 or more give 0.
+              zero.  A negative bit would shift by 32 or more, which the
+              ROM's register shift turns into 0 (not valid C, never
+              passed).
 ***********************************************************/
 kal_uint32 brom_bnBit(const brom_bn_t *a, kal_int32 bit)
 {
+   kal_int32  len  = a->len;
    kal_int32  limb = bit / 16;
    kal_uint32 sh;
 
-   if (limb >= a->len)
+   if (limb >= len)
    {
       return 0;
    }
-   sh = (kal_uint32)(bit - limb * 16) & 0xFF;
-   return a->d[a->len - limb - 1] & ((sh < 32) ? (1u << sh) : 0);
+   sh = bit - limb * 16;
+   return a->d[len - limb - 1] & (1u << sh);
 }
 /**********************************************************
 Description : Number of significant bits.
@@ -241,23 +244,30 @@ Assumptions : was sub_FFF070F4 (0xFFF070F4).  q is bisected between
 ***********************************************************/
 void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
 {
-   brom_rsa_qd_t *qp = &eng->qd;
-   brom_rsa_red_t *rd = &eng->red;
-   kal_int32         n    = rd->mod_len;
    kal_uint32        hi;
    kal_uint32        lo;
-   kal_uint16       *prod = qp->prod;
-   kal_uint16       *diff = qp->diff;
+   kal_uint16       *diff;
+   const kal_uint16 *ntop;
+   kal_int32         n;
+   brom_rsa_red_t   *rd;
+   brom_rsa_qd_t    *qp;
+   kal_uint16       *prod;
    kal_uint32        top2;
-   const kal_uint16 *ntop = rd->mod->d + rd->mod->len - n;
    kal_uint16        cur;
    kal_uint16        prev;
    kal_int32         need_mul;
    kal_int32         c;
 
+   rd   = &eng->red;
+   qp   = &eng->qd;
+   n    = rd->mod_len;
+   ntop = rd->mod->d + rd->mod->len - n;
    qp->depth++;
+   prod = qp->prod;
+   diff = qp->diff;
    top2 = ((kal_uint32)win[0] << 16) + win[1];
-   hi = BROM_UDIV(ntop[0], top2 + 1) + 2;
+   hi = BROM_UDIV(ntop[0], top2 + 1) + 1;
+   hi++;
    if (hi > 0x10000)
    {
       hi = 0x10000;
@@ -318,7 +328,7 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
       else
       {
          hi = cur;
-         cur = RSA_MID(lo, cur);
+         cur = RSA_MID(cur, lo);
       }
    }
    qp->depth--;
@@ -396,19 +406,25 @@ Assumptions : was sub_FFF07308 (0xFFF07308).  The dividend is copied
 ***********************************************************/
 void brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, brom_bn_t *rem)
 {
-   brom_rsa_red_t *rd = &eng->red;
-   const brom_bn_t *mod   = rd->mod;
-   kal_int32        qlen  = quot->len;
-   kal_uint16      *qd    = quot->d;
-   kal_int32        n;
-   kal_uint16      *win   = rd->rem_buf;
-   kal_int32        left;
+   brom_rsa_red_t   *rd = &eng->red;
+   kal_int32         n;
+   kal_int32         n1;
+   brom_bn_t        *rb;
+   kal_int32         qlen;
+   const brom_bn_t  *mod  = rd->mod;
+   kal_uint16       *qd;
+   kal_uint16       *win;
+   kal_int32         left;
    const kal_uint16 *top;
-   kal_int32        c;
-   kal_uint16       digit;
+   kal_int32         c;
+   kal_uint16        digit;
 
+   qlen = quot->len;
+   qd   = quot->d;
    rd->depth++;
    n = rd->mod_len;
+   rb = &rd->rem;
+   win = rd->rem_buf;
    brom_bnFill(qd, 0, (kal_uint32)qlen);
    brom_bnFill(rem->d, 0, (kal_uint32)rem->len);
    left = brom_bnSigLen(x);
@@ -422,13 +438,14 @@ void brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, br
    }
    else if (0 != n)
    {
-      rd->rem.len = n + 1;
+      n1 = n + 1;
+      rb->len = n1;
       win[0] = 0;
       brom_bnCopy(win + 1, top, (kal_uint32)left);
       for (left -= n; left >= 0; left--)
       {
-         rd->rem.d = win;
-         c = brom_bnCmp(&rd->rem, mod);
+         rb->d = win;
+         c = brom_bnCmp(rb, mod);
          if (c > 0)
          {
             brom_rsaQuotDigit(eng, win, &digit);
@@ -437,7 +454,7 @@ void brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, br
          else if (0 == c)
          {
             qd[qlen - left - 1] = 1;
-            brom_bnFill(win, 0, (kal_uint32)(n + 1));
+            brom_bnFill(win, 0, (kal_uint32)n1);
          }
          else
          {
@@ -567,19 +584,21 @@ Assumptions : was sub_FFF075BE (0xFFF075BE).  busy is decremented on
 ***********************************************************/
 kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
 {
-   brom_rsa_exp_t *ex = &eng->exp;
-   brom_bn_t   y;
-   kal_int32   blk;
-   kal_int32   n;
-   kal_int32   q;
-   kal_int32   pos;
-   kal_int32   len;
-   brom_bn_t   mod;
-   brom_bn_t   x;
-   kal_int32   ret = BROM_RSA_EXP_OK;
-   brom_bn_t   e;
-   kal_int32   last;
+   kal_int32        q;
+   kal_int32        ret;
+   brom_bn_t        e;
+   brom_bn_t        mod;
+   brom_bn_t        x;
+   brom_bn_t        y;
+   brom_rsa_exp_t   *ex;
+   kal_int32        last;
+   kal_int32        blk;
+   kal_int32        n;
+   kal_int32        pos;
+   const kal_uint16 *tail;
 
+   ex  = &eng->exp;
+   ret = BROM_RSA_EXP_OK;
    if (0 != ex->busy)
    {
       ret = BROM_RSA_EXP_BUSY;
@@ -588,12 +607,12 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
    {
       ex->busy = 1;
       blk = job->blk_len;
-      mod = job->mod;
       e = job->exp;
+      mod = job->mod;
       n = brom_bnSigLen(&mod);
       if (mod.len > n)
       {
-         mod.d += mod.len - n;
+         mod.d = mod.d + mod.len - n;
          mod.len = n;
       }
       if ((blk < 1) || (0 == brom_bnBitLen(&e)) || (0 == brom_bnBitLen(&mod)))
@@ -609,8 +628,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
          brom_rsaSetMod(eng, &mod, job->n0inv);
          if (0 != job->mode)
          {
-            len = job->in_len;
-            q = BROM_SDIV(blk, len + blk - 1);
+            q = BROM_SDIV(blk, job->in_len + blk - 1);
             if (n * q > out->len)
             {
                ret = BROM_RSA_EXP_OUT_SMALL;
@@ -618,7 +636,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
             else
             {
                pos = (q - 1) * blk;
-               last = len - pos;
+               last = job->in_len - pos;
                if (last < blk)
                {
                   x.d = ex->blk;
@@ -663,10 +681,11 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
                pos = (q - 1) * blk;
                x.d = job->in + (q - 1) * n;
                y.d = ex->blk;
+               tail = y.d + (n - blk);
                for (;;)
                {
                   brom_rsaModExp(eng, &x, &e, &y);
-                  brom_bnCopy(out->d + pos, ex->blk + (n - blk), (kal_uint32)blk);
+                  brom_bnCopy(out->d + pos, tail, (kal_uint32)blk);
                   if (0 == pos)
                   {
                      break;

@@ -107,15 +107,19 @@ Assumptions : was sub_FFF0A68C (0xFFF0A68C).
 ***********************************************************/
 kal_uint32 brom_bootImgEntry(kal_uint32 *entry_ptr)
 {
-   void *rec = brom_bootImgRecord(0);
+   kal_uint32 r = 0;
+   void      *rec = brom_bootImgRecord(0);
 
    if (0 == rec)
    {
-      return brom_bootImgStatus();
+      r = brom_bootImgStatus();
+   }
+   else
+   {
+      *entry_ptr = BROM_REC_U32(rec, BROM_REC_LOAD_ADDR) + BROM_REC_U32(rec, BROM_REC_ENTRY_OFFSET);
    }
 
-   *entry_ptr = BROM_REC_U32(rec, BROM_REC_LOAD_ADDR) + BROM_REC_U32(rec, BROM_REC_ENTRY_OFFSET);
-   return 0;
+   return r;
 }
 /**********************************************************
 Description : Before a download agent runs, once: rebuild the image
@@ -132,6 +136,9 @@ kal_uint32 brom_imgScrub(void)
 {
    kal_uint32 i;
    brom_bdev_rec_t *rec;
+   brom_bdev_rec_t *r;                  /* FAKE MATCH: the ROM reads part, address
+                                           and length through a second copy of rec */
+   const brom_brlyt_entry_t *part;
 
    if (0 == g_brom_img_scrubbed)
    {
@@ -140,16 +147,18 @@ kal_uint32 brom_imgScrub(void)
       for (i = 0; i < BROM_BL_PARAM_RECORDS; i++)
       {
          rec = &g_brom_bl_param.rec[i];
+         r = rec;
+         part = r->part;
 
          if (rec->state >= BROM_REC_LOADED)
          {
-            if ((9 == rec->part->kind) || (10 == rec->part->kind))
+            if ((9 == part->kind) || (10 == part->kind))
             {
-               brom_imgAddRange(rec);
+               brom_imgAddRange(r);
             }
             else
             {
-               __rt_memset((void *)rec->load_addr, 0x42, rec->load_len);
+               __rt_memset((void *)r->load_addr, 0x42, r->load_len);
                rec->status = BROM_IMG_ERR_SCRUBBED;
             }
          }

@@ -75,22 +75,24 @@ Assumptions : was sub_FFF0786C (0xFFF0786C), ARM code in the ROM.
 ***********************************************************/
 void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out)
 {
-   kal_uint32        n0inv;
-   kal_uint16       *t;
-   const brom_bn_t  *mod;
-   kal_int32         n;
-   brom_bn_t         p;
-   kal_int32         i;
-   kal_int32         j;
-   kal_int32         k;
-   kal_uint32        m;
-   kal_uint32        acc;
-   kal_int32         len;
-   const kal_uint16 *sub;
+   register brom_rsa_mul_t   *mul;
+   brom_bn_t                 p;
+   kal_uint32                n0inv;
+   kal_uint16                *t;
+   register const brom_bn_t  *mod;
+   register kal_int32        n;
+   kal_int32                 i;
+   register kal_int32        j;
+   kal_int32                 k;
+   kal_uint32                m;
+   register kal_uint32       acc;
+   kal_int32                 len;
+   const kal_uint16          *sub;
 
-   n0inv = eng->mul.n0inv;
-   eng->mul.depth++;
-   t   = eng->mul.prod;
+   mul = &eng->mul;
+   n0inv = mul->n0inv;
+   mul->depth++;
+   t   = mul->prod;
    mod = eng->red.mod;
    n   = mod->len;
    p.len = a->len + b->len;
@@ -100,8 +102,8 @@ void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b
    p.d = t;
    for (i = 2 * n; i > n; i--)
    {
-      acc = 0;
       k = 0;
+      acc = 0;
       m = (kal_uint16)(p.d[i] * n0inv);
       for (j = n - 1; j >= 0; j--)
       {
@@ -118,11 +120,7 @@ void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b
          acc >>= 16;
       }
    }
-   if ((0 == t[0]) && (brom_bnCmpN(t + 1, mod->d, n) < 0))
-   {
-      t++;
-   }
-   else
+   if ((0 != t[0]) || (brom_bnCmpN(t + 1, mod->d, n) >= 0))
    {
       len = n;
       if (0 != t[0])
@@ -141,6 +139,10 @@ void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b
          t++;
       }
    }
+   else
+   {
+      t++;
+   }
    if (1 == brom_bnCmpN(t, mod->d, n))
    {
       for (;;)
@@ -149,5 +151,5 @@ void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b
    }
    brom_bnCopy(out->d, t, (kal_uint32)n);
    out->len = n;
-   eng->mul.depth--;
+   mul->depth--;
 }

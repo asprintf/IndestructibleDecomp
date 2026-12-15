@@ -114,20 +114,26 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
       if ((0 != (bit5 | zero)) && (BROM_PART_BOOT == BROM_HDR_KIND(fi)))
       {
          r = BROM_IMG_ERR_SEC_NULL;
+         goto done;
+      }
+   }
+   else
+   {
+      if (((0 != zero) && (0 == BROM_IMG_U8(s2, 8))) || ((0 == zero) && (0 != BROM_IMG_U8(s2, 8))))
+      {
+         r = BROM_DEC_ERR_SIGNED;
+         goto done;
       }
 
-      goto done;
+      if ((0 != bit5) && (0 == BROM_IMG_U8(s2, 9)))
+      {
+         r = BROM_DEC_ERR_ENCRYPTED;
+         goto done;
+      }
    }
 
-   if (((0 != zero) && (0 == BROM_IMG_U8(s2, 8))) || ((0 == zero) && (0 != BROM_IMG_U8(s2, 8))))
+   if (0 == s2)
    {
-      r = BROM_DEC_ERR_SIGNED;
-      goto done;
-   }
-
-   if ((0 != bit5) && (0 == BROM_IMG_U8(s2, 9)))
-   {
-      r = BROM_DEC_ERR_ENCRYPTED;
       goto done;
    }
 

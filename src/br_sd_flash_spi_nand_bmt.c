@@ -58,11 +58,13 @@ Assumptions : was sub_FFF006D4 (0xFFF006D4).
 ***********************************************************/
 kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
 {
-   const snand_geom_t *g     = &g_snand_geom[geom];
-   snand_dev_t        *dev   = SNAND_DEV;
-   kal_uint32         *info  = (kal_uint32 *)&dev->info;
-   kal_uint32         *p;
-   kal_uint32         *q;
+   kal_uint32         *info;
+   kal_uint8          *b;           /* FAKE MATCH: the ROM keeps a stack copy of buf */
+   const snand_geom_t *g;
+   snand_dev_t        *dev;
+   kal_uint32          s;
+   volatile kal_uint32 *p;
+   volatile kal_uint32 *q;
    const kal_uint8    *rec;
    kal_uint32          i;
    kal_uint32          j;
@@ -70,9 +72,14 @@ kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
    kal_uint32          total;
    kal_uint32          size;
    kal_int32           result;
+   kal_uint32          want;
    snand_spare_t       spare;
 
-   p = info;
+   b    = buf;
+   g    = &g_snand_geom[geom];
+   dev  = SNAND_DEV;
+   info = (kal_uint32 *)&dev->info;
+   p = (volatile kal_uint32 *)&dev->info;
    for (i = 0; i < SNAND_INFO_LEN / 4; i++)
    {
       *p++ = 0;
@@ -88,10 +95,11 @@ kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
    }
    else
    {
-      for (k = 0; k < SNAND_INFO_COPIES; k++)
+      k = 0;
+      while (k < SNAND_INFO_COPIES)
       {
          dev->sums[k] = 0;
-         rec = buf + (k << 7);
+         rec = b + (k << 7);
          p = (kal_uint32 *)rec;
          for (i = 0; i < SNAND_INFO_LEN / 4; i++)
          {
@@ -112,7 +120,8 @@ kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
             }
          }
          size = *(const kal_uint16 *)(rec + 26);
-         if (size != g->page_size)
+         want = g->page_size;
+         if (size != want)
          {
             if ((512 == size) || (2048 == size) || ((4096 == size) && (g->page_size < 2048)))
             {
@@ -124,7 +133,8 @@ kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
             }
          }
          size = *(const kal_uint16 *)(rec + 28);
-         if (size != g->addr_cycle)
+         want = g->addr_cycle;
+         if (size != want)
          {
             if ((3 == size) || (4 == size) || (5 == size) || (6 == size))
             {
@@ -135,6 +145,7 @@ kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
                dev->errs[k]++;
             }
          }
+         k++;
       }
 
       total = 0;
@@ -147,11 +158,12 @@ kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
       {
          for (i = 0; i < SNAND_INFO_COPIES; i++)
          {
+            s = dev->sums[i];
             for (j = i + 1; j < SNAND_INFO_COPIES; j++)
             {
-               if (dev->sums[j] == dev->sums[i])
+               if (dev->sums[j] == s)
                {
-                  p = (kal_uint32 *)(buf + (i << 7));
+                  p = (kal_uint32 *)(b + (i << 7));
                   q = info;
                   for (k = 0; k < SNAND_INFO_LEN / 4; k++)
                   {
@@ -164,21 +176,18 @@ kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
          }
          result = -1;
       }
-      else if (total > SNAND_INFO_MISMATCH)
-      {
-         result = -4;
-      }
-      else
+      else if (total <= SNAND_INFO_MISMATCH)
       {
          for (i = 0; i < SNAND_INFO_COPIES; i++)
          {
             if (0 == dev->errs[i])
             {
+               s = dev->sums[i];
                for (j = i + 1; j < SNAND_INFO_COPIES; j++)
                {
-                  if ((0 == dev->errs[j]) && (dev->sums[j] == dev->sums[i]))
+                  if ((0 == dev->errs[j]) && (dev->sums[j] == s))
                   {
-                     p = (kal_uint32 *)(buf + (i << 7));
+                     p = (kal_uint32 *)(b + (i << 7));
                      q = info;
                      for (k = 0; k < SNAND_INFO_LEN / 4; k++)
                      {
@@ -199,17 +208,17 @@ kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
             result = -2;
          }
       }
+      else
+      {
+         result = -4;
+      }
    }
 
 done:
    if (result >= 0)
    {
-      i = 1;
-      if (0 != (dev->info.geom.page_size >> 9))
-      {
-         i = dev->info.geom.page_size >> 9;
-      }
-      spare.spare       = (kal_uint16)BROM_UDIV(i, dev->info.spare_size);
+      i = dev->info.geom.page_size >> 9;
+      spare.spare       = (kal_uint16)(dev->info.spare_size / ((0 != i) ? i : 1));
       spare.block_pages = dev->info.block_pages;
       snand_setGeometry(&dev->info.geom, &spare);
    }

@@ -45,17 +45,25 @@ Assumptions : was sub_FFF080E0 (0xFFF080E0).  Any other length is
 ***********************************************************/
 void brom_keyParts(const kal_uint8 *key, kal_uint32 len, const kal_uint8 **out)
 {
-   const kal_uint8 *k2 = key;
-   const kal_uint8 *k3 = key;
+   const kal_uint8 *k2;
+   const kal_uint8 *k3;
 
-   if (14 == len)
+   switch (len)
    {
-      k2 = key + 7;
-   }
-   else if (21 == len)
-   {
-      k2 = key + 7;
-      k3 = key + 14;
+      case 14:
+         k2 = key + 7;
+         k3 = key;
+         break;
+
+      case 21:
+         k2 = key + 7;
+         k3 = key + 14;
+         break;
+
+      case 7:
+      default:
+         k2 = k3 = key;
+         break;
    }
 
    out[0] = key;

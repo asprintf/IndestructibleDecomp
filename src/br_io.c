@@ -108,15 +108,15 @@ Assumptions : was sub_FFF08A8A (0xFFF08A8A).  The read pointer is read
 ***********************************************************/
 kal_uint16 brom_recvWord16(void)
 {
-   brom_read_fn read_fn = g_brom_io.read;
+   register brom_read_fn read_fn = g_brom_io.read;
    kal_uint16 value = 0;
-   kal_uint8 byte;
+   kal_uint8 byte[1];
    kal_uint8 i;
 
    for (i = 0; i < 2; i++)
    {
-      read_fn(&byte, 1, BROM_IO_NO_TIMEOUT);
-      value = (kal_uint16)(value | (byte << (8 - 8 * i)));
+      read_fn(byte, 1, BROM_IO_NO_TIMEOUT);
+      value = (kal_uint16)(value | (byte[0] << (8 - 8 * i)));
    }
 
    return value;
@@ -130,8 +130,8 @@ Assumptions : was sub_FFF08AC0 (0xFFF08AC0).  Both pointers are read
 ***********************************************************/
 void brom_sendWord16(kal_uint16 value, kal_int32 flush)
 {
-   brom_write_fn write_fn = g_brom_io.write;
-   brom_flush_fn flush_fn = g_brom_io.flush;
+   register brom_write_fn write_fn = g_brom_io.write;
+   register brom_flush_fn flush_fn = g_brom_io.flush;
    kal_uint8 byte;
    kal_uint8 i;
 
@@ -155,15 +155,15 @@ Assumptions : was sub_FFF08B00 (0xFFF08B00).  The read pointer is read
 ***********************************************************/
 kal_uint32 brom_recvWord32(void)
 {
-   brom_read_fn read_fn = g_brom_io.read;
+   register brom_read_fn read_fn = g_brom_io.read;
    kal_uint32 value = 0;
-   kal_uint8 byte;
+   kal_uint8 byte[1];
    kal_uint8 i;
 
    for (i = 0; i < 4; i++)
    {
-      read_fn(&byte, 1, BROM_IO_NO_TIMEOUT);
-      value |= (kal_uint32)byte << (24 - 8 * i);
+      read_fn(byte, 1, BROM_IO_NO_TIMEOUT);
+      value |= (kal_uint32)byte[0] << (24 - 8 * i);
    }
 
    return value;
@@ -172,17 +172,18 @@ kal_uint32 brom_recvWord32(void)
 Description : Send a 32-bit value, most significant byte first, using
               the currently selected transport; optionally flush.
 Input       : value -- word to send, flush -- nonzero to call flush()
-Output      : the flush result when it was called, otherwise `flush`
+Output      : None (r0 is left over from the flush test or call; no
+              caller reads it)
 Assumptions : was sub_FFF08B32 (0xFFF08B32).  The write pointer is read
               once before the loop, as the original does (so a flush that
               changes the pointers cannot affect the bytes already queued).
 ***********************************************************/
-kal_int32 brom_sendWord32(kal_uint32 value, kal_int32 flush)
+void brom_sendWord32(kal_uint32 value, kal_int32 flush)
 {
-   brom_write_fn write_fn = g_brom_io.write;
-   brom_flush_fn flush_fn = g_brom_io.flush;
+   register brom_write_fn write_fn = g_brom_io.write;
+   register brom_flush_fn flush_fn = g_brom_io.flush;
    kal_uint8 byte;
-   kal_uint32 i;
+   kal_uint8 i;
 
    for (i = 0; i < 4; i++)
    {
@@ -192,10 +193,8 @@ kal_int32 brom_sendWord32(kal_uint32 value, kal_int32 flush)
 
    if ((0 != flush) && (0 != flush_fn))
    {
-      return flush_fn();
+      flush_fn();
    }
-
-   return flush;
 }
 /**********************************************************
 Description : Receive a buffer; optionally answer with its 16-bit XOR checksum.
@@ -209,7 +208,8 @@ Assumptions : was sub_FFF08B72 (0xFFF08B72).  The words are read as
 void brom_ioReadBuf(kal_uint8 *buf, kal_uint32 len, kal_uint32 checksum)
 {
    kal_uint32 words;
-   kal_uint32 sum;
+   kal_uint32 odd;
+   kal_uint16 sum;
    kal_uint32 i;
 
    g_brom_io.read(buf, len, BROM_IO_NO_TIMEOUT);
@@ -217,16 +217,17 @@ void brom_ioReadBuf(kal_uint8 *buf, kal_uint32 len, kal_uint32 checksum)
    if (0 != (checksum & 1))
    {
       words = len >> 1;
+      odd   = len & 1;
       sum   = 0;
       for (i = 0; i < words; i++)
       {
          sum ^= ((const kal_uint16 *)buf)[i];
       }
-      if (0 != (len & 1))
+      if (0 < odd)
       {
          sum ^= buf[words * 2];
       }
-      brom_sendWord16((kal_uint16)sum, 1);
+      brom_sendWord16(sum, 1);
    }
 }
 /**********************************************************

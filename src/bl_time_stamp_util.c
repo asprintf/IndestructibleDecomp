@@ -147,7 +147,7 @@ Assumptions : was sub_FFF00646 (0xFFF00646).  Only when the table is set
 void bl_timeStampConvert(void)
 {
    kal_uint32 i;
-   volatile ts_entry_t *e;
+   ts_entry_t *e;
 
    if (TS_MAGIC != g_ts_ctrl.magic)
    {
@@ -177,7 +177,7 @@ void bl_timeStampConvert(void)
 
          if ((0 != e->start) && (0 != e->end))
          {
-            *(volatile kal_uint16 *)&e->pad[1] = (kal_uint16)(e->end - e->start);
+            *(kal_uint16 *)&e->pad[1] = (kal_uint16)(e->end - e->start);
          }
       }
    }

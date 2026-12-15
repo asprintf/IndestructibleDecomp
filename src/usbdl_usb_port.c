@@ -42,13 +42,6 @@ usbd_ring_t g_usbd_rx;                           /* 0x70005184 */
 
 extern void  bl_watchdogKick(void);
 
-/* Interface names handed to usbd_addInterface.  [dump] strings */
-static const kal_char g_usbdl_name_comm[] = "ACM COMMU.";
-
-static const kal_char g_usbdl_name_data[] = "ACM DATA";
-
-static const kal_char g_usbdl_name_vcom[] = "ACM VIRTUALCOM";
-
 /**********************************************************
 Description : Still waiting for the host?  Also refreshes the
               "configured" flag.
@@ -93,7 +86,8 @@ Output      : None
 Assumptions : was sub_FFF04666 (0xFFF04666).  Mode 1 registers three
               interfaces (communication, data, vendor bulk), mode 0 two
               (data first).  The fourth argument of usbd_addInterface
-              is not stored by it.
+              is not stored by it.  The names are string literals: the ROM
+              places them after the function and loads them with adr.
 ***********************************************************/
 void usbdl_registerAcm(kal_uint32 attach)
 {
@@ -102,26 +96,27 @@ void usbdl_registerAcm(kal_uint32 attach)
    g_usbd.dev_info  = (const kal_uint16 *)usbdl_getInfoFns()[0]();
    g_usbacm.str_tab = (const kal_uint32 *)usbdl_getInfoFns()[1]();
 
-   if (1 != attach)
+   if (1 == attach)
    {
-      usbd_init(1, 1, 0);
-      return;
-   }
+      if (1 == mode)
+      {
+         usbd_addInterface("ACM COMMU.", usbacm_commInit, usbacm_commEnable, usbacm_commHook);
+         usbd_addInterface("ACM DATA", usbacm_dataInit, usbacm_dataEnable, usbacm_dataHook);
+         usbd_addInterface("ACM VIRTUALCOM", usbacm_vcomInit, usbacm_vcomEnable, usbacm_vcomHook);
+      }
+      else
+      {
+         usbd_addInterface("ACM DATA", usbacm_dataInit, usbacm_dataEnable, usbacm_dataHook);
+         usbd_addInterface("ACM COMMU.", usbacm_commInit, usbacm_commEnable, usbacm_commHook);
+      }
 
-   if (1 == mode)
-   {
-      usbd_addInterface(g_usbdl_name_comm, usbacm_commInit, usbacm_commEnable, usbacm_commHook);
-      usbd_addInterface(g_usbdl_name_data, usbacm_dataInit, usbacm_dataEnable, usbacm_dataHook);
-      usbd_addInterface(g_usbdl_name_vcom, usbacm_vcomInit, usbacm_vcomEnable, usbacm_vcomHook);
+      usbd_setDevClass(2, 0, 0, *(const kal_uint16 *)g_usbacm.str_tab);
+      usbd_init(1, 1, 1);
    }
    else
    {
-      usbd_addInterface(g_usbdl_name_data, usbacm_dataInit, usbacm_dataEnable, usbacm_dataHook);
-      usbd_addInterface(g_usbdl_name_comm, usbacm_commInit, usbacm_commEnable, usbacm_commHook);
+      usbd_init(1, 1, 0);
    }
-
-   usbd_setDevClass(2, 0, 0, *(const kal_uint16 *)g_usbacm.str_tab);
-   usbd_init(1, 1, 1);
 }
 /**********************************************************
 Description : Start the USB device and wait until the host has

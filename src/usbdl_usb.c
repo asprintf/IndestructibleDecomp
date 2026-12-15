@@ -333,15 +333,14 @@ kal_uint32 usbdl_detect(void)
 
       if ((0 == usbdl_cableIn()) || (0 != brom_a0700NotOne()))
       {
-         usbdl_linkDown();
-         return g_usbdl_state.status;
+         goto down;
       }
 
       usbdl_linkUp();
    }
    else
    {
-      return g_usbdl_state.status;
+      goto done;
    }
 
    if (0xFFFFFFFF == g_usbdl_state.timeout_sel)
@@ -355,14 +354,21 @@ kal_uint32 usbdl_detect(void)
 
    if (0 != r)                                   /* [dump] the whole word is tested, not the stored byte */
    {
-      brom_selectTransport(1);
-      g_usbdl_state.status = 1;
-      return g_usbdl_state.status;
+      /* FAKE MATCH: the ROM places the success path after the shared
+         return and branches back to it */
+      goto linked;
    }
 
    g_usbdl_state.status = 2;
+down:
    usbdl_linkDown();
+done:
    return g_usbdl_state.status;
+
+linked:
+   brom_selectTransport(1);
+   g_usbdl_state.status = 1;
+   goto done;
 }
 /**********************************************************
 Description : Poll while waiting for the host; reminds on the UART
@@ -488,8 +494,8 @@ Assumptions : was sub_FFF036BC (0xFFF036BC).  From the parameter block
 ***********************************************************/
 kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid)
 {
-   kal_uint16 a;
-   kal_uint16 b;
+   kal_uint32 a;
+   kal_uint32 b;
    usbdl_param_t *param = g_usbdl_state.param;
 
    if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_IDS)))
@@ -499,8 +505,8 @@ kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid)
    }
    else
    {
-      a = (kal_uint16)brom_hwCfg38Lo16();
-      b = (kal_uint16)brom_hwCfg30Lo16();
+      a = brom_hwCfg38Lo16();
+      b = brom_hwCfg30Lo16();
 
       if ((0 == a) || (0 == b))
       {
@@ -508,8 +514,8 @@ kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid)
       }
    }
 
-   *vid = a;
-   *pid = b;
+   *vid = (kal_uint16)a;
+   *pid = (kal_uint16)b;
    return 1;
 }
 /**********************************************************

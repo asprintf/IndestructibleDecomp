@@ -144,10 +144,10 @@ Assumptions : was sub_FFF0443C (0xFFF0443C).
 ***********************************************************/
 kal_uint8 usbd_addString(const kal_uint8 *desc)
 {
-   kal_uint8 n = (kal_uint8)(g_usbd.n_str + 1);
+   const kal_uint8 *d = desc;
 
-   g_usbd.n_str = n;
-   g_usbd.str[n - 1] = desc;
+   g_usbd.n_str++;
+   g_usbd.str[g_usbd.n_str - 1] = d;
    return (kal_uint8)(g_usbd.n_str - 1);
 }
 /**********************************************************
@@ -159,10 +159,10 @@ Assumptions : was sub_FFF04464 (0xFFF04464).
 ***********************************************************/
 void usbd_buildConfDesc(void)
 {
-   kal_uint32 off = 9;
+   register kal_uint32 off = 9;
    kal_uint32 i;
    kal_uint32 j;
-   usbd_iface_t *iface;
+   register usbd_iface_t *iface;
    usbd_ep_t *ep;
 
    __rt_memcpy(g_usbd.conf_buf, g_usbd.cfg_desc, 9);
@@ -211,7 +211,7 @@ void usbd_buildDescriptors(void)
    kal_uint32 i;
    kal_uint32 j;
    kal_uint16 vid;
-   kal_uint32 total = 0;
+   register kal_uint32 total = 0;
    kal_uint8 *d = g_usbd.dev_desc;
 
    usbd_clearCounts();

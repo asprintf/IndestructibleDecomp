@@ -807,9 +807,9 @@ kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
    const kal_uint8 *s7;
    const kal_uint8 *s8;
    const kal_uint8 *s3;
-   const brom_brlyt_entry_t *part = rec->part;
+   register const brom_brlyt_entry_t *part = rec->part;
    kal_uint32 sbc = brom_secSbc();
-   kal_uint32 r;
+   register kal_uint32 r;
    kal_uint32 ts;
    kal_uint8  mode;
 

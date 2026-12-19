@@ -2154,8 +2154,8 @@
   },
   "FFF0752E": {
    "name": "brom_rsaSetMod",
-   "status": "differs",
-   "score": 0.574
+   "status": "match",
+   "score": 1.0
   },
   "FFF075BE": {
    "name": "brom_rsaExp",
@@ -2234,8 +2234,8 @@
   },
   "FFF07EBA": {
    "name": "brom_desRun",
-   "status": "differs",
-   "score": 0.349
+   "status": "match",
+   "score": 1.0
   },
   "FFF07F58": {
    "name": "brom_desStart",
@@ -2299,8 +2299,8 @@
   },
   "FFF08234": {
    "name": "brom_rangeCheckAll",
-   "status": "differs",
-   "score": 0.877
+   "status": "match",
+   "score": 1.0
   },
   "FFF08274": {
    "name": "brom_rangeAddExtra",

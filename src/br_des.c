@@ -41,6 +41,27 @@
 
 #define BROM_A01100C0          (0xA01100C0)
 
+static __inline void des_regSetBits(kal_uint32 addr, kal_uint32 bits)
+{
+   DRV_WriteReg32(addr, DRV_Reg32(addr) | bits);
+}
+static __inline void des_regClearBits(kal_uint32 addr, kal_uint32 bits)
+{
+   DRV_WriteReg32(addr, DRV_Reg32(addr) & ~bits);
+}
+static __inline void des_regWriteBack(kal_uint32 addr)
+{
+   DRV_WriteReg32(addr, DRV_Reg32(addr));
+}
+static __inline void des_chain(kal_uint8 *c, const brom_des_arg_t *a)
+{
+   kal_uint32 *key   = (kal_uint32 *)c;
+   kal_uint32 *chain = (kal_uint32 *)(c + 24);
+   kal_uint32  len   = 24;
+   brom_xorWords(key, len, chain, a->out, a->out_len);
+   brom_desSetKeys(c);
+}
+
 /**********************************************************
 Description : Widen a 7-byte key part to 8 bytes: the 7 bytes and a
               zero byte, or (when brom_secZero2() is 1) bytes 0-2, a
@@ -110,35 +131,34 @@ Assumptions : was sub_FFF07EBA (0xFFF07EBA).  For decrypt the mode
 kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
                        kal_uint32 encrypt, kal_uint32 opts)
 {
-   kal_uint32        r = 0;
+   const kal_uint32 *in;
    kal_uint32        i;
    kal_uint32       *out;
    kal_uint32        len;
-   const kal_uint32 *in;
-   volatile kal_uint32 *mode = (volatile kal_uint32 *)BROM_DES_MODE;
-   volatile kal_uint32 *cfg  = (volatile kal_uint32 *)BROM_DES_CFG;
+   kal_uint32        r = 0;
+   kal_uint8        *buf = ctx;
 
    (void)unused;
    if (0 != encrypt)
    {
-      *mode = *mode | 1;
+      des_regSetBits(BROM_DES_MODE, 1);
    }
    else
    {
-      *mode = *mode;
+      des_regWriteBack(BROM_DES_MODE);
    }
    if ((0 != (arg->flags & 0x8)) && (0 != (opts & 2)))
    {
-      *cfg = *cfg | 0x100;
+      des_regSetBits(BROM_DES_CFG, 0x100);
    }
    else
    {
-      *cfg = *cfg & ~0x100;
+      des_regClearBits(BROM_DES_CFG, 0x100);
    }
    in = arg->in;
    out = arg->out;
    len = arg->len;
-   for (i = 0; i < len; i += 8)
+   for (i = 0; i < len; )
    {
       DRV_WriteReg32(BROM_DES_IN_HI, in[1]);
       DRV_WriteReg32(BROM_DES_IN_LO, in[0]);
@@ -147,14 +167,13 @@ kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *
       }
       out[0] = DRV_Reg32(BROM_DES_OUT_LO);
       out[1] = DRV_Reg32(BROM_DES_OUT_HI);
+      i += 8;
       in += 2;
       out += 2;
    }
    if ((0 != (arg->flags & 0x8)) && (0 == (opts & 2)))
    {
-      brom_xorWords((kal_uint32 *)ctx, 24, (const kal_uint32 *)(ctx + 24),
-                    arg->out, arg->out_len);
-      brom_desSetKeys(ctx);
+      des_chain(buf, arg);
    }
    return r;
 }

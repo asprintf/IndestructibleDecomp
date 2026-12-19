@@ -8,10 +8,10 @@
 .s0{stroke:#e76624}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>
 <rect class="bg" width="820" height="656" rx="8"/>
-<text x="20" y="26" font-size="15" font-weight="600">BROM: 646/652 functions byte-matched (99.1%), 98.8% of code bytes</text>
+<text x="20" y="26" font-size="15" font-weight="600">BROM: 649/652 functions byte-matched (99.5%), 99.6% of code bytes</text>
 <text class="m" font-size="11" x="20" y="46">652/652 reconstructed, 651 tested. Tiles: 4 KB bands of the ROM; cells: functions sized by code bytes; byte-matched = identical with ADS 1.2.</text>
-<rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">646</tspan></text>
-<rect class="f1" x="178" y="55" width="11" height="11" rx="2"/><text font-size="12" x="194" y="65">tested, not matched <tspan class="m">6</tspan></text>
+<rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">649</tspan></text>
+<rect class="f1" x="178" y="55" width="11" height="11" rx="2"/><text font-size="12" x="194" y="65">tested, not matched <tspan class="m">3</tspan></text>
 <g><title>0xFFF05000: 44 of 44 functions reconstructed</title>
 <rect class="f0 sep1" x="21.0" y="88.0" width="53.8" height="40.3"><title>FFF05FDC brom_rcLoad, 412 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="74.8" y="88.0" width="51.7" height="40.3"><title>FFF05178 brom_certCheck, 396 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -144,8 +144,8 @@
 <rect class="f0 sep1" x="210.0" y="141.1" width="38.6" height="37.8"><title>FFF07F58 brom_desStart, 278 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="210.0" y="178.9" width="38.6" height="34.6"><title>FFF07430 brom_rsaModExp, 254 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="210.0" y="213.5" width="38.6" height="25.6"><title>FFF077B0 brom_bnMul, 188 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f1 sep1" x="248.6" y="141.1" width="34.3" height="24.2"><title>FFF07EBA brom_desRun, 158 bytes, tested</title></rect>
-<rect class="f1 sep1" x="282.9" y="141.1" width="31.2" height="24.2"><title>FFF0752E brom_rsaSetMod, 144 bytes, tested</title></rect>
+<rect class="f0 sep1" x="248.6" y="141.1" width="34.3" height="24.2"><title>FFF07EBA brom_desRun, 158 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="282.9" y="141.1" width="31.2" height="24.2"><title>FFF0752E brom_rsaSetMod, 144 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="248.6" y="165.3" width="23.5" height="23.7"><title>FFF07B54 brom_sha1Pad, 106 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="272.1" y="165.3" width="22.1" height="23.7"><title>FFF07AF0 brom_sha1Update, 100 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="294.2" y="165.3" width="19.9" height="23.7"><title>FFF072AE brom_bnCmp, 90 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -509,7 +509,7 @@
 <rect class="f0 sep1" x="696.8" y="107.9" width="19.9" height="19.4"><title>FFF08FA0 brom_daCheckJump, 78 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="696.8" y="127.4" width="19.9" height="17.4"><title>FFF0806E brom_secCleanup, 70 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="696.8" y="144.8" width="19.9" height="16.9"><title>FFF08B72 brom_ioReadBuf, 68 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f1 sep1" x="696.8" y="161.7" width="19.9" height="15.9"><title>FFF08234 brom_rangeCheckAll, 64 bytes, tested</title></rect>
+<rect class="f0 sep1" x="696.8" y="161.7" width="19.9" height="15.9"><title>FFF08234 brom_rangeCheckAll, 64 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="716.8" y="88.0" width="17.4" height="18.2"><title>FFF08AC0 brom_sendWord16, 64 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="734.2" y="88.0" width="17.4" height="18.2"><title>FFF08B32 brom_sendWord32, 64 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="751.6" y="88.0" width="16.9" height="18.2"><title>FFF08A16 brom_selectTransport, 62 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -700,10 +700,7 @@
 <rect class="f0 sep1" x="792.9" y="401.3" width="6.1" height="1.7"><title>FFF0B26C __call_via_r2, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 </g>
 <text x="20" y="430" font-size="13" font-weight="600">Largest functions not yet byte-matched (bytes, ADS match score)</text>
-<text class="m" font-size="11" x="20" y="457">FFF07EBA</text><text font-size="11" x="86" y="457">brom_desRun</text><rect class="f1" x="250" y="448" width="420.0" height="9" rx="2"/><text font-size="11" x="676.0" y="457">158, 35%</text>
-<text class="m" font-size="11" x="20" y="474">FFF0752E</text><text font-size="11" x="86" y="474">brom_rsaSetMod</text><rect class="f1" x="250" y="465" width="382.8" height="9" rx="2"/><text font-size="11" x="638.8" y="474">144, 57%</text>
-<text class="m" font-size="11" x="20" y="491">FFF099D0</text><text font-size="11" x="86" y="491">brom_imgFindSection</text><rect class="f1" x="250" y="482" width="366.8" height="9" rx="2"/><text font-size="11" x="622.8" y="491">138, 85%</text>
-<text class="m" font-size="11" x="20" y="508">FFF08234</text><text font-size="11" x="86" y="508">brom_rangeCheckAll</text><rect class="f1" x="250" y="499" width="170.1" height="9" rx="2"/><text font-size="11" x="426.1" y="508">64, 88%</text>
-<text class="m" font-size="11" x="20" y="525">FFF0B398</text><text font-size="11" x="86" y="525">_ttywrch</text><rect class="f1" x="250" y="516" width="47.8" height="9" rx="2"/><text font-size="11" x="303.8" y="525">18, 0%</text>
-<text class="m" font-size="11" x="20" y="542">FFF0B250</text><text font-size="11" x="86" y="542">_sys_exit</text><rect class="f1" x="250" y="533" width="42.5" height="9" rx="2"/><text font-size="11" x="298.5" y="542">16, 0%</text>
+<text class="m" font-size="11" x="20" y="457">FFF099D0</text><text font-size="11" x="86" y="457">brom_imgFindSection</text><rect class="f1" x="250" y="448" width="420.0" height="9" rx="2"/><text font-size="11" x="676.0" y="457">138, 85%</text>
+<text class="m" font-size="11" x="20" y="474">FFF0B398</text><text font-size="11" x="86" y="474">_ttywrch</text><rect class="f1" x="250" y="465" width="54.8" height="9" rx="2"/><text font-size="11" x="310.8" y="474">18, 0%</text>
+<text class="m" font-size="11" x="20" y="491">FFF0B250</text><text font-size="11" x="86" y="491">_sys_exit</text><rect class="f1" x="250" y="482" width="48.7" height="9" rx="2"/><text font-size="11" x="304.7" y="491">16, 0%</text>
 </svg>

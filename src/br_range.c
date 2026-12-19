@@ -58,6 +58,18 @@ brom_range_t              g_brom_range_extra[BROM_RANGE_EXTRA_MAX]; /* 0x7000450
 
 #define POS_LAST_AFTER     (0x20)
 
+/* FAKE MATCH: inline wrappers prevent base-literal CSE and let ADS interleave the two loads. */
+static __inline const brom_range_group_t *brom_rangeGetTablePtr(const brom_range_group_t * const *p)
+{
+   return *p;
+}
+static __inline kal_uint32 brom_rangeCheckWrap(kal_uint32 addr, kal_uint32 len,
+                                               const brom_range_group_t *table,
+                                               kal_uint32 count, kal_uint32 mask)
+{
+   return brom_rangeCheckGroups(addr, len, table, count, mask);
+}
+
 /**********************************************************
 Description : Does [addr, addr + len) overlap one of the ranges?
 Input       : addr, len, ranges, count
@@ -189,11 +201,10 @@ Assumptions : was sub_FFF08234 (0xFFF08234).
 ***********************************************************/
 kal_uint32 brom_rangeCheckAll(kal_uint32 addr, kal_uint32 len, kal_uint32 mask)
 {
-   const brom_range_group_t *table = g_brom_range_table;
-   kal_uint32 count = g_brom_range_count;
    kal_uint32 result;
 
-   result = brom_rangeCheckGroups(addr, len, table, count, mask);
+   result = brom_rangeCheckWrap(addr, len, brom_rangeGetTablePtr(&g_brom_range_table),
+                                g_brom_range_count, mask);
 
    if ((result < 0xFF) && (BROM_RANGE_FREE == result) && (0 < g_brom_range_extra_grp.count))
    {

@@ -28,6 +28,11 @@
 #include "br_timer.h"
 #include "br_rsa.h"
 
+static __inline kal_uint16 *brom_rsaMult1(brom_rsa_red_t *rd)
+{
+   return rd->mult[1];
+}
+
 extern const kal_uint16 g_brom_rsa_one;           /* 0xFFF0BC30 */
 
 /* Midpoint of two digit bounds as the ROM forms it: bits 1..16 of the sum. */
@@ -551,26 +556,41 @@ Assumptions : was sub_FFF0752E (0xFFF0752E).  Nothing is redone when the
 ***********************************************************/
 void brom_rsaSetMod(brom_rsa_eng_t *eng, brom_bn_t *mod, kal_uint32 n0inv)
 {
-   brom_rsa_mul_t   *mm  = &eng->mul;
-   brom_rsa_red_t   *rd  = &eng->red;
-   kal_int32         n   = brom_bnSigLen(mod);
-   const kal_uint16 *top = mod->d + mod->len - n;
    kal_uint16       *m1;
+   const kal_uint16 *top;
+   brom_rsa_mul_t   *mm;
+   brom_rsa_red_t   *rd;
+   register kal_int32 n;
+   kal_uint16       *prev;
    kal_int32         k;
 
-   m1 = rd->mult[1];
+   mm  = &eng->mul;
+   rd  = &eng->red;
+   n   = brom_bnSigLen(mod);
+   top = mod->d + mod->len - n;
    rd->mod = mod;
-   if ((rd->mod_len == n) && (0 == brom_bnCmpN(m1 + 1, top, n)))
+   if (rd->mod_len == n)
    {
-      return;
+      kal_int32 len = n;
+      if (0 == brom_bnCmpN(brom_rsaMult1(&eng->red) + 1, top, len))
+      {
+         return;
+      }
    }
    rd->mod_len = n;
    mm->n0inv   = (kal_uint16)n0inv;
+   m1 = brom_rsaMult1(&eng->red);
    m1[0] = 0;
    brom_bnCopy(m1 + 1, top, (kal_uint32)n);
-   for (k = 2; k < BROM_RSA_MULT_CACHE; k++)
+   prev = m1;
+   k = 2;
+   n++;
+   while (k < BROM_RSA_MULT_CACHE)
    {
-      brom_bnAddN(rd->mult[k - 1], n + 1, m1, rd->mult[k]);
+      kal_uint16 *a = prev;
+      prev = rd->mult[k];
+      brom_bnAddN(a, n, m1, prev);
+      k++;
    }
 }
 /**********************************************************

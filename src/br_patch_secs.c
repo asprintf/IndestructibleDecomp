@@ -34,6 +34,10 @@
 #include "br_boot.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Patch image sections: the descriptor (type 10) must give
               1..255 entries and a getter, and the mark list (type 15)
@@ -68,7 +72,7 @@ kal_uint32 brom_patchCheckSecs(const brom_patch_desc_t *desc, const kal_uint8 *m
       }
       else
       {
-         kal_uint32 len = (kal_uint32)(BROM_IMG_U16(marks, 4) - 8);
+         kal_uint32 len = (kal_uint32)(BROM_GFH_HDR(marks)->m_size - 8);
 
          if (n != len)
          {

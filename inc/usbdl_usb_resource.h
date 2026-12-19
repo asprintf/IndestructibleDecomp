@@ -90,7 +90,7 @@ typedef struct
    const kal_uint16 *dev_info;      /* 0x7000513C ROM data, first half-word = vendor id */
 } usbd_dev_t;
 
-extern usbd_dev_t g_usbd;                               /* 0x70004F4C */
+extern usbd_dev_t g_UsbDev;                               /* 0x70004F4C */
 
 /* Bulk data buffers: a byte count and the bytes.  Defined in
  * usbdl_usb_port.c; usbdl_usbacm_drv.c loads the address of each on its
@@ -138,7 +138,7 @@ typedef struct
 
 extern kal_uint8       g_usbd_if_count;                    /* 0x70004130 */
 extern usbd_devclass_t g_usbd_devclass;                    /* 0x70004132 */
-extern usbd_if_entry_t g_usbd_if_entry[USBD_IF_MAX];       /* 0x7000413C */
+extern usbd_if_entry_t g_UsbIfTab[USBD_IF_MAX];            /* 0x7000413C */
 extern kal_uint8       g_usbd_conf_buf[USBD_CONF_BUF_SIZE]; /* 0x70004160 */
 extern kal_uint16 g_usbd_status;               /* 0x700040E8: GET_STATUS reply */
 
@@ -205,7 +205,7 @@ typedef struct
 extern usbacm_flags_t g_usbacm_flags;                   /* 0x700041C4 */
 extern kal_uint8 g_usbacm_opened;                       /* 0x700041C8: g_usbacm_flags.opened by its own name (usbdl_usb_port.c) */
 extern usbacm_uart_t  g_usbacm_uart;                    /* 0x700041CC */
-extern usbacm_state_t g_usbacm;                         /* 0x700041D8 */
+extern usbacm_state_t g_UsbAcm;                         /* 0x700041D8 */
 
 /* ---- device core (src/usbdl_usb_resource.c) */
 extern void       usbd_clearState(void);

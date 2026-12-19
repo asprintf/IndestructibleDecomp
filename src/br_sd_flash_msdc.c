@@ -31,9 +31,17 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_msdc_export_v1.h"
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* This object's .bss: the retry flag and the read request (0x70004094 .. 0x700040A7). */
 kal_uint8  g_msdc_retry;                     /* 0x70004094: 1: retry slowly */
 msdc_req_t g_msdc_req;                       /* 0x70004098 */
+
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
 
 #define MSDC_CTX                 (&g_msdc_ctx)
 
@@ -52,6 +60,10 @@ msdc_req_t g_msdc_req;                       /* 0x70004098 */
 #define MSDC_TS_LOAD             (0x27)
 
 #define MSDC_TS_DEINIT           (0x28)
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Descriptor init: clear the context and the request, power
@@ -254,8 +266,8 @@ kal_uint32 msdc_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
          ret = brom_imgCheckLayout(hdr);
          if (ret < 0xFF)
          {
-            rec->load_addr = BROM_IMG_U32(hdr, 28);
-            rec->load_len  = BROM_IMG_U32(hdr, 32);
+            rec->load_addr = BROM_GFH_FI(hdr)->m_load_addr;
+            rec->load_len  = BROM_GFH_FI(hdr)->m_file_len;
          }
       }
    }

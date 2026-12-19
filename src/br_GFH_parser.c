@@ -23,35 +23,40 @@
 #include "br_range.h"
 #include "br_GFH.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Find the index-th section of a given type.
 Input       : img -- image (word aligned); unused; type; out -- receives
               the section; index -- 0 = first match
-Output      : 0 when found, else 0x800C (misaligned), 0x8001 (not found
-              or bad magic), 0x8004 (bad section length) or the result of
+Output      : BROM_IMG_OK when found, else BROM_IMG_ERR_ALIGN (misaligned),
+              BROM_IMG_ERR_NOT_FOUND (not found or bad magic),
+              BROM_IMG_ERR_SECTION (bad section length) or the result of
               brom_imgCheckFileInfo
 Assumptions : The search stops at the
-              "EEEE" marker or the total size (+0x28).  The ROM keeps a
+              "EEEE" marker or the total size (m_content_off).  The ROM keeps a
               flag for `unused` that it never acts on.
 ***********************************************************/
-kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint32 type,
-                               const kal_uint8 **out, kal_uint32 index)
+U32 brom_imgFindSection(const U8 *img, U32 unused, U32 type,
+                        const U8 **out, U32 index)
 {
-   kal_uint32 seen = 0;
-   kal_uint32 any  = 0;
-   kal_uint32 found = 0;
-   kal_uint32 total;
-   kal_uint32 off;
-   kal_uint32 len;
-   kal_uint32 r;
-   register const kal_uint8 *sec;
+   U32 seen = 0;
+   U32 any  = 0;
+   U32 found = 0;
+   U32 total;
+   U32 off;
+   U32 len;
+   U32 r;
+   register const U8 *sec;
 
    if (0 != unused)
    {
       any = 1;
    }
 
-   if (0 != ((kal_uint32)img & 3))
+   if (0 != ((U32)img & 3))
    {
       r = BROM_IMG_ERR_ALIGN;
       goto done;
@@ -64,25 +69,25 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
       goto done;
    }
 
-   total = BROM_IMG_U32(img, 0x28);
+   total = BROM_GFH_FI(img)->m_content_off;
    off   = 0;
 
    while (off < total)
    {
       sec = img + off;
 
-      if (BROM_IMG_END == BROM_IMG_U32(sec, 0))
+      if (BROM_IMG_END == BROM_GFH_HDR(sec)->m_magic_ver)
       {
          break;
       }
 
-      if (BROM_IMG_MAGIC != (BROM_IMG_U32(sec, 0) & 0xFFFFFF))
+      if (BROM_IMG_MAGIC != (BROM_GFH_HDR(sec)->m_magic_ver & 0xFFFFFF))
       {
          r = BROM_IMG_ERR_NOT_FOUND;
          goto done;
       }
 
-      len  = BROM_IMG_U16(sec, 4);
+      len  = BROM_GFH_HDR(sec)->m_size;
       off  = len + off;
 
       if ((len < 8) || (total < off))
@@ -95,12 +100,12 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
       {
       }
 
-      if (BROM_IMG_U16(sec, 6) == type)
+      if (BROM_GFH_HDR(sec)->m_type == type)
       {
          if (seen == index)
          {
             *out = sec;
-            r = 0;
+            r = BROM_IMG_OK;
             goto done;
          }
 
@@ -110,7 +115,7 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
 
    if ((0 != any) && (0 != found))
    {
-      r = 0;
+      r = BROM_IMG_OK;
       goto done;
    }
    return BROM_IMG_ERR_NOT_FOUND;
@@ -123,18 +128,18 @@ Description : First section of a type.
 Input       : img, type, out
 Output      : as brom_imgFindSection
 ***********************************************************/
-kal_uint32 brom_imgFindFirst(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out)
+U32 brom_imgFindFirst(const U8 *img, U32 type, const U8 **out)
 {
    return brom_imgFindSection(img, 0, type, out, 0);
 }
 /**********************************************************
 Description : index-th section of a type, with a checked output pointer.
 Input       : img, type, out -- set to NULL first; index
-Output      : 0x8002 when out is NULL, else as brom_imgFindSection
+Output      : BROM_IMG_ERR_OUT_NULL when out is NULL, else as brom_imgFindSection
 Assumptions : No direct caller in the ROM.
 ***********************************************************/
-kal_uint32 brom_imgFindNth(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out,
-                           kal_uint32 index)
+U32 brom_imgFindNth(const U8 *img, U32 type, const U8 **out,
+                    U32 index)
 {
    if (0 == out)
    {

@@ -30,6 +30,10 @@
 #include "br_shared_flash_drv.h"
 #include "sfnor.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Descriptor init: power on.
 Input       : None
@@ -161,8 +165,8 @@ kal_uint32 sfnor_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
       ret = brom_imgCheckLayout(hdr);
       if (ret < 0xFF)
       {
-         rec->load_addr = BROM_IMG_U32(hdr, 28);
-         rec->load_len  = BROM_IMG_U32(hdr, 32);
+         rec->load_addr = BROM_GFH_FI(hdr)->m_load_addr;
+         rec->load_len  = BROM_GFH_FI(hdr)->m_file_len;
       }
    }
    return ret;

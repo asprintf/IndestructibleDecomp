@@ -42,6 +42,10 @@
 #include "br_dacmd.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define BROM_SEC_ARG_BUF         (0x700060B8)   /* = BROM_SEC_OUTBUF; the ROM loads it directly */
 
 #define BROM_SF_OK(s)            ((s) < 0xFF)
@@ -57,6 +61,10 @@
 #define BROM_EPP_FILL            (0x45)
 
 #define BROM_EPP_SETTLE_US       (1000)
+
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
 
 /* Security state of this object, one .bss area at 0x70004214 (the ROM reaches every field
    from that base). addresses */
@@ -75,10 +83,18 @@ kal_uint8         BROM_CHAL_BUF[64];          /* 0x700042A0 */
 kal_uint8         g_brom_chal_key[32];        /* 0x700042E0 */
 kal_uint8         g_brom_chal_efg[3][16];     /* 0x70004300 */
 
+/*****************************************************************************
+ * Structure definitions
+ *****************************************************************************/
+
 typedef void       (*brom_agbd_entry_t)(void);
 
 typedef kal_uint32 (*brom_epp_entry_t)(kal_uint32 arg, kal_uint32 arg_len, const kal_uint8 *param,
                                        const void *table);
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Set up the crypto engine before the ME ID is derived: the
@@ -294,6 +310,17 @@ kal_uint32 brom_secSramSum(void)
 {
    return (kal_uint32)BROM_SEC_SUM_A + (kal_uint32)BROM_SEC_SUM_B;
 }
+
+/*****************************************************************************
+ * Structure definitions
+ *****************************************************************************/
+
+typedef struct { kal_uint32 w[4]; } brom_me_id_t;
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Derive the ME ID: decrypt the 16 bytes at 0x70004230 with
               the engine (key 0x70004250, IV 0x70004240, three more
@@ -305,8 +332,6 @@ Assumptions : The source blocks are
               filled from rand() by brom_secBootInit, so the result
               depends on the engine's own keys.
 ***********************************************************/
-typedef struct { kal_uint32 w[4]; } brom_me_id_t;
-
 kal_uint32 brom_meIdDerive(kal_uint32 *id)
 {
    kal_uint32 r;
@@ -512,7 +537,7 @@ kal_uint32 brom_certCheck(kal_uint32 buf)
       goto done;
    }
 
-   if (BROM_IMG_SIG_RSA != BROM_HDR_SIG_TYPE(hdr))
+   if (BROM_IMG_SIG_RSA != BROM_GFH_FI(hdr)->m_sig_type)
    {
       return BROM_CERT_ERR_TYPE;
    }
@@ -543,7 +568,7 @@ kal_uint32 brom_certCheck(kal_uint32 buf)
    bl_timeStampMark(BROM_TS_CERT, 0);
    status = brom_imgVerify(BROM_SF_HANDLE, BROM_SEC_CTX_B2, &req, 0);
    bl_timeStampMark(BROM_TS_CERT, 1);
-   bl_timeStampSetInfo(BROM_TS_CERT, 0, BROM_HDR_LEN(hdr), buf);
+   bl_timeStampSetInfo(BROM_TS_CERT, 0, BROM_GFH_FI(hdr)->m_file_len, buf);
    if (!BROM_SF_OK(status))
    {
       result = BROM_CERT_ERR_VERIFY;
@@ -571,7 +596,7 @@ kal_uint32 brom_certCheck(kal_uint32 buf)
    g_brom_sec_ok.cert[1] = BROM_CERT_OK1;
    g_brom_sec_param  = (kal_uint8 *)sec;
    g_brom_cert_img   = buf;
-   g_brom_cert_len   = BROM_HDR_LEN(hdr);
+   g_brom_cert_len   = BROM_GFH_FI(hdr)->m_file_len;
 
 done:
    g_brom_bdev_detail = status;
@@ -628,7 +653,7 @@ kal_uint32 brom_authCheck(kal_uint32 buf)
       status = brom_imgCheckLayout(hdr);
       if (BROM_SF_OK(status))
       {
-         if (BROM_IMG_SIG_RSA != BROM_HDR_SIG_TYPE(hdr))
+         if (BROM_IMG_SIG_RSA != BROM_GFH_FI(hdr)->m_sig_type)
          {
             return BROM_AUTH_ERR_TYPE;
          }
@@ -653,7 +678,7 @@ kal_uint32 brom_authCheck(kal_uint32 buf)
                   {
                      g_brom_sec_auth = (kal_uint8 *)sec;
                      g_brom_auth_img = buf;
-                     g_brom_auth_len = BROM_HDR_LEN(hdr);
+                     g_brom_auth_len = BROM_GFH_FI(hdr)->m_file_len;
                   }
                }
             }
@@ -909,19 +934,19 @@ kal_uint32 brom_agbdRun(kal_uint32 addr)
       goto done;
    }
 
-   if (6 != BROM_HDR_KIND(hdr))
+   if (6 != BROM_GFH_FI(hdr)->m_file_kind)
    {
       result = BROM_AGBD_ERR_KIND;
       goto done;
    }
 
-   if (0 == BROM_HDR_ENTRY(hdr))
+   if (0 == BROM_GFH_FI(hdr)->m_entry_off)
    {
       result = BROM_AGBD_ERR_ENTRY;
       goto done;
    }
 
-   if (BROM_IMG_SIG_RSA != BROM_HDR_SIG_TYPE(hdr))
+   if (BROM_IMG_SIG_RSA != BROM_GFH_FI(hdr)->m_sig_type)
    {
       return BROM_AGBD_ERR_TYPE;
    }
@@ -946,7 +971,7 @@ kal_uint32 brom_agbdRun(kal_uint32 addr)
    bl_timeStampMark(BROM_TS_AGBD, 0);
    status = brom_imgVerify(BROM_SF_HANDLE, BROM_SEC_CTX_B2, &req, 0);
    bl_timeStampMark(BROM_TS_AGBD, 1);
-   bl_timeStampSetInfo(BROM_TS_AGBD, 0, BROM_HDR_LEN(hdr), addr);
+   bl_timeStampSetInfo(BROM_TS_AGBD, 0, BROM_GFH_FI(hdr)->m_file_len, addr);
    if (!BROM_SF_OK(status))
    {
       result = BROM_AGBD_ERR_VERIFY;
@@ -963,7 +988,7 @@ kal_uint32 brom_agbdRun(kal_uint32 addr)
    g_brom_sec_ok.agbd[0] = BROM_AGBD_OK0;
    g_brom_sec_ok.agbd[1] = BROM_AGBD_OK1;
    g_brom_sec_ok.agbd[2] = addr;
-   ((brom_agbd_entry_t)(addr + BROM_HDR_ENTRY(hdr)))();
+   ((brom_agbd_entry_t)(addr + BROM_GFH_FI(hdr)->m_entry_off))();
 
 done:
    g_brom_bdev_detail = status;
@@ -1063,25 +1088,25 @@ kal_uint32 brom_eppRun(kal_uint32 addr, kal_uint32 len, kal_uint32 arg, kal_uint
       goto done;
    }
 
-   if (7 != BROM_HDR_KIND(hdr))
+   if (7 != BROM_GFH_FI(hdr)->m_file_kind)
    {
       result = BROM_EPP_ERR_KIND;
       goto done;
    }
 
-   if (BROM_IMG_SIG_RSA != BROM_HDR_SIG_TYPE(hdr))
+   if (BROM_IMG_SIG_RSA != BROM_GFH_FI(hdr)->m_sig_type)
    {
       result = BROM_EPP_ERR_TYPE;
       goto done;
    }
 
-   if (BROM_HDR_LEN(hdr) != len)
+   if (BROM_GFH_FI(hdr)->m_file_len != len)
    {
       result = BROM_EPP_ERR_LEN;
       goto done;
    }
 
-   if (0 == BROM_HDR_ENTRY(hdr))
+   if (0 == BROM_GFH_FI(hdr)->m_entry_off)
    {
       result = BROM_EPP_ERR_ENTRY;
       goto done;
@@ -1101,7 +1126,7 @@ kal_uint32 brom_eppRun(kal_uint32 addr, kal_uint32 len, kal_uint32 arg, kal_uint
       }
    }
 
-   entry = (brom_epp_entry_t)(addr_ + BROM_HDR_ENTRY(hdr));
+   entry = (brom_epp_entry_t)(addr_ + BROM_GFH_FI(hdr)->m_entry_off);
    *out = entry(arg, arg_len, param, BROM_EPP_ARG_TABLE);
    bl_delayUs(BROM_EPP_SETTLE_US);
 

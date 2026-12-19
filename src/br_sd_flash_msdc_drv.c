@@ -26,6 +26,10 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_msdc_export_v1.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 /* Pins and power of the card slot. addresses, names */
 #define MSDC_PDN_SET             (0xA001010C)   /* bit 4: controller clock off */
 
@@ -87,11 +91,15 @@
 
 /* gcc: the value the ROM's register holds where the ROM reads a variable it
  * never set (ADS 1.2 builds the same code as the ROM and needs nothing). */
-#ifdef __GNUC__
+#if defined(__GNUC__)
 #define MSDC_AS_ROM(v, x)        ((v) = (x))
 #else
 #define MSDC_AS_ROM(v, x)
-#endif
+#endif /* __GNUC__ */
+
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
 
 /* Local Function */
 kal_uint32 msdc_checkR1(msdc_ctx_t *ctx);
@@ -179,6 +187,10 @@ kal_uint32 msdc_ifCond(msdc_ctx_t *ctx);
 kal_uint32 msdc_identify(msdc_ctx_t *ctx);
 
 kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req);
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Error bits of the R1 response.

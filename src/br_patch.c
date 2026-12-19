@@ -34,13 +34,25 @@
 #include "br_boot.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define BROM_SF_OK(s)            ((s) < 0xFF)
 
 #define BROM_SF_HANDLE           ((brom_sec_handle_t *)BROM_SEC_CTX_A)
 
 #define BROM_TS_PATCH            (2)
 
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
 extern kal_uint32 BROM_PATCH_FTAB[];           /* 0x70004060: the function table */
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Install the patches: for each entry i marked 'P' in the
@@ -71,8 +83,8 @@ kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, c
    const kal_uint8 *mark;
    kal_uint32       result = 0;
 
-   len = BROM_HDR_LEN(fi) - BROM_IMG_U32(fi, 0x28) - BROM_HDR_SIG_LEN(fi);
-   lo  = BROM_IMG_U32(fi, 0x1C) + BROM_IMG_U32(fi, 0x28);
+   len = BROM_GFH_FI(fi)->m_file_len - BROM_GFH_FI(fi)->m_content_off - BROM_GFH_FI(fi)->m_sig_len;
+   lo  = BROM_GFH_FI(fi)->m_load_addr + BROM_GFH_FI(fi)->m_content_off;
    hi  = lo + len;
    get = desc->get;
 
@@ -224,15 +236,15 @@ kal_uint32 brom_patchCheck(const kal_uint8 *img)
    {
       result = BROM_PATCH_ERR_SECTIONS;
    }
-   else if (BROM_PART_KIND9 != BROM_HDR_KIND(fi))
+   else if (BROM_PART_KIND9 != BROM_GFH_FI(fi)->m_file_kind)
    {
       result = BROM_PATCH_ERR_KIND;
    }
-   else if (BROM_IMG_SIG_RSA != BROM_HDR_SIG_TYPE(fi))
+   else if (BROM_IMG_SIG_RSA != BROM_GFH_FI(fi)->m_sig_type)
    {
       result = BROM_PATCH_ERR_TYPE;
    }
-   else if ((BROM_HDR_LIST(fi) + BROM_HDR_SIG_LEN(fi)) >= BROM_HDR_LEN(fi))
+   else if ((BROM_GFH_FI(fi)->m_content_off + BROM_GFH_FI(fi)->m_sig_len) >= BROM_GFH_FI(fi)->m_file_len)
    {
       result = BROM_PATCH_ERR_LAYOUT;
    }
@@ -244,7 +256,7 @@ kal_uint32 brom_patchCheck(const kal_uint8 *img)
       bl_timeStampMark(BROM_TS_PATCH, 0);
       status = brom_imgVerify(BROM_SF_HANDLE, BROM_SEC_CTX_B2, &req, 0);
       bl_timeStampMark(BROM_TS_PATCH, 1);
-      bl_timeStampSetInfo(BROM_TS_PATCH, 0, BROM_HDR_LEN(fi), (kal_uint32)img);
+      bl_timeStampSetInfo(BROM_TS_PATCH, 0, BROM_GFH_FI(fi)->m_file_len, (kal_uint32)img);
 
       if (!BROM_SF_OK(status))
       {

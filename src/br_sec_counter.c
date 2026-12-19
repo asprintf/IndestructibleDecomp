@@ -34,9 +34,17 @@
 #include "br_boot.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define BROM_SF_OK(s)            ((s) < 0xFF)
 
 #define BROM_CTR_WAIT_MS         (10000)
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Counter block: 32-bit id (two half-word registers).
@@ -231,7 +239,7 @@ kal_uint32 brom_counterCheck(const kal_uint8 *sec)
    else
    {
       id = brom_counterId();
-      if (BROM_IMG_U32(sec, 8) != id)
+      if (BROM_GFH_CTR(sec)->m_id != id)
       {
          r = BROM_CTR_ERR_ID;
       }
@@ -240,7 +248,7 @@ kal_uint32 brom_counterCheck(const kal_uint8 *sec)
          v = brom_counterGet();
          if (0xFFFF == v)
          {
-            v = BROM_IMG_U16(sec, 12);
+            v = BROM_GFH_CTR(sec)->m_value;
             if (v >= 0xFFFF)
             {
                v = 0xFFFE;

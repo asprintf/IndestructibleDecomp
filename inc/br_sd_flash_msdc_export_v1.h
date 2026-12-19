@@ -41,11 +41,11 @@ typedef struct
 } msdc_req_t;
 
 /* ADS 1.2 aligns a 64-bit field to 4 bytes; gcc (EABI) to 8 unless told. */
-#ifdef __GNUC__
+#if defined(__GNUC__)
 #define MSDC_ALIGN4              __attribute__((packed, aligned(4)))
 #else
 #define MSDC_ALIGN4
-#endif
+#endif /* __GNUC__ */
 
 /* Card context, 0x308 bytes (0x70004C38 in the BROM). layout, names */
 typedef struct

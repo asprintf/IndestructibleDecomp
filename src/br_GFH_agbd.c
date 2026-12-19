@@ -21,14 +21,19 @@
 #include "br_range.h"
 #include "br_GFH.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Check the "AGBD" "_KTM" signature of a section.
 Input       : img, sec
-Output      : 0, 0x8005, 0x810B (no section), 0x810C (bad signature)
+Output      : BROM_IMG_OK, BROM_IMG_ERR_HEADER, BROM_IMG_ERR_AGBD_NULL (no
+              section), BROM_IMG_ERR_AGBD_SIG (bad signature)
 ***********************************************************/
-kal_uint32 brom_imgCheckAgbd(const kal_uint8 *img, const kal_uint8 *sec)
+U32 brom_imgCheckAgbd(const U8 *img, const U8 *sec)
 {
-   kal_uint32 r = 0;
+   U32 r = BROM_IMG_OK;
 
    if (0 == img)
    {
@@ -40,7 +45,7 @@ kal_uint32 brom_imgCheckAgbd(const kal_uint8 *img, const kal_uint8 *sec)
       return BROM_IMG_ERR_AGBD_NULL;
    }
 
-   if ((0x44424741 != BROM_IMG_U32(sec, 8)) || (0x4D544B5F != BROM_IMG_U32(sec, 12)))
+   if ((0x44424741 != BROM_GFH_TAG(sec)->m_tag0) || (0x4D544B5F != BROM_GFH_TAG(sec)->m_tag1))
    {
       return BROM_IMG_ERR_AGBD_SIG;
    }

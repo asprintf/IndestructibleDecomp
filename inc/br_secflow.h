@@ -23,14 +23,6 @@
 
 #include "br_sw_types.h"
 
-/* Image header section (type 0) fields. */
-#define BROM_HDR_KIND(h)         BROM_IMG_U16((h), 24)   /* 6: image of command 0x88, 7: EPP, 10: RC */
-#define BROM_HDR_SIG_TYPE(h)     BROM_IMG_U8((h), 27)
-#define BROM_HDR_LEN(h)          BROM_IMG_U32((h), 0x20)
-#define BROM_HDR_LIST(h)         BROM_IMG_U32((h), 0x28)  /* RC: offset of the digest list */
-#define BROM_HDR_SIG_LEN(h)      BROM_IMG_U32((h), 0x2C)
-#define BROM_HDR_ENTRY(h)        BROM_IMG_U32((h), 0x30)  /* offset of the code to call */
-
 /* Sections used here. offsets */
 #define BROM_SEC_TYPE_CERT       (4)        /* ME ID at +0x30, key at +0x44 */
 #define BROM_SEC_TYPE_AUTH       (5)        /* flags +0x28, blocks +0x2C, digests +0x34, keys +0x174/+0x380/+0x58C */

@@ -34,6 +34,10 @@
 #include "br_boot.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Check the loaded RC record (kind 10) with brom_rcLoad (not
               locked).  Without one: 0x7055 when the security

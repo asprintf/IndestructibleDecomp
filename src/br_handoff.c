@@ -32,6 +32,10 @@
 #include "br_bl_param.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Store the active boot device context in the hand-over block
               (+0x8D4, 0x70002914).
@@ -45,10 +49,27 @@ void brom_bdevSetCtx(void *ctx)
    g_brom_bl_param.tables[5] = (kal_uint32)ctx;
 }
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* Hand-over slot of the active boot device context (0x70002914, set by
  * brom_bdevSetCtx).  The ROM keeps its address in this constant (0xFFF0BE58),
  * which the device drivers load by name. */
 void **const g_brom_bdev_slot = (void **)0x70002914;
+
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
+extern const kal_uint32 BROM_SECSVC_TABLE[];
+extern const kal_uint32 BROM_BDEV_OPS_PAIRS[];
+extern const kal_uint32 BROM_BDEV_OPS_LIST[];
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Put the addresses of three ROM tables into the hand-over
               block, and the index of the boot device's entry.
@@ -63,10 +84,6 @@ Assumptions : Block +0x8DC = 0xFFF0BBCC,
               8 (SPI-NAND) -> 0xFFF0B440 (src/br_sd_flash_spi_nand.c), 9 -> 0xFFF0B460
               (SD, g_msdc_ops in src/br_sd_flash_msdc.c); 0xFFF0BE4C lists the two tables.
 ***********************************************************/
-extern const kal_uint32 BROM_SECSVC_TABLE[];
-extern const kal_uint32 BROM_BDEV_OPS_PAIRS[];
-extern const kal_uint32 BROM_BDEV_OPS_LIST[];
-
 void brom_handoffTables(void)
 {
    kal_uint32 i;

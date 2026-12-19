@@ -32,10 +32,29 @@
 #include "br_bl_param.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
+static __inline const brom_range_group_t *brom_rangeGetTablePtr(const brom_range_group_t * const *p);
+static __inline kal_uint32 brom_rangeCheckWrap(kal_uint32 addr,
+                                               kal_uint32 len,
+                                               const brom_range_group_t *table,
+                                               kal_uint32 count,
+                                               kal_uint32 mask);
+
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* This object's data, at 0x700044FC in SRAM . addresses */
 const brom_range_group_t *g_brom_range_table;                  /* 0x700044FC */
 kal_uint32                g_brom_range_count;                  /* 0x70004500 */
 brom_range_t              g_brom_range_extra[BROM_RANGE_EXTRA_MAX]; /* 0x70004504 */
+
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
 
 /* Where the first and the last byte lie relative to one range. */
 #define POS_FIRST_BEFORE   (0x02)
@@ -49,6 +68,10 @@ brom_range_t              g_brom_range_extra[BROM_RANGE_EXTRA_MAX]; /* 0x7000450
 #define POS_LAST_INSIDE    (0x08)
 
 #define POS_LAST_AFTER     (0x20)
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /* FAKE MATCH: inline wrappers prevent base-literal CSE and let ADS interleave the two loads. */
 static __inline const brom_range_group_t *brom_rangeGetTablePtr(const brom_range_group_t * const *p)

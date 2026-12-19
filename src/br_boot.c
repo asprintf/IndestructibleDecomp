@@ -35,6 +35,20 @@
 #include "br_bootdev.h"
 #include "drv_comm_bl.h"
 
+/*****************************************************************************
+ * Structure definitions
+ *****************************************************************************/
+
+/* The 16-byte ME ID, copied as one block. */
+typedef struct
+{
+   kal_uint32 w[4];
+} brom_me_id_copy_t;
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Jump through entry 1 of the function table (brom_jump by
               default; the table is in SRAM and can be replaced).
@@ -463,6 +477,7 @@ hang:
    {
    }
 }
+
 /**********************************************************
 Description : Fill the hand-over block for the next stage.
 Input       : addr_ptr, size_ptr -- receive address and size of the block
@@ -470,11 +485,6 @@ Output      : None
 Assumptions : Source words at 0x70004218..
               0x700043B4 and 0x70004548 are not identified yet.
 ***********************************************************/
-typedef struct
-{
-   kal_uint32 w[4];
-} brom_me_id_copy_t;
-
 void brom_prepareHandoff(kal_uint32 *addr_ptr, kal_uint32 *size_ptr)
 {
    g_brom_bl_param.cert_img  = g_brom_cert_img;

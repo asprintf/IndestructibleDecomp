@@ -25,6 +25,10 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_spi_nand.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define SNAND_RDY_US             (6000)
 
 #define SNAND_RESET_US           (10000)
@@ -44,6 +48,10 @@
 #define SNAND_DEV                (*(snand_dev_t **)g_brom_bdev_slot)
 
 #define SNAND_GPRAM8(i)          (*(volatile kal_uint8 *)(SNANDC_GPRAM + (i)))
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : bl_delayUs wrapper.  Not referenced.

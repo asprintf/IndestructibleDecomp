@@ -21,14 +21,19 @@
 #include "br_range.h"
 #include "br_GFH.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Check the "SCTL" "CERT" signature of a section.
 Input       : img, cert
-Output      : 0, 0x8005, 0x8104 (no section), 0x8105 (bad signature)
+Output      : BROM_IMG_OK, BROM_IMG_ERR_HEADER, BROM_IMG_ERR_CERT_NULL (no
+              section), BROM_IMG_ERR_CERT_SIG (bad signature)
 ***********************************************************/
-kal_uint32 brom_imgCheckCert(const kal_uint8 *img, const kal_uint8 *cert)
+U32 brom_imgCheckCert(const U8 *img, const U8 *cert)
 {
-   kal_uint32 r = 0;
+   U32 r = BROM_IMG_OK;
 
    if (0 == img)
    {
@@ -40,7 +45,7 @@ kal_uint32 brom_imgCheckCert(const kal_uint8 *img, const kal_uint8 *cert)
       return BROM_IMG_ERR_CERT_NULL;
    }
 
-   if ((0x4C544353 != BROM_IMG_U32(cert, 8)) || (0x54524543 != BROM_IMG_U32(cert, 12)))
+   if ((0x4C544353 != BROM_GFH_TAG(cert)->m_tag0) || (0x54524543 != BROM_GFH_TAG(cert)->m_tag1))
    {
       return BROM_IMG_ERR_CERT_SIG;
    }

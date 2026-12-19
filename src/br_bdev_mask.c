@@ -26,6 +26,10 @@
 #include "br_bl_param.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Device mask from the configuration bits: serial NOR,
               SPI-NAND and SD (types 1, 8, 9), minus those disabled.

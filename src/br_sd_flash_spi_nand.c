@@ -27,7 +27,15 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_spi_nand.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define SNAND_DEV                (*(snand_dev_t **)g_brom_bdev_slot)
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Descriptor init: publish the context, clear it, power on.
@@ -298,8 +306,8 @@ kal_uint32 snand_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
    {
       goto out;
    }
-   rec->load_addr = BROM_IMG_U32(hdr, 28);
-   rec->load_len  = BROM_IMG_U32(hdr, 32);
+   rec->load_addr = BROM_GFH_FI(hdr)->m_load_addr;
+   rec->load_len  = BROM_GFH_FI(hdr)->m_file_len;
 out:
    g_brom_bdev_detail = st;
    return ret;

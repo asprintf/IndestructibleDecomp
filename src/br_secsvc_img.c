@@ -27,6 +27,10 @@
 #include "br_GFH.h"
 #include "br_imgrange.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define BROM_SVC_DONE(s)         ((s) < 0xFF)   /* op results below 0xFF are success */
 
 #define BROM_SVC_LADDER_FLAGS    (0x5B)         /* cipher flags for the ladder steps */
@@ -37,8 +41,16 @@
 
 #define BROM_SVC_PK_FLAGS81      (0x81)
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* The empty public-key descriptor used for hash-only signatures (0xFFF0BBAC). */
 static const brom_pk_desc_t brom_noPk = { 0, 0, 0, 0, 0 };
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Size check: is n at least 0xE60?
@@ -90,8 +102,8 @@ Output      : status of the header checks, BROM_SVC_ERR_*,
               BROM_IMG_ERR_LAYOUT (signature too short), or the result of
               brom_sigVerify
 Assumptions : Service table entry 3.
-              Header bytes: +27 signature type, +0x20 image length,
-              +0x2C signature length.
+              Header fields: m_sig_type, m_file_len,
+              m_sig_len.
 ***********************************************************/
 kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_t *req, kal_uint8 *opt)
 {
@@ -123,9 +135,9 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
       goto done;
    }
 
-   type     = BROM_IMG_U8(hdr, 27);
-   sig_len  = BROM_IMG_U32(hdr, 0x2C);
-   data_len = BROM_IMG_U32(hdr, 0x20) - sig_len;
+   type     = BROM_GFH_FI(hdr)->m_sig_type;
+   sig_len  = BROM_GFH_FI(hdr)->m_sig_len;
+   data_len = BROM_GFH_FI(hdr)->m_file_len - sig_len;
    img      = req->img;
    sig      = (kal_uint8 *)img + data_len;
    memset(&job, 0, sizeof(job));

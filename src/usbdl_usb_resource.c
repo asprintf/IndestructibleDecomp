@@ -23,13 +23,25 @@
 #include "usbdl_usb_resource.h"
 #include "usbdl_usb.h"
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* This object's data, at 0x70004130 in SRAM . addresses */
 kal_uint8       g_usbd_if_count;                    /* 0x70004130 */
 usbd_devclass_t g_usbd_devclass;                    /* 0x70004132 */
-usbd_if_entry_t g_usbd_if_entry[USBD_IF_MAX];       /* 0x7000413C */
+usbd_if_entry_t g_UsbIfTab[USBD_IF_MAX];            /* 0x7000413C */
 kal_uint8       g_usbd_conf_buf[USBD_CONF_BUF_SIZE]; /* 0x70004160 */
 
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
 extern const kal_uint8 USBD_LANGID_DESC[];              /* 0xFFF0B4E0: 04 03 09 04 */
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Register an interface (at most 3).
@@ -40,9 +52,9 @@ Output      : None
 void usbd_addInterface(const kal_char *name, usbd_init_fn init, usbd_fn enable, usbd_fn unused)
 {
    (void)unused;
-   g_usbd_if_entry[g_usbd_if_count].name   = name;
-   g_usbd_if_entry[g_usbd_if_count].init   = init;
-   g_usbd_if_entry[g_usbd_if_count].enable = enable;
+   g_UsbIfTab[g_usbd_if_count].name   = name;
+   g_UsbIfTab[g_usbd_if_count].init   = init;
+   g_UsbIfTab[g_usbd_if_count].enable = enable;
    g_usbd_if_count++;
 }
 /**********************************************************
@@ -83,9 +95,9 @@ Output      : the record
 ***********************************************************/
 usbd_ep_t *usbd_allocIntrEp(kal_uint8 *num)
 {
-   g_usbd.n_intr++;
+   g_UsbDev.n_intr++;
    *num = 3;
-   return &g_usbd.ep_intr[0];
+   return &g_UsbDev.ep_intr[0];
 }
 /**********************************************************
 Description : Allocate the next bulk IN endpoint (numbered from 1).
@@ -94,9 +106,9 @@ Output      : the record
 ***********************************************************/
 usbd_ep_t *usbd_allocInEp(kal_uint8 *num)
 {
-   g_usbd.n_in++;
-   *num = g_usbd.n_in;
-   return &g_usbd.ep_in[g_usbd.n_in - 1];
+   g_UsbDev.n_in++;
+   *num = g_UsbDev.n_in;
+   return &g_UsbDev.ep_in[g_UsbDev.n_in - 1];
 }
 /**********************************************************
 Description : Allocate the next bulk OUT endpoint (numbered from 1).
@@ -105,9 +117,9 @@ Output      : the record
 ***********************************************************/
 usbd_ep_t *usbd_allocOutEp(kal_uint8 *num)
 {
-   g_usbd.n_out++;
-   *num = g_usbd.n_out;
-   return &g_usbd.ep_out[g_usbd.n_out - 1];
+   g_UsbDev.n_out++;
+   *num = g_UsbDev.n_out;
+   return &g_UsbDev.ep_out[g_UsbDev.n_out - 1];
 }
 /**********************************************************
 Description : Allocate the next interface (numbered from 0).
@@ -116,9 +128,9 @@ Output      : the record
 ***********************************************************/
 usbd_iface_t *usbd_allocIface(kal_uint8 *num)
 {
-   g_usbd.n_iface++;
-   *num = (kal_uint8)(g_usbd.n_iface - 1);
-   return &g_usbd.iface[g_usbd.n_iface - 1];
+   g_UsbDev.n_iface++;
+   *num = (kal_uint8)(g_UsbDev.n_iface - 1);
+   return &g_UsbDev.iface[g_UsbDev.n_iface - 1];
 }
 /**********************************************************
 Description : Add a string descriptor.
@@ -129,9 +141,9 @@ kal_uint8 usbd_addString(const kal_uint8 *desc)
 {
    const kal_uint8 *d = desc;
 
-   g_usbd.n_str++;
-   g_usbd.str[g_usbd.n_str - 1] = d;
-   return (kal_uint8)(g_usbd.n_str - 1);
+   g_UsbDev.n_str++;
+   g_UsbDev.str[g_UsbDev.n_str - 1] = d;
+   return (kal_uint8)(g_UsbDev.n_str - 1);
 }
 /**********************************************************
 Description : Concatenate configuration, interface and endpoint
@@ -146,18 +158,18 @@ void usbd_buildConfDesc(kal_uint32 unused)
    kal_uint32 j;
 
    (void)unused;
-   memcpy(g_usbd.conf_buf, g_usbd.cfg_desc, 9);
+   memcpy(g_UsbDev.conf_buf, g_UsbDev.cfg_desc, 9);
 
    off = 9;
-   for (i = 0; i < g_usbd.n_iface; i++)
+   for (i = 0; i < g_UsbDev.n_iface; i++)
    {
-      memcpy(g_usbd.conf_buf + off, g_usbd.iface[i].desc, g_usbd.iface[i].desc_len);
-      off += g_usbd.iface[i].desc_len;
+      memcpy(g_UsbDev.conf_buf + off, g_UsbDev.iface[i].desc, g_UsbDev.iface[i].desc_len);
+      off += g_UsbDev.iface[i].desc_len;
 
-      for (j = 0; j < g_usbd.iface[i].desc[4]; j++)
+      for (j = 0; j < g_UsbDev.iface[i].desc[4]; j++)
       {
-         memcpy(g_usbd.conf_buf + off, g_usbd.iface[i].ep[j]->desc, g_usbd.iface[i].ep[j]->desc_len);
-         off += g_usbd.iface[i].ep[j]->desc_len;
+         memcpy(g_UsbDev.conf_buf + off, g_UsbDev.iface[i].ep[j]->desc, g_UsbDev.iface[i].ep[j]->desc_len);
+         off += g_UsbDev.iface[i].ep[j]->desc_len;
       }
    }
 }
@@ -168,11 +180,11 @@ Output      : None
 ***********************************************************/
 void usbd_clearCounts(void)
 {
-   g_usbd.n_in = 0;
-   g_usbd.n_out = 0;
-   g_usbd.n_intr = 0;
-   g_usbd.n_iface = 0;
-   g_usbd.n_str = 0;
+   g_UsbDev.n_in = 0;
+   g_UsbDev.n_out = 0;
+   g_UsbDev.n_intr = 0;
+   g_UsbDev.n_iface = 0;
+   g_UsbDev.n_str = 0;
 }
 /**********************************************************
 Description : Run the interface init functions and fill in the device
@@ -198,10 +210,10 @@ void usbd_buildDescriptors(void)
 
    for (i = 0; i < g_usbd_if_count; i++)
    {
-      g_usbd_if_entry[i].init(g_usbd_if_entry[i].name);
+      g_UsbIfTab[i].init(g_UsbIfTab[i].name);
    }
 
-   d = g_usbd.dev_desc;
+   d = g_UsbDev.dev_desc;
    d[0] = 18;
    d[1] = 1;
    *(kal_uint16 *)&d[2] = 0x110;
@@ -222,36 +234,36 @@ void usbd_buildDescriptors(void)
    }
    else
    {
-      *(kal_uint16 *)&d[8]  = g_usbd.dev_info[0];
+      *(kal_uint16 *)&d[8]  = g_UsbDev.dev_info[0];
       *(kal_uint16 *)&d[10] = g_usbd_devclass.product_id;
    }
 
-   *(kal_uint16 *)&g_usbd.dev_desc[12] = 0x100;
+   *(kal_uint16 *)&g_UsbDev.dev_desc[12] = 0x100;
    d[14] = 0;
    d[15] = 0;
    d[16] = 0;
    d[17] = 1;
 
-   g_usbd.cfg_desc[0] = 9;
-   g_usbd.cfg_desc[1] = 2;
-   g_usbd.cfg_desc[4] = g_usbd.n_iface;
-   g_usbd.cfg_desc[5] = 1;
-   g_usbd.cfg_desc[6] = 0;
-   g_usbd.cfg_desc[7] = 0x80;
-   g_usbd.cfg_desc[8] = 0;
+   g_UsbDev.cfg_desc[0] = 9;
+   g_UsbDev.cfg_desc[1] = 2;
+   g_UsbDev.cfg_desc[4] = g_UsbDev.n_iface;
+   g_UsbDev.cfg_desc[5] = 1;
+   g_UsbDev.cfg_desc[6] = 0;
+   g_UsbDev.cfg_desc[7] = 0x80;
+   g_UsbDev.cfg_desc[8] = 0;
 
-   for (i = 0; i < g_usbd.n_iface; i++)
+   for (i = 0; i < g_UsbDev.n_iface; i++)
    {
-      total += g_usbd.iface[i].desc_len;
+      total += g_UsbDev.iface[i].desc_len;
 
-      for (j = 0; j < g_usbd.iface[i].desc[4]; j++)
+      for (j = 0; j < g_UsbDev.iface[i].desc[4]; j++)
       {
-         total += g_usbd.iface[i].ep[j]->desc_len;
+         total += g_UsbDev.iface[i].ep[j]->desc_len;
       }
    }
 
-   *(kal_uint16 *)&g_usbd.cfg_desc[2] = (kal_uint16)(total + 9);
-   g_usbd.conf_buf = g_usbd_conf_buf;
+   *(kal_uint16 *)&g_UsbDev.cfg_desc[2] = (kal_uint16)(total + 9);
+   g_UsbDev.conf_buf = g_usbd_conf_buf;
    usbd_buildConfDesc(0);
 }
 /**********************************************************
@@ -265,9 +277,9 @@ void usbd_enableInterfaces(void)
 
    for (i = 0; i < g_usbd_if_count; i = (kal_uint8)(i + 1))
    {
-      if (0 != g_usbd_if_entry[i].enable)
+      if (0 != g_UsbIfTab[i].enable)
       {
-         g_usbd_if_entry[i].enable();
+         g_UsbIfTab[i].enable();
       }
    }
 }

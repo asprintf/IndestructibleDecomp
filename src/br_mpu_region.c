@@ -23,6 +23,10 @@
 #include "br_boot.h"
 #include "sfnor.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Program start/end of every region listed in the two SRAM
               tables: table A gives regions 0-7, table B regions 8-15.

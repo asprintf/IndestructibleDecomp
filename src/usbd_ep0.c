@@ -23,6 +23,10 @@
 #include "usbdl_usb_resource.h"
 #include "usbdl_usb.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define USBD_REQ_TYPE(s)         ((s)[0])
 
 #define USBD_REQ(s)              ((s)[1])
@@ -35,6 +39,10 @@
 
 #define USBD_EP_MAXP(ep)         ((kal_uint16)((ep)->desc[4] | ((ep)->desc[5] << 8)))
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Clear the descriptor tables and the core state.
 Input       : None
@@ -44,52 +52,52 @@ void usbd_clearState(void)
 {
    kal_uint8 i = 0;
 
-   memset(g_usbd.zero_14, 0, 16);
+   memset(g_UsbDev.zero_14, 0, 16);
 
    while (i < 3)
    {
-      memset(&g_usbd.iface[i], 0, sizeof(usbd_iface_t));
+      memset(&g_UsbDev.iface[i], 0, sizeof(usbd_iface_t));
       i++;
    }
 
    i = 0;
    while (i < 2)
    {
-      memset(&g_usbd.ep_in[i], 0, sizeof(usbd_ep_t));
+      memset(&g_UsbDev.ep_in[i], 0, sizeof(usbd_ep_t));
       i++;
    }
 
    i = 0;
    while (i < 3)
    {
-      memset(&g_usbd.ep_out[i], 0, sizeof(usbd_ep_t));
+      memset(&g_UsbDev.ep_out[i], 0, sizeof(usbd_ep_t));
       i++;
    }
 
    i = 0;
    while (i < 1)
    {
-      memset(&g_usbd.ep_intr[i], 0, sizeof(usbd_ep_t));
+      memset(&g_UsbDev.ep_intr[i], 0, sizeof(usbd_ep_t));
       i++;
    }
 
    i = 0;
    while (i < 10)
    {
-      g_usbd.str[i] = 0;
+      g_UsbDev.str[i] = 0;
       i++;
    }
 
-   g_usbd.conf_buf      = 0;
-   *(kal_uint32 *)&g_usbd.enabled = 0;     /* enabled, state, remote_wakeup, self_powered */
-   g_usbd.config        = 0;
-   g_usbd.alt           = 0;
-   g_usbd.ep0_rx_cb     = 0;
-   g_usbd.n_in          = 0;
-   g_usbd.n_out         = 0;
-   g_usbd.n_intr        = 0;
-   g_usbd.n_iface       = 0;
-   g_usbd.n_str         = 0;
+   g_UsbDev.conf_buf      = 0;
+   *(kal_uint32 *)&g_UsbDev.enabled = 0;     /* enabled, state, remote_wakeup, self_powered */
+   g_UsbDev.config        = 0;
+   g_UsbDev.alt           = 0;
+   g_UsbDev.ep0_rx_cb     = 0;
+   g_UsbDev.n_in          = 0;
+   g_UsbDev.n_out         = 0;
+   g_UsbDev.n_intr        = 0;
+   g_UsbDev.n_iface       = 0;
+   g_UsbDev.n_str         = 0;
 }
 /**********************************************************
 Description : Install the handler for the next EP0 OUT data stage.
@@ -98,29 +106,29 @@ Output      : None
 ***********************************************************/
 void usbd_setEp0RxCb(usbd_rx_fn fn)
 {
-   g_usbd.ep0_rx_cb = fn;
+   g_UsbDev.ep0_rx_cb = fn;
 }
 /**********************************************************
 Description : Start an EP0 IN data stage.
-Input       : xfer, setup, data, len -- cut to wLength
+Input       : pXfer, pSetup, pData, nLen -- cut to wLength
 Output      : None
 Assumptions : The comparison with
               wLength is signed, as in the ROM.
 ***********************************************************/
-void usbd_ep0Send(usbd_xfer_t *xfer, const kal_uint8 *setup, const void *data, kal_int32 len)
+void usbd_ep0Send(usbd_xfer_t *pXfer, const kal_uint8 *pSetup, const void *pData, kal_int32 nLen)
 {
-   kal_int32 wlength;
+   kal_int32 wLength;
 
-   xfer->remain = len;
-   xfer->ptr    = (const kal_uint8 *)data;
+   pXfer->remain = nLen;
+   pXfer->ptr    = (const kal_uint8 *)pData;
 
-   wlength = USBD_WLENGTH(setup);
-   if (wlength < len)
+   wLength = USBD_WLENGTH(pSetup);
+   if (wLength < nLen)
    {
-      xfer->remain = wlength;
+      pXfer->remain = wLength;
    }
 
-   g_usbd.ep0_state = USBD_EP0_TX_DATA;
+   g_UsbDev.ep0_state = USBD_EP0_TX_DATA;
 }
 /**********************************************************
 Description : Back to the default state after a bus reset: program all
@@ -131,45 +139,45 @@ Output      : None
 void usbd_resetEps(void)
 {
    kal_uint32 i;
-   kal_uint32 hi;
-   kal_uint32 maxp;
+   kal_uint32 bHi;
+   kal_uint32 wMaxp;
 
-   g_usbd.state = USBD_STATE_DEFAULT;
+   g_UsbDev.state = USBD_STATE_DEFAULT;
 
-   for (i = 0; i < g_usbd.n_in; i = (kal_uint8)(i + 1))
+   for (i = 0; i < g_UsbDev.n_in; i = (kal_uint8)(i + 1))
    {
-      hi   = g_usbd.ep_in[i].desc[5];
-      maxp = (kal_uint16)(hi << 8);
-      maxp |= g_usbd.ep_in[i].desc[4];
-      usbhw_cfgTxEp(g_usbd.ep_in[i].desc[2] & ~0x80, maxp, 1);
-      g_usbd.ep_in[i].word_1c = 0xFFFFFFFF;
+      bHi   = g_UsbDev.ep_in[i].desc[5];
+      wMaxp = (kal_uint16)(bHi << 8);
+      wMaxp |= g_UsbDev.ep_in[i].desc[4];
+      usbhw_cfgTxEp(g_UsbDev.ep_in[i].desc[2] & ~0x80, wMaxp, 1);
+      g_UsbDev.ep_in[i].word_1c = 0xFFFFFFFF;
    }
 
-   for (i = 0; i < g_usbd.n_out; i = (kal_uint8)(i + 1))
+   for (i = 0; i < g_UsbDev.n_out; i = (kal_uint8)(i + 1))
    {
-      hi   = g_usbd.ep_out[i].desc[5];
-      maxp = (kal_uint16)(hi << 8);
-      maxp |= g_usbd.ep_out[i].desc[4];
-      usbhw_cfgRxEp(g_usbd.ep_out[i].desc[2] & ~0x80, maxp, 1);
-      g_usbd.ep_out[i].word_1c = 0;
-      g_usbd.ep_out[i].word_20 = 0;
+      bHi   = g_UsbDev.ep_out[i].desc[5];
+      wMaxp = (kal_uint16)(bHi << 8);
+      wMaxp |= g_UsbDev.ep_out[i].desc[4];
+      usbhw_cfgRxEp(g_UsbDev.ep_out[i].desc[2] & ~0x80, wMaxp, 1);
+      g_UsbDev.ep_out[i].word_1c = 0;
+      g_UsbDev.ep_out[i].word_20 = 0;
    }
 
-   for (i = 0; i < g_usbd.n_intr; i = (kal_uint8)(i + 1))
+   for (i = 0; i < g_UsbDev.n_intr; i = (kal_uint8)(i + 1))
    {
-      hi   = g_usbd.ep_intr[i].desc[5];
-      maxp = (kal_uint16)(hi << 8);
-      maxp |= g_usbd.ep_intr[i].desc[4];
-      usbhw_cfgTxEp(g_usbd.ep_intr[i].desc[2] & ~0x80, maxp, 2);
-      g_usbd.ep_intr[i].word_1c = 0xFFFFFFFF;
+      bHi   = g_UsbDev.ep_intr[i].desc[5];
+      wMaxp = (kal_uint16)(bHi << 8);
+      wMaxp |= g_UsbDev.ep_intr[i].desc[4];
+      usbhw_cfgTxEp(g_UsbDev.ep_intr[i].desc[2] & ~0x80, wMaxp, 2);
+      g_UsbDev.ep_intr[i].word_1c = 0xFFFFFFFF;
    }
 
-   g_usbd.self_powered  = 0;
-   g_usbd.remote_wakeup = 0;
-   g_usbd.config        = 0;
-   g_usbd.alt           = 0;
-   g_usbd.ep0_state     = USBD_EP0_IDLE;
-   g_usbd.xfer.addr     = 0xFF;
+   g_UsbDev.self_powered  = 0;
+   g_UsbDev.remote_wakeup = 0;
+   g_UsbDev.config        = 0;
+   g_UsbDev.alt           = 0;
+   g_UsbDev.ep0_state     = USBD_EP0_IDLE;
+   g_UsbDev.xfer.addr     = 0xFF;
 
    usbd_enableInterfaces();
 }
@@ -182,25 +190,25 @@ Assumptions : A full packet keeps the
 ***********************************************************/
 void usbd_ep0TxData(void)
 {
-   kal_int32 n;
+   kal_int32 nLen;
 
-   if (g_usbd.xfer.remain <= 64)
+   if (g_UsbDev.xfer.remain <= 64)
    {
-      n = g_usbd.xfer.remain;
-      g_usbd.xfer.remain = 0;
+      nLen = g_UsbDev.xfer.remain;
+      g_UsbDev.xfer.remain = 0;
    }
    else
    {
-      n = 64;
-      g_usbd.xfer.remain -= 64;
+      nLen = 64;
+      g_UsbDev.xfer.remain -= 64;
    }
 
-   usbhw_writeFifo(0, (kal_uint16)n, g_usbd.xfer.ptr);
-   g_usbd.xfer.ptr += n;
+   usbhw_writeFifo(0, (kal_uint16)nLen, g_UsbDev.xfer.ptr);
+   g_UsbDev.xfer.ptr += nLen;
 
-   if (n < 64)
+   if (nLen < 64)
    {
-      g_usbd.ep0_state = USBD_EP0_IDLE;
+      g_UsbDev.ep0_state = USBD_EP0_IDLE;
       usbhw_ep0Ctrl(USBHW_EP0_TX_READY, 0, 1);
    }
    else
@@ -210,40 +218,40 @@ void usbd_ep0TxData(void)
 }
 /**********************************************************
 Description : GET_STATUS.
-Input       : xfer, setup
+Input       : pXfer, pSetup
 Output      : 0 = handled, 1 = stall
 Assumptions : For an interface the
               previous reply is sent again.
 ***********************************************************/
-kal_uint32 usbd_getStatus(usbd_xfer_t *xfer, const kal_uint8 *setup)
+kal_uint32 usbd_getStatus(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
    kal_uint32 r = 0;
-   kal_uint16 index;
+   kal_uint16 wIndex;
 
-   switch (USBD_REQ_TYPE(setup))
+   switch (USBD_REQ_TYPE(pSetup))
    {
       case 0x80:
-         g_usbd_status = (kal_uint16)((g_usbd.remote_wakeup << 1) | g_usbd.self_powered);
-         usbd_ep0Send(xfer, setup, (const void *)&g_usbd_status, 2);
+         g_usbd_status = (kal_uint16)((g_UsbDev.remote_wakeup << 1) | g_UsbDev.self_powered);
+         usbd_ep0Send(pXfer, pSetup, (const void *)&g_usbd_status, 2);
          break;
 
       case 0x81:
-         usbd_ep0Send(xfer, setup, (const void *)&g_usbd_status, 2);
+         usbd_ep0Send(pXfer, pSetup, (const void *)&g_usbd_status, 2);
          break;
 
       case 0x82:
-         index = USBD_WINDEX(setup);
+         wIndex = USBD_WINDEX(pSetup);
 
-         if (0 != (index & 0x80))
+         if (0 != (wIndex & 0x80))
          {
-            g_usbd_status = usbhw_isHalted(index & 0xF, 0);
+            g_usbd_status = usbhw_isHalted(wIndex & 0xF, 0);
          }
          else
          {
-            g_usbd_status = usbhw_isHalted(index & 0xF, 1);
+            g_usbd_status = usbhw_isHalted(wIndex & 0xF, 1);
          }
 
-         usbd_ep0Send(xfer, setup, (const void *)&g_usbd_status, 2);
+         usbd_ep0Send(pXfer, pSetup, (const void *)&g_usbd_status, 2);
          break;
 
       default:
@@ -255,23 +263,23 @@ kal_uint32 usbd_getStatus(usbd_xfer_t *xfer, const kal_uint8 *setup)
 }
 /**********************************************************
 Description : CLEAR_FEATURE / SET_FEATURE.
-Input       : setup, set -- 1 for SET_FEATURE
+Input       : pSetup, bSet -- 1 for SET_FEATURE
 Output      : 0 = handled, 1 = stall
 Assumptions : Device: remote wake-up
               only.  Endpoint: ENDPOINT_HALT on IN 1..3 / OUT 1..2;
               wIndex 0 is accepted and ignored.
 ***********************************************************/
-kal_uint32 usbd_feature(const kal_uint8 *setup, kal_uint32 set)
+kal_uint32 usbd_feature(const kal_uint8 *pSetup, kal_uint32 bSet)
 {
    kal_uint32 r = 0;
-   kal_uint16 index;
+   kal_uint16 wIndex;
 
-   switch (USBD_REQ_TYPE(setup))
+   switch (USBD_REQ_TYPE(pSetup))
    {
       case 0:
-         if (1 == USBD_WVALUE(setup))
+         if (1 == USBD_WVALUE(pSetup))
          {
-            g_usbd.remote_wakeup = (kal_uint8)set;
+            g_UsbDev.remote_wakeup = (kal_uint8)bSet;
          }
          else
          {
@@ -279,31 +287,31 @@ kal_uint32 usbd_feature(const kal_uint8 *setup, kal_uint32 set)
          }
          break;
       case 2:
-         if (0 == USBD_WVALUE(setup))
+         if (0 == USBD_WVALUE(pSetup))
          {
-            index = USBD_WINDEX(setup);
-            if (0 != index)
+            wIndex = USBD_WINDEX(pSetup);
+            if (0 != wIndex)
             {
-               if (0 != (index & 0x80))
+               if (0 != (wIndex & 0x80))
                {
-                  if (((index & 0xF) > 3) || (0 == (index & 0xF)))
+                  if (((wIndex & 0xF) > 3) || (0 == (wIndex & 0xF)))
                   {
                      r = 1;
                   }
                   else
                   {
-                     usbhw_setHalt(index & 0xF, 0, set, 0);
+                     usbhw_setHalt(wIndex & 0xF, 0, bSet, 0);
                   }
                }
                else
                {
-                  if (((index & 0xF) > 2) || (0 == (index & 0xF)))
+                  if (((wIndex & 0xF) > 2) || (0 == (wIndex & 0xF)))
                   {
                      r = 1;
                   }
                   else
                   {
-                     usbhw_setHalt(index & 0xF, 1, set, 0);
+                     usbhw_setHalt(wIndex & 0xF, 1, bSet, 0);
                   }
                }
             }
@@ -323,35 +331,35 @@ kal_uint32 usbd_feature(const kal_uint8 *setup, kal_uint32 set)
 }
 /**********************************************************
 Description : GET_INTERFACE.
-Input       : xfer, setup
+Input       : pXfer, pSetup
 Output      : 0
 ***********************************************************/
-kal_uint32 usbd_getInterface(usbd_xfer_t *xfer, const kal_uint8 *setup)
+kal_uint32 usbd_getInterface(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
    kal_uint32 status = 0;
 
-   usbd_ep0Send(xfer, setup, &g_usbd.alt, 1);
+   usbd_ep0Send(pXfer, pSetup, &g_UsbDev.alt, 1);
    return status;
 }
 /**********************************************************
 Description : GET_CONFIGURATION.
-Input       : xfer, setup
+Input       : pXfer, pSetup
 Output      : 0 = handled, 1 = stall
 Assumptions : In the addressed state the
               reply byte is taken from wValue (which must be 0).
 ***********************************************************/
-kal_uint32 usbd_getConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
+kal_uint32 usbd_getConfiguration(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
    kal_uint32 status = 0;
-   kal_uint8  state  = g_usbd.state;
+   kal_uint8  bState = g_UsbDev.state;
 
-   if ((USBD_STATE_ADDRESSED == state) && (0 == USBD_WVALUE(setup)))
+   if ((USBD_STATE_ADDRESSED == bState) && (0 == USBD_WVALUE(pSetup)))
    {
-      usbd_ep0Send(xfer, setup, setup + 2, 1);
+      usbd_ep0Send(pXfer, pSetup, pSetup + 2, 1);
    }
-   else if (USBD_STATE_CONFIGURED == state)
+   else if (USBD_STATE_CONFIGURED == bState)
    {
-      usbd_ep0Send(xfer, setup, &g_usbd.config, 1);
+      usbd_ep0Send(pXfer, pSetup, &g_UsbDev.config, 1);
    }
    else
    {
@@ -362,97 +370,97 @@ kal_uint32 usbd_getConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
 }
 /**********************************************************
 Description : SET_INTERFACE: only remembers the alternate setting.
-Input       : xfer -- unused, setup
+Input       : pXfer -- unused, pSetup
 Output      : 0
 ***********************************************************/
-kal_uint32 usbd_setInterface(usbd_xfer_t *xfer, const kal_uint8 *setup)
+kal_uint32 usbd_setInterface(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
    kal_uint32 r = 0;
 
-   (void)xfer;
-   g_usbd.alt = (kal_uint8)USBD_WVALUE(setup);
+   (void)pXfer;
+   g_UsbDev.alt = (kal_uint8)USBD_WVALUE(pSetup);
    return r;
 }
 /**********************************************************
 Description : SET_CONFIGURATION.
-Input       : xfer -- unused, setup
+Input       : pXfer -- unused, pSetup
 Output      : 0 = handled, 1 = stall
 ***********************************************************/
-kal_uint32 usbd_setConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
+kal_uint32 usbd_setConfiguration(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
    kal_uint32 r = 0;
-   kal_uint32 value = USBD_WVALUE(setup) & 0xFF;
+   kal_uint32 wValue = USBD_WVALUE(pSetup) & 0xFF;
 
-   (void)xfer;
+   (void)pXfer;
 
-   if (USBD_STATE_DEFAULT == g_usbd.state)
+   if (USBD_STATE_DEFAULT == g_UsbDev.state)
    {
       return 1;
    }
 
-   if (g_usbd.dev_desc[17] < value)
+   if (g_UsbDev.dev_desc[17] < wValue)
    {
       return 1;
    }
 
-   if (0 == value)
+   if (0 == wValue)
    {
-      g_usbd.state  = USBD_STATE_ADDRESSED;
-      g_usbd.config = 0;
+      g_UsbDev.state  = USBD_STATE_ADDRESSED;
+      g_UsbDev.config = 0;
    }
    else
    {
-      g_usbd.state  = USBD_STATE_CONFIGURED;
-      g_usbd.config = (kal_uint8)value;
+      g_UsbDev.state  = USBD_STATE_CONFIGURED;
+      g_UsbDev.config = (kal_uint8)wValue;
    }
 
    return r;
 }
 /**********************************************************
 Description : GET_DESCRIPTOR: device, configuration, string.
-Input       : xfer, setup
+Input       : pXfer, pSetup
 Output      : 0 = handled, 1 = stall
 ***********************************************************/
-kal_uint32 usbd_getDescriptor(usbd_xfer_t *xfer, const kal_uint8 *setup)
+kal_uint32 usbd_getDescriptor(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
    kal_uint32 r = 0;
-   kal_uint32 index;
+   kal_uint32 nIndex;
 
-   if (0x80 != USBD_REQ_TYPE(setup))
+   if (0x80 != USBD_REQ_TYPE(pSetup))
    {
       r = 1;
    }
    else
    {
-      switch (USBD_WVALUE(setup) & 0xFF00)
+      switch (USBD_WVALUE(pSetup) & 0xFF00)
       {
          case 0x100:
-            usbd_ep0Send(xfer, setup, g_usbd.dev_desc, 18);
+            usbd_ep0Send(pXfer, pSetup, g_UsbDev.dev_desc, 18);
             break;
 
          case 0x200:
-            index = USBD_WVALUE(setup) & 0xFF;
+            nIndex = USBD_WVALUE(pSetup) & 0xFF;
 
-            if (g_usbd.dev_desc[17] <= index)
+            if (g_UsbDev.dev_desc[17] <= nIndex)
             {
                r = 1;
             }
             else
             {
-               usbd_ep0Send(xfer, setup, g_usbd.conf_buf, ((const kal_uint16 *)g_usbd.conf_buf)[1]);
+               usbd_ep0Send(pXfer, pSetup, g_UsbDev.conf_buf, ((const kal_uint16 *)g_UsbDev.conf_buf)[1]);
             }
             break;
 
          case 0x300:
-            index = USBD_WVALUE(setup) & 0xFF;
+            nIndex = USBD_WVALUE(pSetup) & 0xFF;
 
-            if (g_usbd.n_str <= index)
+            if (g_UsbDev.n_str <= nIndex)
             {
                r = 1;
             }
             else
             {
-               usbd_ep0Send(xfer, setup, g_usbd.str[index], g_usbd.str[index][0]);
+               usbd_ep0Send(pXfer, pSetup, g_UsbDev.str[nIndex], g_UsbDev.str[nIndex][0]);
             }
             break;
 
@@ -467,31 +475,31 @@ kal_uint32 usbd_getDescriptor(usbd_xfer_t *xfer, const kal_uint8 *setup)
 /**********************************************************
 Description : SET_ADDRESS.  The address is written at once; the state
               moves on in the status stage (usbd_ep0Isr).
-Input       : xfer, setup
+Input       : pXfer, pSetup
 Output      : 0 = handled, 1 = stall
 ***********************************************************/
-kal_uint32 usbd_setAddress(usbd_xfer_t *xfer, const kal_uint8 *setup)
+kal_uint32 usbd_setAddress(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
    kal_uint32 status = 0;
-   kal_uint32 addr;
+   kal_uint32 bAddr;
 
-   if (0 != USBD_REQ_TYPE(setup))
+   if (0 != USBD_REQ_TYPE(pSetup))
    {
       status = 1;
    }
-   else if (g_usbd.state <= USBD_STATE_ADDRESSED)
+   else if (g_UsbDev.state <= USBD_STATE_ADDRESSED)
    {
-      addr = USBD_WVALUE(setup) & 0xFF;
-      xfer->addr = (kal_uint8)addr;
+      bAddr = USBD_WVALUE(pSetup) & 0xFF;
+      pXfer->addr = (kal_uint8)bAddr;
 
-      if ((USBD_STATE_DEFAULT == g_usbd.state) && (addr <= 0x7F))
+      if ((USBD_STATE_DEFAULT == g_UsbDev.state) && (bAddr <= 0x7F))
       {
-         g_usbd.state = USBD_STATE_ADDR_PENDING;
-         usbhw_setAddress(xfer->addr, 0);
+         g_UsbDev.state = USBD_STATE_ADDR_PENDING;
+         usbhw_setAddress(pXfer->addr, 0);
       }
       else
       {
-         g_usbd.state = USBD_STATE_DEFAULT;
+         g_UsbDev.state = USBD_STATE_DEFAULT;
       }
    }
    else
@@ -503,45 +511,45 @@ kal_uint32 usbd_setAddress(usbd_xfer_t *xfer, const kal_uint8 *setup)
 }
 /**********************************************************
 Description : Dispatch a standard request and answer on EP0.
-Input       : xfer, setup
+Input       : pXfer, pSetup
 Output      : None
 Assumptions : Unknown requests are
               logged (event 5) and stalled; SET_CONFIGURATION is logged
               as event 1.
 ***********************************************************/
-void usbd_stdRequest(usbd_xfer_t *xfer, const kal_uint8 *setup)
+void usbd_stdRequest(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
-   kal_uint32 stall;
+   kal_uint32 bStall;
 
-   switch (USBD_REQ(setup))
+   switch (USBD_REQ(pSetup))
    {
-      case 5:  stall = usbd_setAddress(xfer, setup);         break;
-      case 6:  stall = usbd_getDescriptor(xfer, setup);      break;
+      case 5:  bStall = usbd_setAddress(pXfer, pSetup);        break;
+      case 6:  bStall = usbd_getDescriptor(pXfer, pSetup);     break;
       case 9:
-         usbdl_evtLog(1, USBD_WVALUE(setup));
-         stall = usbd_setConfiguration(xfer, setup);
+         usbdl_evtLog(1, USBD_WVALUE(pSetup));
+         bStall = usbd_setConfiguration(pXfer, pSetup);
          break;
-      case 11: stall = usbd_setInterface(xfer, setup);       break;
-      case 8:  stall = usbd_getConfiguration(xfer, setup);   break;
-      case 10: stall = usbd_getInterface(xfer, setup);       break;
-      case 3:  stall = usbd_feature(setup, 1);               break;
-      case 1:  stall = usbd_feature(setup, 0);               break;
-      case 0:  stall = usbd_getStatus(xfer, setup);          break;
+      case 11: bStall = usbd_setInterface(pXfer, pSetup);      break;
+      case 8:  bStall = usbd_getConfiguration(pXfer, pSetup);  break;
+      case 10: bStall = usbd_getInterface(pXfer, pSetup);      break;
+      case 3:  bStall = usbd_feature(pSetup, 1);              break;
+      case 1:  bStall = usbd_feature(pSetup, 0);              break;
+      case 0:  bStall = usbd_getStatus(pXfer, pSetup);         break;
       case 12:                                    /* SYNCH_FRAME */
       default:
-         usbdl_evtLog(5, USBD_WVALUE(setup));
-         stall = 1;
+         usbdl_evtLog(5, USBD_WVALUE(pSetup));
+         bStall = 1;
          break;
    }
 
-   if (USBD_EP0_IDLE == g_usbd.ep0_state)
+   if (USBD_EP0_IDLE == g_UsbDev.ep0_state)
    {
-      g_usbd.ep0_state = USBD_EP0_STATUS;
-      usbhw_ep0Ctrl(USBHW_EP0_RX_DONE, stall, 1);
+      g_UsbDev.ep0_state = USBD_EP0_STATUS;
+      usbhw_ep0Ctrl(USBHW_EP0_RX_DONE, bStall, 1);
    }
    else
    {
-      usbhw_ep0Ctrl(USBHW_EP0_RX_DONE, stall, 0);
+      usbhw_ep0Ctrl(USBHW_EP0_RX_DONE, bStall, 0);
    }
 }
 /**********************************************************
@@ -554,24 +562,24 @@ Assumptions : Class requests 0x21/0xA1
 ***********************************************************/
 void usbd_setup(void)
 {
-   kal_uint8 type;
-   usbd_req_fn fn;
+   kal_uint8 bType;
+   usbd_req_fn pfnReq;
 
-   usbhw_readFifo(0, 8, g_usbd.setup);
-   switch (g_usbd.setup[0] & 0x60)
+   usbhw_readFifo(0, 8, g_UsbDev.setup);
+   switch (g_UsbDev.setup[0] & 0x60)
    {
       case 0:
-         usbd_stdRequest(&g_usbd.xfer, g_usbd.setup);
+         usbd_stdRequest(&g_UsbDev.xfer, g_UsbDev.setup);
          break;
       case 0x20:
-         type = g_usbd.setup[0];
-         if ((0xA1 == type) || (0x21 == type))
+         bType = g_UsbDev.setup[0];
+         if ((0xA1 == bType) || (0x21 == bType))
          {
-            fn = g_usbd.iface[USBD_WINDEX(g_usbd.setup) & 0xFF].class_req;
+            pfnReq = g_UsbDev.iface[USBD_WINDEX(g_UsbDev.setup) & 0xFF].class_req;
 
-            if (0 != fn)
+            if (0 != pfnReq)
             {
-               fn(&g_usbd.xfer, g_usbd.setup);
+               pfnReq(&g_UsbDev.xfer, g_UsbDev.setup);
             }
             else
             {
@@ -596,9 +604,9 @@ Assumptions : Hangs when none is set.
 ***********************************************************/
 void usbd_ep0RxData(void)
 {
-   if (0 != g_usbd.ep0_rx_cb)
+   if (0 != g_UsbDev.ep0_rx_cb)
    {
-      g_usbd.ep0_rx_cb(&g_usbd.xfer);
+      g_UsbDev.ep0_rx_cb(&g_UsbDev.xfer);
    }
    else
    {
@@ -615,43 +623,43 @@ Output      : None
 ***********************************************************/
 void usbd_ep0Isr(void)
 {
-   kal_uint8 setup_end;
-   kal_uint8 sent_stall;
+   kal_uint8 bSetupEnd;
+   kal_uint8 bSentStall;
 
-   usbhw_ep0Status(&setup_end, &sent_stall);
+   usbhw_ep0Status(&bSetupEnd, &bSentStall);
 
-   if (1 == sent_stall)
+   if (1 == bSentStall)
    {
       usbhw_ep0Ctrl(USBHW_EP0_CLR_STALL, 0, 0);
-      g_usbd.ep0_state = USBD_EP0_IDLE;
+      g_UsbDev.ep0_state = USBD_EP0_IDLE;
    }
 
-   if (1 == setup_end)
+   if (1 == bSetupEnd)
    {
       usbhw_ep0Ctrl(USBHW_EP0_SETUP_END, 0, 0);
-      g_usbd.ep0_state = USBD_EP0_IDLE;
+      g_UsbDev.ep0_state = USBD_EP0_IDLE;
    }
 
-   if (USBD_EP0_IDLE == g_usbd.ep0_state)
+   if (USBD_EP0_IDLE == g_UsbDev.ep0_state)
    {
       if (0 != usbhw_ep0RxCount())
       {
          usbd_setup();
       }
    }
-   else if (USBD_EP0_RX_DATA == g_usbd.ep0_state)
+   else if (USBD_EP0_RX_DATA == g_UsbDev.ep0_state)
    {
       usbd_ep0RxData();
    }
-   else if (USBD_EP0_STATUS == g_usbd.ep0_state)
+   else if (USBD_EP0_STATUS == g_UsbDev.ep0_state)
    {
-      if (USBD_STATE_ADDR_PENDING == g_usbd.state)
+      if (USBD_STATE_ADDR_PENDING == g_UsbDev.state)
       {
-         usbhw_setAddress(g_usbd.xfer.addr, 1);
-         g_usbd.state = USBD_STATE_ADDRESSED;
+         usbhw_setAddress(g_UsbDev.xfer.addr, 1);
+         g_UsbDev.state = USBD_STATE_ADDRESSED;
       }
 
-      g_usbd.ep0_state = USBD_EP0_IDLE;
+      g_UsbDev.ep0_state = USBD_EP0_IDLE;
 
       if (0 != usbhw_ep0RxCount())
       {
@@ -660,7 +668,7 @@ void usbd_ep0Isr(void)
       }
    }
 
-   if (USBD_EP0_TX_DATA == g_usbd.ep0_state)
+   if (USBD_EP0_TX_DATA == g_UsbDev.ep0_state)
    {
       usbd_ep0TxData();
    }
@@ -678,36 +686,36 @@ void usbd_onReset(void)
    usbhw_reinit();
    usbd_resetEps();
 
-   for (i = 0; i < g_usbd.n_in; i = (kal_uint8)(i + 1))
+   for (i = 0; i < g_UsbDev.n_in; i = (kal_uint8)(i + 1))
    {
-      if (0 != g_usbd.ep_in[i].reset_cb)
+      if (0 != g_UsbDev.ep_in[i].reset_cb)
       {
-         g_usbd.ep_in[i].reset_cb();
+         g_UsbDev.ep_in[i].reset_cb();
       }
    }
 
-   for (i = 0; i < g_usbd.n_out; i = (kal_uint8)(i + 1))
+   for (i = 0; i < g_UsbDev.n_out; i = (kal_uint8)(i + 1))
    {
-      if (0 != g_usbd.ep_out[i].reset_cb)
+      if (0 != g_UsbDev.ep_out[i].reset_cb)
       {
-         g_usbd.ep_out[i].reset_cb();
+         g_UsbDev.ep_out[i].reset_cb();
       }
    }
 
-   for (i = 0; i < g_usbd.n_intr; i = (kal_uint8)(i + 1))
+   for (i = 0; i < g_UsbDev.n_intr; i = (kal_uint8)(i + 1))
    {
-      if (0 != g_usbd.ep_intr[i].reset_cb)
+      if (0 != g_UsbDev.ep_intr[i].reset_cb)
       {
-         g_usbd.ep_intr[i].reset_cb();
+         g_UsbDev.ep_intr[i].reset_cb();
       }
    }
 }
 /**********************************************************
 Description : Set up the device core and build the descriptors.
-Input       : unused0, unused1, attach -- 1 also attaches to the bus
+Input       : unused0, unused1, bAttach -- 1 also attaches to the bus
 Output      : None
 ***********************************************************/
-void usbd_init(kal_uint32 unused0, kal_uint32 unused1, kal_uint32 attach)
+void usbd_init(kal_uint32 unused0, kal_uint32 unused1, kal_uint32 bAttach)
 {
    (void)unused0;
    (void)unused1;
@@ -715,12 +723,12 @@ void usbd_init(kal_uint32 unused0, kal_uint32 unused1, kal_uint32 attach)
    usbhw_resetCallbacks(0);
    usbd_clearState();
    usbacm_clearPtrs();
-   g_usbd.enabled = 1;
+   g_UsbDev.enabled = 1;
    usbhw_setCallback(USBHW_CB_RESET, 0, usbd_onReset);
    usbhw_setCallback(USBHW_CB_EP0, 0, usbd_ep0Isr);
    usbd_buildDescriptors();
 
-   if (1 == attach)
+   if (1 == bAttach)
    {
       usbhw_setPowerReg();
       usbhw_reinit();

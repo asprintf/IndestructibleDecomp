@@ -25,18 +25,31 @@
 #include "br_secsvc.h"
 #include "br_boot.h"
 
-extern const kal_uint32 g_brom_sec_tab_a[];
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define BROM_SEC_TAB_A           (g_brom_sec_tab_a)
-
-extern const kal_uint32 g_brom_sec_tab_b[];
 #define BROM_SEC_TAB_B           (g_brom_sec_tab_b)
-
-extern const kal_uint32 g_brom_sec_tab_c[];
 #define BROM_SEC_TAB_C           (g_brom_sec_tab_c)
 
 #define BROM_SEC_KICK_ON         (0xA0010324)   /* half-word */
 
 #define BROM_SEC_KICK_OFF        (0xA0010314)   /* half-word */
+
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
+extern const kal_uint32 g_brom_sec_tab_a[];
+
+extern const kal_uint32 g_brom_sec_tab_b[];
+
+extern const kal_uint32 g_brom_sec_tab_c[];
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : All size checks for a work area of n bytes in a row:

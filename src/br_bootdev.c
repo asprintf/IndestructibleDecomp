@@ -47,19 +47,23 @@
 #include "br_regs.h"
 #include "br_timer.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 /* gcc: the value the ROM's stack slot holds where the ROM reads a variable
  * it may not have set (ADS 1.2 builds the same code as the ROM and needs
  * nothing): 0 on a fresh stack. */
-#ifdef __GNUC__
+#if defined(__GNUC__)
 #define IMGV_AS_ROM(v, x)        ((v) = (x))
 #else
 #define IMGV_AS_ROM(v, x)
-#endif
+#endif /* __GNUC__ */
 
 /* Status codes. values, names */
-#define BROM_IMGV_SIG_TYPE       (0x100C)   /* FILE_INFO +0x1B does not fit           */
+#define BROM_IMGV_SIG_TYPE       (0x100C)   /* FILE_INFO m_sig_type does not fit          */
 
-#define BROM_IMGV_NO_ENTRY       (0x101A)   /* boot image with FILE_INFO +0x30 = 0    */
+#define BROM_IMGV_NO_ENTRY       (0x101A)   /* boot image with FILE_INFO m_entry_off = 0 */
 
 #define BROM_IMGV_NOT_LOADED     (0x1017)
 
@@ -74,6 +78,10 @@
 #define BROM_IMGV_NO_SEC8        (0x810E)
 
 #define BROM_IMGV_KEY_MODE_ROM   (2)        /* g_brom_bootcfg: the ROM key, flag 8    */
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Raise max_level to the highest min_level in the descriptor
@@ -649,7 +657,7 @@ kal_uint32 brom_imgPickKey(kal_uint32 kind, const kal_uint8 *sec3,
    return r;
 }
 /**********************************************************
-Description : Signature type (FILE_INFO +0x1B) allowed for the partition:
+Description : Signature type (FILE_INFO m_sig_type) allowed for the partition:
               2 for kind 3; with secure boot 3; else 1 or 3.
 Input       : kind, fi -- FILE_INFO
 Output      : 0 or 0x100C
@@ -657,7 +665,7 @@ Output      : 0 or 0x100C
 kal_uint32 brom_imgCheckSigType(kal_uint32 kind, const kal_uint8 *fi)
 {
    kal_uint32 r = 0;
-   kal_uint32 t = BROM_IMG_U8(fi, 0x1B);
+   kal_uint32 t = BROM_GFH_FI(fi)->m_sig_type;
 
    if (BROM_PART_KIND3 == kind)
    {
@@ -684,8 +692,8 @@ done:
    return r;
 }
 /**********************************************************
-Description : GFH sections of a loaded image: FILE_INFO (checked, its type
-              +0x18 must be the partition kind) and sections 2, 7, 8, 3.
+Description : GFH sections of a loaded image: FILE_INFO (checked, its
+              m_file_kind must be the partition kind) and sections 2, 7, 8, 3.
               Section 7 is needed for kind 1; with secure boot section 8
               for kind 1 and section 3 for all but kind 3.
 Input       : rec; fi, s2, s7, s8, s3 -- outputs (0 when missing)
@@ -726,7 +734,7 @@ kal_uint32 brom_imgSections(const brom_bdev_rec_t *rec, const kal_uint8 **fi,
 
    part = rec->part;
 
-   if (part->kind != BROM_IMG_U16(*fi, 0x18))
+   if (part->kind != BROM_GFH_FI(*fi)->m_file_kind)
    {
       r = BROM_BDEV_KIND;
       goto done;
@@ -765,7 +773,7 @@ Description : Check the image of one record: sections, brom_imgDecryptCheck,
 Input       : idx -- record number; rec
 Output      : 0 or the first failure; 0x7027 when the signature check
               fails (its status goes to the detail word); 0x101A for a
-              boot image whose FILE_INFO +0x30 is 0
+              boot image whose FILE_INFO m_entry_off is 0
 Assumptions : The record ends in state 4.
               Time stamp 0x16 + 2 * idx.  `mode` is read even when
               brom_imgPickKey did not set it (ROM: a stack byte).
@@ -800,7 +808,7 @@ kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
       goto out;
    }
 
-   brom_imgvReqInit(&req, (const kal_uint8 *)BROM_IMG_U32(fi, 0x1C), 0 != sbc);
+   brom_imgvReqInit(&req, (const kal_uint8 *)BROM_GFH_FI(fi)->m_load_addr, 0 != sbc);
    r = brom_imgCheckSigType(part->kind, fi);
 
    if (r >= 0xFF)
@@ -829,14 +837,14 @@ kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
    bl_timeStampMark(ts, 0);
    r = brom_imgVerify((brom_sec_handle_t *)BROM_SEC_CTX_A, BROM_SEC_CTX_B2, &req, 0);
    bl_timeStampMark(ts, 1);
-   bl_timeStampSetInfo(ts, sbc, BROM_IMG_U32(fi, 0x20), BROM_IMG_U32(fi, 0x1C));
+   bl_timeStampSetInfo(ts, sbc, BROM_GFH_FI(fi)->m_file_len, BROM_GFH_FI(fi)->m_load_addr);
 
    if (r >= 0xFF)
    {
       g_brom_bdev_detail = r;
       r = BROM_IMGV_FAILED;
    }
-   else if ((BROM_PART_BOOT == part->kind) && (0 == BROM_IMG_U32(fi, 0x30)))
+   else if ((BROM_PART_BOOT == part->kind) && (0 == BROM_GFH_FI(fi)->m_entry_off))
    {
       r = BROM_IMGV_NO_ENTRY;
    }

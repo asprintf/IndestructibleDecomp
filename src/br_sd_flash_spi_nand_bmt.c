@@ -24,9 +24,17 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_spi_nand.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define SNAND_INFO_MISMATCH      (23)
 
 #define SNAND_DEV                (*(snand_dev_t **)g_brom_bdev_slot)
+
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
 
 /* Local Function */
 static const kal_char g_snand_nfi_tag[8]   = "NFIINFO";
@@ -38,6 +46,10 @@ static const snand_geom_t g_snand_geom[2]  =
    {0, 2048, 3},
    {0,  512, 3}
 };
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Read the first page of `page` and vote over its four copies

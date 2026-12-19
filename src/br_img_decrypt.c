@@ -34,6 +34,10 @@
 #include "br_boot.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define BROM_SF_OK(s)            ((s) < 0xFF)
 
 #define BROM_SF_HANDLE           ((brom_sec_handle_t *)BROM_SEC_CTX_A)
@@ -42,11 +46,19 @@
 
 #define BROM_TS_DECRYPT          (15)
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* Key, IV and key-ladder words: placed at 0xFFF0B4EC (key and ladder are
  * reached relative to IV at -0x20 and +0x10). */
 const kal_uint32 BROM_DEC_KEY[8];
 const kal_uint32 BROM_DEC_IV[4];
 const kal_uint32 BROM_DEC_LADDER[12];   /* 0xFFF0B51C: 3 x 16 bytes */
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Section 2 of a boot-device image (bytes +8 "signed",
@@ -91,7 +103,7 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
 
    if (0 != off)
    {
-      if ((0 != s2) && ((0 != BROM_IMG_U8(s2, 9)) || (0 != BROM_IMG_U8(s2, 8))))
+      if ((0 != s2) && ((0 != BROM_GFH_AREA(s2)->m_flag_b) || (0 != BROM_GFH_AREA(s2)->m_flag_a)))
       {
          r = BROM_DEC_ERR_NOT_ALLOWED;
       }
@@ -104,7 +116,7 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
 
    if (0 == s2)
    {
-      if ((0 != (bit5 | zero)) && (BROM_PART_BOOT == BROM_HDR_KIND(fi)))
+      if ((0 != (bit5 | zero)) && (BROM_PART_BOOT == BROM_GFH_FI(fi)->m_file_kind))
       {
          r = BROM_IMG_ERR_SEC_NULL;
          goto done;
@@ -112,13 +124,13 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
    }
    else
    {
-      if (((0 != zero) && (0 == BROM_IMG_U8(s2, 8))) || ((0 == zero) && (0 != BROM_IMG_U8(s2, 8))))
+      if (((0 != zero) && (0 == BROM_GFH_AREA(s2)->m_flag_a)) || ((0 == zero) && (0 != BROM_GFH_AREA(s2)->m_flag_a)))
       {
          r = BROM_DEC_ERR_SIGNED;
          goto done;
       }
 
-      if ((0 != bit5) && (0 == BROM_IMG_U8(s2, 9)))
+      if ((0 != bit5) && (0 == BROM_GFH_AREA(s2)->m_flag_b))
       {
          r = BROM_DEC_ERR_ENCRYPTED;
          goto done;
@@ -130,12 +142,12 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
       goto done;
    }
 
-   if (0 != BROM_IMG_U8(s2, 8))
+   if (0 != BROM_GFH_AREA(s2)->m_flag_a)
    {
       mode = 1;
    }
 
-   if (0 != BROM_IMG_U8(s2, 9))
+   if (0 != BROM_GFH_AREA(s2)->m_flag_b)
    {
       mode |= 2;
    }
@@ -153,8 +165,8 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
    }
 
    memset(&req, 0, sizeof(req));
-   req.buf       = BROM_IMG_U32(fi, 0x1C) + BROM_HDR_LIST(fi) + BROM_IMG_U32(s2, 12);
-   req.len       = BROM_IMG_U32(s2, 16);
+   req.buf       = BROM_GFH_FI(fi)->m_load_addr + BROM_GFH_FI(fi)->m_content_off + BROM_GFH_AREA(s2)->m_area_off;
+   req.len       = BROM_GFH_AREA(s2)->m_area_len;
    req.key       = &key;
    key.iv        = BROM_DEC_IV;
    key.key_len   = 0;

@@ -28,11 +28,23 @@
 #include "usbdl_usb_resource.h"
 #include "usbdl_usb.h"
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* Global variables, placed at 0x700040E0 in SRAM */
 kal_uint32  g_usbdl_evt_seq;                   /* 0x700040E0 */
 kal_uint8  *g_usbdl_evt_log;                   /* 0x700040E4 */
 
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
 extern void  bl_watchdogKick(void);
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /************************************************************
 	USBDL link up / down and UART log helpers
@@ -43,9 +55,9 @@ kal_uint32 usbdl_linkUp(void)
 {
 	kal_uint32 r;
 
-	if (0 != g_usbdl_state.session_active)
+	if (0 != g_UsbDlState.session_active)
 	{
-		return g_usbdl_state.session_active;
+		return g_UsbDlState.session_active;
 	}
 
 	r = brom_uartReinit(1);
@@ -56,21 +68,21 @@ kal_uint32 usbdl_linkUp(void)
 	}
 
 	usbdl_powerUp();
-	g_usbdl_state.session_active = 1;
+	g_UsbDlState.session_active = 1;
 	return 1;
 }
 
 /* take USB link down and restore UART */
 kal_uint32 usbdl_linkDown(void)
 {
-	kal_uint8 active = g_usbdl_state.session_active;
+	kal_uint8 active = g_UsbDlState.session_active;
 
 	if (0 != active)
 	{
 		usbdl_usbStop();
 		brom_uartReinit(0);
 		active = 0;
-		g_usbdl_state.session_active = active;
+		g_UsbDlState.session_active = active;
 	}
 
 	return active;
@@ -82,7 +94,7 @@ kal_uint32 usbdl_linkDown(void)
 void usbdl_log_print(const kal_char *text)
 {
 	usbdl_msg_t buf;
-	usbdl_param_t *param = g_usbdl_state.param;
+	usbdl_param_t *param = g_UsbDlState.param;
 
 	if (0 != param)
 	{
@@ -126,13 +138,13 @@ kal_int32 usbdl_waitStartCmd(void)
 	kal_uint32 kick_period;
 
 	bl_timeStampMark(20, 0);
-	start       = g_usbdl_state.wait_start;
-	duration    = g_usbdl_state.wait_duration;
+	start       = g_UsbDlState.wait_start;
+	duration    = g_UsbDlState.wait_duration;
 	kick_stamp  = bl_getTick();
 	kick_period = bl_msToTicks(10000);
 	usbdl_rxReset();
 
-	while ((0 == g_usbdl_state.timeout_enabled) || (KAL_FALSE == bl_isTimeout(start, duration)))
+	while ((0 == g_UsbDlState.timeout_enabled) || (KAL_FALSE == bl_isTimeout(start, duration)))
 	{
 		if (1 == usbdl_recvBytePoll(&byte))
 		{
@@ -162,10 +174,10 @@ kal_int32 usbdl_waitStartCmd(void)
 			kick_stamp = bl_getTick();
 		}
 
-		if (bl_isTimeout(g_usbdl_state.log_stamp, g_usbdl_state.log_period))
+		if (bl_isTimeout(g_UsbDlState.log_stamp, g_UsbDlState.log_period))
 		{
 			usbdl_log_print("[USBDL] Waiting for start cmd over 1 min ...");
-			g_usbdl_state.log_stamp = bl_getTick();
+			g_UsbDlState.log_stamp = bl_getTick();
 		}
 	}
 
@@ -174,7 +186,7 @@ kal_int32 usbdl_waitStartCmd(void)
 
 done:
 	bl_timeStampMark(20, 1);
-	bl_timeStampSetInfo(20, ok, g_usbdl_state.timeout_sel, 0);
+	bl_timeStampSetInfo(20, ok, g_UsbDlState.timeout_sel, 0);
 	return ok;
 }
 
@@ -184,28 +196,28 @@ void usbdl_initState(void)
 	usbdl_param_t *param;
 	kal_uint32 secs;
 
-	memset((void *)&g_usbdl_state, 0, 0x2C);
+	memset((void *)&g_UsbDlState, 0, 0x2C);
 	param = (usbdl_param_t *)brom_bootImgRecord(7);
-	g_usbdl_state.mode = 7;
+	g_UsbDlState.mode = 7;
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_MODE)))
 	{
-		g_usbdl_state.mode = (kal_uint8)(param->mode | 2);
+		g_UsbDlState.mode = (kal_uint8)(param->mode | 2);
 	}
 	else if (0 != brom_hwCfg20Bit2Clear())
 	{
-		g_usbdl_state.mode &= ~4;
+		g_UsbDlState.mode &= ~4;
 	}
 
-	g_usbdl_state.log_period      = bl_msToTicks(60000);
-	g_usbdl_state.timeout_enabled = 1;
-	g_usbdl_state.timeout_c4      = 40000;
-	g_usbdl_state.timeout_c8      = 40000;
-	g_usbdl_state.timeout_cc      = 40000;
+	g_UsbDlState.log_period      = bl_msToTicks(60000);
+	g_UsbDlState.timeout_enabled = 1;
+	g_UsbDlState.timeout_c4      = 40000;
+	g_UsbDlState.timeout_c8      = 40000;
+	g_UsbDlState.timeout_cc      = 40000;
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_C4)))
 	{
-		g_usbdl_state.timeout_c4 = param->timeout_c4;
+		g_UsbDlState.timeout_c4 = param->timeout_c4;
 	}
 
 	secs = DRV_Reg32(RGU_RETN_DAT0) & 0xFF;
@@ -214,31 +226,31 @@ void usbdl_initState(void)
 	{
 		if (secs >= 0xFF)
 		{
-			g_usbdl_state.timeout_c8 = 0xFFFFFFFF;
+			g_UsbDlState.timeout_c8 = 0xFFFFFFFF;
 		}
 		else
 		{
-			g_usbdl_state.timeout_c8 = secs * 1000;
+			g_UsbDlState.timeout_c8 = secs * 1000;
 		}
 	}
 	else if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_C8)))
 	{
-		g_usbdl_state.timeout_c8 = param->timeout_c8;
+		g_UsbDlState.timeout_c8 = param->timeout_c8;
 	}
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_CC)))
 	{
-		g_usbdl_state.timeout_cc = param->timeout_cc;
+		g_UsbDlState.timeout_cc = param->timeout_cc;
 	}
 
 	if (3 == g_brom_bootcfg)
 	{
-		g_usbdl_state.flag_b8 = 1;
+		g_UsbDlState.flag_b8 = 1;
 	}
 
-	g_usbdl_state.param      = param;
-	g_usbdl_state.log_stamp  = bl_getTick();
-	g_usbdl_state.wait_start = g_usbdl_state.log_stamp;
+	g_UsbDlState.param      = param;
+	g_UsbDlState.log_stamp  = bl_getTick();
+	g_UsbDlState.wait_start = g_UsbDlState.log_stamp;
 }
 
 /* detection source "cable" (mode bit 2) */
@@ -268,19 +280,19 @@ kal_uint32 usbdl_detect(void)
 
 	usbdl_initState();
 
-	if ((0 != (g_usbdl_state.mode & 1)) && (0 != g_usbdl_state.flag_b8))
+	if ((0 != (g_UsbDlState.mode & 1)) && (0 != g_UsbDlState.flag_b8))
 	{
 		usbdl_linkUp();
-		g_usbdl_state.timeout_sel = g_usbdl_state.timeout_c4;
+		g_UsbDlState.timeout_sel = g_UsbDlState.timeout_c4;
 	}
-	else if ((0 != (g_usbdl_state.mode & 2)) && (0 != usbdl_wdtFlag()))
+	else if ((0 != (g_UsbDlState.mode & 2)) && (0 != usbdl_wdtFlag()))
 	{
 		usbdl_linkUp();
-		g_usbdl_state.timeout_sel = g_usbdl_state.timeout_c8;
+		g_UsbDlState.timeout_sel = g_UsbDlState.timeout_c8;
 	}
-	else if (0 != (g_usbdl_state.mode & 4))
+	else if (0 != (g_UsbDlState.mode & 4))
 	{
-		g_usbdl_state.timeout_sel = g_usbdl_state.timeout_cc;
+		g_UsbDlState.timeout_sel = g_UsbDlState.timeout_cc;
 
 		if ((0 == usbdl_cableIn()) || (0 != brom_a0700NotOne()))
 		{
@@ -294,14 +306,14 @@ kal_uint32 usbdl_detect(void)
 		goto done;
 	}
 
-	if (0xFFFFFFFF == g_usbdl_state.timeout_sel)
+	if (0xFFFFFFFF == g_UsbDlState.timeout_sel)
 	{
-		g_usbdl_state.timeout_enabled = 0;
+		g_UsbDlState.timeout_enabled = 0;
 	}
 
-	g_usbdl_state.wait_duration = bl_msToTicks(g_usbdl_state.timeout_sel);
+	g_UsbDlState.wait_duration = bl_msToTicks(g_UsbDlState.timeout_sel);
 	r = usbdl_usbStart();
-	g_usbdl_state.link_ok = (kal_uint8)r;
+	g_UsbDlState.link_ok = (kal_uint8)r;
 
 	if (0 != r)                                   /* the whole word is tested, not the stored byte */
 	{
@@ -310,33 +322,33 @@ kal_uint32 usbdl_detect(void)
 		goto linked;
 	}
 
-	g_usbdl_state.status = 2;
+	g_UsbDlState.status = 2;
 down:
 	usbdl_linkDown();
 done:
-	return g_usbdl_state.status;
+	return g_UsbDlState.status;
 
 linked:
 	brom_selectTransport(1);
-	g_usbdl_state.status = 1;
+	g_UsbDlState.status = 1;
 	goto done;
 }
 
 /* poll while waiting for host; remind on UART once per log period */
 kal_bool usbdl_hostWait(void)
 {
-	if (bl_isTimeout(g_usbdl_state.log_stamp, g_usbdl_state.log_period))
+	if (bl_isTimeout(g_UsbDlState.log_stamp, g_UsbDlState.log_period))
 	{
 		usbdl_log_print("[USBDL] Waiting for host's response over 1 min ...");
-		g_usbdl_state.log_stamp = bl_getTick();
+		g_UsbDlState.log_stamp = bl_getTick();
 	}
 
-	if (0 == g_usbdl_state.timeout_enabled)
+	if (0 == g_UsbDlState.timeout_enabled)
 	{
 		return KAL_TRUE;
 	}
 
-	if (KAL_FALSE == bl_isTimeout(g_usbdl_state.wait_start, g_usbdl_state.wait_duration))
+	if (KAL_FALSE == bl_isTimeout(g_UsbDlState.wait_start, g_UsbDlState.wait_duration))
 	{
 		return KAL_TRUE;
 	}
@@ -395,7 +407,7 @@ kal_uint32 usbdl_comModePin(void)
 kal_uint8 usbdl_getComMode(void)
 {
 	kal_uint8 mode = 0;
-	usbdl_param_t *param = g_usbdl_state.param;
+	usbdl_param_t *param = g_UsbDlState.param;
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_FLAG81)))
 	{
@@ -419,7 +431,7 @@ kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid)
 {
 	kal_uint32 a;
 	kal_uint32 b;
-	usbdl_param_t *param = g_usbdl_state.param;
+	usbdl_param_t *param = g_UsbDlState.param;
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_IDS)))
 	{

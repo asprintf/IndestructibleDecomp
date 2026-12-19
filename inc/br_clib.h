@@ -60,13 +60,13 @@ extern void          __rt_div0(void);
 
 /* memset: ADS expands a small constant-size memset into stores (the ROM's stmia pairs) and calls
    the library otherwise; the gcc build (no builtins) calls the library routine. */
-#ifdef __GNUC__
+#if defined(__GNUC__)
 #define memset(d, c, n)           __rt_memset((d), (c), (n))
 #define memcpy(d, s, n)           __rt_memcpy((d), (s), (n))
 #else
 extern void         *memset(void *dst, int c, unsigned int n);
 extern void         *memcpy(void *dst, const void *src, unsigned int n);
-#endif
+#endif /* __GNUC__ */
 
 /* Semihosting operations used by the library. */
 #define BROM_SH_WRITEC            (0x03)

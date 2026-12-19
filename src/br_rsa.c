@@ -26,6 +26,10 @@
 #include "br_timer.h"
 #include "br_rsa.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Descriptor op 1: check the key and the buffers, fill the
               job description and reset the engine.

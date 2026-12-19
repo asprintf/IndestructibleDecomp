@@ -34,6 +34,10 @@
 #include "br_boot.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : RC layout check: section 11 lists 1..4 digests, and the
               image leaves room for them after the list offset and the
@@ -58,14 +62,14 @@ kal_uint32 brom_rcCheckLayout(const kal_uint8 *hdr, const kal_uint8 *sec11)
       return BROM_RC_ERR_NO_SEC11;
    }
 
-   n = BROM_IMG_U16(sec11, 42);
+   n = BROM_GFH_RC(sec11)->m_count;
    if ((0 == n) || (n > 4))
    {
       return BROM_RC_ERR_COUNT;
    }
 
    need = 32 * n;
-   if (BROM_HDR_LEN(hdr) - BROM_HDR_LIST(hdr) - BROM_HDR_SIG_LEN(hdr) < need)
+   if (BROM_GFH_FI(hdr)->m_file_len - BROM_GFH_FI(hdr)->m_content_off - BROM_GFH_FI(hdr)->m_sig_len < need)
    {
       return BROM_RC_ERR_SPACE;
    }

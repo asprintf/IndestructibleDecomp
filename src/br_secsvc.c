@@ -33,6 +33,10 @@
 #include "br_GFH.h"
 #include "br_imgrange.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define BROM_SVC_DONE(s)         ((s) < 0xFF)   /* op results below 0xFF are success */
 
 #define BROM_SVC_LADDER_FLAGS    (0x5B)         /* cipher flags for the ladder steps */
@@ -42,6 +46,10 @@
 #define BROM_SVC_PK_FLAGS        (0x01)
 
 #define BROM_SVC_PK_FLAGS81      (0x81)
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Size check: is n at least 0xE60 (work area A)?

@@ -36,6 +36,10 @@
 #include "br_sw_types.h"
 #include "br_bootimg.h"
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* This object's data, placed at 0x7000456C in SRAM. */
 kal_uint8         g_brom_cmd_wrote;                /* 0x7000456C */
 kal_uint8         g_brom_cert_done;                /* 0x7000456D */
@@ -45,6 +49,10 @@ kal_uint8         g_brom_e3_done;                  /* 0x70004570 */
 kal_uint8         g_brom_e5_done;                  /* 0x70004571 */
 kal_uint8         g_brom_epp_done;                 /* 0x70004572 */
 brom_cmd_state_t  g_brom_cmd_state;                /* 0x70004574 */
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Check [addr, addr + len) against the run-time block list.

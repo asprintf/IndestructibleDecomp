@@ -22,20 +22,20 @@ addr	name	what
 70004098	g_msdc_req	read request
 700040A8	g_sfnor_pins	saved GPIO output/direction (sfnor_pins.c data area)
 700040AC	g_sfnor_pin_mode	saved GPIO pin-mode words
-700040B4	g_usbdl_state	
+700040B4	g_UsbDlState	
 700040E0	g_usbdl_evt_seq	
 700040E4	g_usbdl_evt_log	
 700040E8	g_usbd_status	GET_STATUS reply
-700040EC	g_usbhw	USB interrupt state: callbacks, halt flags
+700040EC	g_UsbHw	USB interrupt state: callbacks, halt flags
 70004130	g_usbd_if_count	USB interfaces registered
 70004132	g_usbd_devclass	device class from usbd_setDevClass
-7000413C	g_usbd_if_entry	interface list
+7000413C	g_UsbIfTab	interface list
 70004160	g_usbd_conf_buf	configuration descriptor buffer
 700041BC	g_usbdl_port	USB download port: mode, configured, rx_index
 700041C4	g_usbacm_flags	CDC-ACM: tx_done, opened
 700041C8	g_usbacm_opened	g_usbacm_flags.opened by its own name (usbdl_usb_port.c)
 700041CC	g_usbacm_uart	CDC-ACM: line coding, UART form
-700041D8	g_usbacm	CDC-ACM function state
+700041D8	g_UsbAcm	CDC-ACM function state
 70004214	g_brom_sec_param	parameter block, flags word at +0x40
 70004218	g_brom_cert_img	
 7000421C	g_brom_cert_len	
@@ -88,7 +88,7 @@ addr	name	what
 70004764	g_ts_ctrl	
 7000477C	g_snand_dev	SPI-NAND device context (snand_dev_t, 0x2BC bytes)
 70004C38	g_msdc_ctx	SD/eMMC driver context, 0x308 bytes
-70004F4C	g_usbd	
+70004F4C	g_UsbDev	
 70005140	g_usbd_tx	USB bulk IN buffer: count, 64 bytes
 70005184	g_usbd_rx	USB bulk OUT buffer: count, 64 bytes
 700051C8	g_brom_cert_ok0	magic word

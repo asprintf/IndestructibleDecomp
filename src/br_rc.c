@@ -34,15 +34,27 @@
 #include "br_boot.h"
 #include "br_bootdev.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define BROM_SF_OK(s)            ((s) < 0xFF)
 
 #define BROM_SF_HANDLE           ((brom_sec_handle_t *)BROM_SEC_CTX_A)
 
 #define BROM_TS_RC               (3)        /* time-stamp ids */
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* The loaded RC image, one .bss area at 0x700043B0 (brom_prepareHandoff hands it over). */
 kal_uint32 g_brom_rc_img;                    /* 0x700043B0 */
 kal_uint32 g_brom_rc_len;                    /* 0x700043B4 */
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Address of the RC receive buffer (0x70003640).
@@ -226,7 +238,7 @@ kal_uint32 brom_rcKey(const kal_uint8 *sec11, const kal_uint8 *sec3, const void 
    *key = 0;
    if (0 != brom_scOne())
    {
-      if (0 == (BROM_IMG_U32(sec11, 44) & 1))
+      if (0 == (BROM_GFH_RC(sec11)->m_flags & 1))
       {
          r = BROM_RC_ERR_KEY_FLAG;
       }
@@ -326,13 +338,13 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
       goto done;
    }
 
-   if (10 != BROM_HDR_KIND(hdr))
+   if (10 != BROM_GFH_FI(hdr)->m_file_kind)
    {
       result = BROM_RC_ERR_KIND;
       goto done;
    }
 
-   if (BROM_IMG_SIG_RSA != BROM_HDR_SIG_TYPE(hdr))
+   if (BROM_IMG_SIG_RSA != BROM_GFH_FI(hdr)->m_sig_type)
    {
       result = BROM_RC_ERR_TYPE;
       goto done;
@@ -354,14 +366,14 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
    bl_timeStampMark(BROM_TS_RC, 0);
    status = brom_imgVerify(BROM_SF_HANDLE, BROM_SEC_CTX_B2, &req, digest);
    bl_timeStampMark(BROM_TS_RC, 1);
-   bl_timeStampSetInfo(BROM_TS_RC, 0, BROM_HDR_LEN(hdr), buf);
+   bl_timeStampSetInfo(BROM_TS_RC, 0, BROM_GFH_FI(hdr)->m_file_len, buf);
    if (!BROM_SF_OK(status))
    {
       result = BROM_RC_ERR_VERIFY;
       goto done;
    }
 
-   field = (BROM_IMG_U32(sec11, 44) << 26) >> 27;
+   field = (BROM_GFH_RC(sec11)->m_flags << 26) >> 27;
    if (brom_scField9() != field)
    {
       result = BROM_RC_ERR_FIELD;
@@ -376,7 +388,7 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
          goto done;
       }
 
-      if (BROM_IMG_U16(sec11, 40) == g_brom_rc.sec.version)
+      if (BROM_GFH_RC(sec11)->m_version == g_brom_rc.sec.version)
       {
          if (0 == memcmp(g_brom_rc.digest, digest, brom_secTabAWord()))
          {
@@ -388,7 +400,7 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
             goto done;
          }
       }
-      else if (BROM_IMG_U16(sec11, 40) < g_brom_rc.sec.version)
+      else if (BROM_GFH_RC(sec11)->m_version < g_brom_rc.sec.version)
       {
          result = BROM_RC_ERR_VERSION;
          goto done;
@@ -398,14 +410,14 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
    memcpy(g_brom_rc.digest, digest, 32);
    __rt_memcpy_w(&g_brom_rc.sec, sec11, sizeof(brom_rc_sec_t));
    g_brom_rc.sec3 = sec3;
-   g_brom_rc.list = (const kal_uint8 *)(buf + BROM_HDR_LIST(hdr));
+   g_brom_rc.list = (const kal_uint8 *)(buf + BROM_GFH_FI(hdr)->m_content_off);
    if (0 == same)
    {
       g_brom_rc.index = 0;
    }
 
    g_brom_rc_img = buf;
-   g_brom_rc_len = BROM_HDR_LEN(hdr);
+   g_brom_rc_len = BROM_GFH_FI(hdr)->m_file_len;
    g_brom_rc.flags |= BROM_RC_LOADED | BROM_RC_VALID;
    if (0 != lock)
    {

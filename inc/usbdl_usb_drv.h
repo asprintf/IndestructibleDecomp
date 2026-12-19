@@ -90,16 +90,16 @@ typedef struct
    kal_uint8  tx_latch;                 /* 0x7000412C INTRTX copy, bit 0 dropped */
 } usbhw_state_t;
 
-extern usbhw_state_t g_usbhw;                  /* 0x700040EC */
+extern usbhw_state_t g_UsbHw;                  /* 0x700040EC */
 
-#define g_usbhw_tx_latch         (g_usbhw.tx_latch)
-#define g_usbhw_suspended        (g_usbhw.suspended)
-#define g_usbhw_reset_cb         (g_usbhw.intr_cb[USBHW_CB_RESET])
-#define g_usbhw_ep0_cb           (g_usbhw.intr_cb[USBHW_CB_EP0])
-#define USBHW_TX_CB(ep)          (g_usbhw.tx_cb[(ep) - 1])
-#define USBHW_RX_CB(ep)          (g_usbhw.rx_cb[(ep) - 1])
-#define USBHW_TX_HALT(ep)        (g_usbhw.tx_halt[(ep) - 1])
-#define USBHW_RX_HALT(ep)        (g_usbhw.rx_halt[(ep) - 1])
+#define g_usbhw_tx_latch         (g_UsbHw.tx_latch)
+#define g_usbhw_suspended        (g_UsbHw.suspended)
+#define g_usbhw_reset_cb         (g_UsbHw.intr_cb[USBHW_CB_RESET])
+#define g_usbhw_ep0_cb           (g_UsbHw.intr_cb[USBHW_CB_EP0])
+#define USBHW_TX_CB(ep)          (g_UsbHw.tx_cb[(ep) - 1])
+#define USBHW_RX_CB(ep)          (g_UsbHw.rx_cb[(ep) - 1])
+#define USBHW_TX_HALT(ep)        (g_UsbHw.tx_halt[(ep) - 1])
+#define USBHW_RX_HALT(ep)        (g_UsbHw.rx_halt[(ep) - 1])
 
 extern void       usbhw_assert(kal_uint32 ep, kal_uint32 dir, kal_uint32 line);
 extern void       usbhw_resetCallbacks(kal_uint32 unused);

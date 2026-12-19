@@ -23,12 +23,20 @@
 #include "bl_time_stamp_util.h"
 #include "br_hwcfg.h"
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* This object's data, at 0x70004514 in SRAM . addresses */
 kal_char   g_brom_log_tag;                        /* 0x70004514 */
 kal_uint32 g_brom_log_len;                        /* 0x70004518 */
 kal_uint32 g_brom_log_seq;                        /* 0x7000451C */
 kal_uint32 g_brom_log_kind;                       /* 0x70004520 */
 kal_char   g_brom_log_line[BROM_LOG_LINE_SIZE];   /* 0x70004524 */
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Append bytes to the log buffer; whatever does not fit in

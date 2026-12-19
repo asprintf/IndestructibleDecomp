@@ -28,11 +28,23 @@
 #include "usbdl_usb_resource.h"
 #include "usbdl_usb.h"
 
+/*****************************************************************************
+ * Global variables
+ *****************************************************************************/
+
 /* This object's data, at 0x70005140 in SRAM . addresses */
 usbd_ring_t g_usbd_tx;                           /* 0x70005140 */
 usbd_ring_t g_usbd_rx;                           /* 0x70005184 */
 
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
 extern void  bl_watchdogKick(void);
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Still waiting for the host?  Also refreshes the
@@ -44,7 +56,7 @@ kal_uint32 usbdl_hostAlive(void)
 {
    if (1 == usbdl_hostWait())
    {
-      if (USBD_STATE_CONFIGURED == g_usbd.state)
+      if (USBD_STATE_CONFIGURED == g_UsbDev.state)
       {
          g_usbdl_port.configured = 1;
       }
@@ -83,8 +95,8 @@ void usbdl_registerAcm(kal_uint32 attach)
 {
    kal_uint8 mode = g_usbdl_port.mode;
 
-   g_usbd.dev_info  = (const kal_uint16 *)usbdl_getInfoFns()[0]();
-   g_usbacm.str_tab = (const kal_uint32 *)usbdl_getInfoFns()[1]();
+   g_UsbDev.dev_info = (const kal_uint16 *)usbdl_getInfoFns()[0]();
+   g_UsbAcm.str_tab = (const kal_uint32 *)usbdl_getInfoFns()[1]();
 
    if (1 == attach)
    {
@@ -100,7 +112,7 @@ void usbdl_registerAcm(kal_uint32 attach)
          usbd_addInterface("ACM COMMU.", usbacm_commInit, usbacm_commEnable, usbacm_commHook);
       }
 
-      usbd_setDevClass(2, 0, 0, *(const kal_uint16 *)g_usbacm.str_tab);
+      usbd_setDevClass(2, 0, 0, *(const kal_uint16 *)g_UsbAcm.str_tab);
       usbd_init(1, 1, 1);
    }
    else
@@ -124,12 +136,12 @@ kal_uint32 usbdl_usbStart(void)
    g_usbdl_port.mode       = (kal_uint8)usbdl_getComMode();
    g_usbd_tx.count     = 0;
    g_usbd_rx.count     = 0;
-   g_usbd.state        = USBD_STATE_DEFAULT;
+   g_UsbDev.state        = USBD_STATE_DEFAULT;
    g_usbdl_port.configured = 0;
    bl_watchdogKick();
    usbdl_registerAcm(1);
 
-   while ((1 == usbdl_hostAlive()) && (g_usbd.state != USBD_STATE_CONFIGURED))
+   while ((1 == usbdl_hostAlive()) && (g_UsbDev.state != USBD_STATE_CONFIGURED))
    {
       polls++;
       usbhw_isr();
@@ -143,18 +155,18 @@ kal_uint32 usbdl_usbStart(void)
 
    bl_watchdogKick();
 
-   if (USBD_STATE_CONFIGURED != g_usbd.state)
+   if (USBD_STATE_CONFIGURED != g_UsbDev.state)
    {
       return 0;
    }
 
-   g_usbacm.lc.rate   = 115200;
-   g_usbacm.lc.format = 0;
-   g_usbacm.lc.parity = 0;
-   g_usbacm.lc.bits   = 8;
+   g_UsbAcm.lc.rate   = 115200;
+   g_UsbAcm.lc.format = 0;
+   g_UsbAcm.lc.parity = 0;
+   g_UsbAcm.lc.bits   = 8;
    g_usbacm_opened    = 1;
-   usbhw_txEpEnable(*g_usbacm.tx_ep, 1, 0, 1, 0);
-   usbhw_rxEpEnable(*g_usbacm.rx_ep, 1, 0, 1, 0);
+   usbhw_txEpEnable(*g_UsbAcm.tx_ep, 1, 0, 1, 0);
+   usbhw_rxEpEnable(*g_UsbAcm.rx_ep, 1, 0, 1, 0);
    return 1;
 }
 /**********************************************************
@@ -196,12 +208,12 @@ Output      : None
 ***********************************************************/
 void usbdl_rxReset(void)
 {
-   kal_uint32 n = usbhw_rxCount(*g_usbacm.rx_ep);
+   kal_uint32 n = usbhw_rxCount(*g_UsbAcm.rx_ep);
 
    if (0 != n)
    {
-      usbhw_readFifo(*g_usbacm.rx_ep, (kal_uint16)n, g_usbd_rx.buf);
-      usbhw_rxClear(*g_usbacm.rx_ep);
+      usbhw_readFifo(*g_UsbAcm.rx_ep, (kal_uint16)n, g_usbd_rx.buf);
+      usbhw_rxClear(*g_UsbAcm.rx_ep);
    }
 
    g_usbd_rx.count = 0;
@@ -218,7 +230,7 @@ void usbdl_sendByte(kal_uint32 value)
 {
    kal_uint8 ep;
 
-   if (USBD_STATE_CONFIGURED != g_usbd.state)
+   if (USBD_STATE_CONFIGURED != g_UsbDev.state)
    {
       return;
    }
@@ -229,7 +241,7 @@ void usbdl_sendByte(kal_uint32 value)
 
    if (64 == g_usbd_tx.count)
    {
-      ep = *g_usbacm.tx_ep;
+      ep = *g_UsbAcm.tx_ep;
       g_usbacm_flags.tx_done = 0;
       usbhw_writeFifo(ep, 64, g_usbd_tx.buf);
       usbhw_txReady(ep);
@@ -253,12 +265,12 @@ Assumptions : Installed as flush and
 kal_int32 usbdl_flush(void)
 {
    kal_uint8 ep;
-   kal_int32 r = g_usbd.state;
+   kal_int32 r = g_UsbDev.state;
 
    if ((USBD_STATE_CONFIGURED == r) && (0 != g_usbd_tx.count))
    {
       usbdl_evtLog(10, g_usbd_tx.count);
-      ep = *g_usbacm.tx_ep;
+      ep = *g_UsbAcm.tx_ep;
       g_usbacm_flags.tx_done = 0;
       usbhw_writeFifo(ep, (kal_uint16)g_usbd_tx.count, g_usbd_tx.buf);
       usbhw_txReady(ep);

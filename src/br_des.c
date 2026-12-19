@@ -32,7 +32,24 @@
 #include "br_cmd.h"
 #include "bl_time_stamp_util.h"
 
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
+
 #define SEJ_CTRL_C0            (0xA01100C0)
+
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
+static __inline void des_regSetBits(kal_uint32 addr, kal_uint32 bits);
+static __inline void des_regClearBits(kal_uint32 addr, kal_uint32 bits);
+static __inline void des_regWriteBack(kal_uint32 addr);
+static __inline void des_chain(kal_uint8 *c, const brom_des_arg_t *a);
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 static __inline void des_regSetBits(kal_uint32 addr, kal_uint32 bits)
 {

@@ -112,3 +112,27 @@ later bootloader, not the BROM; where the dump disagrees, the dump wins [desc].
   values go to global storage and are written straight back on restore.
 - Status/return variables are initialised where they are declared.
 - Cipher contexts are typed structs holding the key and IV.
+
+## Subsystem conventions (second hand, 2026-12-19)
+Abstract rules from a style summary made on the user's side of the clean-room
+split (later bootloader, not the BROM). Concrete identifiers from it are not
+used; names here are our own [desc].
+- Type families differ per subsystem: the image-format (GFH) layer uses the
+  short U32/U16/U8 aliases and a named OK status; legacy bl_* and USB code
+  keep kal_uint*. Both are typedefs of the same types, so codegen is unchanged.
+- Members of interface/format structs (image header, boot-device layout,
+  hand-over parameters, flash-driver exports) carry an `m_` prefix; plain
+  driver state keeps unprefixed members.
+- Global names after `g_` may be mixed case for tables and state structs.
+- USB control-transfer code uses type-prefixed locals: `p` pointer, `n` count,
+  `b` byte/flag, `w` 16-bit word.
+- Every image-format error code has a named macro; no bare status values.
+- Feature tests are written `#if defined(__NAME__)` and closed with
+  `#endif /* __NAME__ */`.
+- Source files are split by banner comments (macros and constants,
+  structures, forward declarations, global variables, code), with a block of
+  static prototypes at the top.
+- Not adopted: `//` comments and `//====` dividers (C89 rule above), named
+  section pragmas (they would change the link layout), the original names.
+- UART registers may use the standard 16550 register names (RBR/THR/IER/
+  IIR/FCR/LCR/LSR); those are an industry standard, not MediaTek names.

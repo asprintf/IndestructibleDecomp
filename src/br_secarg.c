@@ -25,6 +25,10 @@
 #include "br_secsvc.h"
 #include "br_boot.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Size check: is n at least 16?
 Input       : n; need -- receives the minimum when n is too small (may

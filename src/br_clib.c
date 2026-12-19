@@ -35,14 +35,31 @@
 #include "br_sw_types.h"
 #include "br_clib.h"
 
-#ifdef __GNUC__
+#if defined(__GNUC__)
 /* keep gcc from turning the copy and fill loops into calls to memcpy/memset */
 #pragma GCC optimize ("no-tree-loop-distribute-patterns")
-#endif
+#endif /* __GNUC__ */
+
+/*****************************************************************************
+ * Macro and constant definitions
+ *****************************************************************************/
 
 #define BROM_RAND        ((brom_rand_state_t *)BROM_RAND_STATE_ADDR)
 #define BROM_RAND_MUL    (69069u)
 #define BROM_RAND_ADD    (0x66D619E1u)
+
+/*****************************************************************************
+ * Forward declarations
+ *****************************************************************************/
+
+static kal_uint8 *brom_copyTail(kal_uint8 *d, const kal_uint8 *s, kal_uint32 n);
+static kal_uint32 brom_armLsl(kal_uint32 v, kal_uint32 n);
+static kal_uint32 brom_armLsr(kal_uint32 v, kal_uint32 n);
+static void brom_ttyPuts(const kal_char *s);
+
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
 
 /**********************************************************
 Description : Compare n bytes.
@@ -546,15 +563,16 @@ Assumptions : No debugger is attached on the
 void _ttywrch(kal_int32 ch)
 {
    kal_uint8 c = (kal_uint8)ch;
-#ifdef __GNUC__
+#if defined(__GNUC__)
    register kal_uint32 op __asm__("r0") = BROM_SH_WRITEC;
    register kal_uint8 *arg __asm__("r1") = &c;
 
    __asm__ volatile ("svc 0xAB" : "+r" (op) : "r" (arg) : "memory");
-#endif
+#endif /* __GNUC__ */
    (void)c;
 }
 
+#if defined(__GNUC__)
 /**********************************************************
 Description : Semihosting: report the end of the program (SYS_EXIT with
               ADP_Stopped_ApplicationExit, ARM SVC 0x123456).
@@ -563,17 +581,16 @@ Output      : None (_sys_exit returns only when the debugger resumes)
 Assumptions : No debugger is attached on the
               phone: the SVC goes to the exception vector.
 ***********************************************************/
-#ifdef __GNUC__
 __attribute__((target("arm")))
-#endif
+#endif /* __GNUC__ */
 void _sys_exit(kal_int32 code)
 {
-#ifdef __GNUC__
+#if defined(__GNUC__)
    register kal_uint32 op __asm__("r0") = BROM_SH_EXIT;
    register kal_uint32 arg __asm__("r1") = BROM_SH_APP_EXIT;
 
    __asm__ volatile ("svc 0x123456" : "+r" (op) : "r" (arg) : "memory");
-#endif
+#endif /* __GNUC__ */
    (void)code;
 }
 

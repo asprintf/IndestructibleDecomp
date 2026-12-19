@@ -21,19 +21,24 @@
 #include "br_range.h"
 #include "br_GFH.h"
 
+/*****************************************************************************
+ * Code
+ *****************************************************************************/
+
 /**********************************************************
 Description : Check the block count fields of an authentication record.
 Input       : img -- must be non-NULL; auth
-Output      : 0, 0x8005, 0x8107 (no record), 0x8108 (count +0x30 not
-              1..10), 0x8109 (count below +0x2C or +0x2C zero)
-Assumptions : Only checked when flag 0x1
-              at +0x28 is set.
+Output      : BROM_IMG_OK, BROM_IMG_ERR_HEADER, BROM_IMG_ERR_BLK_NULL (no
+              record), BROM_IMG_ERR_BLK_COUNT (m_blocks not 1..10),
+              BROM_IMG_ERR_BLK_RANGE (m_blocks below m_min_blocks or
+              m_min_blocks zero)
+Assumptions : Only checked when flag 0x1 of m_flags is set.
 ***********************************************************/
-kal_uint32 brom_imgCheckBlocks(const kal_uint8 *img, const kal_uint8 *auth)
+U32 brom_imgCheckBlocks(const U8 *img, const U8 *auth)
 {
-   kal_uint32 r = 0;
-   kal_uint32 n;
-   kal_uint32 min;
+   U32 r = BROM_IMG_OK;
+   U32 n;
+   U32 min;
 
    if (0 == img)
    {
@@ -45,16 +50,16 @@ kal_uint32 brom_imgCheckBlocks(const kal_uint8 *img, const kal_uint8 *auth)
       return BROM_IMG_ERR_BLK_NULL;
    }
 
-   if (0 != (BROM_IMG_U32(auth, 0x28) & 1))
+   if (0 != (BROM_GFH_AUTH(auth)->m_flags & 1))
    {
-      n = BROM_IMG_U32(auth, 0x30);
+      n = BROM_GFH_AUTH(auth)->m_blocks;
 
       if ((0 == n) || (n > 10))
       {
          return BROM_IMG_ERR_BLK_COUNT;
       }
 
-      min = BROM_IMG_U32(auth, 0x2C);
+      min = BROM_GFH_AUTH(auth)->m_min_blocks;
 
       if ((0 == min) || (n < min))
       {

@@ -44,7 +44,6 @@ typedef struct
 {
    kal_uint32 magic;          /* "BBBB"                                  */
    kal_uint8  dev_type;       /* NAND: 9 or 10 (10: with remap table)    */
-   kal_uint8  unk_05;
    kal_uint16 kind;
    kal_uint32 start;          /* first page / byte offset                */
    kal_uint32 end;            /* end page (NAND)                         */
@@ -82,7 +81,6 @@ typedef struct
    kal_uint8                 state;      /* BROM_REC_*                            */
    kal_uint16                status;     /* 0xFF: not done yet                    */
    kal_uint16                detail;     /* copy of g_brom_bdev_detail            */
-   kal_uint16                unk_12;
 } brom_bdev_rec_t;
 
 #endif /* __BR_HEADER_BLOCK_H__ */

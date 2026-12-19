@@ -47,8 +47,8 @@ typedef struct
 {
    kal_uint32 buf;
    kal_uint32 len;
-   kal_uint32 a3;
-   kal_uint32 a4;
+   kal_uint32 mark_cb;     /* bl_timeStampMark    */
+   kal_uint32 info_cb;     /* bl_timeStampSetInfo */
 } brom_sec_arg_t;
 
 extern kal_uint32 brom_scBit5(void);
@@ -87,7 +87,7 @@ extern void       brom_ftabCall7(const kal_uint8 *rec, const kal_uint8 *dev, con
 extern kal_uint32 brom_secNeed16(kal_uint32 n, kal_uint32 *need);
 extern kal_uint32 brom_secNeedAll(kal_uint32 *need);
 extern kal_uint32 brom_secArgInit(brom_sec_arg_t *arg, kal_uint32 buf, kal_uint32 len,
-                                  kal_uint32 a3, kal_uint32 a4);
+                                  kal_uint32 mark_cb, kal_uint32 info_cb);
 extern kal_uint32 brom_secNeedWorkB(kal_uint32 n, kal_uint32 *need);
 extern kal_uint32 brom_secNeedWorkA(kal_uint32 n, kal_uint32 *need);
 extern void       brom_xorWords(kal_uint32 *dst, kal_uint32 len, const kal_uint32 *src,

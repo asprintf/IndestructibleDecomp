@@ -35,7 +35,6 @@ typedef void (*brom_bdev_cb_t)(kal_uint32 stage, kal_uint32 status, void *buf, k
 typedef struct
 {
    kal_uint8   type;
-   kal_uint8   pad_01[3];
    kal_uint32  (*init)(void);
    kal_uint32  (*deinit)(void);
    void        (*map)(kal_uint32 off);                                   /* may be 0 */

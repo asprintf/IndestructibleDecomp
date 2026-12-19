@@ -65,18 +65,19 @@ kal_uint32 brom_imgCheckFileInfo(const kal_uint8 *img)
 Description : Check the layout fields of the FILE_INFO section.
 Input       : img
 Output      : 0 or 0x8008/0x8009/0x800A (or a header error)
-Assumptions : +0x24 must be -1 or not
-              below +0x20; with the byte at +0x1B set, +0x2C must be
-              non-zero and leave room for +0x28 below +0x20 (without it,
-              +0x2C must be 0); a non-zero +0x30 must be at least +0x28
-              and below +0x20 - +0x2C.  Field meanings [unknown].
+Assumptions : The limit at +0x24 must be -1 or not below the length
+              (+0x20); with a signature type set (+0x1B) the signature
+              length (+0x2C) must be non-zero and leave room for the
+              offset at +0x28 below the length (without one it must be
+              0); a non-zero entry offset (+0x30) must be at least +0x28
+              and below the length minus the signature.
 ***********************************************************/
 kal_uint32 brom_imgCheckLayout(const kal_uint8 *img)
 {
    kal_uint32 r = brom_imgCheckFileInfo(img);
-   kal_uint32 v2c;
-   kal_uint32 v30;
-   kal_uint8  b1b;
+   kal_uint32 sig_len;
+   kal_uint32 entry;
+   kal_uint8  sig_type;
 
    if (r >= 0xFF)
    {
@@ -88,29 +89,29 @@ kal_uint32 brom_imgCheckLayout(const kal_uint8 *img)
       return BROM_IMG_ERR_REGION;
    }
 
-   b1b = BROM_IMG_U8(img, 0x1B);
-   v2c = BROM_IMG_U32(img, 0x2C);
+   sig_type = BROM_IMG_U8(img, 0x1B);
+   sig_len = BROM_IMG_U32(img, 0x2C);
 
-   if ((0 == b1b) && (0 != v2c))
+   if ((0 == sig_type) && (0 != sig_len))
    {
       return BROM_IMG_ERR_LAYOUT;
    }
 
-   if (0 != b1b)
+   if (0 != sig_type)
    {
-      if ((0 == v2c)
-          || (BROM_IMG_U32(img, 0x20) <= v2c)
-          || (BROM_IMG_U32(img, 0x28) > BROM_IMG_U32(img, 0x20) - v2c))
+      if ((0 == sig_len)
+          || (BROM_IMG_U32(img, 0x20) <= sig_len)
+          || (BROM_IMG_U32(img, 0x28) > BROM_IMG_U32(img, 0x20) - sig_len))
       {
          return BROM_IMG_ERR_LAYOUT;
       }
    }
 
-   v30 = BROM_IMG_U32(img, 0x30);
+   entry = BROM_IMG_U32(img, 0x30);
 
-   if (0 != v30)
+   if (0 != entry)
    {
-      if ((BROM_IMG_U32(img, 0x28) > v30) || (BROM_IMG_U32(img, 0x20) - v2c <= v30))
+      if ((BROM_IMG_U32(img, 0x28) > entry) || (BROM_IMG_U32(img, 0x20) - sig_len <= entry))
       {
          return BROM_IMG_ERR_LIMIT;
       }

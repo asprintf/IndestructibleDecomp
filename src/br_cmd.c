@@ -146,7 +146,7 @@ kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo)
    kal_uint32 value;
    kal_uint32 i;
    kal_int32 byte_only = 0;
-   kal_uint16 v16;
+   kal_uint16 data16;
    volatile kal_uint16 *p16;
    volatile kal_uint32 *p32;
 
@@ -213,17 +213,17 @@ kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo)
       {
          for (i = 0; i < count; i++)
          {
-            v16 = brom_recvWord16();
+            data16 = brom_recvWord16();
             if (echo)
             {
-               brom_sendWord16(v16, 1);
+               brom_sendWord16(data16, 1);
             }
             p16 = &((volatile kal_uint16 *)addr)[i];
             if (byte_only)
             {
-               v16 &= 0xFF;
+               data16 &= 0xFF;
             }
-            *p16 = v16;
+            *p16 = data16;
          }
       }
       else
@@ -1040,7 +1040,7 @@ kal_uint32 brom_cmdE6(void)
 /**********************************************************
 Description : SEND_EPP: receive an EPP image (once) and have it run or
               checked by brom_eppRun.
-Input       : None (host sends address, length, two more words)
+Input       : None (host sends address, length, argument block address and length)
 Output      : status (also sent); on success a result word follows
 Assumptions : Loaded images are scrubbed
               first; the transport is drained before the check.
@@ -1049,8 +1049,8 @@ kal_uint32 brom_cmdSendEpp(void)
 {
    kal_uint32 addr;
    kal_uint32 len;
-   kal_uint32 arg3;
-   kal_uint32 arg4;
+   kal_uint32 arg;
+   kal_uint32 arg_len;
    kal_uint32 out;
    kal_uint32 status;
 
@@ -1058,10 +1058,10 @@ kal_uint32 brom_cmdSendEpp(void)
    brom_sendWord32(addr, 1);
    len = brom_recvWord32();
    brom_sendWord32(len, 1);
-   arg3 = brom_recvWord32();
-   brom_sendWord32(arg3, 1);
-   arg4 = brom_recvWord32();
-   brom_sendWord32(arg4, 1);
+   arg = brom_recvWord32();
+   brom_sendWord32(arg, 1);
+   arg_len = brom_recvWord32();
+   brom_sendWord32(arg_len, 1);
 
    if ((0 != brom_secSla()) && (0 == g_brom_auth_ok))
    {
@@ -1074,7 +1074,7 @@ kal_uint32 brom_cmdSendEpp(void)
    else
    {
       g_brom_epp_done = 1;
-      status = brom_eppRangeCheck(addr, len, arg3, arg4);
+      status = brom_eppRangeCheck(addr, len, arg, arg_len);
 
       if (status < 0xFF)
       {
@@ -1083,7 +1083,7 @@ kal_uint32 brom_cmdSendEpp(void)
          brom_ioReadBuf((kal_uint8 *)addr, len, 1);
          brom_mpuModeBIfOn_1E2();
          g_brom_io_drain();
-         status = brom_eppRun(addr, len, arg3, arg4, &out);
+         status = brom_eppRun(addr, len, arg, arg_len, &out);
 
          if (status < 0xFF)
          {

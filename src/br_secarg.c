@@ -46,15 +46,15 @@ kal_uint32 brom_secNeed16(kal_uint32 n, kal_uint32 *need)
    return 0;
 }
 /**********************************************************
-Description : Fill an argument block {buf, len, a3, a4}.
+Description : Fill an argument block {buf, len, mark_cb, info_cb}.
 Input       : arg; buf (word aligned, may be 0); len (at least 256 when
-              buf is given); a3; a4
+              buf is given); mark_cb; info_cb
 Output      : 0, 0x6026 (no block), 0x6022 (len 0), 0x6021 (len below
               256), 0x6023 (buf not aligned)
 Assumptions : The block is cleared first,
               so a refused buf leaves zeros.
 ***********************************************************/
-kal_uint32 brom_secArgInit(brom_sec_arg_t *arg, kal_uint32 buf, kal_uint32 len, kal_uint32 a3, kal_uint32 a4)
+kal_uint32 brom_secArgInit(brom_sec_arg_t *arg, kal_uint32 buf, kal_uint32 len, kal_uint32 mark_cb, kal_uint32 info_cb)
 {
    if (0 == arg)
    {
@@ -84,7 +84,7 @@ kal_uint32 brom_secArgInit(brom_sec_arg_t *arg, kal_uint32 buf, kal_uint32 len, 
       arg->len = len;
    }
 
-   arg->a3 = a3;
-   arg->a4 = a4;
+   arg->mark_cb = mark_cb;
+   arg->info_cb = info_cb;
    return 0;
 }

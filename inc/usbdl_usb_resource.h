@@ -30,12 +30,11 @@ typedef void (*usbd_init_fn)(const kal_char *name);
 typedef struct
 {
    kal_uint8  desc[7];              /* endpoint descriptor            */
-   kal_uint8  pad_07[5];
+   kal_uint8  reserved0[5];
    kal_uint16 desc_len;             /* always 7                       */
-   kal_uint8  pad_0e[2];
    usbd_fn    reset_cb;             /* called after a bus reset       */
    kal_uint8  ep_num;
-   kal_uint8  pad_15[7];
+   kal_uint8  reserved1[7];
    kal_uint32 word_1c;              /* -1 (IN) or 0 (OUT) at reset    */
    kal_uint32 word_20;              /* OUT only, 0 at reset           */
 } usbd_ep_t;
@@ -54,20 +53,18 @@ typedef struct
 struct usbd_xfer_s
 {
    kal_uint8        addr;           /* address from SET_ADDRESS       */
-   kal_uint8        pad_01[3];
    kal_int32        remain;         /* bytes still to send            */
    const kal_uint8 *ptr;
-   kal_uint32       unk_0c;
+   kal_uint32       reserved0;
 };
 
 /* Device block at 0x70004F4C. */
 typedef struct
 {
    kal_uint8    dev_desc[18];       /* 0x70004F4C                           */
-   kal_uint8    pad_12[2];
+   kal_uint8    reserved0[2];
    kal_uint8    zero_14[4];         /* 0x70004F60 cleared, unused           */
    kal_uint8    cfg_desc[9];        /* 0x70004F64 configuration descriptor  */
-   kal_uint8    pad_21[3];
    usbd_iface_t iface[3];           /* 0x70004F70                           */
    usbd_ep_t    ep_in[2];           /* 0x7000500C bulk IN                   */
    usbd_ep_t    ep_out[3];          /* 0x70005054 bulk OUT                  */
@@ -79,7 +76,7 @@ typedef struct
    kal_uint8    state;              /* 0x70005119 USBD_STATE_*              */
    kal_uint8    remote_wakeup;      /* 0x7000511A                           */
    kal_uint8    self_powered;       /* 0x7000511B                           */
-   kal_uint8    unk_511c;
+   kal_uint8    reserved1;
    kal_uint8    config;             /* 0x7000511D                           */
    kal_uint8    alt;                /* 0x7000511E                           */
    kal_uint8    ep0_state;          /* 0x7000511F USBD_EP0_*                */
@@ -90,7 +87,6 @@ typedef struct
    kal_uint8    n_intr;
    kal_uint8    n_iface;
    kal_uint8    n_str;              /* 0x70005138                           */
-   kal_uint8    pad_1ed[3];
    const kal_uint16 *dev_info;      /* 0x7000513C ROM data, first half-word = vendor id */
 } usbd_dev_t;
 
@@ -133,7 +129,6 @@ typedef struct
    kal_uint8       dev_class;       /* 0x70004132                           */
    kal_uint8       dev_subclass;
    kal_uint8       dev_protocol;
-   kal_uint8       pad_03;
    kal_uint16      product_id;      /* 0x70004136                           */
    kal_uint8       set;             /* 0x70004138 usbd_setDevClass was called */
 } usbd_devclass_t;
@@ -153,7 +148,6 @@ typedef struct
 {
    kal_uint8   mode;                /* 0x700041BC usbdl_getComMode()        */
    kal_uint8   configured;          /* 0x700041BD                           */
-   kal_uint8   pad_02[2];
    kal_uint32  rx_index;            /* 0x700041C0                           */
 } usbdl_port_t;
 
@@ -166,7 +160,6 @@ typedef struct
    kal_uint8   format;              /* +4 bCharFormat                       */
    kal_uint8   parity;              /* +5 bParityType                       */
    kal_uint8   bits;                /* +6 bDataBits                         */
-   kal_uint8   pad_07;
 } usbacm_lc_t;
 
 /* The same, UART form (usbacm_lineCodingToUart). */
@@ -176,8 +169,7 @@ typedef struct
    kal_uint8   bits;                /* +4                                   */
    kal_uint8   stop;                /* +5 bCharFormat + 1                   */
    kal_uint8   parity;              /* +6                                   */
-   kal_uint8   pad_07;
-   kal_uint32  unk_08;              /* +8 [unknown], not used by the driver */
+   kal_uint32  reserved0;
 } usbacm_uart_t;
 
 /* CDC-ACM function state.  The objects of 0x700041C4 .. 0x70004213 are
@@ -198,7 +190,6 @@ typedef struct
    usbd_iface_t *data_if;           /* 0x70004204                           */
    usbd_iface_t *vcom_if;           /* 0x70004208                           */
    kal_uint8   data_ifnum;          /* 0x7000420C                           */
-   kal_uint8   pad_35[3];
    const kal_uint32 *str_tab;       /* 0x70004210 ROM data: word 0 = product id, then string descriptor pointers */
 } usbacm_state_t;
 
@@ -206,9 +197,9 @@ typedef struct
 typedef struct
 {
    kal_uint8   tx_done;             /* 0x700041C4 IN transfer done          */
-   kal_uint8   pad_01[3];
+   kal_uint8   reserved0[3];
    kal_uint8   opened;              /* 0x700041C8 port opened               */
-   kal_uint8   pad_05[3];
+   kal_uint8   reserved1[3];
 } usbacm_flags_t;
 
 extern usbacm_flags_t g_usbacm_flags;                   /* 0x700041C4 */

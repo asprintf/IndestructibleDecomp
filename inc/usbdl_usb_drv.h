@@ -81,13 +81,12 @@ typedef void (*usbhw_cb_t)(void);
 typedef struct
 {
    kal_uint8  suspended;                /* 0x700040EC                           */
-   kal_uint8  pad_01[3];
    usbhw_cb_t intr_cb[4];               /* 0x700040F0 by USBHW_CB_RESET .. _EP0 */
    usbhw_cb_t tx_cb[3];                 /* 0x70004100 endpoints 1..3            */
    usbhw_cb_t rx_cb[2];                 /* 0x7000410C endpoints 1..2            */
    kal_uint8  tx_halt[3];               /* 0x70004114 endpoints 1..3            */
    kal_uint8  rx_halt[2];               /* 0x70004117 endpoints 1..2            */
-   kal_uint8  unk_2d[0x13];             /* not used by the ROM                  */
+   kal_uint8  reserved0[0x13];
    kal_uint8  tx_latch;                 /* 0x7000412C INTRTX copy, bit 0 dropped */
 } usbhw_state_t;
 

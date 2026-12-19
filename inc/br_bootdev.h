@@ -53,7 +53,6 @@ extern brom_bootlevel_t g_brom_bootlevel;               /* 0x70004668 */
 typedef struct
 {
    kal_uint16             mask;             /* 0x70004674 bit n: device type n */
-   kal_uint16             pad_02;
    const brom_bdev_sel_t *list;             /* 0x70004678 */
 } brom_bdevsel_t;
 
@@ -68,7 +67,6 @@ typedef struct
 {
    const brom_bdev_desc_t *dev;             /* device whose header was read */
    kal_uint8               cb_type;
-   kal_uint8               pad_05[3];
    brom_bdev_cb_t          hdr_cb;
    brom_bdev_cb_t          load_cb;
 } brom_bdev_keep_t;
@@ -96,7 +94,7 @@ typedef struct
    void             *rec_type2;             /* in the loaded image (set by    */
    void             *rec_type7;             /* brom_imgVerifyRec)             */
    void             *rec_type8;
-   kal_uint32        unk_a8;
+   kal_uint32        reserved0;
    brom_bdev_rec_t  *rec_kind9;             /* 0x70006580 kind 9  */
    const kal_uint8  *patch_fi;              /* 0x70006584 sections of the checked kind-9 */
    const kal_uint8  *patch_s14;             /* image (brom_patchCheck) */

@@ -38,14 +38,14 @@ typedef struct
 
 typedef struct
 {
-   kal_uint32 unk_00[2];            /* [unknown]                      */
+   kal_uint32 reserved0[2];
    kal_uint32 flags;
    kal_uint32 timeout_cc;
    usbdl_msg_t msg;                 /* replacement log text           */
-   kal_uint8  unk_50;               /* [unknown]                      */
+   kal_uint8  reserved1;
    kal_uint8  byte_51;              /* (81)                           */
    kal_uint8  mode;                 /* (82)                           */
-   kal_uint8  unk_53[5];            /* [unknown]                      */
+   kal_uint8  reserved2[5];
    kal_uint32 timeout_c4;           /* (88)                           */
    kal_uint32 timeout_c8;           /* (92)                           */
    kal_uint16 id_60;                /* (96) first device id           */
@@ -62,7 +62,6 @@ typedef struct
    kal_uint8  session_active;       /* 0x700040B7 */
    kal_uint8  flag_b8;              /* 0x700040B8 */
    kal_uint8  timeout_enabled;      /* 0x700040B9 0 => wait forever  */
-   kal_uint8  pad_ba[2];
    kal_uint32 log_stamp;            /* 0x700040BC time of last reminder  */
    kal_uint32 log_period;           /* 0x700040C0 ticks between reminders  */
    kal_uint32 timeout_c4;           /* 0x700040C4 ticks  */

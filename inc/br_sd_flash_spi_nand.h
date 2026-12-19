@@ -32,7 +32,7 @@
 /* Page geometry: also the device record at +24. */
 typedef struct
 {
-   kal_uint16 unk_0;
+   kal_uint16 reserved0;
    kal_uint16 page_size;      /* +2 */
    kal_uint16 addr_cycle;     /* +4 3..6 */
 } snand_geom_t;
@@ -41,7 +41,7 @@ typedef struct
 typedef struct
 {
    kal_char     boot_tag[12];       /* "BOOTLOADER!"                   */
-   kal_uint8    unk_0c[4];
+   kal_uint8    reserved0[4];
    kal_char     nfi_tag[8];         /* "NFIINFO"                       */
    snand_geom_t geom;
    kal_uint16   spare_size;         /* per page                        */
@@ -49,7 +49,7 @@ typedef struct
    kal_uint16   blocks;             /* 0: 1024 checked; else / 4       */
    kal_uint16   page_shift;
    kal_uint16   block_shift;
-   kal_uint8    unk_28[24];
+   kal_uint8    reserved1[24];
 } snand_info_t;
 
 /* Device context, 0x2BC bytes at 0x7000477C (module data). */
@@ -60,23 +60,23 @@ typedef struct
    kal_uint32   bmt_unit;           /* 0x008 pages per block                 */
    kal_uint8    unk_00c;
    kal_uint8    unk_00d;            /* 0x00D cleared after the probe         */
-   kal_uint8    unk_00e[2];
+   kal_uint8    reserved0[2];
    kal_uint8    spare[28];          /* 0x010 spare bytes of the last read    */
    kal_uint8    page[512];          /* 0x02C one sector                      */
    kal_uint32   errs[SNAND_INFO_COPIES];   /* 0x22C differences per copy     */
    kal_uint32   sums[SNAND_INFO_COPIES];   /* 0x23C xor of the first 64 bytes */
-   kal_uint8    unk_24c[8];
+   kal_uint8    reserved1[8];
    snand_info_t info;               /* 0x254 the record that won the vote    */
-   kal_uint16   unk_294;
+   kal_uint16   reserved2;
    kal_uint16   page_size;          /* 0x296 */
    kal_uint16   spare_size;         /* 0x298 spare bytes per sector          */
    kal_uint16   block_pages;        /* 0x29A */
    kal_uint32   nsect;              /* 0x29C sectors of the current read     */
    kal_uint8    fdm_size;           /* 0x2A0 spare bytes kept per sector (8) */
    kal_uint8    sectors;            /* 0x2A1 sectors per page                */
-   kal_uint8    unk_2a2;
+   kal_uint8    reserved3;
    kal_uint8    addr_cycle;         /* 0x2A3 */
-   kal_uint8    unk_2a4[8];
+   kal_uint8    reserved4[8];
    kal_uint32   sector_bits;        /* 0x2AC (fdm_size + 512) * 8            */
    kal_uint16   saved_dir;          /* 0x2B0 0xA0010230                      */
    kal_uint16   saved_dout;         /* 0x2B2 0xA0010308                      */

@@ -12,13 +12,6 @@
  * ------------
  *   Lock, unlock and busy wait of the engine block at 0xA0710000.
  *
- * Source:
- * -------
- *   ROM 0xFFF04DF8 .. 0xFFF04EBB, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -50,7 +43,7 @@
 Description : Wait until bit 6 of the half-word at 0xA0710000 clears.
 Input       : us -- time-out in microseconds
 Output      : 1 when clear, 0 on time-out
-Assumptions : was sub_FFF04DF8 (0xFFF04DF8).  Called from 0xFFF04E24
+Assumptions : Called from 0xFFF04E24
               (outside the USB code); the block is unknown.
 ***********************************************************/
 kal_uint32 brom_waitA0710Idle(kal_uint32 us)
@@ -73,7 +66,7 @@ Description : Start an operation of the 0xA0710000 block and wait for
               it to finish.
 Input       : n -- the time-out is 30 * n + 90 microseconds
 Output      : 0, or 0x7039 on time-out
-Assumptions : was sub_FFF04E24 (0xFFF04E24).  What the block is, is
+Assumptions : What the block is, is
               unknown.
 ***********************************************************/
 kal_uint32 brom_a0710Start(kal_uint32 n)
@@ -94,7 +87,7 @@ kal_uint32 brom_a0710Start(kal_uint32 n)
 Description : Wait up to 840 us for the 0xA0710000 block.
 Input       : None
 Output      : 0, or 0x7035 on time-out
-Assumptions : was sub_FFF04E44 (0xFFF04E44).  Called by brom_bootMain.
+Assumptions : Called by brom_bootMain.
 ***********************************************************/
 kal_uint32 brom_a0710WaitLong(void)
 {
@@ -111,7 +104,6 @@ kal_uint32 brom_a0710WaitLong(void)
 Description : Write the two unlock keys, each followed by a start.
 Input       : None
 Output      : 0, 0x7036 or 0x7037
-Assumptions : was sub_FFF04E5C (0xFFF04E5C).
 ***********************************************************/
 kal_uint32 brom_a0710Unlock(void)
 {
@@ -138,7 +130,6 @@ kal_uint32 brom_a0710Unlock(void)
 Description : Clear the key register again if it holds the second key.
 Input       : None
 Output      : 0, or 0x7038
-Assumptions : was sub_FFF04E8A (0xFFF04E8A).
 ***********************************************************/
 kal_uint32 brom_a0710Lock(void)
 {

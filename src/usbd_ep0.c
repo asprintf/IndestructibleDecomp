@@ -13,13 +13,6 @@
  *   USB device core: device state, standard requests on endpoint 0, SETUP
  *   handling, endpoint-0 interrupt, bus reset and initialisation.
  *
- * Source:
- * -------
- *   ROM 0xFFF03814 .. 0xFFF03F0B, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -46,7 +39,6 @@
 Description : Clear the descriptor tables and the core state.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03814 (0xFFF03814).
 ***********************************************************/
 void usbd_clearState(void)
 {
@@ -103,7 +95,6 @@ void usbd_clearState(void)
 Description : Install the handler for the next EP0 OUT data stage.
 Input       : fn
 Output      : None
-Assumptions : was sub_FFF038CE (0xFFF038CE).
 ***********************************************************/
 void usbd_setEp0RxCb(usbd_rx_fn fn)
 {
@@ -113,7 +104,7 @@ void usbd_setEp0RxCb(usbd_rx_fn fn)
 Description : Start an EP0 IN data stage.
 Input       : xfer, setup, data, len -- cut to wLength
 Output      : None
-Assumptions : was sub_FFF038D4 (0xFFF038D4).  The comparison with
+Assumptions : The comparison with
               wLength is signed, as in the ROM.
 ***********************************************************/
 void usbd_ep0Send(usbd_xfer_t *xfer, const kal_uint8 *setup, const void *data, kal_int32 len)
@@ -136,7 +127,6 @@ Description : Back to the default state after a bus reset: program all
               endpoints, clear the request state, enable the interfaces.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF038EA (0xFFF038EA).
 ***********************************************************/
 void usbd_resetEps(void)
 {
@@ -187,7 +177,7 @@ void usbd_resetEps(void)
 Description : Send the next EP0 IN packet (at most 64 bytes).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF039C2 (0xFFF039C2).  A full packet keeps the
+Assumptions : A full packet keeps the
               data stage open, a short one ends it.
 ***********************************************************/
 void usbd_ep0TxData(void)
@@ -222,7 +212,7 @@ void usbd_ep0TxData(void)
 Description : GET_STATUS.
 Input       : xfer, setup
 Output      : 0 = handled, 1 = stall
-Assumptions : was sub_FFF03A14 (0xFFF03A14).  For an interface the
+Assumptions : For an interface the
               previous reply is sent again.
 ***********************************************************/
 kal_uint32 usbd_getStatus(usbd_xfer_t *xfer, const kal_uint8 *setup)
@@ -267,7 +257,7 @@ kal_uint32 usbd_getStatus(usbd_xfer_t *xfer, const kal_uint8 *setup)
 Description : CLEAR_FEATURE / SET_FEATURE.
 Input       : setup, set -- 1 for SET_FEATURE
 Output      : 0 = handled, 1 = stall
-Assumptions : was sub_FFF03A88 (0xFFF03A88).  Device: remote wake-up
+Assumptions : Device: remote wake-up
               only.  Endpoint: ENDPOINT_HALT on IN 1..3 / OUT 1..2;
               wIndex 0 is accepted and ignored.
 ***********************************************************/
@@ -335,7 +325,6 @@ kal_uint32 usbd_feature(const kal_uint8 *setup, kal_uint32 set)
 Description : GET_INTERFACE.
 Input       : xfer, setup
 Output      : 0
-Assumptions : was sub_FFF03AFC (0xFFF03AFC).
 ***********************************************************/
 kal_uint32 usbd_getInterface(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
@@ -348,7 +337,7 @@ kal_uint32 usbd_getInterface(usbd_xfer_t *xfer, const kal_uint8 *setup)
 Description : GET_CONFIGURATION.
 Input       : xfer, setup
 Output      : 0 = handled, 1 = stall
-Assumptions : was sub_FFF03B0E (0xFFF03B0E).  In the addressed state the
+Assumptions : In the addressed state the
               reply byte is taken from wValue (which must be 0).
 ***********************************************************/
 kal_uint32 usbd_getConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
@@ -375,7 +364,6 @@ kal_uint32 usbd_getConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
 Description : SET_INTERFACE: only remembers the alternate setting.
 Input       : xfer -- unused, setup
 Output      : 0
-Assumptions : was sub_FFF03B42 (0xFFF03B42).
 ***********************************************************/
 kal_uint32 usbd_setInterface(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
@@ -389,7 +377,6 @@ kal_uint32 usbd_setInterface(usbd_xfer_t *xfer, const kal_uint8 *setup)
 Description : SET_CONFIGURATION.
 Input       : xfer -- unused, setup
 Output      : 0 = handled, 1 = stall
-Assumptions : was sub_FFF03B4E (0xFFF03B4E).
 ***********************************************************/
 kal_uint32 usbd_setConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
@@ -425,7 +412,6 @@ kal_uint32 usbd_setConfiguration(usbd_xfer_t *xfer, const kal_uint8 *setup)
 Description : GET_DESCRIPTOR: device, configuration, string.
 Input       : xfer, setup
 Output      : 0 = handled, 1 = stall
-Assumptions : was sub_FFF03B8E (0xFFF03B8E).
 ***********************************************************/
 kal_uint32 usbd_getDescriptor(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
@@ -483,7 +469,6 @@ Description : SET_ADDRESS.  The address is written at once; the state
               moves on in the status stage (usbd_ep0Isr).
 Input       : xfer, setup
 Output      : 0 = handled, 1 = stall
-Assumptions : was sub_FFF03C18 (0xFFF03C18).
 ***********************************************************/
 kal_uint32 usbd_setAddress(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
@@ -520,7 +505,7 @@ kal_uint32 usbd_setAddress(usbd_xfer_t *xfer, const kal_uint8 *setup)
 Description : Dispatch a standard request and answer on EP0.
 Input       : xfer, setup
 Output      : None
-Assumptions : was sub_FFF03C5A (0xFFF03C5A).  Unknown requests are
+Assumptions : Unknown requests are
               logged (event 5) and stalled; SET_CONFIGURATION is logged
               as event 1.
 ***********************************************************/
@@ -563,7 +548,7 @@ void usbd_stdRequest(usbd_xfer_t *xfer, const kal_uint8 *setup)
 Description : A SETUP packet arrived: read it and dispatch.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03D10 (0xFFF03D10).  Class requests 0x21/0xA1
+Assumptions : Class requests 0x21/0xA1
               go to the interface named by the low byte of wIndex;
               everything else that is not standard is stalled.
 ***********************************************************/
@@ -607,7 +592,7 @@ void usbd_setup(void)
 Description : EP0 OUT data stage: hand over to the installed handler.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03D8A (0xFFF03D8A).  Hangs when none is set.
+Assumptions : Hangs when none is set.
 ***********************************************************/
 void usbd_ep0RxData(void)
 {
@@ -627,7 +612,6 @@ Description : EP0 interrupt: stall/setup-end handling, then the state
               machine.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03DA2 (0xFFF03DA2).
 ***********************************************************/
 void usbd_ep0Isr(void)
 {
@@ -685,7 +669,6 @@ void usbd_ep0Isr(void)
 Description : Bus reset callback.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03E34 (0xFFF03E34).
 ***********************************************************/
 void usbd_onReset(void)
 {
@@ -723,7 +706,6 @@ void usbd_onReset(void)
 Description : Set up the device core and build the descriptors.
 Input       : unused0, unused1, attach -- 1 also attaches to the bus
 Output      : None
-Assumptions : was sub_FFF03EB0 (0xFFF03EB0).
 ***********************************************************/
 void usbd_init(kal_uint32 unused0, kal_uint32 unused1, kal_uint32 attach)
 {

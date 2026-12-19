@@ -13,13 +13,6 @@
  *   SPI-NAND controller driver (0xA0240000): commands, page reads, geometry
  *   and bad-block checks.
  *
- * Source:
- * -------
- *   ROM 0xFFF00ED4 .. 0xFFF016CF, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -56,7 +49,7 @@
 Description : bl_delayUs wrapper.  Not referenced.
 Input       : us
 Output      : None
-Assumptions : was sub_FFF00ED4 (0xFFF00ED4).  Not in IDA's function list.
+Assumptions : Not in IDA's function list.
 ***********************************************************/
 void snand_delayUs(kal_uint32 us)
 {
@@ -66,7 +59,6 @@ void snand_delayUs(kal_uint32 us)
 Description : bl_delayMs wrapper.  Not referenced.
 Input       : ms
 Output      : None
-Assumptions : was sub_FFF00EDC (0xFFF00EDC).
 ***********************************************************/
 void snand_delayMs(kal_uint32 ms)
 {
@@ -76,7 +68,6 @@ void snand_delayMs(kal_uint32 ms)
 Description : Byte swap.
 Input       : v
 Output      : v with its bytes reversed
-Assumptions : was sub_FFF00EE4 (0xFFF00EE4).
 ***********************************************************/
 kal_uint32 snand_swap32(kal_uint32 v)
 {
@@ -93,7 +84,6 @@ Description : Command word for the GPRAM: command byte, then the three
               low bytes of addr, most significant first.
 Input       : cmd, addr
 Output      : the word
-Assumptions : was sub_FFF00F02 (0xFFF00F02).
 ***********************************************************/
 kal_uint32 snand_cmdAddr(kal_uint32 cmd, kal_uint32 addr)
 {
@@ -103,7 +93,6 @@ kal_uint32 snand_cmdAddr(kal_uint32 cmd, kal_uint32 addr)
 Description : Controller transfer mode (1: single line).
 Input       : mode
 Output      : None
-Assumptions : was sub_FFF00F18 (0xFFF00F18).
 ***********************************************************/
 void snandc_setMode(kal_uint32 mode)
 {
@@ -123,7 +112,6 @@ void snandc_setMode(kal_uint32 mode)
 Description : Start the transfer and wait for its end (no timeout).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF00F32 (0xFFF00F32).
 ***********************************************************/
 void snandc_run(void)
 {
@@ -139,7 +127,6 @@ void snandc_run(void)
 Description : Leave the transfer mode.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF00F4A (0xFFF00F4A).
 ***********************************************************/
 void snandc_stop(void)
 {
@@ -149,7 +136,6 @@ void snandc_stop(void)
 Description : Send a command of up to 4 bytes, nothing received.
 Input       : word (command byte in the low byte), len
 Output      : None
-Assumptions : was sub_FFF00F56 (0xFFF00F56).
 ***********************************************************/
 void snand_cmdWord(kal_uint32 word, kal_uint32 len)
 {
@@ -165,7 +151,6 @@ Description : General transfer: copy out_len bytes into the GPRAM, run,
               copy in_len reply bytes out of it.
 Input       : mode, out, in, out_len, in_len
 Output      : None
-Assumptions : was sub_FFF00F74 (0xFFF00F74).
 ***********************************************************/
 void snand_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 out_len, kal_uint32 in_len)
 {
@@ -212,7 +197,6 @@ Description : Read sectors of one page: load the page into the cache
               first fdm_size spare bytes of each sector.
 Input       : page, col, nsect, buf, spare (may be 0)
 Output      : 0, SNAND_ERR_ECC (uncorrectable) or the remap error
-Assumptions : was sub_FFF00FDC (0xFFF00FDC).
 ***********************************************************/
 kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, kal_uint8 *buf, kal_uint8 *volatile spare)
 {
@@ -326,7 +310,6 @@ kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, 
 Description : snand_readSectors with the sector count of the context.
 Input       : page, col, buf, spare
 Output      : as snand_readSectors
-Assumptions : was sub_FFF0115A (0xFFF0115A).
 ***********************************************************/
 kal_uint32 snand_readCur(kal_uint32 page, kal_uint32 col, kal_uint8 *buf, kal_uint8 *spare)
 {
@@ -339,7 +322,6 @@ Description : Read nsect sectors of a page from raw position pos (data and
               spare interleaved; turned into a data column).
 Input       : page, pos, nsect, buf, spare, three arguments not used
 Output      : as snand_readSectors
-Assumptions : was sub_FFF01178 (0xFFF01178).
 ***********************************************************/
 kal_uint32 snand_readPage(kal_uint32 page, kal_uint32 pos, kal_uint32 nsect, kal_uint8 *buf,
                           kal_uint8 *spare, kal_uint32 unused1, kal_uint32 unused2, kal_uint32 unused3)
@@ -356,7 +338,7 @@ kal_uint32 snand_readPage(kal_uint32 page, kal_uint32 pos, kal_uint32 nsect, kal
 Description : Set the page geometry and the spare layout.
 Input       : geom, spare
 Output      : None
-Assumptions : was sub_FFF011A8 (0xFFF011A8).  Unknown spare sizes keep the
+Assumptions : Unknown spare sizes keep the
               previous layout.
 ***********************************************************/
 void snand_setGeometry(const snand_geom_t *geom, const snand_spare_t *spare)
@@ -390,7 +372,6 @@ void snand_setGeometry(const snand_geom_t *geom, const snand_spare_t *spare)
 Description : Number of set bits among the low `bits` bits.
 Input       : v, bits
 Output      : count
-Assumptions : was sub_FFF01202 (0xFFF01202).
 ***********************************************************/
 kal_uint32 snand_countOnes(kal_uint32 v, kal_uint32 bits)
 {
@@ -414,7 +395,6 @@ Description : Bad-block check: the first spare byte of pages 0 and 1 (and,
               read are not counted.
 Input       : block
 Output      : 1 bad, 0 good
-Assumptions : was sub_FFF0121E (0xFFF0121E).
 ***********************************************************/
 kal_uint32 snand_isBadBlock(kal_uint32 block)
 {
@@ -471,7 +451,6 @@ Description : Read len bytes from page on (whole pages, then whole sectors,
 Input       : page, buf (word aligned), len, flags, next_page / left (out,
               may be 0)
 Output      : status (< 0x30 ok)
-Assumptions : was sub_FFF0130C (0xFFF0130C).
 ***********************************************************/
 kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint32 flags,
                       kal_uint32 *next_page, kal_uint32 *left)
@@ -590,7 +569,6 @@ Description : Take a device record (the next stage's entry) and set the
               geometry from it.
 Input       : info (64 bytes)
 Output      : None
-Assumptions : was sub_FFF014AE (0xFFF014AE).
 ***********************************************************/
 void snand_setInfo(const snand_info_t *info)
 {
@@ -608,7 +586,6 @@ void snand_setInfo(const snand_info_t *info)
 Description : READ ID: three bytes (dummy, maker, device).
 Input       : id (out, 3 bytes)
 Output      : None
-Assumptions : was sub_FFF014F4 (0xFFF014F4).
 ***********************************************************/
 void snand_readId(kal_uint8 *id)
 {
@@ -622,7 +599,7 @@ Description : Reset.  Bit 0: controller (wait for its FIFO, reset, clear
               then poll the status byte for up to 10 ms).
 Input       : what
 Output      : None
-Assumptions : was sub_FFF0150E (0xFFF0150E).  The controller busy wait
+Assumptions : The controller busy wait
               tests 16-bit reads against 0x1F0F0000 and never loops; the
               flash poll re-runs the command in the GPRAM.
 ***********************************************************/
@@ -687,7 +664,6 @@ void snand_reset(kal_uint32 what)
 Description : Wait for the flash after an operation (snand_reset(2)).
 Input       : unused
 Output      : None
-Assumptions : was sub_FFF015D0 (0xFFF015D0).
 ***********************************************************/
 void snand_waitReady(kal_uint32 unused)
 {
@@ -699,7 +675,6 @@ void snand_waitReady(kal_uint32 unused)
 Description : Switch the on-chip ECC (feature 0xB0 bit 4) if needed.
 Input       : on (1) / off
 Output      : None
-Assumptions : was sub_FFF015D4 (0xFFF015D4).
 ***********************************************************/
 void snand_setEcc(kal_uint32 on)
 {
@@ -731,7 +706,6 @@ void snand_setEcc(kal_uint32 on)
 Description : Power on: controller reset, pins, 10 ms, ECC on, flash reset.
 Input       : a, b (not used)
 Output      : None
-Assumptions : was sub_FFF01624 (0xFFF01624).
 ***********************************************************/
 void snand_powerOn(kal_uint32 a, kal_uint32 b)
 {
@@ -755,7 +729,6 @@ void snand_powerOn(kal_uint32 a, kal_uint32 b)
 Description : Power off: pins back, controller reset.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF01662 (0xFFF01662).
 ***********************************************************/
 void snand_powerOff(void)
 {
@@ -769,7 +742,6 @@ Description : Is a SPI-NAND there?  READ ID gives a dummy byte (0x00 or
               0xFF) and then an ID that differs from it.
 Input       : None
 Output      : 1 found, 0 not
-Assumptions : was sub_FFF0167C (0xFFF0167C).
 ***********************************************************/
 kal_uint32 snand_detect(void)
 {

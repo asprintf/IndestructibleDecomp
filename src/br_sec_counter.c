@@ -12,13 +12,6 @@
  * ------------
  *   The counter block at 0xA0710200: ID, get/set, init and check.
  *
- * Source:
- * -------
- *   ROM 0xFFF05894 .. 0xFFF05AAB, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -49,7 +42,7 @@
 Description : Counter block: 32-bit id (two half-word registers).
 Input       : None
 Output      : the id
-Assumptions : was sub_FFF05894 (0xFFF05894).  [guess] anti-rollback counter.
+Assumptions : [guess] anti-rollback counter.
 ***********************************************************/
 kal_uint32 brom_counterId(void)
 {
@@ -60,7 +53,7 @@ Description : Write the id, start the block (brom_a0710Start with 2) and
               read it back.
 Input       : id
 Output      : 0, or BROM_CTR_ERR_ID_START / _ID_READ
-Assumptions : was sub_FFF058A0 (0xFFF058A0).  The start result goes to the
+Assumptions : The start result goes to the
               status detail word when that is still 0.
 ***********************************************************/
 kal_uint32 brom_counterSetId(kal_uint32 id)
@@ -94,7 +87,6 @@ Description : Read the 16-bit counter value, or write the value, start the
               block (brom_a0710Start with 1) and read it back.
 Input       : None / value
 Output      : the value / 0, or BROM_CTR_ERR_VAL_START / _VAL_READ
-Assumptions : was sub_FFF058D8 (0xFFF058D8), was sub_FFF058DE (0xFFF058DE).
               The start result goes to the status detail word when that is
               still 0.
 ***********************************************************/
@@ -134,7 +126,7 @@ Description : Command 0xE4: program a fresh counter id.  Waits 10 s when
               first block's words as id and 0xFFFF as value (unlocked).
 Input       : value -- receives the id
 Output      : 0 or BROM_CTR_ERR_*
-Assumptions : was sub_FFF05914 (0xFFF05914).  The last block result goes
+Assumptions : The last block result goes
               to the status detail word when that is still 0.
 ***********************************************************/
 kal_uint32 brom_counterInit(kal_uint32 *value)
@@ -223,7 +215,6 @@ Description : Counter section check (certificate): the section's id must
               and is counted down by one.
 Input       : sec -- counter section (type 12)
 Output      : 0 or BROM_CTR_ERR_*
-Assumptions : was sub_FFF05A04 (0xFFF05A04).
 ***********************************************************/
 kal_uint32 brom_counterCheck(const kal_uint8 *sec)
 {
@@ -300,7 +291,6 @@ lock:
 Description : Set bits 0-2 of the counter block's control register.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF05A82 (0xFFF05A82).
 ***********************************************************/
 void brom_counterEnable(void)
 {

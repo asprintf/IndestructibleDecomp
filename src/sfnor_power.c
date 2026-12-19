@@ -12,13 +12,6 @@
  * ------------
  *   Serial NOR boot device: power on/off, busy wait and detection.
  *
- * Source:
- * -------
- *   ROM 0xFFF030AC .. 0xFFF03133, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -39,7 +32,6 @@
 Description : Power on: 10 ms, pins, controller kick.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF030AC (0xFFF030AC).
 ***********************************************************/
 void sfnor_powerOn(void)
 {
@@ -55,7 +47,6 @@ void sfnor_powerOn(void)
 Description : Wait up to 1 ms for the controller to be idle.
 Input       : None
 Output      : 0 or SFNOR_ERR_BUSY
-Assumptions : was sub_FFF030CC (0xFFF030CC).
 ***********************************************************/
 kal_uint32 sfnor_waitIdle(void)
 {
@@ -79,7 +70,6 @@ kal_uint32 sfnor_waitIdle(void)
 Description : Power off: wait for idle, restore the pins.
 Input       : None
 Output      : the wait status
-Assumptions : was sub_FFF030FC (0xFFF030FC).
 ***********************************************************/
 kal_uint32 sfnor_powerOff(void)
 {
@@ -94,7 +84,6 @@ Description : Is a NOR there?  The first READ ID byte is neither 0x00 nor
               0xFF.
 Input       : None
 Output      : 1 found, 0 not
-Assumptions : was sub_FFF0310C (0xFFF0310C).
 ***********************************************************/
 kal_uint32 sfnor_detect(void)
 {

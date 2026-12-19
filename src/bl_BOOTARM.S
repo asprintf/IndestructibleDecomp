@@ -14,13 +14,6 @@
  *   Layout: 0x00 vectors | 0x20 SRAM bank table | 0x38 marker | 0x3C reset code
  *           0x130 final bx lr (end of reset code) | 0x134 literal pool
  *
- * Source:
- * -------
- *   ROM 0xFFF00000..0xFFF0013F
- *   Original IDA functions covered: 0xFFF0003C (reset code up to main) and 0xFFF000E4 (the tail after main returns).
- *   File name: [guess]
- *   Behaviour: [dump], byte-identical (tests/match_asm.sh)
- *
  *============================================================================
  ****************************************************************************/
         .syntax unified

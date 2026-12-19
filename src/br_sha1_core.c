@@ -12,13 +12,6 @@
  * ------------
  *   SHA-1: init, update, padding and output.
  *
- * Source:
- * -------
- *   ROM 0xFFF07ABC .. 0xFFF07C4B, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -31,7 +24,7 @@
 Description : Standard SHA-1 initial value, empty block, SHA-1 mode.
 Input       : ctx
 Output      : None
-Assumptions : was sub_FFF07ABC (0xFFF07ABC).  len, indices and block[]
+Assumptions : len, indices and block[]
               are cleared; pad68 is left alone.
 ***********************************************************/
 void brom_sha1Init(brom_sha1_ctx_t *ctx)
@@ -58,7 +51,6 @@ Description : Add bytes to the hash.
 Input       : ctx, data, len (taken as unsigned by the loop; the length
               counters take it as signed)
 Output      : None
-Assumptions : was sub_FFF07AF0 (0xFFF07AF0).
 ***********************************************************/
 void brom_sha1Update(brom_sha1_ctx_t *ctx, const kal_uint8 *data, kal_int32 len)
 {
@@ -96,7 +88,7 @@ Description : Append the 0x80 byte to the partial word and clear the rest
               of the block.
 Input       : ctx
 Output      : None
-Assumptions : was sub_FFF07B54 (0xFFF07B54).  The rest is not cleared when
+Assumptions : The rest is not cleared when
               word_idx is 13 or byte_idx is 3 (it is already zero after a
               block, which clears block[]).  Both indices end as 0.
 ***********************************************************/
@@ -135,7 +127,6 @@ void brom_sha1Pad(brom_sha1_ctx_t *ctx)
 Description : Write the chaining value as 20 big-endian bytes.
 Input       : ctx, digest
 Output      : None
-Assumptions : was sub_FFF07BBE (0xFFF07BBE).
 ***********************************************************/
 void brom_sha1Output(const brom_sha1_ctx_t *ctx, kal_uint8 *digest)
 {
@@ -154,7 +145,7 @@ Description : Pad, add the bit count, run the last block(s), write the
               digest.
 Input       : ctx, digest
 Output      : None
-Assumptions : was sub_FFF07BF0 (0xFFF07BF0).  The extra block is needed
+Assumptions : The extra block is needed
               when more than 56 bytes (counting the 0x80) are in use.
 ***********************************************************/
 void brom_sha1Final(brom_sha1_ctx_t *ctx, kal_uint8 *digest)

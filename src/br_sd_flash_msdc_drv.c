@@ -13,13 +13,6 @@
  *   MSDC controller driver (0xA0270000): commands, data transfer, card
  *   registers, clock and bus set-up.
  *
- * Source:
- * -------
- *   ROM 0xFFF01CD8 .. 0xFFF02F43, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -191,7 +184,6 @@ kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req);                    
 Description : Error bits of the R1 response.
 Input       : ctx (unused)
 Output      : 0 none, MSDC_ERR_R1_ERROR (bit 25), MSDC_ERR_R1 (others)
-Assumptions : was sub_FFF01CD8 (0xFFF01CD8).
 ***********************************************************/
 kal_uint32 msdc_checkR1(msdc_ctx_t *ctx)
 {
@@ -212,7 +204,6 @@ kal_uint32 msdc_checkR1(msdc_ctx_t *ctx)
 Description : Card still there?
 Input       : ctx (unused)
 Output      : 1
-Assumptions : was sub_FFF01CF0 (0xFFF01CF0).
 ***********************************************************/
 kal_uint32 msdc_isPresent(msdc_ctx_t *ctx)
 {
@@ -223,7 +214,6 @@ kal_uint32 msdc_isPresent(msdc_ctx_t *ctx)
 Description : Wait for the end of a data transfer.
 Input       : ctx
 Output      : 0, MSDC_ERR_DAT_TIMEOUT, MSDC_ERR_DAT_CRC, MSDC_ERR_DAT_WAIT
-Assumptions : was sub_FFF01CF4 (0xFFF01CF4).
 ***********************************************************/
 kal_uint32 msdc_waitData(msdc_ctx_t *ctx)
 {
@@ -267,7 +257,6 @@ kal_uint32 msdc_waitData(msdc_ctx_t *ctx)
 Description : Wait for the end of a command.
 Input       : ctx
 Output      : 0, MSDC_ERR_CMD_TIMEOUT, MSDC_ERR_CMD_CRC, MSDC_ERR_CMD_WAIT
-Assumptions : was sub_FFF01D5E (0xFFF01D5E).
 ***********************************************************/
 kal_uint32 msdc_waitCmd(msdc_ctx_t *ctx)
 {
@@ -311,7 +300,7 @@ kal_uint32 msdc_waitCmd(msdc_ctx_t *ctx)
 Description : Send a command and wait for its response.
 Input       : ctx, cmd (SDC_CMD word), arg
 Output      : 0, MSDC_ERR_CMD_BUSY, or a msdc_waitCmd status
-Assumptions : was sub_FFF01DC6 (0xFFF01DC6).  CMD12 waits for SDC_STA
+Assumptions : CMD12 waits for SDC_STA
               bit 1, every other command for bit 0.
 ***********************************************************/
 kal_uint32 msdc_sendCmd(msdc_ctx_t *ctx, kal_uint32 cmd, kal_uint32 arg)
@@ -369,7 +358,6 @@ kal_uint32 msdc_sendCmd(msdc_ctx_t *ctx, kal_uint32 cmd, kal_uint32 arg)
 Description : Write val into the field `mask` of a register.
 Input       : reg, val, mask (must not be 0: the ROM loops forever)
 Output      : None
-Assumptions : was sub_FFF01E72 (0xFFF01E72).
 ***********************************************************/
 void msdc_setField(volatile kal_uint32 *reg, kal_uint32 val, kal_uint32 mask)
 {
@@ -387,7 +375,7 @@ Description : CMD6 (switch function) and its 64-byte status.
 Input       : ctx, arg, buf (64 bytes)
 Output      : 0, MSDC_ERR_FIFO_GONE, MSDC_ERR_FIFO_WAIT, or a command /
               data / R1 status
-Assumptions : was sub_FFF01E96 (0xFFF01E96).  The ROM writes the block
+Assumptions : The ROM writes the block
               length 64 into MSDC_CFG, not SDC_CFG, and never clears the
               counter of its FIFO wait (it starts at whatever its register
               held; 0 in the tests).
@@ -454,7 +442,7 @@ Description : Switch an SD card to high speed: query with CMD6 mode 0,
               then set with mode 1 when function 1 of group 1 is offered.
 Input       : ctx
 Output      : 0, MSDC_ERR_SWITCH, or a msdc_switchFunc status
-Assumptions : was sub_FFF01F3A (0xFFF01F3A).  Sets MSDC_F_HS_SUPPORT.
+Assumptions : Sets MSDC_F_HS_SUPPORT.
 ***********************************************************/
 kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx)
 {
@@ -502,7 +490,7 @@ kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx)
 Description : Is `clk` within what the card and the board allow?
 Input       : ctx, clk (kHz)
 Output      : 1 yes, 0 no
-Assumptions : was sub_FFF01FAE (0xFFF01FAE).  Without MSDC_F_SD the limit
+Assumptions : Without MSDC_F_SD the limit
               comes from the EXT_CSD device type (never set here).
 ***********************************************************/
 kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk)
@@ -549,7 +537,6 @@ kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk)
 Description : CMD13 (card status).
 Input       : ctx, rca, st (R1 response)
 Output      : 0, MSDC_ERR_STATUS (error bits), or a command status
-Assumptions : was sub_FFF01FF6 (0xFFF01FF6).
 ***********************************************************/
 kal_uint32 msdc_getStatus(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *st)
 {
@@ -573,7 +560,6 @@ kal_uint32 msdc_getStatus(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *st)
 Description : Wait while the data line is busy.
 Input       : ctx
 Output      : 0 or MSDC_ERR_DATA_BUSY
-Assumptions : was sub_FFF02018 (0xFFF02018).
 ***********************************************************/
 kal_uint32 msdc_waitDataBusy(msdc_ctx_t *ctx)
 {
@@ -604,7 +590,6 @@ Description : CMD12 (stop a multiple block read), up to 30 tries, then wait
 Input       : ctx, wait (also wait for the data line first)
 Output      : 0, MSDC_ERR_STOP_BUSY, MSDC_ERR_STOP_WAIT, or a command /
               status
-Assumptions : was sub_FFF0209C (0xFFF0209C).
 ***********************************************************/
 kal_uint32 msdc_stopTrans(msdc_ctx_t *ctx, kal_uint32 wait)
 {
@@ -681,7 +666,6 @@ kal_uint32 msdc_stopTrans(msdc_ctx_t *ctx, kal_uint32 wait)
 Description : Reset the controller FIFO; wait up to 2 ms for it.
 Input       : ctx
 Output      : None
-Assumptions : was sub_FFF0215C (0xFFF0215C).
 ***********************************************************/
 void msdc_resetFifo(msdc_ctx_t *ctx)
 {
@@ -699,7 +683,7 @@ Description : Read nblk 512-byte blocks (CMD17 / CMD18) into buf.
 Input       : ctx, addr (block or byte address), buf, nblk
 Output      : 0, MSDC_ERR_NO_BUF, MSDC_ERR_READ_WAIT, or a command / data /
               status; also kept in ctx->err
-Assumptions : was sub_FFF02186 (0xFFF02186).  After one block the card
+Assumptions : After one block the card
               status is polled (twice at most) for the transfer state;
               after more, CMD12 stops the read.
 ***********************************************************/
@@ -808,7 +792,7 @@ Description : CMD16 (block length).
 Input       : ctx, len
 Output      : 0, MSDC_ERR_BLKLEN (> 2048), MSDC_ERR_PARTIAL (shorter than
               the card allows), or a command status
-Assumptions : was sub_FFF022A4 (0xFFF022A4).  The R1 check result is
+Assumptions : The R1 check result is
               ignored.
 ***********************************************************/
 kal_uint32 msdc_setBlkLen(msdc_ctx_t *ctx, kal_uint32 len)
@@ -840,7 +824,6 @@ kal_uint32 msdc_setBlkLen(msdc_ctx_t *ctx, kal_uint32 len)
 Description : Take the SCR fields.
 Input       : ctx, scr (8 bytes as read)
 Output      : None
-Assumptions : was sub_FFF022F4 (0xFFF022F4).
 ***********************************************************/
 void msdc_parseScr(msdc_ctx_t *ctx, const kal_uint8 *scr)
 {
@@ -859,7 +842,6 @@ void msdc_parseScr(msdc_ctx_t *ctx, const kal_uint8 *scr)
 Description : CMD55 (the next command is an application command).
 Input       : ctx, rca
 Output      : 0, MSDC_ERR_APP_CMD, or a command / R1 status
-Assumptions : was sub_FFF02326 (0xFFF02326).
 ***********************************************************/
 kal_uint32 msdc_appCmd(msdc_ctx_t *ctx, kal_uint32 rca)
 {
@@ -885,7 +867,6 @@ kal_uint32 msdc_appCmd(msdc_ctx_t *ctx, kal_uint32 rca)
 Description : ACMD51 (SCR, 8 bytes).
 Input       : ctx, scr (2 words)
 Output      : 0, MSDC_ERR_FIFO_GONE, MSDC_ERR_FIFO_WAIT, or a status
-Assumptions : was sub_FFF02354 (0xFFF02354).
 ***********************************************************/
 kal_uint32 msdc_readScr(msdc_ctx_t *ctx, kal_uint32 *scr)
 {
@@ -954,7 +935,7 @@ kal_uint32 msdc_readScr(msdc_ctx_t *ctx, kal_uint32 *scr)
 Description : Test the clock: SCR, block length 512, read blocks 6 .. 1.
 Input       : ctx
 Output      : MSDC_TEST_READ_OK (1) or MSDC_ERR_TEST_READ
-Assumptions : was sub_FFF023FE (0xFFF023FE).  Never 0, so msdc_verifyClock
+Assumptions : Never 0, so msdc_verifyClock
               always tries twice.  Without MSDC_F_SD the ROM tests its
               context pointer (never 0) as the SCR status: always
               MSDC_ERR_TEST_READ.
@@ -1003,7 +984,6 @@ fail:
 Description : Card status check, as an error code.
 Input       : ctx
 Output      : 0 or MSDC_ERR_CHECK
-Assumptions : was sub_FFF02478 (0xFFF02478).
 ***********************************************************/
 kal_uint32 msdc_checkStatus(msdc_ctx_t *ctx)
 {
@@ -1021,7 +1001,7 @@ kal_uint32 msdc_checkStatus(msdc_ctx_t *ctx)
 Description : Check the card at the new clock, twice.
 Input       : ctx
 Output      : 0 or the last failure
-Assumptions : was sub_FFF0248A (0xFFF0248A).  Both passes clear the same
+Assumptions : Both passes clear the same
               bit.
 ***********************************************************/
 kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx)
@@ -1057,7 +1037,6 @@ kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx)
 Description : Card power pin.
 Input       : off (0: power on)
 Output      : None
-Assumptions : was sub_FFF024CC (0xFFF024CC).
 ***********************************************************/
 void msdc_powerPin(kal_uint32 off)
 {
@@ -1078,7 +1057,6 @@ void msdc_powerPin(kal_uint32 off)
 Description : Switch the card pins to the controller.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF024E8 (0xFFF024E8).
 ***********************************************************/
 void msdc_pinmux(void)
 {
@@ -1103,7 +1081,6 @@ void msdc_pinmux(void)
 Description : Empty.
 Input       : None
 Output      : None
-Assumptions : was nullsub_5 (0xFFF02532).
 ***********************************************************/
 void msdc_nullsub(void)
 {
@@ -1112,7 +1089,6 @@ void msdc_nullsub(void)
 Description : Default pad set-up of the controller.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF02534 (0xFFF02534).
 ***********************************************************/
 void msdc_ioDefault(void)
 {
@@ -1122,7 +1098,7 @@ void msdc_ioDefault(void)
 Description : Controller on (once): clock, pull-ups, card detect.
 Input       : ctx
 Output      : None
-Assumptions : was sub_FFF0253E (0xFFF0253E).  With card-detect level 2 a
+Assumptions : With card-detect level 2 a
               low detect pin means "card present".
 ***********************************************************/
 void msdc_hwInit(msdc_ctx_t *ctx)
@@ -1178,7 +1154,7 @@ Description : Set the card clock: the divider that comes closest to `khz`
               from below.
 Input       : ctx, khz
 Output      : 0 or MSDC_ERR_CLOCK (no divider gives a clock)
-Assumptions : was sub_FFF025D0 (0xFFF025D0).  The ROM keeps the locals on
+Assumptions : The ROM keeps the locals on
               the stack (volatile); the clock source stays 0.
 ***********************************************************/
 kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
@@ -1255,7 +1231,6 @@ kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
 Description : ACMD42 (card-detect pull-up).
 Input       : ctx, arg (0: off)
 Output      : 0 or a status
-Assumptions : was sub_FFF0268C (0xFFF0268C).
 ***********************************************************/
 kal_uint32 msdc_setCardDetect(msdc_ctx_t *ctx, kal_uint32 arg)
 {
@@ -1283,7 +1258,6 @@ kal_uint32 msdc_setCardDetect(msdc_ctx_t *ctx, kal_uint32 arg)
 Description : ACMD6 (bus width).
 Input       : ctx, width (0: 1 bit, 2: 4 bits)
 Output      : 0, MSDC_ERR_WIDTH (4 bits not offered), or a status
-Assumptions : was sub_FFF026BC (0xFFF026BC).
 ***********************************************************/
 kal_uint32 msdc_setBusWidth(msdc_ctx_t *ctx, kal_uint32 width)
 {
@@ -1324,7 +1298,6 @@ kal_uint32 msdc_setBusWidth(msdc_ctx_t *ctx, kal_uint32 width)
 Description : CMD7 (select the card).
 Input       : ctx, rca
 Output      : 0 or a status
-Assumptions : was sub_FFF02724 (0xFFF02724).
 ***********************************************************/
 kal_uint32 msdc_select(msdc_ctx_t *ctx, kal_uint32 rca)
 {
@@ -1352,7 +1325,7 @@ Description : Copy `len` bits from bit `start` of a little-endian bit
               string to bit 0 of dst.
 Input       : dst, src, start, len
 Output      : None
-Assumptions : was sub_FFF0274C (0xFFF0274C).  Only ceil(len / 8) bytes of
+Assumptions : Only ceil(len / 8) bytes of
               dst are cleared first; callers then read whole words.
 ***********************************************************/
 void msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 len)
@@ -1373,7 +1346,7 @@ void msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 le
 Description : Take the CSD fields and the capacity.
 Input       : ctx, csd (16 bytes, RESP0 first)
 Output      : None
-Assumptions : was sub_FFF027B2 (0xFFF027B2).  The block-length fields
+Assumptions : The block-length fields
               become byte counts (1 << field); CSD 2.0 cards of type SDHC
               count 512 KB per C_SIZE step.
 ***********************************************************/
@@ -1425,7 +1398,6 @@ void msdc_parseCsd(msdc_ctx_t *ctx, const kal_uint8 *csd)
 Description : CMD9 (CSD).
 Input       : ctx, rca, csd (4 words)
 Output      : 0 or a command status
-Assumptions : was sub_FFF0297E (0xFFF0297E).
 ***********************************************************/
 kal_uint32 msdc_readCsd(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *csd)
 {
@@ -1448,7 +1420,7 @@ kal_uint32 msdc_readCsd(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *csd)
 Description : CMD3 (relative card address), SD cards only.
 Input       : ctx, rca (out)
 Output      : 0 or a command status
-Assumptions : was sub_FFF029B0 (0xFFF029B0).  Without MSDC_F_SD only the
+Assumptions : Without MSDC_F_SD only the
               state changes.
 ***********************************************************/
 kal_uint32 msdc_readRca(msdc_ctx_t *ctx, kal_uint16 *rca)
@@ -1474,7 +1446,6 @@ kal_uint32 msdc_readRca(msdc_ctx_t *ctx, kal_uint16 *rca)
 Description : Take the CID fields.
 Input       : ctx, cid (16 bytes, word aligned, RESP0 first)
 Output      : None
-Assumptions : was sub_FFF029DE (0xFFF029DE).
 ***********************************************************/
 void msdc_parseCid(msdc_ctx_t *ctx, const kal_uint8 *cid)
 {
@@ -1495,7 +1466,6 @@ void msdc_parseCid(msdc_ctx_t *ctx, const kal_uint8 *cid)
 Description : CMD2 (CID).
 Input       : ctx, cid (4 words)
 Output      : 0 or a command status
-Assumptions : was sub_FFF02A3A (0xFFF02A3A).
 ***********************************************************/
 kal_uint32 msdc_readCid(msdc_ctx_t *ctx, kal_uint32 *cid)
 {
@@ -1520,7 +1490,7 @@ Description : ACMD41 loop that sends the card's last answer back, with HCS
               from the second round on (for CMD8 cards).
 Input       : ctx
 Output      : 0, MSDC_ERR_VERSION .. MSDC_ERR_NOT_READY, or a status
-Assumptions : was sub_FFF02A70 (0xFFF02A70).  Sets the OCR, MSDC_F_SD,
+Assumptions : Sets the OCR, MSDC_F_SD,
               MSDC_F_BLOCK_ADDR and the card type.
 ***********************************************************/
 kal_uint32 msdc_opCondHcs(msdc_ctx_t *ctx)
@@ -1645,7 +1615,7 @@ Description : ACMD41 loop with a fixed argument (voltage window, HCS for
               CMD8 cards).
 Input       : ctx
 Output      : 0, MSDC_ERR_VERSION .. MSDC_ERR_NOT_READY, or a status
-Assumptions : was sub_FFF02BDA (0xFFF02BDA).  An unknown sd_ver sends 0.
+Assumptions : An unknown sd_ver sends 0.
 ***********************************************************/
 kal_uint32 msdc_opCondFixed(msdc_ctx_t *ctx)
 {
@@ -1768,7 +1738,6 @@ Description : ACMD41 until the card is ready; bit 9 of 0xA01C0020 picks
               the loop.
 Input       : ctx
 Output      : as msdc_opCondHcs / msdc_opCondFixed
-Assumptions : was sub_FFF02D48 (0xFFF02D48).
 ***********************************************************/
 kal_uint32 msdc_opCond(msdc_ctx_t *ctx)
 {
@@ -1782,7 +1751,6 @@ kal_uint32 msdc_opCond(msdc_ctx_t *ctx)
 Description : CMD0 (go idle).
 Input       : ctx
 Output      : 0 or a command status
-Assumptions : was sub_FFF02D64 (0xFFF02D64).
 ***********************************************************/
 kal_uint32 msdc_goIdle(msdc_ctx_t *ctx)
 {
@@ -1796,7 +1764,7 @@ kal_uint32 msdc_goIdle(msdc_ctx_t *ctx)
 Description : CMD8 (interface condition, 2.7-3.6 V, pattern 0xAA).
 Input       : ctx
 Output      : sd_ver: 0 no answer (card back to idle), 1 wrong echo, 2 ok
-Assumptions : was sub_FFF02D7A (0xFFF02D7A).  Reads RESP0 once first.
+Assumptions : Reads RESP0 once first.
 ***********************************************************/
 kal_uint32 msdc_ifCond(msdc_ctx_t *ctx)
 {
@@ -1819,7 +1787,6 @@ kal_uint32 msdc_ifCond(msdc_ctx_t *ctx)
 Description : CMD8, then ACMD41 until ready.
 Input       : ctx
 Output      : the card type, or MSDC_IDENT_FAIL
-Assumptions : was sub_FFF02DB6 (0xFFF02DB6).
 ***********************************************************/
 kal_uint32 msdc_identify(msdc_ctx_t *ctx)
 {
@@ -1834,7 +1801,7 @@ kal_uint32 msdc_identify(msdc_ctx_t *ctx)
 Description : Bring the card up (once) and set the data clock.
 Input       : ctx, req (its retry flag halves the clock)
 Output      : 0 or a status; also in ctx->err
-Assumptions : was sub_FFF02DD4 (0xFFF02DD4).  The results of the clock
+Assumptions : The results of the clock
               settings are ignored.
 ***********************************************************/
 kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)

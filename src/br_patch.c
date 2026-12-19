@@ -12,13 +12,6 @@
  * ------------
  *   Patch image: apply, sections and check.
  *
- * Source:
- * -------
- *   ROM 0xFFF05AF0 .. 0xFFF05D33, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -61,7 +54,7 @@ Input       : fi -- FILE_INFO; desc; marks
 Output      : 0, 0x7050 (getter outside the image), or the last failure
               (0x7051 no address, 0x7052 address outside, or the
               getter's own status); a mark past entry 7 only warns (0xF2)
-Assumptions : was sub_FFF05AF0 (0xFFF05AF0).  The function table is the
+Assumptions : The function table is the
               one at 0x70004060 (entries 0..7).  [guess] that the kind-9
               image is a ROM patch.
 ***********************************************************/
@@ -151,7 +144,6 @@ Description : Sections of a patch image: FILE_INFO (type 0, layout
 Input       : img; fi, s14, desc, marks -- outputs, cleared first
 Output      : 0, the FILE_INFO lookup / layout status, 0x8114 (no type
               10), 0x8117 (no type 15) or brom_patchCheckSecs's status
-Assumptions : was sub_FFF05BB0 (0xFFF05BB0).
 ***********************************************************/
 kal_uint32 brom_patchSections(const kal_uint8 *img, const kal_uint8 **fi, const kal_uint8 **s14,
                               const brom_patch_desc_t **desc, const kal_uint8 **marks)
@@ -213,7 +205,7 @@ Description : Check a patch image (kind 9): sections, kind 9, signature
 Input       : img
 Output      : 0 or 0x704B .. 0x7053; the status of the failing step goes
               to the detail word
-Assumptions : was sub_FFF05C30 (0xFFF05C30).  Time stamp 2.
+Assumptions : Time stamp 2.
 ***********************************************************/
 kal_uint32 brom_patchCheck(const kal_uint8 *img)
 {

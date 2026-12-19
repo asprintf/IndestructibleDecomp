@@ -15,13 +15,6 @@
  *   reboot path behind function-table entry 7, size checks and small table
  *   accessors of the crypto engines.
  *
- * Source:
- * -------
- *   ROM 0xFFF06398 .. 0xFFF0648F, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -41,7 +34,6 @@ typedef void (*brom_ft7_fn)(const kal_uint8 *rec, const kal_uint8 *dev, const ka
 Description : Mark the reboot flag and reboot.
 Input       : unused -- the ROM ignores it
 Output      : None
-Assumptions : was sub_FFF06398 (0xFFF06398).
 ***********************************************************/
 void brom_reboot(kal_uint32 unused)
 {
@@ -53,7 +45,7 @@ Description : Clear the reboot flag and control bit 8 (the opposite of
               brom_reboot).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF063A6 (0xFFF063A6).  Not called in this ROM.
+Assumptions : Not called in this ROM.
 ***********************************************************/
 void brom_rebootCancel(void)
 {
@@ -64,7 +56,6 @@ void brom_rebootCancel(void)
 Description : Set bit 9 of BROM_SECCTL through brom_secCtlBit9b.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF063B4 (0xFFF063B4).
 ***********************************************************/
 void brom_secCtlBit9c(void)
 {
@@ -74,7 +65,6 @@ void brom_secCtlBit9c(void)
 Description : The reboot flag set by brom_reboot.
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF063BC (0xFFF063BC).
 ***********************************************************/
 kal_uint32 brom_rebootFlag(void)
 {
@@ -87,7 +77,7 @@ Input       : rec -- boot image record (state +13, status +14);
               dev -- device record (bytes +8, +9); cfg -- flags word +8
 Output      : None (returns only when no reboot is needed, or when the
               reboot wait ends)
-Assumptions : was sub_FFF063C2 (0xFFF063C2).  With parameter flag 0x4 the
+Assumptions : With parameter flag 0x4 the
               reboot always happens.  When SBC, brom_secZero and bit 5 are
               all off, the image state decides (0, 2, >= 5: reboot; 1: no;
               3: reboot unless the status is below 0xFF; 4: reboot unless
@@ -199,7 +189,6 @@ Description : Call entry 7 of the function table (brom_ftRebootCheck by
               default) with the three arguments.
 Input       : rec, dev, cfg -- passed on
 Output      : None
-Assumptions : was sub_FFF06476 (0xFFF06476).
 ***********************************************************/
 void brom_ftabCall7(const kal_uint8 *rec, const kal_uint8 *dev, const kal_uint8 *cfg)
 {

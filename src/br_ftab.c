@@ -15,13 +15,6 @@
  *   0 brom_ftNull, 1 brom_jump, 2 brom_ftUartClock, 3 brom_ftClockBit12,
  *   4 brom_ftClockSwitch, 5 brom_ftZero, 6 usbhw_power, 7 (crypto, ROM).
  *
- * Source:
- * -------
- *   ROM 0xFFF0047C .. 0xFFF004DF, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -44,7 +37,6 @@ typedef kal_uint32 (*brom_ftab_fn1)(kal_uint32 arg);
 Description : UART input clock (entry 2 of the function table).
 Input       : None
 Output      : clock in Hz
-Assumptions : was sub_FFF0047C (0xFFF0047C).
 ***********************************************************/
 kal_uint32 brom_uartClock(void)
 {
@@ -55,7 +47,6 @@ Description : Wait for the UART to drain, call entry 4 with `arg`, then
               program 115200 baud for the (new) UART clock.
 Input       : arg -- passed to entry 4 (1 when USB comes up, 0 after)
 Output      : the result of entry 4
-Assumptions : was sub_FFF00488 (0xFFF00488).
 ***********************************************************/
 kal_uint32 brom_uartReinit(kal_uint32 arg)
 {
@@ -70,7 +61,6 @@ kal_uint32 brom_uartReinit(kal_uint32 arg)
 Description : Call entry 3 of the function table.
 Input       : None
 Output      : its result
-Assumptions : was sub_FFF004AC (0xFFF004AC).
 ***********************************************************/
 kal_uint32 brom_ftabCall3(void)
 {
@@ -80,7 +70,7 @@ kal_uint32 brom_ftabCall3(void)
 Description : Call entry 5 of the function table.
 Input       : arg
 Output      : None
-Assumptions : was sub_FFF004B8 (0xFFF004B8).  usbhw_power calls it with
+Assumptions : usbhw_power calls it with
               1 before and 0 after the USB block is used.
 ***********************************************************/
 void brom_ftabCall5(kal_uint32 arg)
@@ -91,7 +81,7 @@ void brom_ftabCall5(kal_uint32 arg)
 Description : Function table entry 2: UART input clock.
 Input       : None
 Output      : 26000000
-Assumptions : was sub_FFF004C4 (0xFFF004C4).  Calls entry 3 first and
+Assumptions : Calls entry 3 first and
               returns 26 MHz whatever it says (both branches load the
               same constant).
 ***********************************************************/

@@ -13,13 +13,6 @@
  *   USB download port: start/stop of the ACM link, polling and the byte
  *   receive/send/flush used by the command loop.
  *
- * Source:
- * -------
- *   ROM 0xFFF0462C .. 0xFFF0495F, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -47,7 +40,6 @@ Description : Still waiting for the host?  Also refreshes the
               "configured" flag.
 Input       : None
 Output      : 1 while waiting, 0 on time-out
-Assumptions : was sub_FFF0462C (0xFFF0462C).
 ***********************************************************/
 kal_uint32 usbdl_hostAlive(void)
 {
@@ -71,7 +63,6 @@ kal_uint32 usbdl_hostAlive(void)
 Description : Event log, hook, controller power on.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04654 (0xFFF04654).
 ***********************************************************/
 void usbdl_powerUp(void)
 {
@@ -83,7 +74,7 @@ void usbdl_powerUp(void)
 Description : Register the CDC-ACM interfaces and start the core.
 Input       : attach -- 1: register and attach; else only start the core
 Output      : None
-Assumptions : was sub_FFF04666 (0xFFF04666).  Mode 1 registers three
+Assumptions : Mode 1 registers three
               interfaces (communication, data, vendor bulk), mode 0 two
               (data first).  The fourth argument of usbd_addInterface
               is not stored by it.  The names are string literals: the ROM
@@ -123,7 +114,7 @@ Description : Start the USB device and wait until the host has
               configured it (or the wait times out).
 Input       : None
 Output      : 1 when configured, 0 otherwise
-Assumptions : was sub_FFF046FE (0xFFF046FE).  Kicks the watchdog every
+Assumptions : Kicks the watchdog every
               5000 polls.  On success the line coding is 115200 8N1 and
               the data endpoints are enabled.
 ***********************************************************/
@@ -171,7 +162,6 @@ kal_uint32 usbdl_usbStart(void)
 Description : Stop the USB device and power the controller down.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0478E (0xFFF0478E).
 ***********************************************************/
 void usbdl_usbStop(void)
 {
@@ -193,7 +183,7 @@ kal_uint32 usbdl_ret0(void)
 Description : Serve USB events once.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF047BA (0xFFF047BA).  Wrapper of usbhw_isr;
+Assumptions : Wrapper of usbhw_isr;
               called while brom_bootFail waits.
 ***********************************************************/
 void usbdl_poll(void)
@@ -204,7 +194,6 @@ void usbdl_poll(void)
 Description : Drop whatever waits in the bulk OUT endpoint.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF047C2 (0xFFF047C2).
 ***********************************************************/
 void usbdl_rxReset(void)
 {
@@ -223,7 +212,7 @@ Description : Queue a byte for the host; a full 64-byte packet is sent
               at once and waited for.
 Input       : value
 Output      : None
-Assumptions : was sub_FFF047F4 (0xFFF047F4).  Nothing happens unless the
+Assumptions : Nothing happens unless the
               device is configured.  Event 9 logs the queue length.
 ***********************************************************/
 void usbdl_sendByte(kal_uint32 value)
@@ -259,7 +248,7 @@ Description : Send the queued bytes and wait until they are gone.
 Input       : None
 Output      : the device state when not configured, 3 when nothing was
               queued, else the tx-done flag
-Assumptions : was sub_FFF04844 (0xFFF04844).  Installed as flush and
+Assumptions : Installed as flush and
               drain of the USB transport.  Event 10 logs the length.
 ***********************************************************/
 kal_int32 usbdl_flush(void)
@@ -289,7 +278,6 @@ kal_int32 usbdl_flush(void)
 Description : Take the next received byte from the buffer.
 Input       : out -- receives the byte
 Output      : 1 when a byte was taken, 0 when the buffer is empty
-Assumptions : was sub_FFF0488C (0xFFF0488C).
 ***********************************************************/
 kal_uint32 usbdl_rxPop(kal_uint8 *out)
 {
@@ -317,7 +305,7 @@ kal_uint32 usbdl_rxPop(kal_uint8 *out)
 Description : Wait for a byte from the host.
 Input       : None
 Output      : the byte
-Assumptions : was sub_FFF048BA (0xFFF048BA).  Event 11 logs the
+Assumptions : Event 11 logs the
               buffered count.
 ***********************************************************/
 kal_int32 usbdl_recvByteBlocking(void)
@@ -337,7 +325,6 @@ kal_int32 usbdl_recvByteBlocking(void)
 Description : Poll once, then take a byte if one is there.
 Input       : out
 Output      : 1 when a byte was taken, else 0
-Assumptions : was sub_FFF048E6 (0xFFF048E6).
 ***********************************************************/
 kal_uint32 usbdl_recvBytePoll(kal_uint8 *out)
 {

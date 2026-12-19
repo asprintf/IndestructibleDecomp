@@ -14,13 +14,6 @@
  *   digit, two 4-digit values) or "07: 1015 0002\n\r" for numbered error
  *   records; an optional third value is printed as " [xxxx]".
  *
- * Source:
- * -------
- *   ROM 0xFFF08778 .. 0xFFF08993, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_io.h"
@@ -43,7 +36,6 @@ Description : Append bytes to the log buffer; whatever does not fit in
               the 0x300 bytes is dropped.
 Input       : data, len
 Output      : None
-Assumptions : was sub_FFF08778 (0xFFF08778).
 ***********************************************************/
 void brom_logWrite(const kal_char *data, kal_uint32 len)
 {
@@ -65,7 +57,6 @@ void brom_logWrite(const kal_char *data, kal_uint32 len)
 Description : Append the formatted record line to the log buffer.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF087A6 (0xFFF087A6).
 ***********************************************************/
 void brom_logWriteLine(void)
 {
@@ -83,7 +74,6 @@ void brom_logWriteLine(void)
 Description : One hexadecimal digit, upper case.
 Input       : nibble -- 0..15 (larger values are not masked)
 Output      : '0'..'9', 'A'..'F'
-Assumptions : was sub_FFF087BA (0xFFF087BA).
 ***********************************************************/
 kal_uint8 brom_hexDigit(kal_uint32 nibble)
 {
@@ -103,7 +93,6 @@ Description : Write the low `digits` hex digits of value, most significant
               first, without a terminator.
 Input       : value, out, digits (at most 8)
 Output      : None
-Assumptions : was sub_FFF087CA (0xFFF087CA).
 ***********************************************************/
 void brom_hexFormat(kal_uint32 value, kal_char *out, kal_uint32 digits)
 {
@@ -129,7 +118,7 @@ Input       : a, b -- printed as 4 hex digits each
               c    -- one hex digit after the tag (not with KIND_SEQ)
               d    -- printed in brackets with KIND_EXTRA
 Output      : None
-Assumptions : was sub_FFF087F4 (0xFFF087F4).  With KIND_SEQ the line starts
+Assumptions : With KIND_SEQ the line starts
               with the 2-digit counter, which is then incremented.
 ***********************************************************/
 void brom_logFormat(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d)
@@ -172,7 +161,6 @@ void brom_logFormat(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d)
 Description : Log a numbered error record "NN: code arg".
 Input       : code, arg
 Output      : None
-Assumptions : was sub_FFF0887A (0xFFF0887A).
 ***********************************************************/
 void brom_logError(kal_uint32 code, kal_uint32 arg)
 {
@@ -185,7 +173,6 @@ Description : Wait for the ready bit of 0xA01C0000.  Every 100 us without
               it, set the request bit again and log the register.
 Input       : us -- time limit in microseconds
 Output      : 1 when ready, 0 on timeout
-Assumptions : was sub_FFF08890 (0xFFF08890).
 ***********************************************************/
 kal_uint32 brom_waitHwReady(kal_uint32 us)
 {
@@ -221,7 +208,6 @@ Description : Read the boot configuration after waiting up to 1000 us for
               the ready bit (logs BROM_ERR_BOOTCFG_WAIT if it never came).
 Input       : raw_ptr -- receives the raw field
 Output      : as brom_getBootCfg
-Assumptions : was sub_FFF088F4 (0xFFF088F4).
 ***********************************************************/
 kal_uint32 brom_getBootCfgChecked(kal_uint32 *raw_ptr)
 {
@@ -244,7 +230,6 @@ void brom_logHang(void)
 Description : Send the collected log over the transport and empty it.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF08918 (0xFFF08918).
 ***********************************************************/
 void brom_logFlush(void)
 {
@@ -258,7 +243,6 @@ void brom_logFlush(void)
 Description : Append a zero-terminated string to the log.
 Input       : text
 Output      : None
-Assumptions : was sub_FFF08930 (0xFFF08930).
 ***********************************************************/
 void brom_logPuts(const kal_char *text)
 {
@@ -275,7 +259,6 @@ void brom_logPuts(const kal_char *text)
 Description : Log a record with tag 'F'.
 Input       : a, b, c
 Output      : None
-Assumptions : was sub_FFF08940 (0xFFF08940).
 ***********************************************************/
 void brom_logF(kal_uint32 a, kal_uint32 b, kal_uint32 c)
 {
@@ -288,7 +271,6 @@ void brom_logF(kal_uint32 a, kal_uint32 b, kal_uint32 c)
 Description : Log a tagged record with a third value in brackets.
 Input       : a, b, c, d, tag
 Output      : None
-Assumptions : was sub_FFF08956 (0xFFF08956).
 ***********************************************************/
 void brom_logTagged3(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d, kal_char tag)
 {
@@ -301,7 +283,6 @@ void brom_logTagged3(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d, kal
 Description : Log a tagged record.
 Input       : a, b, c, tag
 Output      : None
-Assumptions : was sub_FFF0896C (0xFFF0896C).
 ***********************************************************/
 void brom_logTagged(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_char tag)
 {

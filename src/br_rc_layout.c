@@ -12,13 +12,6 @@
  * ------------
  *   RC data: layout check.
  *
- * Source:
- * -------
- *   ROM 0xFFF05DBC .. 0xFFF05E03, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -48,7 +41,6 @@ Description : RC layout check: section 11 lists 1..4 digests, and the
 Input       : hdr, sec11
 Output      : 0, BROM_IMG_ERR_HEADER, BROM_RC_ERR_NO_SEC11 / _COUNT /
               _SPACE
-Assumptions : was sub_FFF05DBC (0xFFF05DBC).
 ***********************************************************/
 kal_uint32 brom_rcCheckLayout(const kal_uint8 *hdr, const kal_uint8 *sec11)
 {

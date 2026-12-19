@@ -12,13 +12,6 @@
  * ------------
  *   GFH: block check.
  *
- * Source:
- * -------
- *   ROM 0xFFF09BC8 .. 0xFFF09C0B, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -33,7 +26,7 @@ Description : Check the block count fields of an authentication record.
 Input       : img -- must be non-NULL; auth
 Output      : 0, 0x8005, 0x8107 (no record), 0x8108 (count +0x30 not
               1..10), 0x8109 (count below +0x2C or +0x2C zero)
-Assumptions : was sub_FFF09BC8 (0xFFF09BC8).  Only checked when flag 0x1
+Assumptions : Only checked when flag 0x1
               at +0x28 is set.
 ***********************************************************/
 kal_uint32 brom_imgCheckBlocks(const kal_uint8 *img, const kal_uint8 *auth)

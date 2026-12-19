@@ -12,13 +12,6 @@
  * ------------
  *   USB controller clock on/off and PHY hook.
  *
- * Source:
- * -------
- *   ROM 0xFFF04370 .. 0xFFF04387, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -32,7 +25,7 @@
 Description : Gate the USB clock off.
 Input       : unused
 Output      : None
-Assumptions : was sub_FFF04370 (0xFFF04370).  Register meaning [guess].
+Assumptions : Register meaning [guess].
 ***********************************************************/
 void usbhw_clockOff(kal_uint32 unused)
 {
@@ -43,7 +36,7 @@ void usbhw_clockOff(kal_uint32 unused)
 Description : Gate the USB clock on.
 Input       : unused
 Output      : None
-Assumptions : was sub_FFF04378 (0xFFF04378).  Register meaning [guess].
+Assumptions : Register meaning [guess].
 ***********************************************************/
 void usbhw_clockOn(kal_uint32 unused)
 {
@@ -54,7 +47,6 @@ void usbhw_clockOn(kal_uint32 unused)
 Description : PHY hook (empty in the ROM).
 Input       : on
 Output      : None
-Assumptions : was nullsub_9 (0xFFF04382).
 ***********************************************************/
 void usbhw_phyHook(kal_uint32 on)
 {

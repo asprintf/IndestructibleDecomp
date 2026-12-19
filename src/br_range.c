@@ -12,13 +12,6 @@
  * ------------
  *   Memory range overlap checks (see br_range.h).
  *
- * Source:
- * -------
- *   ROM 0xFFF08160 .. 0xFFF082AF, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_range.h"
@@ -75,7 +68,7 @@ Description : Does [addr, addr + len) overlap one of the ranges?
 Input       : addr, len, ranges, count
 Output      : BROM_RANGE_FREE, _PARTIAL or _INSIDE for the first range hit;
               BROM_RANGE_ERR_EMPTY / _ERR_WRAP for a bad request
-Assumptions : was sub_FFF08160 (0xFFF08160).  "Inside" also covers a request
+Assumptions : "Inside" also covers a request
               that spans a whole range.
 ***********************************************************/
 kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *ranges, kal_uint32 count)
@@ -150,7 +143,6 @@ kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *
 Description : brom_rangeCheck over every group whose mask matches.
 Input       : addr, len, groups, count, mask
 Output      : BROM_RANGE_FREE, or the first other result
-Assumptions : was sub_FFF081D4 (0xFFF081D4).
 ***********************************************************/
 kal_uint32 brom_rangeCheckGroups(kal_uint32 addr, kal_uint32 len, const brom_range_group_t *groups,
                                  kal_uint32 count, kal_uint32 mask)
@@ -180,7 +172,6 @@ Description : SRAM set-up before the boot: clear the "RESV" area unless
               the fixed memory range table.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF08208 (0xFFF08208).
 ***********************************************************/
 void brom_sramInit(void)
 {
@@ -197,7 +188,6 @@ void brom_sramInit(void)
 Description : Check against the fixed groups, then the extra range.
 Input       : addr, len, mask
 Output      : as brom_rangeCheckGroups
-Assumptions : was sub_FFF08234 (0xFFF08234).
 ***********************************************************/
 kal_uint32 brom_rangeCheckAll(kal_uint32 addr, kal_uint32 len, kal_uint32 mask)
 {
@@ -217,7 +207,6 @@ kal_uint32 brom_rangeCheckAll(kal_uint32 addr, kal_uint32 len, kal_uint32 mask)
 Description : Add [start, start + len) to the extra group (one slot).
 Input       : start, len
 Output      : None; ignored when the slot is taken
-Assumptions : was sub_FFF08274 (0xFFF08274).
 ***********************************************************/
 void brom_rangeAddExtra(kal_uint32 start, kal_uint32 len)
 {

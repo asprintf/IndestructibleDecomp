@@ -14,11 +14,6 @@
 ;   byte-match check tests/match_asm_rvct.sh.  src/bl_regioninit.S is the
 ;   primary source and the one documented in detail; keep both in step.
 ;
-; Source:
-; -------
-;   ROM 0xFFF0B3AC .. 0xFFF0B41F (code and literal pool)
-;   Behaviour: [dump], byte-identical (tests/match_asm_rvct.sh)
-;
 ;============================================================================
 ;****************************************************************************
 

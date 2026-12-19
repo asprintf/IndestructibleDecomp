@@ -12,13 +12,6 @@
  * ------------
  *   The inner loops of the RSA engine: big-number and Montgomery multiplication.
  *
- * Source:
- * -------
- *   ROM 0xFFF077B0 .. 0xFFF07A67, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -29,7 +22,7 @@ Description : out = a * b, schoolbook, right-aligned in out (cleared
               first; out->len should be a->len + b->len).
 Input       : a, b, out
 Output      : None
-Assumptions : was sub_FFF077B0 (0xFFF077B0), ARM code in the ROM.
+Assumptions : ARM code in the ROM.
               Zero limbs of b are skipped.
 ***********************************************************/
 void brom_bnMul(const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out)
@@ -69,7 +62,7 @@ Description : Montgomery multiplication: out = a * b / R mod N
               (n = N->len limbs, R = 2^(16 n)).
 Input       : eng (modulus set), a, b, out
 Output      : None
-Assumptions : was sub_FFF0786C (0xFFF0786C), ARM code in the ROM.
+Assumptions : ARM code in the ROM.
               One final subtraction; if the result is still above N the
               ROM stops in an endless loop.
 ***********************************************************/

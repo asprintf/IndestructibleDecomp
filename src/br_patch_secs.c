@@ -12,13 +12,6 @@
  * ------------
  *   Patch image: check of its section descriptor.
  *
- * Source:
- * -------
- *   ROM 0xFFF05AAC .. 0xFFF05AEF, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -47,7 +40,6 @@ Description : Patch image sections: the descriptor (type 10) must give
               must hold exactly that many bytes.
 Input       : desc, marks
 Output      : 0, or BROM_PATCH_ERR_DESC .. BROM_PATCH_ERR_SIZE
-Assumptions : was sub_FFF05AAC (0xFFF05AAC).
 ***********************************************************/
 kal_uint32 brom_patchCheckSecs(const brom_patch_desc_t *desc, const kal_uint8 *marks)
 {

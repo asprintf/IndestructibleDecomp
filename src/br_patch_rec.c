@@ -12,13 +12,6 @@
  * ------------
  *   Patch image: record check.
  *
- * Source:
- * -------
- *   ROM 0xFFF05D34 .. 0xFFF05DBB, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -50,7 +43,7 @@ Description : Check the loaded kind-9 record (the patch image), if
               range on success.  The record ends in state 4.
 Input       : None
 Output      : 0, 0x1020 (record not loaded) or brom_patchCheck's result
-Assumptions : was sub_FFF05D34 (0xFFF05D34).  Time stamp 0x16 + 2 *
+Assumptions : Time stamp 0x16 + 2 *
               record number.  Called first by brom_imgVerifyAll.
 ***********************************************************/
 kal_uint32 brom_patchRecCheck(void)

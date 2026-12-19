@@ -15,14 +15,6 @@
  *   (0xA0240800, command byte first), the controller sends OUTL bytes and
  *   receives INL bytes behind them.
  *
- * Source:
- * -------
- *   ROM 0xFFF00AA8 .. 0xFFF00E53, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends; the pool at 0xFFF00E22
- *       ends it, br_sd_flash_spi_nand_pins.c follows)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -41,7 +33,6 @@
 Description : Descriptor init: publish the context, clear it, power on.
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF00AB8 (0xFFF00AB8).
 ***********************************************************/
 kal_uint32 snand_init(void)
 {
@@ -56,7 +47,6 @@ kal_uint32 snand_init(void)
 Description : Descriptor deinit: power off.
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF00AD6 (0xFFF00AD6).
 ***********************************************************/
 kal_uint32 snand_deinit(void)
 {
@@ -68,7 +58,6 @@ Description : Device type of the used layout entries: 9 or 10, all the
               same; 9 when no entry names one.
 Input       : brlyt, type (out)
 Output      : 0, SNAND_ERR_DEV_TYPE or SNAND_ERR_DEV_MIX
-Assumptions : was sub_FFF00AE0 (0xFFF00AE0).
 ***********************************************************/
 kal_uint32 snand_brlytType(const kal_uint8 *brlyt, kal_uint8 *type)
 {
@@ -113,7 +102,6 @@ Description : Descriptor header read: probe, then the device record (512
               remap table (device type 10) and one more sector.
 Input       : blk (header block, see br_header_block.h), cb (may be 0)
 Output      : 0 or SNAND_ERR_*; the last read status goes to 0x70004540
-Assumptions : was sub_FFF00B32 (0xFFF00B32).
 ***********************************************************/
 kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
 {
@@ -226,7 +214,6 @@ Description : First page of the next good block after the one holding
               `page`, before the block holding `end` (rounded up).
 Input       : page, end, next (out)
 Output      : 0 or SNAND_ERR_NO_BLOCK
-Assumptions : was sub_FFF00CC8 (0xFFF00CC8).
 ***********************************************************/
 kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next)
 {
@@ -270,7 +257,6 @@ Description : Descriptor image lookup: read the image header from the
               address and length.
 Input       : idx, rec
 Output      : status (< 0xFF ok); the read status goes to 0x70004540
-Assumptions : was sub_FFF00D26 (0xFFF00D26).
 ***********************************************************/
 kal_uint32 snand_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
@@ -323,7 +309,6 @@ Description : Descriptor load: read the image into its load address,
               moving to the next good block whenever a bad one is met.
 Input       : idx, rec, cb (may be 0)
 Output      : status (< 0xFF ok); the read status goes to 0x70004540
-Assumptions : was sub_FFF00D9C (0xFFF00D9C).
 ***********************************************************/
 kal_uint32 snand_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
 {

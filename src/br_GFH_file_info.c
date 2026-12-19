@@ -13,13 +13,6 @@
  *   GFH checks: the FILE_INFO section, the image layout against the
  *   load limits, and the block, certificate and AGBD sections.
  *
- * Source:
- * -------
- *   ROM 0xFFF09A9C .. 0xFFF09B67, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [hint]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -35,7 +28,6 @@ Description : Check the first section: "MMM", type 0, name "FILE_INFO",
 Input       : img
 Output      : 0, 0x8005 (header), 0x8006 (size +0x28 is 0, above 1 MiB or
               above +0x20), 0x8007 (+0x20 is 0 or above 0x80000000)
-Assumptions : was sub_FFF09A9C (0xFFF09A9C).
 ***********************************************************/
 kal_uint32 brom_imgCheckFileInfo(const kal_uint8 *img)
 {
@@ -73,7 +65,7 @@ kal_uint32 brom_imgCheckFileInfo(const kal_uint8 *img)
 Description : Check the layout fields of the FILE_INFO section.
 Input       : img
 Output      : 0 or 0x8008/0x8009/0x800A (or a header error)
-Assumptions : was sub_FFF09AF0 (0xFFF09AF0).  +0x24 must be -1 or not
+Assumptions : +0x24 must be -1 or not
               below +0x20; with the byte at +0x1B set, +0x2C must be
               non-zero and leave room for +0x28 below +0x20 (without it,
               +0x2C must be 0); a non-zero +0x30 must be at least +0x28

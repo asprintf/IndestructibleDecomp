@@ -18,13 +18,6 @@
  *   controller at 0xA0140000 sends READ ID and reports idle; a command
  *   list sender and two status readers are linked but not used.
  *
- * Source:
- * -------
- *   ROM 0xFFF02F44 .. 0xFFF030AB, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -41,7 +34,6 @@
 Description : Descriptor init: power on.
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF02F44 (0xFFF02F44).
 ***********************************************************/
 kal_uint32 sfnor_init(void)
 {
@@ -52,7 +44,6 @@ kal_uint32 sfnor_init(void)
 Description : Descriptor deinit: wait for idle, restore the pins.
 Input       : None
 Output      : 0, or SFNOR_ERR_DEINIT (wait status in 0x70004540)
-Assumptions : was sub_FFF02F4E (0xFFF02F4E).
 ***********************************************************/
 kal_uint32 sfnor_deinit(void)
 {
@@ -72,7 +63,6 @@ Description : Descriptor map switch: 0 opens the flash window at address
               0, anything else closes it.
 Input       : off
 Output      : None
-Assumptions : was sub_FFF02F68 (0xFFF02F68).
 ***********************************************************/
 void sfnor_map(kal_uint32 off)
 {
@@ -90,7 +80,7 @@ Description : Descriptor header read: "SF_BOOT" header, boot layout and
               (if the layout reaches past it) the sector at 3 * step.
 Input       : blk (header block, see br_header_block.h), cb (may be 0)
 Output      : 0 or SFNOR_ERR_*
-Assumptions : was sub_FFF02F7A (0xFFF02F7A).  Reads flash offsets as
+Assumptions : Reads flash offsets as
               addresses (window at 0).
 ***********************************************************/
 kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
@@ -157,7 +147,6 @@ Description : Descriptor image lookup: check the image header at the
               partition offset and take the load address and length.
 Input       : idx, rec
 Output      : status (< 0xFF ok)
-Assumptions : was sub_FFF0303C (0xFFF0303C).
 ***********************************************************/
 kal_uint32 sfnor_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
@@ -182,7 +171,6 @@ kal_uint32 sfnor_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
 Description : Descriptor load: copy the image from the partition offset.
 Input       : idx, rec, cb (may be 0)
 Output      : 0
-Assumptions : was sub_FFF03068 (0xFFF03068).
 ***********************************************************/
 kal_uint32 sfnor_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
 {

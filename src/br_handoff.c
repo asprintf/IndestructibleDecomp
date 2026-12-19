@@ -12,13 +12,6 @@
  * ------------
  *   Hand-over tables for the next stage and the device context.
  *
- * Source:
- * -------
- *   ROM 0xFFF0AA20 .. 0xFFF0AA93, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "bl_time_stamp_util.h"
@@ -44,7 +37,7 @@ Description : Store the active boot device context in the hand-over block
               (+0x8D4, 0x70002914).
 Input       : ctx
 Output      : None
-Assumptions : was sub_FFF0AA24 (0xFFF0AA24).  The SPI-NAND driver passes
+Assumptions : The SPI-NAND driver passes
               its device context.
 ***********************************************************/
 void brom_bdevSetCtx(void *ctx)
@@ -61,7 +54,7 @@ Description : Put the addresses of three ROM tables into the hand-over
               block, and the index of the boot device's entry.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0AA30 (0xFFF0AA30).  Block +0x8DC = 0xFFF0BBCC,
+Assumptions : Block +0x8DC = 0xFFF0BBCC,
               +0x8E0 = 0xFFF0BD94, +0x8F0 = 0xFFF0BE34 (pairs, ended by
               a first word of 10).  For the pair whose first word is the
               first byte of *0x700064D4, +0x8EC gets the index of its

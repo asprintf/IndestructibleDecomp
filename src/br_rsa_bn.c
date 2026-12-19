@@ -12,13 +12,6 @@
  * ------------
  *   RSA engine: big-number helpers, division, modular exponentiation.
  *
- * Source:
- * -------
- *   ROM 0xFFF06FB8 .. 0xFFF077AF, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include <stddef.h>
@@ -42,7 +35,6 @@ extern const kal_uint16 g_brom_rsa_one;           /* 0xFFF0BC30 */
 Description : Copy n limbs.
 Input       : dst, src, n
 Output      : None
-Assumptions : was sub_FFF06FB8 (0xFFF06FB8).
 ***********************************************************/
 void brom_bnCopy(kal_uint16 *dst, const kal_uint16 *src, kal_uint32 n)
 {
@@ -55,7 +47,7 @@ void brom_bnCopy(kal_uint16 *dst, const kal_uint16 *src, kal_uint32 n)
 Description : Test one bit, counted from the least significant end.
 Input       : a, bit -- 0 or more (brom_rsaExp counts up from 0)
 Output      : non-zero if set (the bit's value within its limb)
-Assumptions : was sub_FFF06FC8 (0xFFF06FC8).  bit / 16 rounds toward
+Assumptions : bit / 16 rounds toward
               zero.  A negative bit would shift by 32 or more, which the
               ROM's register shift turns into 0 (not valid C, never
               passed).
@@ -77,7 +69,7 @@ kal_uint32 brom_bnBit(const brom_bn_t *a, kal_int32 bit)
 Description : Number of significant bits.
 Input       : a
 Output      : bit length, 0 for zero
-Assumptions : was sub_FFF06FF4 (0xFFF06FF4).  The top limb's length is
+Assumptions : The top limb's length is
               found by bisection over 1..16.
 ***********************************************************/
 kal_int32 brom_bnBitLen(const brom_bn_t *a)
@@ -128,7 +120,6 @@ kal_int32 brom_bnBitLen(const brom_bn_t *a)
 Description : Fill n limbs with a value.
 Input       : dst, v, n
 Output      : None
-Assumptions : was sub_FFF07042 (0xFFF07042).
 ***********************************************************/
 void brom_bnFill(kal_uint16 *dst, kal_uint16 v, kal_uint32 n)
 {
@@ -141,7 +132,6 @@ void brom_bnFill(kal_uint16 *dst, kal_uint16 v, kal_uint32 n)
 Description : Compare two n-limb numbers.
 Input       : a, b, n
 Output      : 1, 0 or -1
-Assumptions : was sub_FFF0704E (0xFFF0704E).
 ***********************************************************/
 kal_int32 brom_bnCmpN(const kal_uint16 *a, const kal_uint16 *b, kal_int32 n)
 {
@@ -164,7 +154,7 @@ kal_int32 brom_bnCmpN(const kal_uint16 *a, const kal_uint16 *b, kal_int32 n)
 Description : out = a - b over n limbs (the final borrow is dropped).
 Input       : a, n, b, out (may equal a)
 Output      : None
-Assumptions : was sub_FFF07076 (0xFFF07076).  A borrow into a zero limb
+Assumptions : A borrow into a zero limb
               turns it into 0xFFFF and keeps the borrow.
 ***********************************************************/
 void brom_bnSubN(const kal_uint16 *a, kal_int32 n, const kal_uint16 *b, kal_uint16 *out)
@@ -203,7 +193,6 @@ void brom_bnSubN(const kal_uint16 *a, kal_int32 n, const kal_uint16 *b, kal_uint
 Description : out (n + 1 limbs) = a (n limbs) * q.
 Input       : a, n, q, out
 Output      : None
-Assumptions : was sub_FFF070B6 (0xFFF070B6).
 ***********************************************************/
 void brom_bnMulLimb(const kal_uint16 *a, kal_int32 n, kal_uint32 q, kal_uint16 *out)
 {
@@ -222,7 +211,6 @@ void brom_bnMulLimb(const kal_uint16 *a, kal_int32 n, kal_uint32 q, kal_uint16 *
 Description : out = a + b over n limbs (the final carry is dropped).
 Input       : a, n, b, out
 Output      : None
-Assumptions : was sub_FFF070D6 (0xFFF070D6).
 ***********************************************************/
 void brom_bnAddN(const kal_uint16 *a, kal_int32 n, const kal_uint16 *b, kal_uint16 *out)
 {
@@ -243,7 +231,7 @@ Description : One quotient digit of the long division: find q with
               by the difference.
 Input       : eng, win, q
 Output      : None
-Assumptions : was sub_FFF070F4 (0xFFF070F4).  q is bisected between
+Assumptions : q is bisected between
               top2 / (Ntop + 1) and (top2 + 1) / Ntop + 2 (at most
               0x10000).  Returns without storing when no digit fits.
 ***********************************************************/
@@ -349,7 +337,6 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
 Description : Number of limbs left after dropping leading zero limbs.
 Input       : a
 Output      : significant length
-Assumptions : was sub_FFF07296 (0xFFF07296).
 ***********************************************************/
 kal_int32 brom_bnSigLen(const brom_bn_t *a)
 {
@@ -370,7 +357,6 @@ kal_int32 brom_bnSigLen(const brom_bn_t *a)
 Description : Compare two numbers of any length.
 Input       : a, b
 Output      : 1, 0 or -1
-Assumptions : was sub_FFF072AE (0xFFF072AE).
 ***********************************************************/
 kal_int32 brom_bnCmp(const brom_bn_t *a, const brom_bn_t *b)
 {
@@ -408,7 +394,7 @@ Description : Long division by the modulus set with brom_rsaSetMod:
               buffers (cleared first).
 Input       : eng, x, quot, rem
 Output      : None
-Assumptions : was sub_FFF07308 (0xFFF07308).  The dividend is copied
+Assumptions : The dividend is copied
               into rem_buf and the window slides along it one limb per
               digit.
 ***********************************************************/
@@ -483,7 +469,7 @@ Description : out = x^e mod N, right-to-left binary method in
               Montgomery form.
 Input       : eng (modulus set), x, e, out (len >= N->len)
 Output      : None
-Assumptions : was sub_FFF07430 (0xFFF07430).  base = x R mod N and
+Assumptions : base = x R mod N and
               acc = R mod N are found by long division; the result is
               taken out of Montgomery form by a multiplication with 1.
 ***********************************************************/
@@ -550,7 +536,7 @@ Description : Set the modulus: remember its significant length and the
               front) as the only entry of the multiples table.
 Input       : eng, mod, n0inv
 Output      : None
-Assumptions : was sub_FFF0752E (0xFFF0752E).  Nothing is redone when the
+Assumptions : Nothing is redone when the
               length and the stored copy match.  The modulus pointer is
               stored in any case.
 ***********************************************************/
@@ -602,7 +588,7 @@ Description : Run the job: every block of the input through x^e mod N.
               Blocks are done from the last to the first.
 Input       : eng, job, out
 Output      : BROM_RSA_EXP_* code
-Assumptions : was sub_FFF075BE (0xFFF075BE).  busy is decremented on
+Assumptions : busy is decremented on
               every exit, also when the engine was busy.
 ***********************************************************/
 kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
@@ -731,7 +717,6 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
 Description : Reset the engine's counters and buffers.
 Input       : eng
 Output      : None
-Assumptions : was sub_FFF07770 (0xFFF07770).
 ***********************************************************/
 void brom_rsaEngInit(brom_rsa_eng_t *eng)
 {

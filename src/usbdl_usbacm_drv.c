@@ -14,13 +14,6 @@
  *   class requests), data interface (bulk IN/OUT) and an optional
  *   second bulk pair ("ACM VIRTUALCOM") used in mode 1.
  *
- * Source:
- * -------
- *   ROM 0xFFF04960 .. 0xFFF04DF7, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -39,7 +32,6 @@ Description : Convert CDC line coding to the UART form.
 Input       : src -- dwDTERate, bCharFormat, bParityType, bDataBits
               dst -- rate, data bits, stop (format + 1), parity
 Output      : None
-Assumptions : was sub_FFF04960 (0xFFF04960).
 ***********************************************************/
 void usbacm_lineCodingToUart(const kal_uint8 *src, kal_uint8 *dst)
 {
@@ -52,7 +44,6 @@ void usbacm_lineCodingToUart(const kal_uint8 *src, kal_uint8 *dst)
 Description : Data stage of SET_LINE_CODING.
 Input       : xfer -- unused
 Output      : None
-Assumptions : was sub_FFF04974 (0xFFF04974).
 ***********************************************************/
 void usbacm_setLineCodingDone(usbd_xfer_t *xfer)
 {
@@ -72,7 +63,7 @@ void usbacm_setLineCodingDone(usbd_xfer_t *xfer)
 Description : CDC class requests of the communication interface.
 Input       : xfer, setup
 Output      : None
-Assumptions : was sub_FFF049A8 (0xFFF049A8).  SET_LINE_CODING (0x20),
+Assumptions : SET_LINE_CODING (0x20),
               GET_LINE_CODING (0x21), SET_CONTROL_LINE_STATE (0x22) and
               SEND_BREAK (0x23) are accepted; any other request hangs.
 ***********************************************************/
@@ -121,7 +112,7 @@ Description : Create the communication interface and its interrupt IN
               endpoint.
 Input       : name
 Output      : None
-Assumptions : was sub_FFF04A00 (0xFFF04A00).  The union and call
+Assumptions : The union and call
               management descriptors name the data interface (1 in
               mode 1, else g_usbacm.data_ifnum as it is at this time).
 ***********************************************************/
@@ -203,7 +194,6 @@ void usbacm_commInit(const kal_char *name)
 Description : Enable the communication interface.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04AF6 (0xFFF04AF6).
 ***********************************************************/
 void usbacm_commEnable(void)
 {
@@ -213,7 +203,6 @@ void usbacm_commEnable(void)
 Description : Unused hook of the communication interface (empty).
 Input       : None
 Output      : None
-Assumptions : was nullsub_19 (0xFFF04B02).
 ***********************************************************/
 void usbacm_commHook(void)
 {
@@ -222,7 +211,6 @@ void usbacm_commHook(void)
 Description : Bus reset: select the data OUT endpoint, drop rx data.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04B04 (0xFFF04B04).
 ***********************************************************/
 void usbacm_dataRxReset(void)
 {
@@ -233,7 +221,6 @@ void usbacm_dataRxReset(void)
 Description : RX interrupt: take a packet when the buffer is empty.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04B16 (0xFFF04B16).
 ***********************************************************/
 void usbacm_dataRx(void)
 {
@@ -251,7 +238,6 @@ void usbacm_dataRx(void)
 Description : Bus reset: select the data IN endpoint, drop tx data.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04B48 (0xFFF04B48).
 ***********************************************************/
 void usbacm_dataTxReset(void)
 {
@@ -262,7 +248,6 @@ void usbacm_dataTxReset(void)
 Description : TX interrupt: the last packet was sent.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04B5A (0xFFF04B5A).
 ***********************************************************/
 void usbacm_dataTxDone(void)
 {
@@ -272,7 +257,6 @@ void usbacm_dataTxDone(void)
 Description : Create the data interface with a bulk IN/OUT pair.
 Input       : name
 Output      : None
-Assumptions : was sub_FFF04B64 (0xFFF04B64).
 ***********************************************************/
 void usbacm_dataInit(const kal_char *name)
 {
@@ -346,7 +330,6 @@ void usbacm_dataInit(const kal_char *name)
 Description : Enable the data endpoints (mode 0 only).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04C42 (0xFFF04C42).
 ***********************************************************/
 void usbacm_dataEnable(void)
 {
@@ -362,7 +345,6 @@ void usbacm_dataEnable(void)
 Description : Unused hook of the data interface (empty).
 Input       : None
 Output      : None
-Assumptions : was nullsub_18 (0xFFF04C7E).
 ***********************************************************/
 void usbacm_dataHook(void)
 {
@@ -371,7 +353,6 @@ void usbacm_dataHook(void)
 Description : Bus reset: select the second OUT endpoint.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04C80 (0xFFF04C80).
 ***********************************************************/
 void usbacm_vcomRxReset(void)
 {
@@ -382,7 +363,6 @@ void usbacm_vcomRxReset(void)
 Description : Bus reset: select the second IN endpoint.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04C92 (0xFFF04C92).
 ***********************************************************/
 void usbacm_vcomTxReset(void)
 {
@@ -393,7 +373,7 @@ void usbacm_vcomTxReset(void)
 Description : Create the second bulk interface (vendor class).
 Input       : name
 Output      : None
-Assumptions : was sub_FFF04CA4 (0xFFF04CA4).  The reset callbacks go to
+Assumptions : The reset callbacks go to
               g_usbacm.data_in / data_out (ROM behaviour).
 ***********************************************************/
 void usbacm_vcomInit(const kal_char *name)
@@ -459,7 +439,6 @@ void usbacm_vcomInit(const kal_char *name)
 Description : Enable the second bulk pair.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04DA0 (0xFFF04DA0).
 ***********************************************************/
 void usbacm_vcomEnable(void)
 {
@@ -472,7 +451,6 @@ void usbacm_vcomEnable(void)
 Description : Unused hook of the second bulk interface (empty).
 Input       : None
 Output      : None
-Assumptions : was nullsub_20 (0xFFF04DD2).
 ***********************************************************/
 void usbacm_vcomHook(void)
 {
@@ -481,7 +459,6 @@ void usbacm_vcomHook(void)
 Description : Forget the selected endpoints.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04DD4 (0xFFF04DD4).
 ***********************************************************/
 void usbacm_clearPtrs(void)
 {
@@ -494,7 +471,6 @@ void usbacm_clearPtrs(void)
 Description : Same as usbacm_clearPtrs (second copy in the ROM).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04DE4 (0xFFF04DE4).
 ***********************************************************/
 void usbacm_clearPtrs2(void)
 {

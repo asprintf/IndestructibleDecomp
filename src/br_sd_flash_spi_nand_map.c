@@ -13,12 +13,6 @@
  *   SPI-NAND BMT remap table helpers (split from br_sd_flash_spi_nand_bmt.c
  *   at the ROM literal pool boundary 0xFFF009FA..0xFFF00A03).
  *
- * Source:
- * -------
- *   ROM 0xFFF00A04 .. 0xFFF00AA7
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -32,7 +26,7 @@
 Description : Install the remap table (block -> physical block).
 Input       : count, table
 Output      : None
-Assumptions : was sub_FFF00A04 (0xFFF00A04).  Ignored if either is 0.
+Assumptions : Ignored if either is 0.
 ***********************************************************/
 void snand_setBmt(kal_uint32 count, kal_uint32 *table)
 {
@@ -49,7 +43,6 @@ void snand_setBmt(kal_uint32 count, kal_uint32 *table)
 Description : Drop the remap table.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF00A22 (0xFFF00A22).
 ***********************************************************/
 void snand_clearBmt(void)
 {
@@ -62,7 +55,6 @@ void snand_clearBmt(void)
 Description : Translate a page through the remap table.
 Input       : page, phys (out)
 Output      : 0, or SNAND_ERR_REMAP when the block is past the table
-Assumptions : was sub_FFF00A34 (0xFFF00A34).
 ***********************************************************/
 kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)
 {

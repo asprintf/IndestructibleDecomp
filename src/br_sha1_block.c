@@ -12,13 +12,6 @@
  * ------------
  *   The SHA-1 compression function (80 rounds over one 64-byte block).
  *
- * Source:
- * -------
- *   ROM 0xFFF07C4C .. 0xFFF07E4B, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -31,7 +24,7 @@ Description : Compress one block: expand block[] into the 80-word
               schedule (clearing block[]), run the 80 rounds, add into h[].
 Input       : ctx
 Output      : None
-Assumptions : was sub_FFF07C4C (0xFFF07C4C), ARM code in the ROM.
+Assumptions : ARM code in the ROM.
               Both indices end as 0.
 ***********************************************************/
 void brom_sha1Block(brom_sha1_ctx_t *ctx)

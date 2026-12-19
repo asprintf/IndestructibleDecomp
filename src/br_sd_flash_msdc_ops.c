@@ -13,13 +13,6 @@
  *   SD/eMMC operations table entries (g_msdc_ops): card init, read, power off,
  *   tuning and pin set-up.
  *
- * Source:
- * -------
- *   ROM 0xFFF01A18 .. 0xFFF01CD7, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -91,7 +84,6 @@ Description : Initialise the controller and the card (ops table entry 0).
 Input       : ctx, delay (ms wait), ms (stored), req (its retry flag)
 Output      : 0, a card status, or MSDC_ERR_RETRY_CRC for a CRC error
               during a retry
-Assumptions : was sub_FFF01A18 (0xFFF01A18).
 ***********************************************************/
 kal_uint32 msdc_cardInit(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms, msdc_req_t *req)
 {
@@ -113,7 +105,6 @@ Description : Read req->len bytes from card address req->addr (ops table
               else is read sector by sector through ctx->buf.
 Input       : ctx, req, delay (ms wait), ms (stored for aligned reads)
 Output      : 0, a card status, MSDC_ERR_SHORT, or MSDC_ERR_RETRY_CRC
-Assumptions : was sub_FFF01A46 (0xFFF01A46).
 ***********************************************************/
 kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_uint32 ms)
 {
@@ -185,7 +176,6 @@ Description : Switch the card off (ops table entry 2): only the context
 Input       : ctx, delay (ms wait), ms (unused; the ops-table shape of
               msdc_cardInit, the caller passes 2000)
 Output      : 0
-Assumptions : was sub_FFF01B08 (0xFFF01B08).
 ***********************************************************/
 kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms)
 {
@@ -202,7 +192,7 @@ Description : Clock tuning (ops table entry 3): switch an SD 1.10 card to
               fastest on until a status check and test reads pass.
 Input       : ctx
 Output      : 0, MSDC_ERR_CLOCK, or the last failure
-Assumptions : was sub_FFF01B20 (0xFFF01B20).  The loop variables live in
+Assumptions : The loop variables live in
               the context.  When the card has no SCR spec bit and no clock
               passes, the ROM returns a register it never set.
 ***********************************************************/
@@ -268,7 +258,6 @@ Description : Pins on (ops table entry 4): pad defaults, save the pin
               set-up, switch the pins to the card and power the slot.
 Input       : ctx
 Output      : None
-Assumptions : was sub_FFF01C18 (0xFFF01C18).
 ***********************************************************/
 void msdc_pinsOn(msdc_ctx_t *ctx)
 {
@@ -287,7 +276,6 @@ Description : Pins off (ops table entry 5): power the slot down and restore
               what msdc_pinsOn saved.
 Input       : ctx
 Output      : None
-Assumptions : was sub_FFF01C66 (0xFFF01C66).
 ***********************************************************/
 void msdc_pinsOff(msdc_ctx_t *ctx)
 {

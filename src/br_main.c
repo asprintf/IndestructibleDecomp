@@ -14,13 +14,6 @@
  *   time-stamp hand-over, log transport, then the boot logic.  Also the
  *   switch of the serial flash window at address 0 (src/sfnor.c).
  *
- * Source:
- * -------
- *   ROM 0xFFF08148 .. 0xFFF0815F, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_regs.h"
@@ -35,7 +28,7 @@
 Description : C entry point called from the reset code.
 Input       : None
 Output      : None; in practice never returns
-Assumptions : was sub_FFF08148 (0xFFF08148).  Sequence: gate, time-stamp
+Assumptions : Sequence: gate, time-stamp
               hand-over, select the UART as transport (mode 0), run the
               boot logic.
 ***********************************************************/

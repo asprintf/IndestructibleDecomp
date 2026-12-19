@@ -18,13 +18,6 @@
  *   image itself.  A CRC error (status 4 or 18) makes the boot start again
  *   with the "retry" flag set, which halves the data clock.
  *
- * Source:
- * -------
- *   ROM 0xFFF016D0 .. 0xFFF01A17, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -65,7 +58,7 @@ Description : Descriptor init: clear the context and the request, power
               the slot and initialise the card.
 Input       : None
 Output      : 0, MSDC_ERR_INIT, or MSDC_RETRY after a CRC error
-Assumptions : was sub_FFF016D0 (0xFFF016D0).  The card status goes to
+Assumptions : The card status goes to
               g_brom_bdev_detail.
 ***********************************************************/
 kal_uint32 msdc_init(void)
@@ -102,7 +95,6 @@ kal_uint32 msdc_init(void)
 Description : Descriptor deinit: switch the card off and restore the pins.
 Input       : None
 Output      : 0 or MSDC_ERR_INIT
-Assumptions : was sub_FFF01752 (0xFFF01752).
 ***********************************************************/
 kal_uint32 msdc_deinit(void)
 {
@@ -125,7 +117,7 @@ Description : Descriptor header read: "MSDC_BOOT" header, boot layout,
               and the sector at 3 x step when the layout reaches past it.
 Input       : blk (header block, br_header_block.h), cb (progress, may be 0)
 Output      : 0, MSDC_ERR_HDR_READ .. MSDC_ERR_EXT_READ, or MSDC_RETRY
-Assumptions : was sub_FFF0178C (0xFFF0178C).  Word 0 of the block gets the
+Assumptions : Word 0 of the block gets the
               card address of the boot area.
 ***********************************************************/
 kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
@@ -233,7 +225,6 @@ Description : Descriptor image lookup: read the first 56 bytes of the
 Input       : idx (unused), rec (image record)
 Output      : 0, an image-header status (>= 0xFF), MSDC_ERR_IMG_READ or
               MSDC_RETRY
-Assumptions : was sub_FFF018EC (0xFFF018EC).
 ***********************************************************/
 kal_uint32 msdc_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
@@ -280,7 +271,6 @@ kal_uint32 msdc_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
 Description : Descriptor load: read the image to its load address.
 Input       : idx (passed to cb), rec (image record), cb (may be 0)
 Output      : 0, MSDC_ERR_LOAD or MSDC_RETRY
-Assumptions : was sub_FFF01964 (0xFFF01964).
 ***********************************************************/
 kal_uint32 msdc_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
 {

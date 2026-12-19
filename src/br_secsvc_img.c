@@ -13,12 +13,6 @@
  *   Image verification and hardware cipher services (split from br_secsvc.c
  *   at the ROM object alignment boundary 0xFFF06C1A..0xFFF06C1B).
  *
- * Source:
- * -------
- *   ROM 0xFFF06C1C .. 0xFFF06E63
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_clib.h"
@@ -50,7 +44,7 @@ static const brom_pk_desc_t brom_noPk = { 0, 0, 0, 0, 0 };
 Description : Size check: is n at least 0xE60?
 Input       : n; need -- receives 0xE60 when n is too small (may be NULL)
 Output      : 0 or 0x6028
-Assumptions : was sub_FFF06C1C (0xFFF06C1C).  Service table entry 2.
+Assumptions : Service table entry 2.
 ***********************************************************/
 kal_uint32 brom_secNeedWorkC(kal_uint32 n, kal_uint32 *need)
 {
@@ -71,7 +65,7 @@ Description : Build an image verification request {img, flags, 0, no
               key}; brom_imgvReqInit1 with flags BROM_IMGV_PK.
 Input       : req, img, flags
 Output      : None
-Assumptions : was sub_FFF06C34 (0xFFF06C34), was sub_FFF06C40
+Assumptions : was sub_FFF06C40
               (0xFFF06C40).  The callers fill in the key afterwards.
 ***********************************************************/
 void brom_imgvReqInit(brom_imgv_req_t *req, const kal_uint8 *img, kal_uint32 flags)
@@ -95,7 +89,7 @@ Input       : h, work, req, opt
 Output      : status of the header checks, BROM_SVC_ERR_*,
               BROM_IMG_ERR_LAYOUT (signature too short), or the result of
               brom_sigVerify
-Assumptions : was sub_FFF06C44 (0xFFF06C44).  Service table entry 3.
+Assumptions : Service table entry 3.
               Header bytes: +27 signature type, +0x20 image length,
               +0x2C signature length.  [dump]
 ***********************************************************/
@@ -253,7 +247,7 @@ Description : En/decrypt a buffer in place with the block cipher and
               hardware keys (flags 0x33), after the key ladder.
 Input       : h, work, req; encrypt
 Output      : see brom_cipherJob, or BROM_SVC_ERR_ARG without req
-Assumptions : was sub_FFF06DC6 (0xFFF06DC6).  Reached only by the tail
+Assumptions : Reached only by the tail
               branches of brom_hwDecrypt / brom_hwEncrypt.  The ops get
               the address of req->opt.
 ***********************************************************/
@@ -293,7 +287,7 @@ kal_uint32 brom_hwCipher(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req, 
 Description : brom_hwCipher, decrypt / encrypt.
 Input       : h, work, req
 Output      : see brom_hwCipher
-Assumptions : was sub_FFF06E50 (0xFFF06E50), was sub_FFF06E54
+Assumptions : was sub_FFF06E54
               (0xFFF06E54).  Service table entries 4 and 5.
 ***********************************************************/
 kal_uint32 brom_hwDecrypt(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req)

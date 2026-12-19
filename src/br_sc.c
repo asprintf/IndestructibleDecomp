@@ -12,13 +12,6 @@
  * ------------
  *   Read-only security configuration bits (0xA01C0060, 0xA01C0130).
  *
- * Source:
- * -------
- *   ROM 0xFFF065E0 .. 0xFFF0669B, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -42,7 +35,6 @@
 Description : Constant 0.
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF065E0 (0xFFF065E0).
 ***********************************************************/
 kal_uint32 brom_secZero(void)
 {
@@ -53,10 +45,6 @@ Description : Configuration bits.  Each returns one bit (or field) of
               BROM_SECCFG_A / BROM_SECCFG_B.
 Input       : None
 Output      : the bit, 0 or 1 (brom_scKeyIdxA: 0..3, brom_scField9: 0..31)
-Assumptions : was sub_FFF065E4 (0xFFF065E4), was sub_FFF065EE (0xFFF065EE),
-              was sub_FFF065F8 (0xFFF065F8), was sub_FFF06602 (0xFFF06602),
-              was sub_FFF0660C (0xFFF0660C), was sub_FFF06616 (0xFFF06616),
-              was sub_FFF06622 (0xFFF06622), was sub_FFF0662E (0xFFF0662E).
 ***********************************************************/
 kal_uint32 brom_scBit5(void)     { return (DRV_Reg32(BROM_SECCFG_A) >> 5) & 1; }
 kal_uint32 brom_scSbc(void)      { return (DRV_Reg32(BROM_SECCFG_A) >> 1) & 1; }
@@ -70,7 +58,7 @@ kal_uint32 brom_scKeyIdxB(void)  { return (DRV_Reg32(BROM_SECCFG_B) >> 7) & 1; }
 Description : Constant 1.
 Input       : None
 Output      : 1
-Assumptions : was sub_FFF0663A (0xFFF0663A).  Probably a compile-time
+Assumptions : Probably a compile-time
               switch turned into a function.  [guess]
 ***********************************************************/
 kal_uint32 brom_scOne(void)
@@ -82,7 +70,6 @@ Description : 1 when brom_scOne says so (always), else bit 6 of
               BROM_SECCFG_A.
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0663E (0xFFF0663E).
 ***********************************************************/
 kal_uint32 brom_scBit6(void)
 {
@@ -99,9 +86,7 @@ Description : More configuration bits: field 9..13 and bit 0 of
               BROM_SECCFG_B is clear", and bit 9 of BROM_SECCFG_B.
 Input       : None
 Output      : the bit, 0 or 1 (brom_scField9: 0..31)
-Assumptions : was sub_FFF06656 (0xFFF06656), was sub_FFF06660 (0xFFF06660),
-              was sub_FFF0666A (0xFFF0666A), was sub_FFF06676 (0xFFF06676),
-              was sub_FFF0668A (0xFFF0668A).  brom_scBit0 sets hand-over
+              brom_scBit0 sets hand-over
               flag 8; brom_scB6Clear keeps brom_clockUp / brom_clockDown
               from touching the clock.  [dump]
 ***********************************************************/

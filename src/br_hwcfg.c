@@ -14,13 +14,6 @@
  *   memory protection wrappers off (see br_mpu.c); the boot configuration
  *   field at 0xA0110000 is checked by the boot prelude.
  *
- * Source:
- * -------
- *   ROM 0xFFF0A940 .. 0xFFF0A9EB, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_regs.h"
@@ -32,7 +25,6 @@
 Description : Set the request bit (bit 2) of 0xA01C0000.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0A940 (0xFFF0A940).
 ***********************************************************/
 void brom_hwCfgRequest(void)
 {
@@ -42,7 +34,6 @@ void brom_hwCfgRequest(void)
 Description : Ready bit (bit 0) of 0xA01C0000.
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A94C (0xFFF0A94C).
 ***********************************************************/
 kal_uint32 brom_hwCfgReady(void)
 {
@@ -52,7 +43,6 @@ kal_uint32 brom_hwCfgReady(void)
 Description : Bit 5 of 0xA01C0020.
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A956 (0xFFF0A956).
 ***********************************************************/
 kal_uint32 brom_hwCfgBit5(void)
 {
@@ -63,7 +53,6 @@ Description : Bit 8 of 0xA01C0020: when set, the SD card is not tried as a
               boot device (brom_bdevMask).
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A960 (0xFFF0A960).
 ***********************************************************/
 kal_uint32 brom_hwCfg20Bit8(void)
 {
@@ -74,7 +63,6 @@ Description : Bit 9 of 0xA01C0020.  The SD boot device picks its ACMD41
               loop with it (src/br_sd_flash_msdc.c, msdc_opCond).
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A96A (0xFFF0A96A).
 ***********************************************************/
 kal_uint32 brom_hwCfgBit9(void)
 {
@@ -85,7 +73,6 @@ Description : Bit 6 of 0xA01C0020: when set, the SPI-NAND is not tried as
               a boot device (brom_bdevMask).
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A974 (0xFFF0A974).
 ***********************************************************/
 kal_uint32 brom_hwCfg20Bit6(void)
 {
@@ -95,7 +82,7 @@ kal_uint32 brom_hwCfg20Bit6(void)
 Description : Bit 0 of 0xA01C0120.
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A97E (0xFFF0A97E).  No caller in the ROM (not
+Assumptions : No caller in the ROM (not
               in IDA's function list either; found between its neighbours).
 ***********************************************************/
 kal_uint32 brom_hwCfg120Bit0(void)
@@ -106,7 +93,7 @@ kal_uint32 brom_hwCfg120Bit0(void)
 Description : 1 when bit 2 of 0xA01C0020 is clear.
 Input       : None
 Output      : 1 or 0
-Assumptions : was sub_FFF0A988 (0xFFF0A988).  When it returns 1,
+Assumptions : When it returns 1,
               usbdl_initState drops the "cable" detection source.
 ***********************************************************/
 kal_uint32 brom_hwCfg20Bit2Clear(void)
@@ -119,7 +106,6 @@ kal_uint32 brom_hwCfg20Bit2Clear(void)
 Description : Bit 3 of 0xA01C0020.
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A99A (0xFFF0A99A).
 ***********************************************************/
 kal_uint32 brom_hwCfg20Bit3(void)
 {
@@ -129,7 +115,6 @@ kal_uint32 brom_hwCfg20Bit3(void)
 Description : Low half-word of 0xA01C0030.
 Input       : None
 Output      : 0 .. 0xFFFF
-Assumptions : was sub_FFF0A9A4 (0xFFF0A9A4).
 ***********************************************************/
 kal_uint32 brom_hwCfg30Lo16(void)
 {
@@ -139,7 +124,6 @@ kal_uint32 brom_hwCfg30Lo16(void)
 Description : Low half-word of 0xA01C0038.
 Input       : None
 Output      : 0 .. 0xFFFF
-Assumptions : was sub_FFF0A9AE (0xFFF0A9AE).
 ***********************************************************/
 kal_uint32 brom_hwCfg38Lo16(void)
 {
@@ -149,7 +133,7 @@ kal_uint32 brom_hwCfg38Lo16(void)
 Description : Copy the two words at 0xA01C0140 into out[0..1].
 Input       : out
 Output      : None
-Assumptions : was sub_FFF0A9B8 (0xFFF0A9B8).  No direct caller in the ROM.
+Assumptions : No direct caller in the ROM.
 ***********************************************************/
 void brom_hwCfgRead140(kal_uint32 *out)
 {
@@ -164,7 +148,7 @@ void brom_hwCfgRead140(kal_uint32 *out)
 Description : Bit 7 of the configuration register 0xA01C0120.
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A9D0 (0xFFF0A9D0).  When 1, every protection
+Assumptions : When 1, every protection
               wrapper in br_mpu.c returns without doing anything.
 ***********************************************************/
 kal_uint32 brom_hwCfgBit7(void)
@@ -175,7 +159,7 @@ kal_uint32 brom_hwCfgBit7(void)
 Description : Bit 8 of the configuration register 0xA01C0120.
 Input       : None
 Output      : 0 or 1
-Assumptions : was sub_FFF0A9DA (0xFFF0A9DA).  Callers at 0xFFF09F6C and
+Assumptions : Callers at 0xFFF09F6C and
               0xFFF0A580, not analysed yet.
 ***********************************************************/
 kal_uint32 brom_hwCfgBit8(void)

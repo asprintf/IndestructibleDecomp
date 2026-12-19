@@ -18,13 +18,6 @@
  *   ladder, a plain hash job, image verification driven by the image
  *   header, and the cipher with hardware keys.
  *
- * Source:
- * -------
- *   ROM 0xFFF067D0 .. 0xFFF06E63, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -55,7 +48,6 @@
 Description : Size check: is n at least 0xE60 (work area A)?
 Input       : n; need (may be NULL)
 Output      : 0, or 0x6029
-Assumptions : was sub_FFF067D0 (0xFFF067D0).
 ***********************************************************/
 kal_uint32 brom_secNeedWorkA(kal_uint32 n, kal_uint32 *need)
 {
@@ -82,7 +74,7 @@ Input       : h -- handle (callbacks may be 0); work -- engine work area;
               destination when BROM_SIG_COPY_DIGEST is set
 Output      : status: the last op's result (below 0xFF) on success, an op
               error, or BROM_SVC_ERR_*
-Assumptions : was sub_FFF067E8 (0xFFF067E8).  The release callback is
+Assumptions : The release callback is
               called for both steps on every exit, also before the
               argument blocks it receives were filled (they then hold
               stack garbage, as in the ROM).
@@ -271,7 +263,7 @@ done:
 Description : Verify a signature (brom_sigVerifyEx with hash_only 0).
 Input       : h, work, job, opt
 Output      : see brom_sigVerifyEx
-Assumptions : was sub_FFF069D6 (0xFFF069D6).  Service table entry 7.
+Assumptions : Service table entry 7.
 ***********************************************************/
 kal_uint32 brom_sigVerify(brom_sec_handle_t *h, void *work, const brom_sig_job_t *job, kal_uint8 *opt)
 {
@@ -287,7 +279,7 @@ Input       : h, work, job; encrypt -- non-zero: the encrypt op, zero:
               decrypt; opt -- passed to every op
 Output      : the finish op's result, or the first failing result, or
               BROM_SVC_ERR_ARG / BROM_SVC_ERR_NO_PART
-Assumptions : was sub_FFF069E8 (0xFFF069E8).  The ladder output stays in
+Assumptions : The ladder output stays in
               a local buffer: its effect is whatever the engine keeps.
               [guess] key derivation in the cipher hardware.
 ***********************************************************/
@@ -401,7 +393,7 @@ done:
 Description : Cipher job, decrypt / encrypt.
 Input       : h, work, job, opt
 Output      : see brom_cipherJob
-Assumptions : was sub_FFF06B42 (0xFFF06B42), was sub_FFF06B54
+Assumptions : was sub_FFF06B54
               (0xFFF06B54).  Service table entries 8 and 9.
 ***********************************************************/
 kal_uint32 brom_cipherDecrypt(brom_sec_handle_t *h, void *work, brom_cipher_job_t *job, kal_uint8 *opt)
@@ -419,7 +411,7 @@ Description : Cipher job without the ladder: copies the argument block
 Input       : h, work, req; encrypt; opt -- not used (the wrappers pass
               their caller's)
 Output      : see brom_cipherJob
-Assumptions : was sub_FFF06B6C (0xFFF06B6C).  The rest of the local job
+Assumptions : The rest of the local job
               is left unset (never read with ladder_on clear).
 ***********************************************************/
 kal_uint32 brom_cipherPlain(brom_sec_handle_t *h, void *work, const brom_cipher_req_t *req, kal_uint32 encrypt,
@@ -443,7 +435,7 @@ kal_uint32 brom_cipherPlain(brom_sec_handle_t *h, void *work, const brom_cipher_
 Description : brom_cipherPlain, decrypt / encrypt.
 Input       : h, work, req, opt (not used)
 Output      : see brom_cipherJob
-Assumptions : was sub_FFF06BB2 (0xFFF06BB2), was sub_FFF06BC4
+Assumptions : was sub_FFF06BC4
               (0xFFF06BC4).  Service table entries 10 and 11.
 ***********************************************************/
 kal_uint32 brom_cipherPlainDec(brom_sec_handle_t *h, void *work, const brom_cipher_req_t *req, kal_uint8 *opt)
@@ -460,7 +452,7 @@ Description : Hash a buffer: clear the 32-byte digest, then start, run
               and finish the job's hash descriptor.
 Input       : h, work, job, digest, opt
 Output      : the finish op's result, or the first failing result
-Assumptions : was sub_FFF06BD6 (0xFFF06BD6).  Service table entry 12.
+Assumptions : Service table entry 12.
               Unlike brom_sigVerifyEx, a failing run is not finished.
 ***********************************************************/
 kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job, kal_uint8 *digest, kal_uint8 *opt)

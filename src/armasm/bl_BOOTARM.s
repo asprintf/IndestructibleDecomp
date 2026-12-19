@@ -14,11 +14,6 @@
 ;   check tests/match_asm_rvct.sh.  src/bl_BOOTARM.S is the primary source and
 ;   the one documented in detail; keep both in step.
 ;
-; Source:
-; -------
-;   ROM 0xFFF00000..0xFFF0013F
-;   Behaviour: [dump], byte-identical (tests/match_asm_rvct.sh)
-;
 ;============================================================================
 ;****************************************************************************
 

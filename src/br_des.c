@@ -16,13 +16,6 @@
  *   lengths 7, 14, 21) widened to 8 bytes.  Triple DES is a [guess].  The
  *   cleanup and the encrypt/decrypt wrappers are in src/br_sec.c.
  *
- * Source:
- * -------
- *   ROM 0xFFF07E4C .. 0xFFF080DF, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -68,7 +61,7 @@ Description : Widen a 7-byte key part to 8 bytes: the 7 bytes and a
               zero byte, bytes 3-6.
 Input       : part, out (8 bytes)
 Output      : None
-Assumptions : was sub_FFF07E4C (0xFFF07E4C).  8 bytes are copied first
+Assumptions : 8 bytes are copied first
               (one past the part).  brom_secZero2() is always 0 in this
               ROM.
 ***********************************************************/
@@ -93,7 +86,6 @@ Description : Load the three keys from 3 x 7 bytes, or clear the key
               registers when keys is NULL.
 Input       : keys
 Output      : None
-Assumptions : was sub_FFF07E7E (0xFFF07E7E).
 ***********************************************************/
 void brom_desSetKeys(const kal_uint8 *keys)
 {
@@ -124,7 +116,7 @@ Description : Run the engine over the job's buffer, block by block.
 Input       : ctx (48-byte key area), arg, encrypt (direction bit),
               opts (bit 1: no chaining)
 Output      : 0
-Assumptions : was sub_FFF07EBA (0xFFF07EBA).  For decrypt the mode
+Assumptions : For decrypt the mode
               register is read and written back unchanged.  The busy
               wait has no timeout.
 ***********************************************************/
@@ -184,7 +176,7 @@ Description : Descriptor op 1: check the job, switch the engine on, set
               the IV.
 Input       : ctx (48-byte key area), arg, opts
 Output      : 0 or a BROM_DES_ERR_* code
-Assumptions : was sub_FFF07F58 (0xFFF07F58).  The first argument is not
+Assumptions : The first argument is not
               used.  Flag 2 set: the engine is already on and ctx is kept.
 ***********************************************************/
 kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
@@ -283,7 +275,7 @@ Description : Clean up after a crypto operation, as the flags at +16 of
               `cfg` ask.
 Input       : a -- unused; ctx -- 48-byte area; cfg
 Output      : 0
-Assumptions : was sub_FFF0806E (0xFFF0806E).  0x10: write 2 to
+Assumptions : 0x10: write 2 to
               0xA01100C0; 0x20: brom_desSetKeys(0) and clear both halves of
               ctx; flag 0x40 clear: brom_secEngineKick(0) and clear ctx.
 ***********************************************************/
@@ -317,7 +309,7 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 Description : brom_desRun(a, b, c, 1, *d).
 Input       : a, b, c, d
 Output      : its result
-Assumptions : was sub_FFF080B4 (0xFFF080B4).  Direction 1 [guess:
+Assumptions : Direction 1 [guess:
               encrypt].
 ***********************************************************/
 kal_uint32 brom_secCallEnc(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d)
@@ -328,7 +320,6 @@ kal_uint32 brom_secCallEnc(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_u
 Description : brom_desRun(a, b, c, 0, *d).
 Input       : a, b, c, d
 Output      : its result
-Assumptions : was sub_FFF080C6 (0xFFF080C6).
 ***********************************************************/
 kal_uint32 brom_secCallDec(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d)
 {

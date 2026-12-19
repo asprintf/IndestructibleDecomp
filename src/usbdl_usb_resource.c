@@ -13,13 +13,6 @@
  *   USB device core: descriptor tables, EP0 state machine and the standard
  *   requests, interface registration.
  *
- * Source:
- * -------
- *   ROM 0xFFF04388 .. 0xFFF0462B, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -44,7 +37,6 @@ Description : Register an interface (at most 3).
 Input       : name, init, enable, unused -- a hook the ROM passes but
               does not store
 Output      : None
-Assumptions : was sub_FFF04388 (0xFFF04388).
 ***********************************************************/
 void usbd_addInterface(const kal_char *name, usbd_init_fn init, usbd_fn enable, usbd_fn unused)
 {
@@ -58,7 +50,6 @@ void usbd_addInterface(const kal_char *name, usbd_init_fn init, usbd_fn enable, 
 Description : Device class and default product id.
 Input       : cls, sub, proto, pid
 Output      : None
-Assumptions : was sub_FFF043A6 (0xFFF043A6).
 ***********************************************************/
 void usbd_setDevClass(kal_uint32 cls, kal_uint32 sub, kal_uint32 proto, kal_uint32 pid)
 {
@@ -72,7 +63,6 @@ void usbd_setDevClass(kal_uint32 cls, kal_uint32 sub, kal_uint32 proto, kal_uint
 Description : Forget the registered interfaces.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF043BA (0xFFF043BA).
 ***********************************************************/
 void usbd_clearInterfaces(void)
 {
@@ -82,7 +72,6 @@ void usbd_clearInterfaces(void)
 Description : Clear the "class set" flag.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF043C2 (0xFFF043C2).
 ***********************************************************/
 void usbd_clearDevClass(void)
 {
@@ -92,7 +81,6 @@ void usbd_clearDevClass(void)
 Description : Allocate the interrupt IN endpoint (always number 3).
 Input       : num -- receives the endpoint number
 Output      : the record
-Assumptions : was sub_FFF043CC (0xFFF043CC).
 ***********************************************************/
 usbd_ep_t *usbd_allocIntrEp(kal_uint8 *num)
 {
@@ -104,7 +92,6 @@ usbd_ep_t *usbd_allocIntrEp(kal_uint8 *num)
 Description : Allocate the next bulk IN endpoint (numbered from 1).
 Input       : num -- receives the endpoint number
 Output      : the record
-Assumptions : was sub_FFF043E6 (0xFFF043E6).
 ***********************************************************/
 usbd_ep_t *usbd_allocInEp(kal_uint8 *num)
 {
@@ -116,7 +103,6 @@ usbd_ep_t *usbd_allocInEp(kal_uint8 *num)
 Description : Allocate the next bulk OUT endpoint (numbered from 1).
 Input       : num -- receives the endpoint number
 Output      : the record
-Assumptions : was sub_FFF04402 (0xFFF04402).
 ***********************************************************/
 usbd_ep_t *usbd_allocOutEp(kal_uint8 *num)
 {
@@ -128,7 +114,6 @@ usbd_ep_t *usbd_allocOutEp(kal_uint8 *num)
 Description : Allocate the next interface (numbered from 0).
 Input       : num -- receives the interface number
 Output      : the record
-Assumptions : was sub_FFF0441E (0xFFF0441E).
 ***********************************************************/
 usbd_iface_t *usbd_allocIface(kal_uint8 *num)
 {
@@ -140,7 +125,6 @@ usbd_iface_t *usbd_allocIface(kal_uint8 *num)
 Description : Add a string descriptor.
 Input       : desc
 Output      : its index
-Assumptions : was sub_FFF0443C (0xFFF0443C).
 ***********************************************************/
 kal_uint8 usbd_addString(const kal_uint8 *desc)
 {
@@ -155,7 +139,6 @@ Description : Concatenate configuration, interface and endpoint
               descriptors into the configuration buffer.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04464 (0xFFF04464).
 ***********************************************************/
 void usbd_buildConfDesc(kal_uint32 unused)
 {
@@ -183,7 +166,6 @@ void usbd_buildConfDesc(kal_uint32 unused)
 Description : Reset the interface, endpoint and string counts.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF044E2 (0xFFF044E2).
 ***********************************************************/
 void usbd_clearCounts(void)
 {
@@ -198,7 +180,7 @@ Description : Run the interface init functions and fill in the device
               and configuration descriptors.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF044EC (0xFFF044EC).  Device ids: from
+Assumptions : Device ids: from
               usbdl_getDeviceIds when it reports some, else fixed values
               in mode 1, else from the ROM device data.
 ***********************************************************/
@@ -277,7 +259,6 @@ void usbd_buildDescriptors(void)
 Description : Call the enable function of every registered interface.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF045EA (0xFFF045EA).
 ***********************************************************/
 void usbd_enableInterfaces(void)
 {

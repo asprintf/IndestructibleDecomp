@@ -12,13 +12,6 @@
  * ------------
  *   Accessors of the boot image information block (0x70006554).
  *
- * Source:
- * -------
- *   ROM 0xFFF0A638 .. 0xFFF0A81B, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_bootimg.h"
@@ -45,7 +38,6 @@
 Description : Status of the image descriptor.
 Input       : None
 Output      : its 16-bit status, or BROM_BOOTIMG_NO_DESC (0x1007) without one
-Assumptions : was sub_FFF0A638 (0xFFF0A638).
 ***********************************************************/
 kal_uint32 brom_bootImgStatus(void)
 {
@@ -62,7 +54,6 @@ kal_uint32 brom_bootImgStatus(void)
 Description : Record of a given type, if the image is valid.
 Input       : type -- 0, 2, 7 or 8
 Output      : the record pointer, or 0 (other type, or status >= 0xFF)
-Assumptions : was sub_FFF0A648 (0xFFF0A648).
 ***********************************************************/
 void *brom_bootImgRecord(kal_uint32 type)
 {
@@ -89,7 +80,6 @@ void *brom_bootImgRecord(kal_uint32 type)
 Description : Store the four record pointers.
 Input       : rec0, rec2, rec7, rec8
 Output      : None
-Assumptions : was sub_FFF0A67E (0xFFF0A67E).
 ***********************************************************/
 void brom_bootImgSetRecords(void *rec0, void *rec2, void *rec7, void *rec8)
 {
@@ -103,7 +93,6 @@ Description : Entry address of the loaded image (type 0 record).
 Input       : entry_ptr -- receives load address + entry offset
 Output      : 0 on success, otherwise brom_bootImgStatus() (entry_ptr is
               left unchanged)
-Assumptions : was sub_FFF0A68C (0xFFF0A68C).
 ***********************************************************/
 kal_uint32 brom_bootImgEntry(kal_uint32 *entry_ptr)
 {
@@ -127,7 +116,7 @@ Description : Before a download agent runs, once: rebuild the image
               every other loaded image with 0x42.
 Input       : None
 Output      : 0x1016
-Assumptions : was sub_FFF0A6B0 (0xFFF0A6B0).  A record counts as loaded
+Assumptions : A record counts as loaded
               when its state byte (+13) is 3 or more; a scrubbed record
               gets status 0x1009 (+14).  The boot image records are
               cleared afterwards.
@@ -183,7 +172,6 @@ Description : Clear the hand-over block and set up the eight records:
               record i points to layout entry i, status 0xFF.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0A728 (0xFFF0A728).
 ***********************************************************/
 void brom_bdevResetRecords(void)
 {
@@ -208,7 +196,6 @@ Description : Clear the boot device state except the kept device and
               callbacks, then reset the records.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0A762 (0xFFF0A762).
 ***********************************************************/
 void brom_bdevResetState(void)
 {
@@ -222,7 +209,7 @@ void brom_bdevResetState(void)
 Description : Empty.
 Input       : None
 Output      : None
-Assumptions : was nullsub_14 (0xFFF0A788).  Called by brom_bdevInit.
+Assumptions : Called by brom_bdevInit.
 ***********************************************************/
 void brom_nullsub_A788(void)
 {
@@ -234,7 +221,7 @@ Description : Raise the clock for the checks: unless brom_scB6Clear or
               logged.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0A78A (0xFFF0A78A).  [guess] that entry 4 sets
+Assumptions : [guess] that entry 4 sets
               the clock.
 ***********************************************************/
 void brom_clockUp(void)
@@ -256,7 +243,6 @@ Description : Undo brom_clockUp: brom_uartReinit(0) when entry 3 says
               the clock is up (and not brom_scB6Clear).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0A7B2 (0xFFF0A7B2).
 ***********************************************************/
 void brom_clockDown(void)
 {
@@ -269,7 +255,7 @@ void brom_clockDown(void)
 Description : Is an EPP_PARAM block present in the hand-over block?
 Input       : out -- receives its address or NULL (may itself be NULL)
 Output      : 1 or 0
-Assumptions : was sub_FFF0A7CC (0xFFF0A7CC).  Bit 3 of
+Assumptions : Bit 3 of
               GET_TARGET_CONFIG.
 ***********************************************************/
 kal_uint32 brom_eppParamPresent(const kal_uint8 **out)
@@ -298,7 +284,6 @@ kal_uint32 brom_eppParamPresent(const kal_uint8 **out)
 Description : Status of the second descriptor.
 Input       : None
 Output      : its 16-bit status, or 0 without one
-Assumptions : was sub_FFF0A7F6 (0xFFF0A7F6).
 ***********************************************************/
 kal_uint32 brom_bootImgStatus2(void)
 {

@@ -13,13 +13,6 @@
  *   USB download: device information and string tables in ROM data, and two
  *   empty hooks.
  *
- * Source:
- * -------
- *   ROM 0xFFF037FC .. 0xFFF03813, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -39,7 +32,7 @@
 Description : ROM device data (vendor id, ...).
 Input       : None
 Output      : 0xFFF0B484
-Assumptions : was sub_FFF037FC (0xFFF037FC).  Entry 0 of the table at
+Assumptions : Entry 0 of the table at
               0xFFF0B47C.
 ***********************************************************/
 const void *usbdl_getDevInfo(void)
@@ -50,7 +43,7 @@ const void *usbdl_getDevInfo(void)
 Description : ROM string table (product id, string descriptors).
 Input       : None
 Output      : 0xFFF0B498
-Assumptions : was sub_FFF03800 (0xFFF03800).  Entry 1 of the table at
+Assumptions : Entry 1 of the table at
               0xFFF0B47C.  IDA also listed its last two instructions
               (0xFFF03802) as a function; nothing points there.
 ***********************************************************/
@@ -62,7 +55,6 @@ const void *usbdl_getStrTable(void)
 Description : The table of the two ROM data getters.
 Input       : None
 Output      : 0xFFF0B47C
-Assumptions : was sub_FFF03806 (0xFFF03806).
 ***********************************************************/
 const usbdl_info_fn *usbdl_getInfoFns(void)
 {
@@ -72,7 +64,6 @@ const usbdl_info_fn *usbdl_getInfoFns(void)
 Description : Hook before powering up (empty).
 Input       : None
 Output      : None
-Assumptions : was nullsub_6 (0xFFF0380C).
 ***********************************************************/
 void usbdl_hookUp(void)
 {
@@ -81,7 +72,6 @@ void usbdl_hookUp(void)
 Description : Hook after powering down (empty).
 Input       : None
 Output      : None
-Assumptions : was nullsub_7 (0xFFF0380E).
 ***********************************************************/
 void usbdl_hookDown(void)
 {

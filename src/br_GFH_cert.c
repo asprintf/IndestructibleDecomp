@@ -12,13 +12,6 @@
  * ------------
  *   GFH: certificate image check.
  *
- * Source:
- * -------
- *   ROM 0xFFF09C0C .. 0xFFF09C47, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -32,7 +25,6 @@
 Description : Check the "SCTL" "CERT" signature of a section.
 Input       : img, cert
 Output      : 0, 0x8005, 0x8104 (no section), 0x8105 (bad signature)
-Assumptions : was sub_FFF09C0C (0xFFF09C0C).
 ***********************************************************/
 kal_uint32 brom_imgCheckCert(const kal_uint8 *img, const kal_uint8 *cert)
 {

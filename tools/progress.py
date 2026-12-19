@@ -40,10 +40,32 @@ class GitRef:
         r = self._git("ls-tree", "--name-only", self.ref, prefix + "/")
         return sorted(l for l in r.stdout.splitlines() if l.endswith(suffix))
 
-def addrs(text):
-    """Addresses a source file claims to reconstruct: `was <name> (0xFFFxxxxx)` in a
-    function header, or an `Original IDA functions covered: 0x... 0x...` line (assembly)."""
+DEF = re.compile(r"^[A-Za-z_][^;{}()\n:]*?\b(\w+)\s*\([^;{}/]*\)\s*\{", re.M)
+ASM_LABEL = re.compile(r"^([A-Za-z_]\w*):", re.M)
+_DEFAULT_NAMES = None
+
+def _load_default_names():
+    global _DEFAULT_NAMES
+    if _DEFAULT_NAMES is None:
+        p = ROOT / "decomp/names.tsv"
+        if p.is_file():
+            with open(p) as f:
+                _DEFAULT_NAMES = {r["name"]: int(r["addr"], 16)
+                                  for r in csv.DictReader(f, delimiter="\t")}
+        else:
+            _DEFAULT_NAMES = {}
+    return _DEFAULT_NAMES
+
+def addrs(text, by_name=None):
+    """Addresses a source file claims to reconstruct: function names present in
+    decomp/names.tsv, legacy `was <name> (0xFFFxxxxx)` tags, or an `Original IDA
+    functions covered: 0x...` line (assembly)."""
+    if by_name is None:
+        by_name = _load_default_names()
     found = {int(m, 16) for m in re.findall(r"\bwas\s+\w+\s+\(0x(FFF[0-9A-Fa-f]{5})\)", text, re.I)}
+    if by_name:
+        found |= {by_name[m.group(1)] for m in DEF.finditer(text) if m.group(1) in by_name}
+        found |= {by_name[m.group(1)] for m in ASM_LABEL.finditer(text) if m.group(1) in by_name}
     for line in re.findall(r"covered:[^\n]*", text):
         found |= {int(m, 16) for m in re.findall(r"0x(FFF[0-9A-Fa-f]{5})", line, re.I)}
     return found
@@ -60,12 +82,13 @@ def measure(src):
     if tsv:
         for r in csv.DictReader(io.StringIO(tsv), delimiter="\t"):
             named[int(r["addr"], 16)] = (r["name"], r["evidence"])
+    by_name = {name: addr for addr, (name, _) in named.items()}
     recon = set()
-    for f in src.list("src", ".c") + src.list("src", ".S"): recon |= addrs(src.text(f))
+    for f in src.list("src", ".c") + src.list("src", ".S"): recon |= addrs(src.text(f), by_name)
     tests = src.text("tests/difftest.py")
     tested = {0xFFF00000 + int(m, 16) for m in re.findall(r"ROM_BASE \+ 0x([0-9A-Fa-f]+)", tests)}
     for f in src.list("src", ".S"):                  # assembly is checked byte-for-byte
-        tested |= addrs(src.text(f))                  # by tests/match_asm.sh
+        tested |= addrs(src.text(f), by_name)         # by tests/match_asm.sh
     status = {}
     for a in funcs:
         status[a] = ("tested" if a in tested and a in recon else
@@ -83,7 +106,7 @@ def measure(src):
             if r.get("status") in ("match", "library"):
                 matched.add(int(a, 16))
     for f in src.list("src", ".S"):
-        matched |= addrs(src.text(f))
+        matched |= addrs(src.text(f), by_name)
     matched = {a for a in matched if status.get(a) in ("tested", "reconstructed")}
     counts["matched"] = len(matched)
     counts["bytes"]["matched"] = sum(sizes[a] for a in matched)

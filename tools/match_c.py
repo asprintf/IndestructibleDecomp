@@ -4,8 +4,8 @@
 usage: tools/match_c.py path/to/brom.bin [--write] [-v] [NAME ...]
 
 Compiles src/*.c with ADS 1.2 exactly as tools/build.py does, then compares every function
-that names its ROM address (`was <name> (0xFFFxxxxx)` in its header comment) with the ROM:
-same instruction set, same instructions.  Link-dependent fields are compared by meaning:
+listed in decomp/names.tsv with the ROM: same instruction set, same instructions.
+Link-dependent fields are compared by meaning:
   - BL/BLX: the called function's name (a ROM `bx pc` entry stub counts as the function after it)
   - literal loads: the loaded word, or the name of the function / ROM data it points to
   - ADR: only the register (where its data lands depends on the layout)
@@ -21,7 +21,7 @@ which tools/match_lib.py checks byte for byte (they are reported as "library").
 
 Needs ADS 1.2 (see tools/build.py); without it the check is skipped (exit 0).
 """
-import argparse, difflib, json, re, struct, sys, tempfile
+import argparse, csv, difflib, json, re, struct, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,30 +34,18 @@ ROM_DATA = {0xFFF0BE58: "g_brom_bdev_slot"}
 # data objects the C declares extern and the link places at their addresses (gen_rom_syms.py)
 DATA_SYMS = {l.split("\t")[1]: int(l.split("\t")[0], 16)
              for l in list(open(ROOT / "decomp/data_syms.tsv"))[1:] if l.strip()}
+# function name -> ROM address, read from decomp/names.tsv (not from C comments)
+with open(ROOT / "decomp/names.tsv") as _f:
+    FUNC_ADDRS = {r["name"]: int(r["addr"], 16) for r in csv.DictReader(_f, delimiter="\t")}
 STUB = b"\x78\x47\xc0\x46"                 # bx pc; nop: Thumb entry of an ARM routine
 DEF = re.compile(r"^[A-Za-z_][^;{}()\n:]*?\b(\w+)\s*\([^;{}/]*\)\s*\{", re.M)
-BLOCK = re.compile(r"/\*{10,}.*?\*/", re.S)
-WAS = re.compile(r"\bwas\s+\w+\s+\(0x(FFF[0-9A-Fa-f]{5})\)", re.I)
 
 
 def c_functions(path):
-    """[(name, rom_addr)] for functions whose header comment names a ROM address.  A header that
-    names several addresses covers that many definitions after it, in order."""
+    """[(name, rom_addr)] for functions defined in path and listed in decomp/names.tsv."""
     text = path.read_text()
-    blocks = list(BLOCK.finditer(text))
-    out = []
-    for k, b in enumerate(blocks):
-        addrs = [int(x, 16) for x in WAS.findall(b.group(0))]
-        if not addrs:
-            continue
-        end = blocks[k + 1].start() if k + 1 < len(blocks) else len(text)
-        defs = [m.group(1) for m in DEF.finditer(text, b.end(), end)]
-        if len(defs) == len(addrs) or len(addrs) == 1:
-            out += list(zip(defs, addrs))
-        else:
-            print("match_c: %s: header naming %d addresses is followed by %d functions: skipped"
-                  % (path.name, len(addrs), len(defs)), file=sys.stderr)
-    return out
+    return [(m.group(1), FUNC_ADDRS[m.group(1)])
+            for m in DEF.finditer(text) if m.group(1) in FUNC_ADDRS]
 
 
 class Rom:

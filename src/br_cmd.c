@@ -16,13 +16,6 @@
  *   Handlers echo their parameters and send 16-bit status words; values of
  *   0xFF and above are errors.
  *
- * Source:
- * -------
- *   ROM 0xFFF08BE8 .. 0xFFF0985F, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_regs.h"
@@ -60,7 +53,6 @@ Input       : addr, len
 Output      : 0 when it touches no blocked range, BROM_ERR_BLOCKED when
               it does, BROM_ERR_BLOCK_TABLE when the list is corrupt, or a
               brom_rangeCheck error (empty / wrapping range)
-Assumptions : was sub_FFF08BE8 (0xFFF08BE8).
 ***********************************************************/
 kal_uint32 brom_checkBlockList(kal_uint32 addr, kal_uint32 len)
 {
@@ -88,7 +80,7 @@ kal_uint32 brom_checkBlockList(kal_uint32 addr, kal_uint32 len)
 Description : May the host read or write [addr, addr + len)?
 Input       : addr, len, is_read -- nonzero for a read
 Output      : a value below 0xFF when allowed, otherwise an error
-Assumptions : was sub_FFF08C0E (0xFFF08C0E).  Order of checks: the ROM
+Assumptions : Order of checks: the ROM
               range table (mask 0x19F) must report no overlap, then
               brom_imgCheckRange, then (writes only) the block list.  A block
               list error is reported as BROM_ERR_WRITE_BLOCKED.
@@ -142,7 +134,7 @@ Description : WRITE16 / WRITE16_NO_ECHO / WRITE32 command.
               when `echo`), then the final status (u16).
 Input       : is16 -- nonzero for halfwords, echo -- echo every value
 Output      : the status
-Assumptions : was sub_FFF08C6C (0xFFF08C6C).  Writes into regions of
+Assumptions : Writes into regions of
               mask 0x60 keep only the low byte of each halfword.  A failed
               check sends the status once; a completed write sends it twice.
 ***********************************************************/
@@ -264,7 +256,7 @@ Description : READ16 / READ32 / LEGACY_READ command.
               status words.
 Input       : is16 -- nonzero for halfwords, legacy -- no status words
 Output      : the status
-Assumptions : was sub_FFF08D90 (0xFFF08D90).  The values are sent without
+Assumptions : The values are sent without
               flushing; g_brom_io_drain (no NULL check) follows them.
 ***********************************************************/
 kal_uint32 brom_cmdRead(kal_int32 is16, kal_int32 legacy)
@@ -354,7 +346,7 @@ Description : Command 0xDA: read or write one of two small buffers in
               the reserved area at 0x70002000.
 Input       : None (host sends flags, offset, length)
 Output      : status (also sent)
-Assumptions : was sub_FFF08E54 (0xFFF08E54).  Flag bit 0: the host
+Assumptions : Flag bit 0: the host
               writes (and the "wrote" flag is set), else the buffer is
               sent; bit 1: the 44-byte buffer at 0x70002004, else the
               16 bytes at 0x70002030.  A zero status is sent before the
@@ -427,7 +419,7 @@ kal_uint32 brom_cmdResvBuf(void)
 Description : JUMP_BL: start the boot image found earlier.
 Input       : None
 Output      : None (does not return: the boot fails if the jump comes back)
-Assumptions : was sub_FFF08F02 (0xFFF08F02).  Sends the boot status
+Assumptions : Sends the boot status
               first.  Refused (0x1D0D) when SLA is on, the host is not
               authenticated and something was written; refused (0x1D0B)
               when the authentication record forbids it (flag 0x2).
@@ -467,7 +459,6 @@ Input       : addr
 Output      : 0, 0x1D16 (nothing downloaded), 0x1D17 (block count not
               the one the authentication record asks for), 0x1D0F (not
               inside)
-Assumptions : was sub_FFF08FA0 (0xFFF08FA0).
 ***********************************************************/
 kal_uint32 brom_daCheckJump(kal_uint32 addr)
 {
@@ -506,7 +497,6 @@ kal_uint32 brom_daCheckJump(kal_uint32 addr)
 Description : JUMP_DA: jump into a downloaded agent.
 Input       : None (host sends the address)
 Output      : None (does not return)
-Assumptions : was sub_FFF08FEE (0xFFF08FEE).
 ***********************************************************/
 void brom_cmdJumpDa(void)
 {
@@ -541,7 +531,6 @@ Output      : the brom_rangeCheckAll result (1) when fine, else 0x1D11
               (odd address), 0x1D13 (no data), 0x1D14 (not longer than
               the signature), 0x1D15 (no signature while DAA is on),
               0x1D12 (outside the allowed memory) or a range error
-Assumptions : was sub_FFF09044 (0xFFF09044).
 ***********************************************************/
 kal_uint32 brom_daCheckArgs(kal_uint32 addr, kal_uint32 len, kal_uint32 sig_len)
 {
@@ -580,7 +569,7 @@ kal_uint32 brom_daCheckArgs(kal_uint32 addr, kal_uint32 len, kal_uint32 sig_len)
 Description : Record a downloaded agent block.
 Input       : addr, len, sig_len
 Output      : 0, or 0x1D10 when 10 blocks are already recorded
-Assumptions : was sub_FFF09094 (0xFFF09094).  Also appends [addr,
+Assumptions : Also appends [addr,
               addr + len) to the block list the memory commands check.
 ***********************************************************/
 kal_uint32 brom_daAddBlock(kal_uint32 addr, kal_uint32 len, kal_uint32 sig_len)
@@ -608,7 +597,7 @@ Description : SEND_DA: receive a download agent block.
 Input       : None (host sends address, length, signature length)
 Output      : None; when a check after the download fails the data is
               overwritten with 0x44, and any failure ends in brom_bootFail
-Assumptions : was sub_FFF090C8 (0xFFF090C8).  Loaded images are scrubbed
+Assumptions : Loaded images are scrubbed
               first (brom_imgScrub, result to the boot status).  With DAA
               on, brom_daBlockCheck checks the block (0x7017 without an
               authentication record).
@@ -688,7 +677,7 @@ fail:
 Description : SEND_CERT: receive a certificate (once).
 Input       : None (host sends the length, at most 0x400)
 Output      : status (also sent)
-Assumptions : was sub_FFF091A8 (0xFFF091A8).  Stored at 0x70002940 and
+Assumptions : Stored at 0x70002940 and
               checked by brom_certCheck.  Status word 2 is cleared at the
               end.
 ***********************************************************/
@@ -725,7 +714,7 @@ kal_uint32 brom_cmdSendCert(void)
 Description : SEND_AUTH: receive an authentication file (once).
 Input       : None (host sends the length, at most 0x900)
 Output      : status (also sent)
-Assumptions : was sub_FFF0920A (0xFFF0920A).  Stored at 0x70002D40 and
+Assumptions : Stored at 0x70002D40 and
               checked by brom_authCheck.
 ***********************************************************/
 kal_uint32 brom_cmdSendAuth(void)
@@ -762,7 +751,7 @@ Description : Command 0x88: after a 4-byte magic (c4 08 11 a9, each byte
               echoed), receive an image and have it checked (once).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0926C (0xFFF0926C).  Sets the "wrote" flag even
+Assumptions : Sets the "wrote" flag even
               when refused.  A wrong magic byte ends the command silently.
               Checks: brom_agbdRangeCheck (range), brom_agbdRun (content); a
               failure ends in brom_bootFail.
@@ -824,7 +813,6 @@ void brom_cmd88(void)
 Description : GET_ME_ID command: length (u32), 16 ID bytes, status (u16).
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF0930E (0xFFF0930E).
 ***********************************************************/
 kal_uint32 brom_cmdGetMeId(void)
 {
@@ -839,7 +827,7 @@ kal_uint32 brom_cmdGetMeId(void)
 Description : GET_TARGET_CONFIG command: configuration bits (u32), status (u16).
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF09358 (0xFFF09358).  Bit 4 needs brom_secCfgActive
+Assumptions : Bit 4 needs brom_secCfgActive
               true and brom_rcValid false.  The callees are evaluated in
               this order.
 ***********************************************************/
@@ -879,7 +867,7 @@ Description : Command 0xE3: authenticate the host (once): send a
               256 bytes) and check it.
 Input       : None
 Output      : status (also sent); success sets the authenticated flag
-Assumptions : was sub_FFF093B6 (0xFFF093B6).  Only while SLA is on and
+Assumptions : Only while SLA is on and
               the host is not yet authenticated (else 0x1D0D).  0x1D0C:
               already tried; 0x7017: no authentication record; 0x7044:
               key length not 128/256; 0x7045/0x7046: signature length
@@ -963,7 +951,7 @@ kal_uint32 brom_cmdE3(void)
 Description : Command 0xE4: send a 4-byte value from brom_counterInit.
 Input       : None
 Output      : status (also sent)
-Assumptions : was sub_FFF0948A (0xFFF0948A).  Sends status, length 4,
+Assumptions : Sends status, length 4,
               the value.  [unknown] meaning.
 ***********************************************************/
 kal_uint32 brom_cmdE4(void)
@@ -992,7 +980,7 @@ Description : Command 0xE5: receive a block (once, at most 0x420 bytes)
               to 0x70003640 and have brom_rcLoad check it.
 Input       : None
 Output      : status (also sent)
-Assumptions : was sub_FFF094CA (0xFFF094CA).  [unknown] meaning.
+Assumptions : [unknown] meaning.
 ***********************************************************/
 kal_uint32 brom_cmdE5(void)
 {
@@ -1027,7 +1015,7 @@ kal_uint32 brom_cmdE5(void)
 Description : Command 0xE6: send 48 bytes and a word from brom_rcGet.
 Input       : None
 Output      : status
-Assumptions : was sub_FFF0952C (0xFFF0952C).  On success the status is
+Assumptions : On success the status is
               sent twice: first the callee's, then 0 after the data.
 ***********************************************************/
 kal_uint32 brom_cmdE6(void)
@@ -1055,7 +1043,7 @@ Description : SEND_EPP: receive an EPP image (once) and have it run or
               checked by brom_eppRun.
 Input       : None (host sends address, length, two more words)
 Output      : status (also sent); on success a result word follows
-Assumptions : was sub_FFF09570 (0xFFF09570).  Loaded images are scrubbed
+Assumptions : Loaded images are scrubbed
               first; the transport is drained before the check.
 ***********************************************************/
 kal_uint32 brom_cmdSendEpp(void)
@@ -1116,7 +1104,6 @@ Description : UART1_LOG_EN command: store the "UART1_EN" signature (checked
               by the boot code), status (u16).
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF09640 (0xFFF09640).
 ***********************************************************/
 kal_uint32 brom_cmdUart1LogEn(void)
 {
@@ -1132,7 +1119,7 @@ Description : SET_BAUD command: baud (u32, echoed), status (u16); when
               valid the UART is reprogrammed after the status has left.
 Input       : None
 Output      : 0, or BROM_ERR_BAUD outside 110 .. 921600
-Assumptions : was sub_FFF0965A (0xFFF0965A).  The FIFO control register
+Assumptions : The FIFO control register
               is written twice afterwards (0x93, then 0x95).
 ***********************************************************/
 kal_uint32 brom_cmdSetBaud(void)
@@ -1161,7 +1148,7 @@ done:
 Description : Command 0xDD: log length (u32), then the log buffer itself.
 Input       : None
 Output      : 0
-Assumptions : was sub_FFF096AA (0xFFF096AA).  Name [guess].
+Assumptions : Name [guess].
 ***********************************************************/
 kal_uint32 brom_cmdGetBromLog(void)
 {
@@ -1173,7 +1160,6 @@ kal_uint32 brom_cmdGetBromLog(void)
 Description : Reset the command state before the loop starts.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF096BE (0xFFF096BE).
 ***********************************************************/
 void brom_cmdInit(void)
 {
@@ -1186,7 +1172,7 @@ void brom_cmdInit(void)
 Description : The download command loop.  Never returns.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF096D8 (0xFFF096D8).  Unknown command bytes are
+Assumptions : Unknown command bytes are
               echoed and otherwise ignored (0xDE and 0xDF included).
               After the commands that can change the security state the
               protection is re-armed (brom_mpuModeBIfOn_1B2).

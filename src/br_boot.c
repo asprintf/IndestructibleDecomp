@@ -14,13 +14,6 @@
  *   image load, the choice between the command loop (UART or USB host
  *   present) and jumping to the bootloader, and the failure path.
  *
- * Source:
- * -------
- *   ROM 0xFFF082C0 .. 0xFFF08777, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "bl_time_stamp_util.h"
@@ -47,7 +40,6 @@ Description : Jump through entry 1 of the function table (brom_jump by
               default; the table is in SRAM and can be replaced).
 Input       : entry, arg
 Output      : None
-Assumptions : was sub_FFF082C0 (0xFFF082C0).
 ***********************************************************/
 void brom_jumpViaTable(kal_uint32 entry, kal_uint32 arg)
 {
@@ -57,7 +49,6 @@ void brom_jumpViaTable(kal_uint32 entry, kal_uint32 arg)
 Description : Number of retries done.
 Input       : None
 Output      : g_brom_retry.retries
-Assumptions : was sub_FFF082CC (0xFFF082CC).
 ***********************************************************/
 kal_uint8 brom_retryCount(void)
 {
@@ -67,7 +58,6 @@ kal_uint8 brom_retryCount(void)
 Description : Is a boot attempt marked ("BOOT" "RETY")?
 Input       : None
 Output      : KAL_TRUE / KAL_FALSE
-Assumptions : was sub_FFF082D2 (0xFFF082D2).
 ***********************************************************/
 kal_bool brom_retryArmed(void)
 {
@@ -82,7 +72,6 @@ kal_bool brom_retryArmed(void)
 Description : Retry allowed and armed?
 Input       : None
 Output      : KAL_TRUE / KAL_FALSE
-Assumptions : was sub_FFF082EC (0xFFF082EC).
 ***********************************************************/
 kal_bool brom_retryActive(void)
 {
@@ -98,7 +87,7 @@ Description : Count the retry and reset through the watchdog; without an
               active retry just stop.
 Input       : None
 Output      : does not return
-Assumptions : was sub_FFF08306 (0xFFF08306).  The original reads the
+Assumptions : The original reads the
               counter back (brom_retryCount) and ignores the value.
 ***********************************************************/
 void brom_retryReset(void)
@@ -121,7 +110,6 @@ Description : Is the delay before a retry still running?  Starts the timer
 Input       : None
 Output      : KAL_TRUE while waiting; KAL_TRUE also when no retry is
               active (the caller then waits forever)
-Assumptions : was sub_FFF08322 (0xFFF08322).
 ***********************************************************/
 kal_bool brom_retryDelayRunning(void)
 {
@@ -147,7 +135,6 @@ kal_bool brom_retryDelayRunning(void)
 Description : Log the time since start in ms: "T0: hhhh llll".
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0835C (0xFFF0835C).
 ***********************************************************/
 void brom_logTime(void)
 {
@@ -159,7 +146,7 @@ void brom_logTime(void)
 Description : Log fields of the type 7 image record: "G0: ffff 00bb [00dd]".
 Input       : None
 Output      : None
-Assumptions : was sub_FFF08376 (0xFFF08376).  Nothing without the record.
+Assumptions : Nothing without the record.
 ***********************************************************/
 void brom_logImageInfo(void)
 {
@@ -181,7 +168,6 @@ Description : Log the boot configuration and a USB value:
               "U0: 0000 00cc [vvvv]".
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0839C (0xFFF0839C).
 ***********************************************************/
 void brom_logUsbInfo(void)
 {
@@ -194,7 +180,6 @@ void brom_logUsbInfo(void)
 Description : The three summary records U, G, T.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF083B8 (0xFFF083B8).
 ***********************************************************/
 void brom_logSummary(void)
 {
@@ -206,7 +191,6 @@ void brom_logSummary(void)
 Description : Switch the memory protection off.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF083C8 (0xFFF083C8).
 ***********************************************************/
 void brom_protectionOff(void)
 {
@@ -218,7 +202,6 @@ Description : Boot failed: log, wait for the retry delay (serving USB
 Input       : print -- nonzero: print "Boot failed, reset ..." (retry
               active) or "System halt!" and flush the log
 Output      : does not return
-Assumptions : was sub_FFF083D0 (0xFFF083D0).
 ***********************************************************/
 void brom_bootFail(kal_int32 print)
 {
@@ -256,7 +239,7 @@ Description : Start of a boot attempt: arm the retry, or give up retrying
               when this start already is a retry.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF08422 (0xFFF08422).  Called when the image check
+Assumptions : Called when the image check
               fails, just before brom_bootFail.
 ***********************************************************/
 void brom_retryInit(void)
@@ -294,7 +277,7 @@ Description : The boot went through: clear the signature and tell the next
               stage (hand-over flag bit 2) that this was a retry.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF08472 (0xFFF08472).  If the watchdog caused this
+Assumptions : If the watchdog caused this
               reset but not the previous one, the mode register is
               written back.
 ***********************************************************/
@@ -320,7 +303,7 @@ Description : Check the loaded image and get its entry; fail the boot when
               for a quiet hand-over.
 Input       : entry_ptr -- receives the entry address
 Output      : None
-Assumptions : was sub_FFF084A8 (0xFFF084A8).  Quiet means: no "UART" "1_EN"
+Assumptions : Quiet means: no "UART" "1_EN"
               signature, status 0 and bit 0 of the type 7 record flags.
 ***********************************************************/
 void brom_bootCheck(kal_uint32 *entry_ptr)
@@ -363,7 +346,6 @@ fail:
 Description : Empty hook at the start of the prelude.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF08526 (0xFFF08526).
 ***********************************************************/
 void brom_nullsub_8526(void)
 {
@@ -374,7 +356,6 @@ Description : Prelude of the boot: read the boot configuration (halt when
               SRAM and switch the memory protection on.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF08528 (0xFFF08528).
 ***********************************************************/
 void brom_bootPrelude(void)
 {
@@ -421,7 +402,7 @@ Description : Boot logic.  Loads the image, then enters the command loop
               USB start command; otherwise checks the image and jumps to it.
 Input       : None
 Output      : does not return
-Assumptions : was sub_FFF085A0 (0xFFF085A0).  brom_bootModeFromImage != 0 skips both
+Assumptions : brom_bootModeFromImage != 0 skips both
               host checks; bits 0/1 of g_brom_boot_mode skip one each.
 ***********************************************************/
 void brom_bootMain(void)
@@ -486,7 +467,7 @@ hang:
 Description : Fill the hand-over block for the next stage.
 Input       : addr_ptr, size_ptr -- receive address and size of the block
 Output      : None
-Assumptions : was sub_FFF0863E (0xFFF0863E).  Source words at 0x70004218..
+Assumptions : Source words at 0x70004218..
               0x700043B4 and 0x70004548 are not identified yet.
 ***********************************************************/
 typedef struct
@@ -516,7 +497,7 @@ Description : Leave the BROM: protection off, hand-over block, drain the
               r5 = block size (brom_reset_tail).
 Input       : entry, arg (passed to brom_secHandoff)
 Output      : does not return
-Assumptions : was sub_FFF08734 (0xFFF08734).  Entry 1 of the function table.
+Assumptions : Entry 1 of the function table.
 ***********************************************************/
 void brom_jump(kal_uint32 entry, kal_uint32 arg)
 {
@@ -540,7 +521,7 @@ void brom_jump(kal_uint32 entry, kal_uint32 arg)
 Description : Forbid retries.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF08768 (0xFFF08768).  Called from the command loop.
+Assumptions : Called from the command loop.
 ***********************************************************/
 void brom_retryDisable(void)
 {

@@ -12,13 +12,6 @@
  * ------------
  *   Check of an image's encrypted section 2.
  *
- * Source:
- * -------
- *   ROM 0xFFF06234 .. 0xFFF06397, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -74,7 +67,7 @@ Input       : idx -- record number (time-stamp info); fi -- FILE_INFO;
 Output      : 0, 0x7008, 0x8101, 0x7000, 0x7001, brom_imgCheckArea's
               status, or 0x7002 when the decryption fails (its status
               goes to the detail word)
-Assumptions : was sub_FFF06234 (0xFFF06234).  Time stamp 15.  The first
+Assumptions : Time stamp 15.  The first
               word of the key block is left unset, as in brom_secWrapC.
               [guess] meaning of the two flags.
 ***********************************************************/

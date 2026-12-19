@@ -13,14 +13,6 @@
  *   Copy the initialised data from ROM to SRAM and clear the rest.  Runs from
  *   the reset code before any C runtime exists, so it must not use globals.
  *
- * Source:
- * -------
- *   ROM 0xFFF0B3AC .. 0xFFF0B41F (code and literal pool)
- *   Original IDA functions covered: 0xFFF0B3AC (region init), 0xFFF0B3E4 (word copy) and 0xFFF0B3F8 (word zero).
- *   File name: [guess] (the original tree has bl_regioninit.s)
- *   Behaviour: [dump], byte-identical (tests/match_asm.sh) and differentially
- *              tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
         .syntax unified

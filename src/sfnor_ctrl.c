@@ -12,13 +12,6 @@
  * ------------
  *   Serial NOR controller (0xA0140000): command sequences and ID read.
  *
- * Source:
- * -------
- *   ROM 0xFFF031E4 .. 0xFFF0333F, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -38,7 +31,6 @@ Description : Transfer mode (1: single line), set once the controller is
               idle or after 1 ms.
 Input       : mode
 Output      : None
-Assumptions : was sub_FFF031E4 (0xFFF031E4).
 ***********************************************************/
 void sfnorc_setMode(kal_uint32 mode)
 {
@@ -69,7 +61,6 @@ void sfnorc_setMode(kal_uint32 mode)
 Description : Start the transfer and wait for its end (no timeout).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03226 (0xFFF03226).
 ***********************************************************/
 void sfnorc_run(void)
 {
@@ -85,7 +76,6 @@ void sfnorc_run(void)
 Description : Leave the transfer mode.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0323E (0xFFF0323E).
 ***********************************************************/
 void sfnorc_stop(void)
 {
@@ -96,7 +86,6 @@ Description : General transfer: copy out_len bytes into the GPRAM, run,
               copy in_len reply bytes out of it.
 Input       : mode, out, in, out_len, in_len
 Output      : None
-Assumptions : was sub_FFF0324A (0xFFF0324A).
 ***********************************************************/
 void sfnor_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in, kal_uint32 out_len, kal_uint32 in_len)
 {
@@ -141,7 +130,7 @@ Description : Send a command list: {mode (1 or 3), length, bytes} ... until
               another mode byte.
 Input       : list (may be 0)
 Output      : None
-Assumptions : was sub_FFF032B2 (0xFFF032B2).  Only reached through
+Assumptions : Only reached through
               0xFFF032EE, which nothing calls.
 ***********************************************************/
 void sfnor_sendList(const kal_uint8 *list)
@@ -166,7 +155,6 @@ void sfnor_sendList(const kal_uint8 *list)
 Description : Controller idle?
 Input       : None
 Output      : 1 idle, 0 busy
-Assumptions : was sub_FFF032DE (0xFFF032DE).
 ***********************************************************/
 kal_uint32 sfnorc_isIdle(void)
 {
@@ -180,7 +168,7 @@ kal_uint32 sfnorc_isIdle(void)
 Description : sfnor_sendList.  Not referenced.
 Input       : list
 Output      : None
-Assumptions : was sub_FFF032EE (0xFFF032EE).  Not in IDA's function list.
+Assumptions : Not in IDA's function list.
 ***********************************************************/
 void sfnor_sendListAlias(const kal_uint8 *list)
 {
@@ -190,7 +178,6 @@ void sfnor_sendListAlias(const kal_uint8 *list)
 Description : READ ID: three bytes.
 Input       : id (out, 3 bytes)
 Output      : None
-Assumptions : was sub_FFF032F0 (0xFFF032F0).
 ***********************************************************/
 void sfnor_readId(kal_uint8 *id)
 {
@@ -202,7 +189,7 @@ void sfnor_readId(kal_uint8 *id)
 Description : Bit 0 of 0xA0140018.  Not referenced.
 Input       : None
 Output      : 0 / 1
-Assumptions : was sub_FFF0330A (0xFFF0330A).  Not in IDA's function list.
+Assumptions : Not in IDA's function list.
 ***********************************************************/
 kal_uint32 sfnorc_miscBit0(void)
 {
@@ -216,7 +203,7 @@ kal_uint32 sfnorc_miscBit0(void)
 Description : Bits 12-15 of 0xA0140018.  Not referenced.
 Input       : None
 Output      : the field
-Assumptions : was sub_FFF0331A (0xFFF0331A).  Not in IDA's function list.
+Assumptions : Not in IDA's function list.
 ***********************************************************/
 kal_uint32 sfnorc_miscField(void)
 {
@@ -226,7 +213,6 @@ kal_uint32 sfnorc_miscField(void)
 Description : Pulse bit 3 of the controller register.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03324 (0xFFF03324).
 ***********************************************************/
 void sfnorc_kick(void)
 {

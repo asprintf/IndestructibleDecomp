@@ -14,13 +14,6 @@
  *   SRAM function pointers, then send/receive bytes, 16/32-bit words (most
  *   significant byte first) and buffers through them.
  *
- * Source:
- * -------
- *   ROM 0xFFF08A10 .. 0xFFF08BE7, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_io.h"
@@ -31,7 +24,6 @@
 Description : Currently selected transport.
 Input       : None
 Output      : low byte of g_brom_io.transport (0 = UART, 1 = USB)
-Assumptions : was sub_FFF08A10 (0xFFF08A10).
 ***********************************************************/
 kal_uint8 brom_getTransport(void)
 {
@@ -41,7 +33,7 @@ kal_uint8 brom_getTransport(void)
 Description : Select the transport used by the download protocol.
 Input       : kind -- BROM_IO_UART or BROM_IO_USB; any other value is ignored
 Output      : None
-Assumptions : was sub_FFF08A16 (0xFFF08A16).  Only the low byte of the
+Assumptions : Only the low byte of the
               transport word is written.  The UART has no flush; selecting
               it also programs 115200 baud.  USB uses its flush for both
               flush and drain.
@@ -72,7 +64,6 @@ void brom_selectTransport(kal_uint8 kind)
 Description : Receive one byte (blocks until it arrives).
 Input       : None
 Output      : the byte
-Assumptions : was sub_FFF08A54 (0xFFF08A54).
 ***********************************************************/
 kal_uint8 brom_recvByte(void)
 {
@@ -85,7 +76,7 @@ kal_uint8 brom_recvByte(void)
 Description : Send one byte, optionally flush.
 Input       : value, flush -- nonzero to call flush() (if there is one)
 Output      : None
-Assumptions : was sub_FFF08A6A (0xFFF08A6A).  Both pointers are read
+Assumptions : Both pointers are read
               before the write, as in brom_sendWord32.
 ***********************************************************/
 void brom_sendByte(kal_uint8 value, kal_int32 flush)
@@ -103,7 +94,7 @@ void brom_sendByte(kal_uint8 value, kal_int32 flush)
 Description : Receive a 16-bit value, most significant byte first.
 Input       : None
 Output      : the value
-Assumptions : was sub_FFF08A8A (0xFFF08A8A).  The read pointer is read
+Assumptions : The read pointer is read
               once before the loop.
 ***********************************************************/
 kal_uint16 brom_recvWord16(void)
@@ -125,7 +116,7 @@ kal_uint16 brom_recvWord16(void)
 Description : Send a 16-bit value, most significant byte first; optionally flush.
 Input       : value, flush -- nonzero to call flush() (if there is one)
 Output      : None
-Assumptions : was sub_FFF08AC0 (0xFFF08AC0).  Both pointers are read
+Assumptions : Both pointers are read
               once before the loop.
 ***********************************************************/
 void brom_sendWord16(kal_uint16 value, kal_int32 flush)
@@ -150,7 +141,7 @@ void brom_sendWord16(kal_uint16 value, kal_int32 flush)
 Description : Receive a 32-bit value, most significant byte first.
 Input       : None
 Output      : the value
-Assumptions : was sub_FFF08B00 (0xFFF08B00).  The read pointer is read
+Assumptions : The read pointer is read
               once before the loop.
 ***********************************************************/
 kal_uint32 brom_recvWord32(void)
@@ -174,7 +165,7 @@ Description : Send a 32-bit value, most significant byte first, using
 Input       : value -- word to send, flush -- nonzero to call flush()
 Output      : None (r0 is left over from the flush test or call; no
               caller reads it)
-Assumptions : was sub_FFF08B32 (0xFFF08B32).  The write pointer is read
+Assumptions : The write pointer is read
               once before the loop, as the original does (so a flush that
               changes the pointers cannot affect the bytes already queued).
 ***********************************************************/
@@ -202,7 +193,7 @@ Input       : buf, len,
               checksum -- bit 0 set: send the XOR of all 16-bit words of the
               buffer (an odd last byte is XORed in on its own) and flush
 Output      : None
-Assumptions : was sub_FFF08B72 (0xFFF08B72).  The words are read as
+Assumptions : The words are read as
               halfwords, so buf is expected to be 2-byte aligned.
 ***********************************************************/
 void brom_ioReadBuf(kal_uint8 *buf, kal_uint32 len, kal_uint32 checksum)
@@ -234,7 +225,7 @@ void brom_ioReadBuf(kal_uint8 *buf, kal_uint32 len, kal_uint32 checksum)
 Description : Send a buffer over the selected transport, then flush.
 Input       : buf, len, unused -- third argument, ignored (callers pass 0)
 Output      : None
-Assumptions : was sub_FFF08BB6 (0xFFF08BB6).  The write is called with a
+Assumptions : The write is called with a
               timeout of -1; the flush pointer is read before the write.
 ***********************************************************/
 void brom_ioWriteBuf(const kal_uint8 *buf, kal_uint32 len, kal_uint32 unused)

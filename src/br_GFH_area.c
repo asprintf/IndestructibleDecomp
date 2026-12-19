@@ -12,13 +12,6 @@
  * ------------
  *   GFH: area check.
  *
- * Source:
- * -------
- *   ROM 0xFFF09B68 .. 0xFFF09BC7, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -36,7 +29,7 @@ Input       : img -- FILE_INFO; sec -- section, flags at +8 and +9
 Output      : 0 (fits, or neither flag set), 0x8005 (no img), 0x8101 (no
               section), 0x7007 (+0x28 + +0x2C fill +0x20), 0x7004 (does
               not fit or zero length)
-Assumptions : was sub_FFF09B68 (0xFFF09B68).  Called by sub_FFF06234 when
+Assumptions : Called by sub_FFF06234 when
               one of the two flags is set.  Meaning of the area [unknown].
 ***********************************************************/
 kal_uint32 brom_imgCheckArea(const kal_uint8 *img, const kal_uint8 *sec)

@@ -14,13 +14,6 @@
  *   first section is "FILE_INFO" and which ends with "EEEE"; section
  *   search by type and index.
  *
- * Source:
- * -------
- *   ROM 0xFFF099D0 .. 0xFFF09A9B, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [hint]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -37,7 +30,7 @@ Input       : img -- image (word aligned); unused; type; out -- receives
 Output      : 0 when found, else 0x800C (misaligned), 0x8001 (not found
               or bad magic), 0x8004 (bad section length) or the result of
               brom_imgCheckFileInfo
-Assumptions : was sub_FFF099D0 (0xFFF099D0).  The search stops at the
+Assumptions : The search stops at the
               "EEEE" marker or the total size (+0x28).  The ROM keeps a
               flag for `unused` that it never acts on.
 ***********************************************************/
@@ -129,7 +122,6 @@ done:
 Description : First section of a type.
 Input       : img, type, out
 Output      : as brom_imgFindSection
-Assumptions : was sub_FFF09A5A (0xFFF09A5A).
 ***********************************************************/
 kal_uint32 brom_imgFindFirst(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out)
 {
@@ -139,7 +131,7 @@ kal_uint32 brom_imgFindFirst(const kal_uint8 *img, kal_uint32 type, const kal_ui
 Description : index-th section of a type, with a checked output pointer.
 Input       : img, type, out -- set to NULL first; index
 Output      : 0x8002 when out is NULL, else as brom_imgFindSection
-Assumptions : was sub_FFF09A6C (0xFFF09A6C).  No direct caller in the ROM.
+Assumptions : No direct caller in the ROM.
 ***********************************************************/
 kal_uint32 brom_imgFindNth(const kal_uint8 *img, kal_uint32 type, const kal_uint8 **out,
                            kal_uint32 index)

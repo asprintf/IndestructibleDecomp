@@ -12,13 +12,6 @@
  * ------------
  *   Boot-device selection mask and select.
  *
- * Source:
- * -------
- *   ROM 0xFFF0A81C .. 0xFFF0A877, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "bl_time_stamp_util.h"
@@ -37,7 +30,6 @@
 Description : Set the device mask and the device list.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0A81C (0xFFF0A81C).
 ***********************************************************/
 void brom_bdevSetupMask(void)
 {
@@ -48,7 +40,6 @@ void brom_bdevSetupMask(void)
 Description : Whether a device type is in the mask.
 Input       : type
 Output      : KAL_TRUE / KAL_FALSE
-Assumptions : was sub_FFF0A82E (0xFFF0A82E).
 ***********************************************************/
 kal_bool brom_bdevAllowed(kal_uint32 type)
 {
@@ -66,7 +57,7 @@ Description : A driver reports the device type it found: remember it and
               reduce the mask to that type's list entry.
 Input       : type
 Output      : None
-Assumptions : was sub_FFF0A842 (0xFFF0A842).  Called by the header reads
+Assumptions : Called by the header reads
               of the three drivers.
 ***********************************************************/
 void brom_bdevSelect(kal_uint32 type)
@@ -90,7 +81,7 @@ void brom_bdevSelect(kal_uint32 type)
 Description : Empty.
 Input       : None
 Output      : None
-Assumptions : was nullsub_15 (0xFFF0A86E).  Called by brom_bdevInit.
+Assumptions : Called by brom_bdevInit.
 ***********************************************************/
 void brom_nullsub_A86E(void)
 {

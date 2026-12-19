@@ -13,12 +13,6 @@
  *   SPI-NAND device context initialisation (split from br_sd_flash_spi_nand.c
  *   at the ROM's object alignment boundary 0xFFF00AB6..0xFFF00AB7).
  *
- * Source:
- * -------
- *   ROM 0xFFF00AA8 .. 0xFFF00AB5
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -28,7 +22,6 @@
 Description : Clear the remap fields of a device context.
 Input       : dev
 Output      : None
-Assumptions : was sub_FFF00AA8 (0xFFF00AA8).
 ***********************************************************/
 void snand_devInit(snand_dev_t *dev)
 {

@@ -12,13 +12,6 @@
  * ------------
  *   RC record (0x700051DC): validity, lock, key, sections and load.
  *
- * Source:
- * -------
- *   ROM 0xFFF05E04 .. 0xFFF061A7, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -56,7 +49,6 @@ kal_uint32 g_brom_rc_len;                    /* 0x700043B4 */
 Description : Address of the RC receive buffer (0x70003640).
 Input       : None
 Output      : the buffer
-Assumptions : was sub_FFF05E04 (0xFFF05E04).
 ***********************************************************/
 kal_uint8 *brom_rcBuf(void)
 {
@@ -67,7 +59,7 @@ Description : RC record state: loaded and valid (brom_rcLocked: and
               locked).
 Input       : None
 Output      : 1 or 0
-Assumptions : was sub_FFF05E08 (0xFFF05E08), was sub_FFF05E1C
+Assumptions : was sub_FFF05E1C
               (0xFFF05E1C).
 ***********************************************************/
 kal_uint32 brom_rcValid(void)
@@ -97,7 +89,7 @@ kal_uint32 brom_rcLocked(void)
 Description : Configuration bit 6 set and one of SBC, SLA, DAA on.
 Input       : None
 Output      : 1 or 0
-Assumptions : was sub_FFF05E34 (0xFFF05E34).  Evaluated in this order.
+Assumptions : Evaluated in this order.
 ***********************************************************/
 kal_uint32 brom_secCfgActive(void)
 {
@@ -112,7 +104,6 @@ kal_uint32 brom_secCfgActive(void)
 Description : Length check of the RC buffer: 1 .. its size.
 Input       : len
 Output      : 0, or BROM_RC_ERR_LEN (0x420)
-Assumptions : was sub_FFF05E5E (0xFFF05E5E).
 ***********************************************************/
 kal_uint32 brom_rcLenCheck(kal_uint32 len)
 {
@@ -130,7 +121,6 @@ Description : Command 0xE6: the kept copy of section 11 and the index.
 Input       : data -- receives the copy (48 bytes); index
 Output      : 0, or the last load status when the record is not valid
               (outputs untouched)
-Assumptions : was sub_FFF05E74 (0xFFF05E74).
 ***********************************************************/
 kal_uint32 brom_rcGet(kal_uint8 **data, kal_uint32 *index)
 {
@@ -153,7 +143,7 @@ Description : Set up the RC record unless it already carries "RC_INIT":
               clear it and set the status BROM_RC_ERR_INIT.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF05E96 (0xFFF05E96).  The record survives a
+Assumptions : The record survives a
               reset that keeps SRAM.
 ***********************************************************/
 void brom_rcInit(void)
@@ -174,7 +164,7 @@ Description : Look up the SHA-1 of a 0x20C-byte block in the RC digest
 Input       : data -- block address; update
 Output      : the hash result, the last load status (record not valid),
               BROM_RC_ERR_HASH / _OLD_ENTRY / _NOT_LISTED
-Assumptions : was sub_FFF05EC2 (0xFFF05EC2).  Called by brom_secWrapB.
+Assumptions : Called by brom_secWrapB.
 ***********************************************************/
 kal_uint32 brom_rcCheck(kal_uint32 data, kal_uint32 update)
 {
@@ -228,7 +218,6 @@ Description : Key of an RC image: none unless brom_scOne(); then section
               11 must ask for key table A (flags bit 0), mode 2.
 Input       : sec11, sec3 (not used), key, mode
 Output      : 0 or BROM_RC_ERR_KEY_FLAG
-Assumptions : was sub_FFF05F34 (0xFFF05F34).
 ***********************************************************/
 kal_uint32 brom_rcKey(const kal_uint8 *sec11, const kal_uint8 *sec3, const void **key, kal_uint8 *mode)
 {
@@ -258,7 +247,6 @@ Description : Find the sections of an RC image: header (checked), section
 Input       : img; hdr, sec3, sec11 -- receive the sections (0 first)
 Output      : 0, the header checks' error, BROM_RC_ERR_NO_SEC3 /
               _NO_SEC11, or brom_rcCheckLayout's error
-Assumptions : was sub_FFF05F64 (0xFFF05F64).
 ***********************************************************/
 kal_uint32 brom_rcSections(const kal_uint8 *img, const kal_uint8 **hdr, const kal_uint8 **sec3,
                            const kal_uint8 **sec11)
@@ -314,7 +302,7 @@ Description : Command 0xE5: load an RC image.  Checks the sections, kind
               valid and sets or clears "locked".
 Input       : buf -- image address; lock
 Output      : 0 or BROM_RC_ERR_*; also kept as the record's status
-Assumptions : was sub_FFF05FDC (0xFFF05FDC).  On failure the record is
+Assumptions : On failure the record is
               marked not valid and its pointers are cleared.
 ***********************************************************/
 kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)

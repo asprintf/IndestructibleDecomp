@@ -12,13 +12,6 @@
  * ------------
  *   GFH: AGBD image check.
  *
- * Source:
- * -------
- *   ROM 0xFFF09C48 .. 0xFFF09C83, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -32,7 +25,6 @@
 Description : Check the "AGBD" "_KTM" signature of a section.
 Input       : img, sec
 Output      : 0, 0x8005, 0x810B (no section), 0x810C (bad signature)
-Assumptions : was sub_FFF09C48 (0xFFF09C48).
 ***********************************************************/
 kal_uint32 brom_imgCheckAgbd(const kal_uint8 *img, const kal_uint8 *sec)
 {

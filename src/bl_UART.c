@@ -13,13 +13,6 @@
  *   UART byte I/O, the check for a host on the UART at boot, and the UART
  *   transport routines of the download protocol.
  *
- * Source:
- * -------
- *   ROM 0xFFF09860 .. 0xFFF099CB, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_regs.h"
@@ -35,7 +28,7 @@ static const kal_uint8 bl_uartStartCmd[4] = { 0xA0, 0x0A, 0x50, 0x05 };   /* 0xF
 Description : Blocking receive of one byte on the UART.
 Input       : None
 Output      : the byte
-Assumptions : was sub_FFF09860 (0xFFF09860).  Busy-waits on LSR.DR.
+Assumptions : Busy-waits on LSR.DR.
 ***********************************************************/
 kal_uint8 bl_uartGetChar(void)
 {
@@ -52,7 +45,7 @@ kal_uint8 bl_uartGetChar(void)
 Description : Blocking transmit of one byte on the log UART.
 Input       : ch -- byte to send
 Output      : None
-Assumptions : was sub_FFF09870 (0xFFF09870).  Busy-waits on LSR.THRE.
+Assumptions : Busy-waits on LSR.THRE.
 ***********************************************************/
 void bl_uartPutChar(kal_uint8 ch)
 {
@@ -72,7 +65,7 @@ Description : Look for a download host on the UART for 150 ms: it has to
               wrong byte is answered with byte + 1 and restarts the match.
 Input       : None
 Output      : 1 = host found, 0 = timeout
-Assumptions : was sub_FFF09880 (0xFFF09880).  Time stamp 0x13.  The ROM
+Assumptions : Time stamp 0x13.  The ROM
               keeps its own copy of the command (0xFFF0BDA0).  Same
               protocol as the USB one (usbdl_waitStartCmd).
 ***********************************************************/
@@ -125,7 +118,7 @@ kal_uint32 bl_uartWaitHost(void)
 Description : UART transport read: receive count bytes (no timeout).
 Input       : buf, count, timeout -- ignored (always -1 from the callers)
 Output      : 0
-Assumptions : was sub_FFF0990E (0xFFF0990E).  Installed as g_brom_io.read.
+Assumptions : Installed as g_brom_io.read.
 ***********************************************************/
 kal_int32 bl_uartReadBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 {
@@ -144,7 +137,7 @@ kal_int32 bl_uartReadBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 Description : UART transport write: send count bytes.
 Input       : buf, count, timeout -- ignored (always -1 from the callers)
 Output      : 0
-Assumptions : was sub_FFF09928 (0xFFF09928).  Installed as g_brom_io.write.
+Assumptions : Installed as g_brom_io.write.
 ***********************************************************/
 kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 {
@@ -163,7 +156,7 @@ kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 ti
 Description : Wait until the transmitter is idle, at most 3 ms.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF09942 (0xFFF09942).  Installed as g_brom_io.drain
+Assumptions : Installed as g_brom_io.drain
               for the UART.  The timeout is checked before the status.
 ***********************************************************/
 void bl_uartWaitTxEmpty(void)
@@ -183,7 +176,7 @@ void bl_uartWaitTxEmpty(void)
 Description : Program the UART for 8N1 at `baud` from input `clock`.
 Input       : clock -- UART input clock in Hz, baud
 Output      : None
-Assumptions : was sub_FFF0996A (0xFFF0996A).  The divisor is
+Assumptions : The divisor is
               round(clock / baud) / 256 rounded up, with a fractional
               step count in +0x28/+0x2C.  DLAB is set around the
               divisor writes and the old LCR written back; the FIFO is

@@ -13,13 +13,6 @@
  *   USB device controller access: endpoint set-up, FIFOs, EP0 control,
  *   halt flags, power/clock, and the polled interrupt dispatcher.
  *
- * Source:
- * -------
- *   ROM 0xFFF03F0C .. 0xFFF0436F, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -35,7 +28,7 @@ typedef void (*usbhw_power_fn)(kal_uint32 on);
 Description : Parameter check hook (empty in the ROM).
 Input       : ep, dir, line -- what was checked and where
 Output      : None
-Assumptions : was nullsub_8 (0xFFF03F0C).  Probably an assert that was
+Assumptions : Probably an assert that was
               compiled out; the callers still pass the arguments.
 ***********************************************************/
 void usbhw_assert(kal_uint32 ep, kal_uint32 dir, kal_uint32 line)
@@ -48,7 +41,6 @@ void usbhw_assert(kal_uint32 ep, kal_uint32 dir, kal_uint32 line)
 Description : Forget all interrupt callbacks and halt flags.
 Input       : unused -- the caller passes 0
 Output      : None
-Assumptions : was sub_FFF03F0E (0xFFF03F0E).
 ***********************************************************/
 void usbhw_resetCallbacks(kal_uint32 unused)
 {
@@ -76,7 +68,6 @@ void usbhw_resetCallbacks(kal_uint32 unused)
 Description : Clear the suspend flag and all halt flags.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03F42 (0xFFF03F42).
 ***********************************************************/
 void usbhw_clearHalts(void)
 {
@@ -100,7 +91,6 @@ Input       : kind -- USBHW_CB_RESET / _EP0 / _TX / _RX, others ignored
               ep   -- endpoint number (TX/RX only)
               fn   -- callback
 Output      : None
-Assumptions : was sub_FFF03F66 (0xFFF03F66).
 ***********************************************************/
 void usbhw_setCallback(kal_uint32 kind, kal_uint32 ep, usbhw_cb_t fn)
 {
@@ -129,7 +119,6 @@ void usbhw_setCallback(kal_uint32 kind, kal_uint32 ep, usbhw_cb_t fn)
 Description : Halt flag of an endpoint.
 Input       : ep, dir -- 0 = TX (IN), otherwise RX (OUT)
 Output      : the flag byte
-Assumptions : was sub_FFF03FA8 (0xFFF03FA8).
 ***********************************************************/
 kal_uint8 usbhw_isHalted(kal_uint32 ep, kal_uint32 dir)
 {
@@ -146,7 +135,7 @@ kal_uint8 usbhw_isHalted(kal_uint32 ep, kal_uint32 dir)
 Description : Switch bit 0 of the PHY control register.
 Input       : on -- 1 sets the bit, anything else clears it
 Output      : None
-Assumptions : was sub_FFF03FCA (0xFFF03FCA).  Probably the D+ pull-up
+Assumptions : Probably the D+ pull-up
               (set last when the device is ready) [guess].
 ***********************************************************/
 void usbhw_setPullup(kal_uint32 on)
@@ -164,7 +153,7 @@ void usbhw_setPullup(kal_uint32 on)
 Description : Power the USB block up or down.
 Input       : on -- 0 = down, otherwise up
 Output      : None
-Assumptions : was sub_FFF03FE6 (0xFFF03FE6).  Entry 6 of the function
+Assumptions : Entry 6 of the function
               table at 0x70004060 (called via usbhw_powerViaTable).
 ***********************************************************/
 void usbhw_power(kal_uint32 on)
@@ -195,7 +184,6 @@ void usbhw_power(kal_uint32 on)
 Description : Call entry 6 of the function table (usbhw_power).
 Input       : on
 Output      : None
-Assumptions : was sub_FFF0404A (0xFFF0404A).
 ***********************************************************/
 void usbhw_powerViaTable(kal_uint32 on)
 {
@@ -205,7 +193,6 @@ void usbhw_powerViaTable(kal_uint32 on)
 Description : Set the pull-up bit.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04056 (0xFFF04056).
 ***********************************************************/
 void usbhw_pullupOn(void)
 {
@@ -215,7 +202,6 @@ void usbhw_pullupOn(void)
 Description : Write 0x11 to the POWER register.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0405A (0xFFF0405A).
 ***********************************************************/
 void usbhw_setPowerReg(void)
 {
@@ -225,7 +211,6 @@ void usbhw_setPowerReg(void)
 Description : Enable the EP0 interrupt.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04062 (0xFFF04062).
 ***********************************************************/
 void usbhw_enableEp0Intr(void)
 {
@@ -238,7 +223,7 @@ Description : Disable all endpoint interrupts, enable the bus events
               suspend/resume/reset.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04070 (0xFFF04070).  INTRUSBE is written 0
+Assumptions : INTRUSBE is written 0
               and then 7, as in the ROM.
 ***********************************************************/
 void usbhw_resetIntrEnables(void)
@@ -252,7 +237,6 @@ void usbhw_resetIntrEnables(void)
 Description : Re-initialise the controller after a bus reset.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04080 (0xFFF04080).
 ***********************************************************/
 void usbhw_reinit(void)
 {
@@ -266,7 +250,6 @@ void usbhw_reinit(void)
 Description : Program the function address.
 Input       : addr, defer -- nothing is written unless defer == 0
 Output      : None
-Assumptions : was sub_FFF0409A (0xFFF0409A).
 ***********************************************************/
 void usbhw_setAddress(kal_uint32 addr, kal_uint32 defer)
 {
@@ -279,7 +262,6 @@ void usbhw_setAddress(kal_uint32 addr, kal_uint32 defer)
 Description : Configure a TX (IN) endpoint.
 Input       : ep, maxp -- max packet size, type -- unused
 Output      : None
-Assumptions : was sub_FFF040A4 (0xFFF040A4).
 ***********************************************************/
 void usbhw_cfgTxEp(kal_uint32 ep, kal_uint32 maxp, kal_uint32 type)
 {
@@ -292,7 +274,6 @@ void usbhw_cfgTxEp(kal_uint32 ep, kal_uint32 maxp, kal_uint32 type)
 Description : Configure an RX (OUT) endpoint.
 Input       : ep, maxp -- max packet size, type -- unused
 Output      : None
-Assumptions : was sub_FFF040B4 (0xFFF040B4).
 ***********************************************************/
 void usbhw_cfgRxEp(kal_uint32 ep, kal_uint32 maxp, kal_uint32 type)
 {
@@ -305,7 +286,6 @@ void usbhw_cfgRxEp(kal_uint32 ep, kal_uint32 maxp, kal_uint32 type)
 Description : Enable or disable a TX endpoint and its interrupt.
 Input       : ep, type -- unused, disable -- 1 disables
 Output      : None
-Assumptions : was sub_FFF040C4 (0xFFF040C4).
 ***********************************************************/
 void usbhw_txEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable, kal_uint32 a, kal_uint32 b)
 {
@@ -334,7 +314,6 @@ void usbhw_txEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable, kal_ui
 Description : Enable or disable an RX endpoint and its interrupt.
 Input       : ep, type -- unused, disable -- 1 disables
 Output      : None
-Assumptions : was sub_FFF040FC (0xFFF040FC).
 ***********************************************************/
 void usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable, kal_uint32 a, kal_uint32 b)
 {
@@ -363,7 +342,7 @@ void usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable, kal_ui
 Description : Read bytes from an endpoint FIFO (the body).
 Input       : ep, count, buf, mode (unused; usbhw_readFifo passes 0)
 Output      : None
-Assumptions : was sub_FFF04134 (0xFFF04134), the target of
+Assumptions : the target of
               usbhw_readFifo's tail call.  Hangs when count != 0
               and buf is NULL.  The count is truncated to 16 bits after
               the first byte, as in the ROM.
@@ -394,7 +373,7 @@ void usbhw_readFifoEx(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf, kal_uint3
 Description : Read bytes from an endpoint FIFO.
 Input       : ep, count, buf
 Output      : None
-Assumptions : was sub_FFF0415E (0xFFF0415E).  Calls the body with mode 0.
+Assumptions : Calls the body with mode 0.
 ***********************************************************/
 void usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf)
 {
@@ -404,7 +383,7 @@ void usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf)
 Description : Write bytes into an endpoint FIFO.
 Input       : ep, count, buf
 Output      : None
-Assumptions : was sub_FFF04162 (0xFFF04162).  Same checks as
+Assumptions : Same checks as
               usbhw_readFifo.
 ***********************************************************/
 void usbhw_writeFifo(kal_uint32 ep, kal_uint32 count, const kal_uint8 *buf)
@@ -432,7 +411,6 @@ Description : Set or clear the halt (stall) state of an endpoint.
 Input       : ep, dir -- 1 = RX, otherwise TX; set -- 1 sets;
               unused -- usbd_feature passes 0 (r3 = 0 in the ROM call)
 Output      : None
-Assumptions : was sub_FFF0418C (0xFFF0418C).
 ***********************************************************/
 void usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set, kal_uint32 unused)
 {
@@ -492,7 +470,6 @@ void usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set, kal_uint32 unus
 Description : Read the EP0 SETUPEND and SENTSTALL flags.
 Input       : setup_end, sent_stall -- receive 1 or 0
 Output      : None
-Assumptions : was sub_FFF04208 (0xFFF04208).
 ***********************************************************/
 void usbhw_ep0Status(kal_uint8 *setup_end, kal_uint8 *sent_stall)
 {
@@ -522,7 +499,6 @@ Description : EP0 handshake.
 Input       : op    -- USBHW_EP0_* ; other values act like TX_READY
               stall -- 1 adds SENDSTALL, end -- 1 adds DATAEND
 Output      : None
-Assumptions : was sub_FFF04230 (0xFFF04230).
 ***********************************************************/
 void usbhw_ep0Ctrl(kal_uint32 op, kal_uint32 stall, kal_uint32 end)
 {
@@ -568,7 +544,6 @@ void usbhw_ep0Ctrl(kal_uint32 op, kal_uint32 stall, kal_uint32 end)
 Description : Bytes waiting in the EP0 FIFO.
 Input       : None
 Output      : COUNT0 when RXPKTRDY is set, else 0
-Assumptions : was sub_FFF04278 (0xFFF04278).
 ***********************************************************/
 kal_uint32 usbhw_ep0RxCount(void)
 {
@@ -589,7 +564,6 @@ kal_uint32 usbhw_ep0RxCount(void)
 Description : Mark the TX FIFO of an endpoint as ready to send.
 Input       : ep
 Output      : None
-Assumptions : was sub_FFF0428E (0xFFF0428E).
 ***********************************************************/
 void usbhw_txReady(kal_uint32 ep)
 {
@@ -601,7 +575,6 @@ void usbhw_txReady(kal_uint32 ep)
 Description : Bytes waiting in an RX endpoint.
 Input       : ep
 Output      : RXCOUNT when RXPKTRDY is set, else 0
-Assumptions : was sub_FFF042C4 (0xFFF042C4).
 ***********************************************************/
 kal_uint32 usbhw_rxCount(kal_uint32 ep)
 {
@@ -624,7 +597,6 @@ kal_uint32 usbhw_rxCount(kal_uint32 ep)
 Description : Release the RX FIFO of an endpoint.
 Input       : ep
 Output      : None
-Assumptions : was sub_FFF042E8 (0xFFF042E8).
 ***********************************************************/
 void usbhw_rxClear(kal_uint32 ep)
 {
@@ -636,7 +608,6 @@ void usbhw_rxClear(kal_uint32 ep)
 Description : Keep a copy of INTRTX without the EP0 bit.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04306 (0xFFF04306).
 ***********************************************************/
 void usbhw_latchTxIntr(void)
 {
@@ -647,7 +618,7 @@ void usbhw_latchTxIntr(void)
 Description : Poll the controller and run the interrupt callbacks.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF04314 (0xFFF04314).  Status registers are read
+Assumptions : Status registers are read
               once, in the order INTRUSB, INTRTX, INTRRX.  Only EP0, TX 1
               and RX 1 are served.  The ROM returns a leftover value that
               no caller uses.

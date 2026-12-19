@@ -12,13 +12,6 @@
  * ------------
  *   Boot mode from the loaded image.
  *
- * Source:
- * -------
- *   ROM 0xFFF0A878 .. 0xFFF0A903, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "bl_time_stamp_util.h"
@@ -48,7 +41,7 @@ Description : Boot mode bits from the loaded images: 0x8000 when
               alone keeps the UART check.  Logged as error 7.
 Input       : None
 Output      : 1 = skip the host checks
-Assumptions : was sub_FFF0A878 (0xFFF0A878).  The ROM also ORs in a
+Assumptions : The ROM also ORs in a
               variable that is always 0 (`more`).
 ***********************************************************/
 kal_uint32 brom_bootModeFromImage(void)

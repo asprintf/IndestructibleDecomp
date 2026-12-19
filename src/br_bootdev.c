@@ -19,13 +19,6 @@
  *   start over (status 0x1006), e.g. after switching to another device
  *   with brom_bdevSelect.
  *
- * Source:
- * -------
- *   ROM 0xFFF09C84 .. 0xFFF0A637, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -87,7 +80,6 @@ Description : Raise max_level to the highest min_level in the descriptor
               table.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF09CA8 (0xFFF09CA8).
 ***********************************************************/
 void brom_bdevMaxLevel(void)
 {
@@ -106,7 +98,7 @@ Description : Set up the boot device logic: no device or callbacks yet,
               state and records reset, device mask and list, max_level.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF09CCA (0xFFF09CCA).  Called by the boot prelude.
+Assumptions : Called by the boot prelude.
 ***********************************************************/
 void brom_bdevInit(void)
 {
@@ -125,7 +117,6 @@ void brom_bdevInit(void)
 Description : Count a partition unless it is of kind 9 or 10.
 Input       : kind, count -- may be NULL
 Output      : None
-Assumptions : was sub_FFF09CF0 (0xFFF09CF0).
 ***********************************************************/
 void brom_bdevCountKind(kal_uint32 kind, kal_uint32 *count)
 {
@@ -138,7 +129,7 @@ void brom_bdevCountKind(kal_uint32 kind, kal_uint32 *count)
 Description : Append a loaded image to the list of image ranges.
 Input       : rec -- the loaded image record
 Output      : None
-Assumptions : was sub_FFF09D04 (0xFFF09D04).  No bounds check (the
+Assumptions : No bounds check (the
               caller adds at most 8).  The partition's start and end go
               to the second table.
 ***********************************************************/
@@ -165,7 +156,7 @@ Description : Is [addr, addr + len) inside one of the image ranges?
 Input       : addr, len
 Output      : 0 when inside, 0x100B when not, or an error >= 0xFF from
               brom_rangeCheck
-Assumptions : was sub_FFF09D2E (0xFFF09D2E).  Used by the memory
+Assumptions : Used by the memory
               commands (src/br_cmd.c).
 ***********************************************************/
 kal_uint32 brom_imgCheckRange(kal_uint32 addr, kal_uint32 len)
@@ -192,7 +183,7 @@ Description : Look up and load the image of one record: the driver
               RC area unlocked.
 Input       : idx -- record number; rec; dev; cb -- load callback
 Output      : the driver's load status, or the first failure
-Assumptions : was sub_FFF09D4C (0xFFF09D4C).  The record ends in state 3
+Assumptions : The record ends in state 3
               (load tried) or 2 (failed before the load), with the status
               and, if not set yet, the detail word.  Time stamp
               0x15 + 2 * idx, with the address and length read before the
@@ -304,7 +295,6 @@ Input       : None
 Output      : 0; 0x1013 when nothing was counted; 0x1008 / 0x101F /
               0x1022 for a second partition of kind 1 / 9 / 10 (also
               stored in that record's status)
-Assumptions : was sub_FFF09E2A (0xFFF09E2A).
 ***********************************************************/
 kal_uint32 brom_bdevScanLayout(void)
 {
@@ -373,7 +363,6 @@ dup:
 Description : Descriptor of a boot device type.
 Input       : type
 Output      : the descriptor, or NULL
-Assumptions : was sub_FFF09EC6 (0xFFF09EC6).
 ***********************************************************/
 const brom_bdev_desc_t *brom_bdevFind(kal_uint32 type)
 {
@@ -399,7 +388,7 @@ Description : Find a device with a valid header.  Each device of the list
 Input       : dev, load_cb -- receive the device and its load callback
 Output      : 0 when a header was read; the last status otherwise, or
               0x1005 when the list ran out
-Assumptions : was sub_FFF09EE4 (0xFFF09EE4).  Time stamp 10.  Every
+Assumptions : Time stamp 10.  Every
               result of init (when it fails), the header read and deinit
               (when it fails) is logged with brom_logF.  The callbacks
               kept in g_brom_bdev_state apply only to their device type.
@@ -532,7 +521,7 @@ Input       : None
 Output      : 0; the status of brom_bdevOpen / brom_bdevScanLayout;
               0x1012 when a record failed (other than 0x1023, RC locked);
               0x1018 when nothing was counted
-Assumptions : was sub_FFF0A078 (0xFFF0A078).  A failed record is logged
+Assumptions : A failed record is logged
               (tag 'L').
 ***********************************************************/
 kal_uint32 brom_bdevLoadAll(void)
@@ -626,7 +615,6 @@ Description : Key for the signature check.  Without secure boot (SBC)
 Input       : kind -- unused; sec3; key, mode -- outputs (mode only set
               for the ROM key)
 Output      : 0, 0x8102 (no section 3) or the result of brom_secWrapB
-Assumptions : was sub_FFF0A168 (0xFFF0A168).
 ***********************************************************/
 kal_uint32 brom_imgPickKey(kal_uint32 kind, const kal_uint8 *sec3,
                            const kal_uint8 **key, kal_uint8 *mode)
@@ -665,7 +653,6 @@ Description : Signature type (FILE_INFO +0x1B) allowed for the partition:
               2 for kind 3; with secure boot 3; else 1 or 3.
 Input       : kind, fi -- FILE_INFO
 Output      : 0 or 0x100C
-Assumptions : was sub_FFF0A1B0 (0xFFF0A1B0).
 ***********************************************************/
 kal_uint32 brom_imgCheckSigType(kal_uint32 kind, const kal_uint8 *fi)
 {
@@ -703,7 +690,6 @@ Description : GFH sections of a loaded image: FILE_INFO (checked, its type
               for kind 1 and section 3 for all but kind 3.
 Input       : rec; fi, s2, s7, s8, s3 -- outputs (0 when missing)
 Output      : 0, a GFH error, 0x100F, 0x810D, 0x810E or 0x8102
-Assumptions : was sub_FFF0A1DE (0xFFF0A1DE).
 ***********************************************************/
 kal_uint32 brom_imgSections(const brom_bdev_rec_t *rec, const kal_uint8 **fi,
                             const kal_uint8 **s2, const kal_uint8 **s7,
@@ -780,7 +766,7 @@ Input       : idx -- record number; rec
 Output      : 0 or the first failure; 0x7027 when the signature check
               fails (its status goes to the detail word); 0x101A for a
               boot image whose FILE_INFO +0x30 is 0
-Assumptions : was sub_FFF0A298 (0xFFF0A298).  The record ends in state 4.
+Assumptions : The record ends in state 4.
               Time stamp 0x16 + 2 * idx.  `mode` is read even when
               brom_imgPickKey did not set it (ROM: a stack byte).
 ***********************************************************/
@@ -875,7 +861,6 @@ out:
 Description : Call entry 0 of the function table (brom_ftNull by default).
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0A3A6 (0xFFF0A3A6).
 ***********************************************************/
 void brom_ftabCall0(void)
 {
@@ -892,7 +877,7 @@ Input       : None
 Output      : the first failure: brom_patchRecCheck, the RC result, 0x1017 (a
               record failed), 0x1019 (nothing counted) or 0x1007 (no boot
               partition); else 0
-Assumptions : was sub_FFF0A3B2 (0xFFF0A3B2).  Log tags 'R' (RC), 'S'
+Assumptions : Log tags 'R' (RC), 'S'
               (certificate), 'V' (each record), 'M' (AGBD).
 ***********************************************************/
 kal_uint32 brom_imgVerifyAll(void)
@@ -1003,7 +988,6 @@ Description : Whether to load again at the next boot level: not when
               is yes when the kind-9 record or the boot entry failed.
 Input       : None
 Output      : KAL_TRUE = try again
-Assumptions : was sub_FFF0A57E (0xFFF0A57E).
 ***********************************************************/
 kal_bool brom_bootNextLevel(void)
 {
@@ -1041,7 +1025,7 @@ Description : Load and check the images, level after level, until both
               work or brom_bootNextLevel says stop.
 Input       : None
 Output      : 0 (hand-over flag 1 set), else the load or check status
-Assumptions : was sub_FFF0A5C8 (0xFFF0A5C8).  Called by brom_bootMain.
+Assumptions : Called by brom_bootMain.
 ***********************************************************/
 kal_uint32 brom_bootLoadImage(void)
 {
@@ -1083,7 +1067,6 @@ kal_uint32 brom_bootLoadImage(void)
 Description : Function table entry 0 (empty).
 Input       : None
 Output      : None
-Assumptions : was nullsub_21 (0xFFF0A60E).
 ***********************************************************/
 void brom_ftNull(void)
 {

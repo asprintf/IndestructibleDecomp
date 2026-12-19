@@ -12,13 +12,6 @@
  * ------------
  *   SPI-NAND boot device: ID vote, probe and the bad-block mapping table.
  *
- * Source:
- * -------
- *   ROM 0xFFF006D4 .. 0xFFF00AA7, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -54,7 +47,6 @@ Input       : page, geom (index into the geometry table), buf (page buffer)
 Output      : 0 two error-free equal copies, 1 two equal copies after
               mismatches, -1 no two equal copies, -2 too few good copies,
               -3 read failed, -4 more than 23 mismatches
-Assumptions : was sub_FFF006D4 (0xFFF006D4).
 ***********************************************************/
 kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
 {
@@ -230,7 +222,6 @@ Description : Find the device record: try both geometries on page 0, then
               first good block.
 Input       : first_page (out: first page of that block), buf (page buffer)
 Output      : 0 or SNAND_PROBE_*
-Assumptions : was sub_FFF00906 (0xFFF00906).
 ***********************************************************/
 kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
 {

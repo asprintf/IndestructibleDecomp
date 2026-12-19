@@ -12,13 +12,6 @@
  * ------------
  *   Work size B and the word XOR helper.
  *
- * Source:
- * -------
- *   ROM 0xFFF06704 .. 0xFFF06753, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -36,7 +29,6 @@
 Description : Size check: is n at least 0xE60 (work area B)?
 Input       : n; need (may be NULL)
 Output      : 0, or 0x602A
-Assumptions : was sub_FFF06704 (0xFFF06704).
 ***********************************************************/
 kal_uint32 brom_secNeedWorkB(kal_uint32 n, kal_uint32 *need)
 {
@@ -56,7 +48,7 @@ kal_uint32 brom_secNeedWorkB(kal_uint32 n, kal_uint32 *need)
 Description : dst[i] = src[i] ^ key[i mod key words], for len / 4 words.
 Input       : dst, len (bytes), src, key, key_len (bytes)
 Output      : None
-Assumptions : was sub_FFF0671C (0xFFF0671C).  The remainder comes from the
+Assumptions : The remainder comes from the
               ARM library divide (a zero key length behaves as that
               routine does).
 ***********************************************************/

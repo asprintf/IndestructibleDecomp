@@ -12,13 +12,6 @@
  * ------------
  *   Serial NOR boot device: flash window on/off and pin save/restore.
  *
- * Source:
- * -------
- *   ROM 0xFFF03134 .. 0xFFF031E3, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -66,7 +59,6 @@ sfnor_pin_mode_t g_sfnor_pin_mode;
 Description : Open the flash window.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03134 (0xFFF03134).
 ***********************************************************/
 void sfnor_mapOn(void)
 {
@@ -76,7 +68,6 @@ void sfnor_mapOn(void)
 Description : Close the flash window.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF0313C (0xFFF0313C).
 ***********************************************************/
 void sfnor_mapOff(void)
 {
@@ -87,7 +78,7 @@ Description : Save the pin registers and select the flash pins (mode 1),
               set the direction bit 0 and bit 11 of 0xA0010328.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03144 (0xFFF03144).  Both branches of the bit 11
+Assumptions : Both branches of the bit 11
               test write the same register.
 ***********************************************************/
 void sfnor_pinSave(void)
@@ -113,7 +104,6 @@ Description : Restore the pin registers; bit 11 goes back through the set
               or clear register.
 Input       : None
 Output      : None
-Assumptions : was sub_FFF03196 (0xFFF03196).
 ***********************************************************/
 void sfnor_pinRestore(void)
 {

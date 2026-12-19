@@ -12,13 +12,6 @@
  * ------------
  *   RC record: check of the kind-10 record found on the boot device.
  *
- * Source:
- * -------
- *   ROM 0xFFF061A8 .. 0xFFF06233, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
- *   File name: [guess]
- *   Behaviour: [dump], differentially tested (tests/difftest.py)
- *
  *============================================================================
  ****************************************************************************/
 #include "br_sw_types.h"
@@ -48,7 +41,7 @@ Description : Check the loaded RC record (kind 10) with brom_rcLoad (not
 Input       : None
 Output      : 0, 0x7055, 0x1024 (record not loaded) or brom_rcLoad's
               result
-Assumptions : was sub_FFF061A8 (0xFFF061A8).  The record ends in state 4;
+Assumptions : The record ends in state 4;
               time stamp 0x16 + 2 * record number.
 ***********************************************************/
 kal_uint32 brom_rcRecCheck(void)

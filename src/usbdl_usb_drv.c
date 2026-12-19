@@ -429,14 +429,16 @@ void usbhw_writeFifo(kal_uint32 ep, kal_uint32 count, const kal_uint8 *buf)
 }
 /**********************************************************
 Description : Set or clear the halt (stall) state of an endpoint.
-Input       : ep, dir -- 1 = RX, otherwise TX; set -- 1 sets
+Input       : ep, dir -- 1 = RX, otherwise TX; set -- 1 sets;
+              unused -- usbd_feature passes 0 (r3 = 0 in the ROM call)
 Output      : None
 Assumptions : was sub_FFF0418C (0xFFF0418C).
 ***********************************************************/
-void usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set)
+void usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set, kal_uint32 unused)
 {
    kal_uint8 v;
 
+   (void)unused;
    usbhw_assert(ep, dir, 0x4CD);
 
    if (1 == set)

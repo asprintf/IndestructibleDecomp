@@ -53,6 +53,14 @@ DATA_REGION = """    ER_DATA_%s 0x%08X UNINIT
         %s.o (+ZI)
     }
 """
+# a C file that defines ROM constant tables (addresses in the ROM, 0xFFF00000 up) without their
+# values: its read-only data area at the lowest of those addresses (the content is not ours to ship)
+DATA_RO_REGION = """    ER_CONST_%s 0x%08X
+    {
+        %s.o (+RO-DATA)
+    }
+"""
+ROM_BASE = 0xFFF00000
 GCC = "arm-none-eabi-gcc"
 # -fcommon: a data object a C file defines without a value merges into its absolute ROM address
 # from rom_syms.S
@@ -150,11 +158,12 @@ def build_ads(ads, out, keep):
     sys.path.insert(0, str(ROOT / "tools"))
     import gen_rom_syms
     addr = gen_rom_syms.data_syms(); defs = gen_rom_syms.c_data_defs()
-    files = {}
+    files = {}; rofiles = {}
     for n, f in defs.items():
-        files.setdefault(f, []).append(addr[n])
+        (rofiles if addr[n] >= ROM_BASE else files).setdefault(f, []).append(addr[n])
     scat.write_text(SCATTER % (CODE_BASE, CODE_BASE, "".join(
-        DATA_REGION % (Path(f).stem, min(a), Path(f).stem) for f, a in sorted(files.items()))))
+        DATA_REGION % (Path(f).stem, min(a), Path(f).stem) for f, a in sorted(files.items())) + "".join(
+        DATA_RO_REGION % (Path(f).stem, min(a), Path(f).stem) for f, a in sorted(rofiles.items()))))
     run([ads["armlink"], "-scatter", str(scat), "-entry", CODE_BASE, "-noremove", "-o", str(elf)]
         + [str(o) for o in objs.values()] + [str(o) for _, o in armasm] + [str(syms), ads["lib"]], "armlink")
     run([ads["fromelf"], "-nodebug", "-bin", "-o", str(elf) + ".bin", str(elf)], "fromelf")

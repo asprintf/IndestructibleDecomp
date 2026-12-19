@@ -381,8 +381,6 @@ void snand_setGeometry(const snand_geom_t *geom, const snand_spare_t *spare)
          dev->fdm_size   = 8;
          dev->spare_size = 28;
          break;
-      default:
-         break;
    }
    dev->addr_cycle  = (kal_uint8)geom->addr_cycle;
    dev->block_pages = spare->block_pages;
@@ -422,20 +420,17 @@ kal_uint32 snand_isBadBlock(kal_uint32 block)
 {
    kal_uint32   p      = 0;
    snand_dev_t *dev    = SNAND_DEV;
-   kal_uint8   *spare  = dev->spare;
    kal_uint32   n;
    kal_uint8   *marker = dev->spare;
-   kal_uint8   *buf;
    kal_uint32   i;
    kal_uint8    m;
 
    n = 1;
-   buf = dev->page;
    for (p = 0; p < 2; p++)
    {
       for (i = 0; i < n; i++)
       {
-         if (snand_readPage(dev->block_pages * block + p, (dev->spare_size + 512) * i, 1, buf, spare,
+         if (snand_readPage(dev->block_pages * block + p, (dev->spare_size + 512) * i, 1, dev->page, dev->spare,
                             0, 1, 1) >= SNAND_ERR_BAD_LIMIT)
          {
             break;
@@ -453,13 +448,13 @@ kal_uint32 snand_isBadBlock(kal_uint32 block)
       {
          for (i = 0; i < n; i++)
          {
-            if (snand_readPage(dev->block_pages * block + p, (dev->spare_size + 512) * i, 1, buf, spare,
+            if (snand_readPage(dev->block_pages * block + p, (dev->spare_size + 512) * i, 1, dev->page, dev->spare,
                                0, 1, 1) >= SNAND_ERR_BAD_LIMIT)
             {
                break;
             }
             m = *marker;
-         if (snand_countOnes(m, 8) < SNAND_SPARE_BAD_BITS)
+            if (snand_countOnes(m, 8) < SNAND_SPARE_BAD_BITS)
             {
                return 1;
             }
@@ -492,6 +487,7 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
    snand_dev_t   *dev    = SNAND_DEV;
    kal_uint8     *p;
    kal_uint32     rest;
+   kal_uint32     pg;
 
    if ((0 == buf) || (0 == len))
    {
@@ -505,53 +501,54 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
    ppb  = dev->block_pages;
    p    = buf;
    rest = len;
+   pg   = page;
    col  = 0;
    cnt  = 0;
    if (psz > 512)
    {
-      full  = len / psz;
-      sects = (len % psz) >> 9;
-      tail  = (len % psz) & 0x1FF;
+      full  = rest / psz;
+      sects = (rest % psz) >> 9;
+      tail  = (rest % psz) & 0x1FF;
    }
    else
    {
-      full  = len / psz;
+      full  = rest / psz;
       sects = 0;
-      tail  = len % psz;
+      tail  = rest % psz;
    }
-   if ((0 == (flags & SNAND_RD_NO_BAD_CHECK)) && (1 == snand_isBadBlock(BROM_UDIV(ppb, page))))
+   if ((0 == (flags & SNAND_RD_NO_BAD_CHECK)) && (1 == snand_isBadBlock(BROM_UDIV(ppb, pg))))
    {
       status = SNAND_ERR_BAD_BLOCK;
       goto out;
    }
    while (cnt < full)
    {
-      status = snand_readPage(page, 0, dev->sectors, p, dev->spare, 0, 1, 1);
+      status = snand_readPage(pg, 0, dev->sectors, p, dev->spare, 0, 1, 1);
       if (status >= SNAND_OK_LIMIT)
       {
          goto out;
       }
       p += psz;
       cnt++;
-      page++;
+      pg++;
       rest -= psz;
-      if ((0 != rest) && (0 == ((ppb - 1) & page)))
+      if ((0 != rest) && (0 == ((ppb - 1) & pg)))
       {
          if (0 != (flags & SNAND_RD_STOP_AT_BLOCK))
          {
             status = SNAND_STOP_AT_BLOCK;
             goto out;
          }
-         if (1 == snand_isBadBlock(BROM_UDIV(ppb, page)))
+         if (1 == snand_isBadBlock(BROM_UDIV(ppb, pg)))
          {
             status = SNAND_ERR_BAD_BLOCK;
             goto out;
          }
       }
    }
-   if (sects > 0)
+   if (0 < sects)
    {
-      status = snand_readPage(page, 0, sects, p, dev->spare, 0, 1, 1);
+      status = snand_readPage(pg, 0, sects, p, dev->spare, 0, 1, 1);
       if (status >= SNAND_OK_LIMIT)
       {
          goto out;
@@ -560,9 +557,9 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
       col   = (sects << 9) + dev->spare_size * sects;
       rest -= sects << 9;
    }
-   if (tail > 0)
+   if (0 < tail)
    {
-      status = snand_readPage(page, col, 1, dev->page, dev->spare, 0, 1, 1);
+      status = snand_readPage(pg, col, 1, dev->page, dev->spare, 0, 1, 1);
       if (status >= SNAND_OK_LIMIT)
       {
          goto out;
@@ -570,14 +567,14 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
       __rt_memcpy(p, dev->page, tail);
       rest -= tail;
    }
-   if ((sects > 0) || (tail > 0))
+   if ((0 < sects) || (0 < tail))
    {
-      page++;
+      pg++;
    }
 out:
    if (0 != next_page)
    {
-      *next_page = page;
+      *next_page = pg;
    }
    if (0 != left)
    {

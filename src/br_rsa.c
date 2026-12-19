@@ -43,14 +43,18 @@ Assumptions : was sub_FFF06E64 (0xFFF06E64).  The first argument is not
 ***********************************************************/
 kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_arg_t *arg)
 {
-   kal_uint16 *mod;
-   kal_uint32  flags;
    const brom_rsa_key_t *key = arg->key;
+   kal_uint32  flags;
+   kal_int32   exp_len;
+   kal_int32   mod_len;
+   kal_uint16  n0inv;
+   kal_uint16  blk_len;
+   kal_uint16 *exp;
+   kal_uint16 *mod;
 
    (void)unused;
    __rt_memclr_w(ctx, 0x24);
-   ctx->out.len = 0;
-   ctx->out.d = 0;
+   memset(&ctx->out, 0, sizeof(ctx->out));
    if (0 == arg->key)
    {
       return BROM_RSA_ERR_NO_KEY;
@@ -58,22 +62,32 @@ kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_
    flags = arg->flags;
    if (0 != (flags & 0x80))
    {
-      mod = (kal_uint16 *)((kal_uint8 *)key + 0x10);
+      exp_len = key->exp_len;
+      mod_len = key->mod_len;
+      n0inv   = key->n0inv;
+      blk_len = key->blk_len;
+      exp     = (kal_uint16 *)key->exp;
+      mod     = (kal_uint16 *)((kal_uint8 *)key + 0x10);
    }
    else
    {
-      mod = (kal_uint16 *)((kal_uint8 *)key + 0x10C);
+      exp_len = key->exp_len;
+      mod_len = key->mod_len;
+      n0inv   = key->n0inv;
+      blk_len = key->blk_len;
+      exp     = (kal_uint16 *)key->exp;
+      mod     = (kal_uint16 *)((kal_uint8 *)key + 0x10C);
    }
-   if (64 == key->mod_len)
+   if (64 == mod_len)
    {
-      if (63 != key->blk_len)
+      if (63 != blk_len)
       {
          return BROM_RSA_ERR_BLK_1024;
       }
    }
-   else if (128 == key->mod_len)
+   else if (128 == mod_len)
    {
-      if (127 != key->blk_len)
+      if (127 != blk_len)
       {
          return BROM_RSA_ERR_BLK_2048;
       }
@@ -98,14 +112,14 @@ kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_
    {
       return BROM_RSA_ERR_FLAG3;
    }
-   ctx->blk_len = key->blk_len;
+   ctx->blk_len = blk_len;
    ctx->in_len  = (kal_int32)(arg->in_len >> 1);
-   ctx->n0inv   = key->n0inv;
+   ctx->n0inv   = n0inv;
    ctx->in      = (kal_uint16 *)arg->in;
-   ctx->mod.len = key->mod_len;
+   ctx->mod.len = mod_len;
    ctx->mod.d   = mod;
-   ctx->exp.len = key->exp_len;
-   ctx->exp.d   = (kal_uint16 *)key->exp;
+   ctx->exp.len = exp_len;
+   ctx->exp.d   = exp;
    ctx->out.len = (kal_int32)(arg->out_len >> 1);
    ctx->out.d   = (kal_uint16 *)arg->out;
    brom_rsaEngInit(&ctx->eng);

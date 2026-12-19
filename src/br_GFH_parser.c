@@ -45,13 +45,18 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
                                const kal_uint8 **out, kal_uint32 index)
 {
    kal_uint32 seen = 0;
+   kal_uint32 any  = 0;
+   kal_uint32 found = 0;
    kal_uint32 total;
    kal_uint32 off;
    register kal_uint32 len;
    kal_uint32 r;
    const kal_uint8 *sec;
 
-   (void)unused;
+   if (0 != unused)
+   {
+      any = 1;
+   }
 
    if (0 != ((kal_uint32)img & 3))
    {
@@ -106,6 +111,11 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
       }
    }
 
+   if ((0 != any) && (0 != found))
+   {
+      r = 0;
+      goto done;
+   }
    r = BROM_IMG_ERR_NOT_FOUND;
 
 done:

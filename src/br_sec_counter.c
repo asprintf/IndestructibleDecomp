@@ -75,10 +75,12 @@ Assumptions : was sub_FFF058A0 (0xFFF058A0), was sub_FFF058DE
 kal_uint32 brom_counterSetId(kal_uint32 id)
 {
    kal_uint32 r = 0;
+   kal_uint32 hi = id >> 16;
+   kal_uint32 lo = id;
    kal_uint32 status;
 
-   DRV_WriteReg16(BROM_CTR_ID_HI, id >> 16);
-   DRV_WriteReg16(BROM_CTR_ID_LO, id);
+   DRV_WriteReg16(BROM_CTR_ID_HI, hi);
+   DRV_WriteReg16(BROM_CTR_ID_LO, lo);
    status = brom_a0710Start(BROM_CTR_START_VALUE);
    if (!BROM_SF_OK(status))
    {

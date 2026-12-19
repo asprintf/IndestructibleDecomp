@@ -19,7 +19,8 @@ addr	name	what
 70004090	g_brom_mpu_programmed	
 70004094	g_msdc_retry	1: retry slowly
 70004098	g_msdc_req	read request
-700040A8	g_sfnor_pins	
+700040A8	g_sfnor_pins	saved GPIO output/direction (sfnor_pins.c data area)
+700040AC	g_sfnor_pin_mode	saved GPIO pin-mode words
 700040B4	g_usbdl_state	
 700040E0	g_usbdl_evt_seq	
 700040E4	g_usbdl_evt_log	
@@ -111,9 +112,9 @@ FFF0B478	USBDL_START_CMD	start handshake A0 0A 50 05
 FFF0B4E0	USBD_LANGID_DESC	04 03 09 04
 FFF0B4E4	BROM_SEC_OUTBUF	
 FFF0B4E8	g_brom_func_table	ROM word: address of the function table 0x70004060
-FFF0B4EC	BROM_DEC_KEY	8 words  [dump]
-FFF0B50C	BROM_DEC_IV	
-FFF0B51C	BROM_DEC_LADDER	3 x 16 bytes
+FFF0B4EC	BROM_DEC_KEY	8 words  [dump]; defined in br_img_decrypt.c
+FFF0B50C	BROM_DEC_IV	defined in br_img_decrypt.c
+FFF0B51C	BROM_DEC_LADDER	3 x 16 bytes; defined in br_img_decrypt.c
 FFF0BBC0	BROM_SEC_CTX_A	0x70005248
 FFF0BBC4	BROM_SEC_CTX_B2	0x70005258
 FFF0BBC8	BROM_SEC_CTX_B	0x70005258

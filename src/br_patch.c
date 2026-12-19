@@ -75,6 +75,7 @@ kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, c
    kal_uint32       len;
    kal_uint32       r;
    kal_uint8        i;
+   const kal_uint8 *mark;
    kal_uint32       result = 0;
 
    len = BROM_HDR_LEN(fi) - BROM_IMG_U32(fi, 0x28) - BROM_HDR_SIG_LEN(fi);
@@ -92,7 +93,8 @@ kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, c
 
       for (i = 0; i < n; i++)
       {
-         if ('P' != marks[8 + i])
+         mark = &marks[8 + i];
+         if ('P' != *mark)
          {
             continue;
          }
@@ -154,47 +156,53 @@ Assumptions : was sub_FFF05BB0 (0xFFF05BB0).
 kal_uint32 brom_patchSections(const kal_uint8 *img, const kal_uint8 **fi, const kal_uint8 **s14,
                               const brom_patch_desc_t **desc, const kal_uint8 **marks)
 {
-   kal_uint32 r;
+   kal_uint32 r = 0;
+   kal_uint32 st;
 
    *fi    = 0;
    *s14   = 0;
    *desc  = 0;
    *marks = 0;
 
-   r = brom_imgFindFirst(img, 0, fi);
+   st = brom_imgFindFirst(img, 0, fi);
 
-   if (r >= 0xFF)
+   if (st >= 0xFF)
    {
-      return r;
+      r = st;
+      goto done;
    }
 
-   r = brom_imgCheckLayout(*fi);
+   st = brom_imgCheckLayout(*fi);
 
-   if (r >= 0xFF)
+   if (st >= 0xFF)
    {
-      return r;
+      r = st;
+      goto done;
    }
 
    (void)brom_imgFindFirst(img, 14, s14);
 
    if (brom_imgFindFirst(img, 10, (const kal_uint8 **)desc) >= 0xFF)
    {
-      return BROM_PATCH_ERR_DESC;
+      r = BROM_PATCH_ERR_DESC;
+      goto done;
    }
 
    if (brom_imgFindFirst(img, 15, marks) >= 0xFF)
    {
-      return BROM_PATCH_ERR_MARKS;
+      r = BROM_PATCH_ERR_MARKS;
+      goto done;
    }
 
-   r = brom_patchCheckSecs(*desc, *marks);
+   st = brom_patchCheckSecs(*desc, *marks);
 
-   if (r >= 0xFF)
+   if (st >= 0xFF)
    {
-      return r;
+      r = st;
    }
 
-   return 0;
+done:
+   return r;
 }
 /**********************************************************
 Description : Check a patch image (kind 9): sections, kind 9, signature

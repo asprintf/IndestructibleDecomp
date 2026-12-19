@@ -157,27 +157,25 @@ Input       : None
 Output      : None
 Assumptions : was sub_FFF04464 (0xFFF04464).
 ***********************************************************/
-void usbd_buildConfDesc(void)
+void usbd_buildConfDesc(kal_uint32 unused)
 {
-   register kal_uint32 off = 9;
+   kal_uint32 off;
    kal_uint32 i;
    kal_uint32 j;
-   register usbd_iface_t *iface;
-   usbd_ep_t *ep;
 
+   (void)unused;
    __rt_memcpy(g_usbd.conf_buf, g_usbd.cfg_desc, 9);
 
+   off = 9;
    for (i = 0; i < g_usbd.n_iface; i++)
    {
-      iface = &g_usbd.iface[i];
-      __rt_memcpy(g_usbd.conf_buf + off, iface->desc, iface->desc_len);
-      off += iface->desc_len;
+      __rt_memcpy(g_usbd.conf_buf + off, g_usbd.iface[i].desc, g_usbd.iface[i].desc_len);
+      off += g_usbd.iface[i].desc_len;
 
-      for (j = 0; j < iface->desc[4]; j++)
+      for (j = 0; j < g_usbd.iface[i].desc[4]; j++)
       {
-         ep = iface->ep[j];
-         __rt_memcpy(g_usbd.conf_buf + off, ep->desc, ep->desc_len);
-         off += ep->desc_len;
+         __rt_memcpy(g_usbd.conf_buf + off, g_usbd.iface[i].ep[j]->desc, g_usbd.iface[i].ep[j]->desc_len);
+         off += g_usbd.iface[i].ep[j]->desc_len;
       }
    }
 }
@@ -207,12 +205,12 @@ Assumptions : was sub_FFF044EC (0xFFF044EC).  Device ids: from
 void usbd_buildDescriptors(void)
 {
    kal_uint16 pid;
+   register kal_uint32 total = 0;
    kal_uint8  mode  = g_usbdl_port.mode;
    kal_uint32 i;
    kal_uint32 j;
    kal_uint16 vid;
-   register kal_uint32 total = 0;
-   kal_uint8 *d = g_usbd.dev_desc;
+   kal_uint8 *d;
 
    usbd_clearCounts();
    usbd_addString(USBD_LANGID_DESC);
@@ -222,6 +220,7 @@ void usbd_buildDescriptors(void)
       g_usbd_if_entry[i].init(g_usbd_if_entry[i].name);
    }
 
+   d = g_usbd.dev_desc;
    d[0] = 18;
    d[1] = 1;
    *(kal_uint16 *)&d[2] = 0x110;
@@ -246,7 +245,7 @@ void usbd_buildDescriptors(void)
       *(kal_uint16 *)&d[10] = g_usbd_devclass.product_id;
    }
 
-   *(kal_uint16 *)&d[12] = 0x100;
+   *(kal_uint16 *)&g_usbd.dev_desc[12] = 0x100;
    d[14] = 0;
    d[15] = 0;
    d[16] = 0;
@@ -272,7 +271,7 @@ void usbd_buildDescriptors(void)
 
    *(kal_uint16 *)&g_usbd.cfg_desc[2] = (kal_uint16)(total + 9);
    g_usbd.conf_buf = g_usbd_conf_buf;
-   usbd_buildConfDesc();
+   usbd_buildConfDesc(0);
 }
 /**********************************************************
 Description : Call the enable function of every registered interface.

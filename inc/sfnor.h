@@ -59,17 +59,23 @@ typedef struct
    kal_uint32 step;          /* +0x10 offset of the layout; 3 * step: extra   */
 } sfnor_hdr_t;
 
-/* Saved pin registers (module data at 0x700040A8).  [dump] */
+/* Saved pin registers: two objects of sfnor_pins.c's data area at 0x700040A8
+ * (GPIO output/direction, then the two pin-mode words).  [dump] */
 typedef struct
 {
    kal_uint16 dout;          /* 0xA0010308 */
    kal_uint16 dir;           /* 0xA0010230 */
-   kal_uint32 mode0;         /* 0xA0020C80 */
-   kal_uint32 mode1;         /* 0xA0020C90 */
 } sfnor_pins_t;
 
+typedef struct
+{
+   kal_uint32 mode0;         /* 0xA0020C80 */
+   kal_uint32 mode1;         /* 0xA0020C90 */
+} sfnor_pin_mode_t;
+
 #define SFNOR_PINS_ADDR          (0x700040A8)
-extern sfnor_pins_t g_sfnor_pins;              /* SFNOR_PINS_ADDR */
+extern sfnor_pins_t     g_sfnor_pins;          /* SFNOR_PINS_ADDR */
+extern sfnor_pin_mode_t g_sfnor_pin_mode;      /* SFNOR_PINS_ADDR + 4 */
 
 extern kal_uint32 sfnor_init(void);                                                    /* sub_FFF02F44 */
 extern kal_uint32 sfnor_deinit(void);                                                  /* sub_FFF02F4E */

@@ -253,7 +253,7 @@ extern usbd_ep_t *usbd_allocInEp(kal_uint8 *num);                               
 extern usbd_ep_t *usbd_allocOutEp(kal_uint8 *num);                                /* sub_FFF04402 */
 extern usbd_iface_t *usbd_allocIface(kal_uint8 *num);                             /* sub_FFF0441E */
 extern kal_uint8  usbd_addString(const kal_uint8 *desc);                          /* sub_FFF0443C */
-extern void       usbd_buildConfDesc(void);                                       /* sub_FFF04464 */
+extern void       usbd_buildConfDesc(kal_uint32 unused);                          /* sub_FFF04464 */
 extern void       usbd_clearCounts(void);                                         /* sub_FFF044E2 */
 extern void       usbd_buildDescriptors(void);                                    /* sub_FFF044EC */
 extern void       usbd_enableInterfaces(void);                                    /* sub_FFF045EA */

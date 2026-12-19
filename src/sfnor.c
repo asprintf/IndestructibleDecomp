@@ -126,7 +126,8 @@ kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
       }
       else
       {
-         __rt_memcpy(brlyt, (const void *)((const sfnor_hdr_t *)hdr)->step, BROM_BDEV_BRLYT_LEN);
+         at = ((const sfnor_hdr_t *)hdr)->step;
+         __rt_memcpy(brlyt, (const void *)at, BROM_BDEV_BRLYT_LEN);
          if (0 != cb)
          {
             cb(1, 0, brlyt, BROM_BDEV_BRLYT_LEN);

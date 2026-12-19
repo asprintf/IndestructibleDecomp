@@ -110,8 +110,9 @@ Assumptions : was sub_FFF07EBA (0xFFF07EBA).  For decrypt the mode
 kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
                        kal_uint32 encrypt, kal_uint32 opts)
 {
-   register kal_uint32        i;
-   register kal_uint32       *out;
+   kal_uint32        r = 0;
+   kal_uint32        i;
+   kal_uint32       *out;
    kal_uint32        len;
    const kal_uint32 *in;
 
@@ -153,7 +154,7 @@ kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *
                     arg->out, arg->out_len);
       brom_desSetKeys(ctx);
    }
-   return 0;
+   return r;
 }
 /**********************************************************
 Description : Descriptor op 1: check the job, switch the engine on, set
@@ -168,52 +169,65 @@ Assumptions : was sub_FFF07F58 (0xFFF07F58).  The first argument is not
 kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
                          const kal_uint32 *opts)
 {
+   kal_uint32 r = 0;
    const brom_des_key_t *key = arg->key;
-   kal_uint32 flags;
+   kal_uint8 *buf = ctx;
    register kal_uint32 mode;
    kal_uint32 i;
+   const kal_uint32 *iv;
 
    (void)unused;
    if (0 == key)
    {
-      return BROM_DES_ERR_NO_KEY;
+      r = BROM_DES_ERR_NO_KEY;
+      goto done;
    }
-   flags = arg->flags;
-   if ((0 != (flags & 1)) && (0 == (*opts & 1)) && (0 == key->key))
+   if ((0 != (arg->flags & 1)) && (0 == (*opts & 1)) && (0 == key->key))
    {
-      return BROM_DES_ERR_NO_KEY;
+      r = BROM_DES_ERR_NO_KEY;
+      goto done;
    }
    if ((0 == key->iv) && (1 == key->chained))
    {
-      return BROM_DES_ERR_NO_IV;
+      r = BROM_DES_ERR_NO_IV;
+      goto done;
    }
    if ((0 != ((kal_uint32)arg->in & 3)) || (0 != ((kal_uint32)arg->out & 3)))
    {
-      return BROM_DES_ERR_ALIGN;
+      r = BROM_DES_ERR_ALIGN;
+      goto done;
    }
    if (0 == arg->len)
    {
-      return BROM_DES_ERR_ZERO_LEN;
+      r = BROM_DES_ERR_ZERO_LEN;
+      goto done;
    }
    if (arg->len != arg->out_len)
    {
-      return BROM_DES_ERR_LEN_DIFF;
+      r = BROM_DES_ERR_LEN_DIFF;
+      goto done;
    }
    if (0 != (arg->len & 7))
    {
-      return BROM_DES_ERR_LEN_8;
+      r = BROM_DES_ERR_LEN_8;
+      goto done;
    }
-   if (0 == (flags & 4))
+   if (0 == (arg->flags & 4))
    {
-      __rt_memclr_w(ctx, 48);
+      __rt_memclr_w(buf, 48);
       brom_secEngineKick(1);
    }
-   mode = (0 != key->chained) ? 6 : 4;
+   mode = 4;
+   if (0 != key->chained)
+   {
+      mode = 6;
+   }
    if ((0 != (arg->flags & 1)) && (0 == (*opts & 1)))
    {
       if ((7 != key->key_len) && (14 != key->key_len) && (21 != key->key_len))
       {
-         return BROM_DES_ERR_KEY_LEN;
+         r = BROM_DES_ERR_KEY_LEN;
+         goto done;
       }
    }
    DRV_WriteReg32(BROM_DES_MODE, mode);
@@ -226,20 +240,22 @@ kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t
       }
       else
       {
-         brom_keyCopy3(key->key, key->key_len, ctx);
-         __rt_memcpy_w(ctx + 24, ctx, 21);
-         brom_desSetKeys(ctx);
+         brom_keyCopy3(key->key, key->key_len, buf);
+         __rt_memcpy_w(buf + 24, buf, 21);
+         brom_desSetKeys(buf);
       }
    }
    if (0 != (arg->flags & 2))
    {
       DRV_WriteReg32(BROM_DES_CTRL, 2);
+      iv = key->iv;
       for (i = 0; i < 2; i++)
       {
-         DRV_WriteReg32(BROM_DES_IV + 4 * i, key->iv[i]);
+         DRV_WriteReg32(BROM_DES_IV + 4 * i, iv[i]);
       }
    }
-   return 0;
+done:
+   return r;
 }
 /**********************************************************
 Description : Clean up after a crypto operation, as the flags at +16 of

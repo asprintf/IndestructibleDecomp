@@ -36,7 +36,6 @@ Assumptions : was sub_FFF07C4C (0xFFF07C4C), ARM code in the ROM.
 ***********************************************************/
 void brom_sha1Block(brom_sha1_ctx_t *ctx)
 {
-   kal_uint32 *w = g_brom_sha1_w;
    kal_uint32 a = ctx->h[0];
    kal_uint32 b = ctx->h[1];
    kal_uint32 c = ctx->h[2];
@@ -47,21 +46,21 @@ void brom_sha1Block(brom_sha1_ctx_t *ctx)
 
    for (i = 0; i < 16; i++)
    {
-      w[i] = ctx->block[i];
+      g_brom_sha1_w[i] = ctx->block[i];
       ctx->block[i] = 0;
    }
    for (i = 16; i < 80; i++)
    {
-      t = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
-      w[i] = t;
+      t = g_brom_sha1_w[i - 3] ^ g_brom_sha1_w[i - 8] ^ g_brom_sha1_w[i - 14] ^ g_brom_sha1_w[i - 16];
+      g_brom_sha1_w[i] = t;
       if (0 != ctx->sha1)
       {
-         w[i] = SHA1_ROL(t, 1);
+         g_brom_sha1_w[i] = SHA1_ROL(t, 1);
       }
    }
    for (i = 0; i < 20; i++)
    {
-      t = w[i] + SHA1_ROL(a, 5) + e + ((b & c) | (d & ~b)) + 0x5A827999;
+      t = g_brom_sha1_w[i] + SHA1_ROL(a, 5) + e + ((b & c) | (d & ~b)) + 0x5A827999;
       e = d;
       d = c;
       c = SHA1_ROL(b, 30);
@@ -70,7 +69,7 @@ void brom_sha1Block(brom_sha1_ctx_t *ctx)
    }
    for (i = 20; i < 40; i++)
    {
-      t = w[i] + SHA1_ROL(a, 5) + e + (b ^ c ^ d) + 0x6ED9EBA1;
+      t = g_brom_sha1_w[i] + SHA1_ROL(a, 5) + e + (b ^ c ^ d) + 0x6ED9EBA1;
       e = d;
       d = c;
       c = SHA1_ROL(b, 30);
@@ -79,7 +78,7 @@ void brom_sha1Block(brom_sha1_ctx_t *ctx)
    }
    for (i = 40; i < 60; i++)
    {
-      t = w[i] + SHA1_ROL(a, 5) + e + (((c | d) & b) | (c & d)) + 0x8F1BBCDC;
+      t = g_brom_sha1_w[i] + SHA1_ROL(a, 5) + e + (((c | d) & b) | (c & d)) + 0x8F1BBCDC;
       e = d;
       d = c;
       c = SHA1_ROL(b, 30);
@@ -88,7 +87,7 @@ void brom_sha1Block(brom_sha1_ctx_t *ctx)
    }
    for (i = 60; i < 80; i++)
    {
-      t = w[i] + SHA1_ROL(a, 5) + e + (b ^ c ^ d) + 0xCA62C1D6;
+      t = g_brom_sha1_w[i] + SHA1_ROL(a, 5) + e + (b ^ c ^ d) + 0xCA62C1D6;
       e = d;
       d = c;
       c = SHA1_ROL(b, 30);

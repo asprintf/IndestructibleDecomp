@@ -131,7 +131,7 @@ extern void       usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 di
 extern void       usbhw_readFifoEx(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf, kal_uint32 mode); /* sub_FFF04134 */
 extern void       usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf);        /* sub_FFF0415E */
 extern void       usbhw_writeFifo(kal_uint32 ep, kal_uint32 count, const kal_uint8 *buf); /* sub_FFF04162 */
-extern void       usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set);   /* sub_FFF0418C */
+extern void       usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set, kal_uint32 unused); /* sub_FFF0418C */
 extern void       usbhw_ep0Status(kal_uint8 *setup_end, kal_uint8 *sent_stall);   /* sub_FFF04208 */
 extern void       usbhw_ep0Ctrl(kal_uint32 op, kal_uint32 stall, kal_uint32 end); /* sub_FFF04230 */
 extern kal_uint32 usbhw_ep0RxCount(void);                                         /* sub_FFF04278 */

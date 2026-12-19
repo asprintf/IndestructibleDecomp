@@ -125,17 +125,37 @@ kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_u
    kal_uint32 off;
    kal_uint32 i;
    kal_uint32 ret;
+   kal_uint32 n;
+   kal_uint32 a;
 
    ctx->delay = delay;
    blk  = req_->addr >> 9;
    left = req_->len;
-   if ((req_->addr & (BROM_BDEV_SECTOR - 1)) || (left & (BROM_BDEV_SECTOR - 1)))
+   if ((0 == (req_->addr & (BROM_BDEV_SECTOR - 1))) && (0 == (req_->len & (BROM_BDEV_SECTOR - 1))))
+   {
+      if (!(ctx->flags & MSDC_F_BLOCK_ADDR))
+      {
+         blk = req_->addr;
+      }
+      n = left >> 9;
+      ctx->read_ms = ms;
+      ret = msdc_readBlocks(ctx, blk, req_->buf, n);
+   }
+   else
    {
       pos = req_->addr;
       out = 0;
       while (left)
       {
-         ret = msdc_readBlocks(ctx, (ctx->flags & MSDC_F_BLOCK_ADDR) ? blk : (blk << 9), ctx->buf, 1);
+         if (ctx->flags & MSDC_F_BLOCK_ADDR)
+         {
+            a = blk;
+         }
+         else
+         {
+            a = blk << 9;
+         }
+         ret = msdc_readBlocks(ctx, a, ctx->buf, 1);
          if (ret)
          {
             goto end;
@@ -147,19 +167,10 @@ kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_u
          }
          i -= off;
          left -= i;
-         pos += i;
+         pos = i + pos;
          blk++;
       }
       ret = (req_->addr + req_->len == pos) ? 0 : MSDC_ERR_SHORT;
-   }
-   else
-   {
-      if (!(ctx->flags & MSDC_F_BLOCK_ADDR))
-      {
-         blk = req_->addr;
-      }
-      ctx->read_ms = ms;
-      ret = msdc_readBlocks(ctx, blk, req_->buf, left >> 9);
    }
 end:
    if (((MSDC_ERR_CMD_CRC == ret) || (MSDC_ERR_DAT_CRC == ret)) && (1 == req_->retry))

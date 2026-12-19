@@ -54,6 +54,9 @@
 
 #define SFNOR_MODE_B_SET         (0x1)
 
+sfnor_pins_t     g_sfnor_pins;
+sfnor_pin_mode_t g_sfnor_pin_mode;
+
 /**********************************************************
 Description : Open the flash window.
 Input       : None
@@ -84,21 +87,26 @@ Assumptions : was sub_FFF03144 (0xFFF03144).  Both branches of the bit 11
 ***********************************************************/
 void sfnor_pinSave(void)
 {
-   g_sfnor_pins.dout = DRV_Reg16(GPIO_DOUT1);
-   if (0 != (g_sfnor_pins.dout & SFNOR_PIN_CS))
+   kal_uint16 dout;
+   kal_uint16 v;
+
+   dout = DRV_Reg16(GPIO_DOUT1);
+   g_sfnor_pins.dout = dout;
+   v = DRV_Reg16(GPIO_DOUT1_CLR) | SFNOR_PIN_CS;
+   if (0 != (dout & SFNOR_PIN_CS))
    {
-      DRV_WriteReg16(GPIO_DOUT1_CLR, DRV_Reg16(GPIO_DOUT1_CLR) | SFNOR_PIN_CS);
+      DRV_WriteReg16(GPIO_DOUT1_CLR, v);
    }
    else
    {
-      DRV_WriteReg16(GPIO_DOUT1_CLR, DRV_Reg16(GPIO_DOUT1_CLR) | SFNOR_PIN_CS);
+      DRV_WriteReg16(GPIO_DOUT1_CLR, v);
    }
    g_sfnor_pins.dir = DRV_Reg16(GPIO_DIR1);
    DRV_WriteReg16(GPIO_DIR1, g_sfnor_pins.dir | 1);
-   g_sfnor_pins.mode0 = DRV_Reg32(GPIO_MODE_A);
-   g_sfnor_pins.mode1 = DRV_Reg32(GPIO_MODE_B);
-   DRV_WriteReg32(GPIO_MODE_A, (g_sfnor_pins.mode0 & SFNOR_MODE_A_KEEP) + SFNOR_MODE_A_SET);
-   DRV_WriteReg32(GPIO_MODE_B, (g_sfnor_pins.mode1 & SFNOR_MODE_B_KEEP) + SFNOR_MODE_B_SET);
+   g_sfnor_pin_mode.mode0 = DRV_Reg32(GPIO_MODE_A);
+   g_sfnor_pin_mode.mode1 = DRV_Reg32(GPIO_MODE_B);
+   DRV_WriteReg32(GPIO_MODE_A, (g_sfnor_pin_mode.mode0 & SFNOR_MODE_A_KEEP) + SFNOR_MODE_A_SET);
+   DRV_WriteReg32(GPIO_MODE_B, (g_sfnor_pin_mode.mode1 & SFNOR_MODE_B_KEEP) + SFNOR_MODE_B_SET);
 }
 /**********************************************************
 Description : Restore the pin registers; bit 11 goes back through the set
@@ -109,8 +117,8 @@ Assumptions : was sub_FFF03196 (0xFFF03196).
 ***********************************************************/
 void sfnor_pinRestore(void)
 {
-   DRV_WriteReg32(GPIO_MODE_A, g_sfnor_pins.mode0);
-   DRV_WriteReg32(GPIO_MODE_B, g_sfnor_pins.mode1);
+   DRV_WriteReg32(GPIO_MODE_A, g_sfnor_pin_mode.mode0);
+   DRV_WriteReg32(GPIO_MODE_B, g_sfnor_pin_mode.mode1);
    DRV_WriteReg16(GPIO_DIR1, g_sfnor_pins.dir);
    if (0 != (g_sfnor_pins.dout & SFNOR_PIN_CS))
    {

@@ -245,6 +245,7 @@ Assumptions : was sub_FFF070F4 (0xFFF070F4).  q is bisected between
 void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
 {
    kal_uint32        hi;
+   kal_uint16       *m;
    kal_uint32        lo;
    kal_uint16       *diff;
    const kal_uint16 *ntop;
@@ -288,7 +289,8 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
       {
          if ((kal_int32)(prev - cur) < BROM_RSA_MULT_CACHE)
          {
-            brom_bnSubN(prod, n + 1, rd->mult[prev - cur], prod);
+            m = rd->mult[prev - cur];
+            brom_bnSubN(prod, n + 1, m, prod);
             need_mul = 0;
          }
       }
@@ -296,7 +298,8 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
       {
          if ((kal_int32)(cur - prev) < BROM_RSA_MULT_CACHE)
          {
-            brom_bnAddN(prod, n + 1, rd->mult[cur - prev], prod);
+            m = rd->mult[cur - prev];
+            brom_bnAddN(prod, n + 1, m, prod);
             need_mul = 0;
          }
       }
@@ -608,7 +611,8 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
       ex->busy = 1;
       blk = job->blk_len;
       e = job->exp;
-      mod = job->mod;
+      mod.len = job->mod.len;
+      mod.d = job->mod.d;
       n = brom_bnSigLen(&mod);
       if (mod.len > n)
       {

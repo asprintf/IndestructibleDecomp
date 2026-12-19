@@ -80,7 +80,7 @@ typedef struct
    kal_uint8    unk_03f;
    kal_uint32   ocr;                /* 0x040 */
    kal_uint32   flags;              /* 0x044 MSDC_F_*                         */
-   kal_uint8    type;               /* 0x048 MSDC_TYPE_*                      */
+   volatile kal_uint8 type;        /* 0x048 MSDC_TYPE_*; volatile: msdc_parseCsd reads it in the far-field form ADS gives volatile accesses */
    kal_uint8    state;              /* 0x049 0 idle, 1 ready, 2 ident, 3 stby */
    kal_uint8    unk_04a[2];
    kal_uint8    taac;               /* 0x04C CSD fields from here             */

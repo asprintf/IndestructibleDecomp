@@ -711,6 +711,7 @@ kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal
    kal_uint32 i;
    kal_uint32 w;
    kal_uint32 st;
+   kal_uint32 retry;
 
    if (0 == buf)
    {
@@ -763,11 +764,11 @@ kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal
    msdc_resetFifo(ctx);
    if (1 == nblk)
    {
-      for (n = 10; (DRV_Reg16(SDC_STA) & 0x10) && n; n--)
+      for (retry = 10; (DRV_Reg16(SDC_STA) & 0x10) && retry; retry--)
       {
          ctx->delay(1);
       }
-      n = 2;
+      retry = 2;
       do
       {
          ret = msdc_getStatus(ctx, ctx->rca, &st);
@@ -776,13 +777,13 @@ kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal
             goto fail;
          }
          ctx->delay(1);
-         n--;
-      } while ((MSDC_R1_STATE_TRAN != ((st >> 9) & 0xF)) && n);
+         retry--;
+      } while ((MSDC_R1_STATE_TRAN != ((st >> 9) & 0xF)) && retry);
    }
    else
    {
       ret = msdc_stopTrans(ctx, 0);
-      if (ret)
+      if (0 < ret)
       {
          goto fail;
       }
@@ -971,14 +972,14 @@ kal_uint32 msdc_testRead(msdc_ctx_t *ctx)
    }
    if (ret)
    {
-      return MSDC_ERR_TEST_READ;
+      goto fail;
    }
    ret = msdc_setBlkLen(ctx, BROM_BDEV_SECTOR);
    if (ret)
    {
-      return MSDC_ERR_TEST_READ;
+      goto fail;
    }
-   for (i = 6; (0 == ret) && (i > 0); i--)
+   for (i = 6; (0 == ret) && (0 < i); i--)
    {
       if (ctx->flags & MSDC_F_BLOCK_ADDR)
       {
@@ -991,9 +992,12 @@ kal_uint32 msdc_testRead(msdc_ctx_t *ctx)
    }
    if (ret)
    {
-      return MSDC_ERR_TEST_READ;
+      goto fail;
    }
    return MSDC_TEST_READ_OK;
+
+fail:
+   return MSDC_ERR_TEST_READ;
 }
 /**********************************************************
 Description : Card status check, as an error code.
@@ -1124,22 +1128,25 @@ Assumptions : was sub_FFF0253E (0xFFF0253E).  With card-detect level 2 a
 void msdc_hwInit(msdc_ctx_t *ctx)
 {
    kal_uint32 ps;
+   kal_uint32 v;
 
    if (1 == ctx->hw_on)
    {
       return;
    }
    ctx->flags = 0;
-   DRV_WriteReg32(MSDC_GPIO_PULL, (DRV_Reg32(MSDC_GPIO_PULL) >> 1) << 1);
-   DRV_ClearBits32(MSDC_PDN_SET, 0x10);
-   DRV_SetBits32(MSDC_CFG, 1);
+   v = (DRV_Reg32(MSDC_GPIO_PULL) >> 1) << 1;
+   DRV_WriteReg32(MSDC_GPIO_PULL, v);
+   v = DRV_Reg32(MSDC_PDN_SET) & ~0x10;
+   DRV_WriteReg32(MSDC_PDN_SET, v);
+   DRV_WriteReg32(MSDC_CFG, DRV_Reg32(MSDC_CFG) |(1));
    DRV_WriteReg32(MSDC_IOCON1, DRV_Reg32(MSDC_IOCON1) & MSDC_IOCON1_KEEP);
    DRV_WriteReg32(MSDC_IOCON1, DRV_Reg32(MSDC_IOCON1) | MSDC_IOCON1_PULL);
-   DRV_SetBits32(MSDC_CFG, 0x200000);
-   DRV_ClearBits32(MSDC_CFG, 0x0F000000);
-   DRV_SetBits32(MSDC_CFG, 0x01000000);
+   DRV_WriteReg32(MSDC_CFG, DRV_Reg32(MSDC_CFG) |(0x200000));
+   DRV_WriteReg32(MSDC_CFG, DRV_Reg32(MSDC_CFG) & ~(0x0F000000));
+   DRV_WriteReg32(MSDC_CFG, DRV_Reg32(MSDC_CFG) |(0x01000000));
    ctx->cd_level = 2;
-   DRV_SetBits32(MSDC_PS, 7);
+   DRV_WriteReg32(MSDC_PS, DRV_Reg32(MSDC_PS) |(7));
    ps = DRV_Reg32(MSDC_PS);
    ctx->ps = ps;
    if (ps & 8)
@@ -1228,7 +1235,7 @@ kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
       DRV_SetBits32(MSDC_CFG, v.use_src << 3);
       DRV_ClearBits32(MSDC_CFG, 0xFF00);
       DRV_SetBits32(MSDC_CFG, v.use_div << 8);
-      DRV_SetBits32(SDC_CFG, MSDC_SDC_CLK_EN);
+      DRV_WriteReg32(SDC_CFG, DRV_Reg32(SDC_CFG) |(MSDC_SDC_CLK_EN));
       ctx->clk = v.clk;
       if (ctx->clk >= 25000)
       {
@@ -1370,47 +1377,46 @@ Assumptions : was sub_FFF027B2 (0xFFF027B2).  The block-length fields
 ***********************************************************/
 void msdc_parseCsd(msdc_ctx_t *ctx, const kal_uint8 *csd)
 {
-   kal_uint32 c_size = 0;
-   kal_uint32 mult   = 0;
-   kal_uint64 bytes;
-   kal_uint64 n;
+   msdc_ctx_t *c = ctx;
+   const kal_uint8 *p = csd;
+   kal_uint32 mult;
+   kal_uint32 c_size;
 
-   msdc_getBits(&ctx->csd_struct, csd, 126, 2);
-   msdc_getBits(&ctx->taac, csd, 112, 8);
-   msdc_getBits(&ctx->nsac, csd, 104, 8);
-   msdc_getBits(&ctx->tran_speed, csd, 96, 8);
-   msdc_getBits(&ctx->ccc, csd, 84, 12);
-   msdc_getBits(&ctx->read_bl_len, csd, 80, 4);
-   ctx->read_bl_len = 1 << ctx->read_bl_len;
-   msdc_getBits(&ctx->read_bl_partial, csd, 79, 1);
-   msdc_getBits(&ctx->write_blk_misalign, csd, 78, 1);
-   msdc_getBits(&ctx->read_blk_misalign, csd, 77, 1);
-   msdc_getBits(&ctx->dsr_imp, csd, 76, 1);
-   msdc_getBits(&ctx->write_bl_partial, csd, 21, 1);
-   msdc_getBits(&ctx->write_bl_len, csd, 22, 4);
-   ctx->write_bl_len = 1 << ctx->write_bl_len;
-   msdc_getBits(&ctx->wp_grp_enable, csd, 31, 1);
-   msdc_getBits(&ctx->sector_size, csd, 39, 7);
-   ctx->sector_size++;
-   msdc_getBits(&ctx->wp_grp_size, csd, 32, 7);
-   ctx->wp_grp_size = (ctx->wp_grp_size + 1) * ctx->sector_size;
-   msdc_getBits(&ctx->erase_blk_en, csd, 46, 1);
-   if ((MSDC_TYPE_SDHC == ctx->type) && (ctx->csd_struct >= 1))
+   c_size = 0;
+   mult   = 0;
+   msdc_getBits(&c->csd_struct, p, 126, 2);
+   msdc_getBits(&c->taac, p, 112, 8);
+   msdc_getBits(&c->nsac, p, 104, 8);
+   msdc_getBits(&c->tran_speed, p, 96, 8);
+   msdc_getBits(&c->ccc, p, 84, 12);
+   msdc_getBits(&c->read_bl_len, p, 80, 4);
+   c->read_bl_len = 1 << c->read_bl_len;
+   msdc_getBits(&c->read_bl_partial, p, 79, 1);
+   msdc_getBits(&c->write_blk_misalign, p, 78, 1);
+   msdc_getBits(&c->read_blk_misalign, p, 77, 1);
+   msdc_getBits(&c->dsr_imp, p, 76, 1);
+   msdc_getBits(&c->write_bl_partial, p, 21, 1);
+   msdc_getBits(&c->write_bl_len, p, 22, 4);
+   c->write_bl_len = 1 << c->write_bl_len;
+   msdc_getBits(&c->wp_grp_enable, p, 31, 1);
+   msdc_getBits(&c->sector_size, p, 39, 7);
+   c->sector_size++;
+   msdc_getBits(&c->wp_grp_size, p, 32, 7);
+   c->wp_grp_size = (c->wp_grp_size + 1) * c->sector_size;
+   msdc_getBits(&c->erase_blk_en, p, 46, 1);
+   if ((MSDC_TYPE_SDHC == c->type) && (c->csd_struct >= 1))
    {
-      msdc_getBits(&c_size, csd, 48, 22);
-      ctx->blocks = c_size + 1;
-      n = ctx->blocks;
-      bytes = n << 9;
-      ctx->capacity = bytes << 10;
+      msdc_getBits(&c_size, p, 48, 22);
+      c->blocks = c_size + 1;
+      c->capacity = ((kal_uint64)c->blocks << 9) << 10;
    }
    else
    {
-      msdc_getBits(&mult, csd, 47, 3);
+      msdc_getBits(&mult, p, 47, 3);
       mult = 1 << (mult + 2);
-      msdc_getBits(&c_size, csd, 62, 12);
-      ctx->blocks = (c_size + 1) * mult;
-      bytes = (kal_uint64)(c_size + 1) * mult;
-      ctx->capacity = bytes * ctx->read_bl_len;
+      msdc_getBits(&c_size, p, 62, 12);
+      c->blocks = (c_size + 1) * mult;
+      c->capacity = ((kal_uint64)(c_size + 1) * mult) * c->read_bl_len;
    }
 }
 /**********************************************************
@@ -1843,7 +1849,7 @@ kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)
    }
    msdc_nullsub();
    msdc_resetFifo(ctx);
-   DRV_ClearBits32(MSDC_CLKCTL, 0x80);
+   DRV_WriteReg32(MSDC_CLKCTL, DRV_Reg32(MSDC_CLKCTL) & ~(0x80));
    DRV_WriteReg32(SDC_CFG, MSDC_SDC_CFG_INIT);
    ctx->clk_tab[0] = 97000;
    ctx->clk_tab[1] = 91000;
@@ -1851,16 +1857,16 @@ kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)
    ctx->clk_tab[3] = 60600;
    ctx->src_clk = 26000;
    msdc_setClock(ctx, 240);
-   DRV_ClearBits32(SDC_CFG, MSDC_SDC_4BIT);
+   DRV_WriteReg32(SDC_CFG, DRV_Reg32(SDC_CFG) & ~(MSDC_SDC_4BIT));
    ctx->blklen    = BROM_BDEV_SECTOR;
    ctx->rca       = 0;
    ctx->unk_03f   = 0;
    ctx->state     = 0;
    ctx->bus_width = 1;
    ctx->cd_pullup = 1;
-   DRV_SetBits32(MSDC_CFG, 0x80);
+   DRV_WriteReg32(MSDC_CFG, DRV_Reg32(MSDC_CFG) |(0x80));
    ctx->delay(1);
-   DRV_ClearBits32(MSDC_CFG, 0x80);
+   DRV_WriteReg32(MSDC_CFG, DRV_Reg32(MSDC_CFG) & ~(0x80));
    ret = msdc_goIdle(ctx);
    if (ret)
    {
@@ -1913,22 +1919,29 @@ kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)
       }
    }
    ret = msdc_setBlkLen(ctx, BROM_BDEV_SECTOR);
-   if (ret)
+   if (0 < ret)
    {
       goto end;
    }
    ctx->err = (kal_uint8)ret;
-   if (req->retry)
-   {
-      msdc_setClock(ctx, 7500);
-   }
-   else
+   if (0 == req->retry)
    {
       msdc_setClock(ctx, 15000);
    }
+   else
+   {
+      msdc_setClock(ctx, 7500);
+   }
 end:
    ctx->err = (kal_uint8)ret;
-   ctx->ready = ret ? 0 : 1;
+   if (ret)
+   {
+      ctx->ready = 0;
+   }
+   else
+   {
+      ctx->ready = 1;
+   }
    msdc_resetFifo(ctx);
    return ret;
 }

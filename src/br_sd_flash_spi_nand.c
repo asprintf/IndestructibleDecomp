@@ -17,8 +17,9 @@
  *
  * Source:
  * -------
- *   ROM 0xFFF00AA8 .. 0xFFF00ED3, one object of the ROM (its literal pool, ARM/Thumb
- *       state and calls into later objects mark its ends)
+ *   ROM 0xFFF00AA8 .. 0xFFF00E53, one object of the ROM (its literal pool, ARM/Thumb
+ *       state and calls into later objects mark its ends; the pool at 0xFFF00E22
+ *       ends it, br_sd_flash_spi_nand_pins.c follows)
  *   File name: [guess]
  *   Behaviour: [dump], differentially tested (tests/difftest.py)
  *
@@ -33,25 +34,6 @@
 #include "br_imgrange.h"
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_spi_nand.h"
-
-/* Pin set-up.  [dump] addresses, names [guess] */
-#define GPIO_DIR1                (0xA0010230)
-
-#define GPIO_DOUT1               (0xA0010308)
-
-#define GPIO_DOUT1_SET           (0xA0010318)
-
-#define GPIO_MODE_A              (0xA0020C80)
-
-#define GPIO_MODE_B              (0xA0020C90)
-
-#define SNAND_MODE_A_KEEP        (0x77)
-
-#define SNAND_MODE_A_SET         (0x11111000)
-
-#define SNAND_MODE_B_KEEP        (0x77777770)
-
-#define SNAND_MODE_B_SET         (0x1)
 
 #define SNAND_DEV                (*(snand_dev_t **)g_brom_bdev_slot)
 
@@ -263,12 +245,12 @@ Assumptions : was sub_FFF00CC8 (0xFFF00CC8).
 kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next)
 {
    kal_uint32 status = 0;
-   kal_uint32 bp     = SNAND_DEV->info.block_pages;      /* the record's copy (+0x274) */
-   kal_uint32 rest   = end & (bp - 1);
+   snand_dev_t *dev  = SNAND_DEV;
+   kal_uint32 bp     = dev->info.block_pages;      /* the record's copy (+0x274) */
    kal_uint32 last;
    kal_uint32 b;
 
-   if (0 != rest)
+   if (0 != (end & (bp - 1)))
    {
       last = BROM_UDIV(SNAND_DEV->info.block_pages, end) + 1;
    }
@@ -397,63 +379,4 @@ kal_uint32 snand_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
    }
    g_brom_bdev_detail = st;
    return ret;
-}
-/**********************************************************
-Description : Empty platform hook (called around power on/off).
-Input       : None
-Output      : None
-Assumptions : was sub_FFF00E54 (0xFFF00E54).
-***********************************************************/
-void snand_hook(void)
-{
-}
-/**********************************************************
-Description : Pins for the flash: on saves the GPIO registers and selects
-              mode 1 on the flash pins; off restores them.
-Input       : on (1) / off
-Output      : None
-Assumptions : was sub_FFF00E56 (0xFFF00E56).  The off path ends with a
-              read of 0xA0010318 that is not used.
-***********************************************************/
-void snand_pinmux(kal_uint32 on)
-{
-   snand_dev_t *dev = SNAND_DEV;
-
-   if (1 == on)
-   {
-      dev->saved_dout = DRV_Reg16(GPIO_DOUT1);
-      dev->saved_dir  = DRV_Reg16(GPIO_DIR1);
-      DRV_WriteReg16(GPIO_DIR1, dev->saved_dir & ~on);
-      dev->saved_mode0 = DRV_Reg32(GPIO_MODE_A);
-      dev->saved_mode1 = DRV_Reg32(GPIO_MODE_B);
-      DRV_WriteReg32(GPIO_MODE_A, (dev->saved_mode0 & SNAND_MODE_A_KEEP) + SNAND_MODE_A_SET);
-      DRV_WriteReg32(GPIO_MODE_B, (dev->saved_mode1 & SNAND_MODE_B_KEEP) + SNAND_MODE_B_SET);
-   }
-   else
-   {
-      DRV_WriteReg32(GPIO_MODE_A, dev->saved_mode0);
-      DRV_WriteReg32(GPIO_MODE_B, dev->saved_mode1);
-      DRV_WriteReg16(GPIO_DIR1, dev->saved_dir);
-      (void)DRV_Reg16(GPIO_DOUT1_SET);
-   }
-}
-/**********************************************************
-Description : Returns 1.  Not referenced.
-Input       : None
-Output      : 1
-Assumptions : was sub_FFF00EBA (0xFFF00EBA).  Not in IDA's function list.
-***********************************************************/
-kal_uint32 snand_true(void)
-{
-   return 1;
-}
-/**********************************************************
-Description : Empty platform hook (power on: 1, off: 0).
-Input       : on
-Output      : None
-Assumptions : was sub_FFF00EBE (0xFFF00EBE).
-***********************************************************/
-void snand_hookOn(kal_uint32 on)
-{
-   (void)on;
 }

@@ -288,15 +288,17 @@ Assumptions : was sub_FFF0488C (0xFFF0488C).
 kal_uint32 usbdl_rxPop(kal_uint8 *out)
 {
    kal_uint32 ret = 0;
-   kal_uint32 i;
+   kal_uint32 i, j;
 
    if (0 < g_usbd_rx.count)
    {
       i = g_usbdl_port.rx_index;
       g_usbdl_port.rx_index = i + 1;
-      *out = g_usbd_rx.buf[i];
+      /* FAKE MATCH: the copy j = i inside the index keeps the ROM's operand order of the
+         address add (adds r0, r0, r2); j is just i */
+      *out = g_usbd_rx.buf[j = i];
       ret = 1;
-      if (g_usbd_rx.count == i + 1)
+      if (g_usbd_rx.count == j + 1)
       {
          g_usbd_rx.count       = 0;
          g_usbdl_port.rx_index = 0;

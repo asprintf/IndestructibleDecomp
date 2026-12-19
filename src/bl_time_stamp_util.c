@@ -52,26 +52,27 @@ Assumptions : was sub_FFF00590 (0xFFF00590).  Needs the "TIME"/"STMP"
 ***********************************************************/
 void bl_timeStampInit(void)
 {
-   ts_table_t *src = g_ts_ctrl.src_table;
    kal_uint32 i;
    kal_uint8 mode;
+   ts_entry_t *e;
 
    g_ts_ctrl.table = 0;
    g_ts_ctrl.magic = 0;
 
-   if ((TS_SIG1 == g_ts_ctrl.sig1) && (TS_SIG2 == g_ts_ctrl.sig2) && (0 != src))
+   if ((TS_SIG1 == g_ts_ctrl.sig1) && (TS_SIG2 == g_ts_ctrl.sig2) && (0 != g_ts_ctrl.src_table))
    {
       g_ts_ctrl.magic = TS_MAGIC;
    }
 
    if (TS_MAGIC == g_ts_ctrl.magic)
    {
-      g_ts_ctrl.table = src;
-      bl_timeStampClear(src);
+      g_ts_ctrl.table = g_ts_ctrl.src_table;
+      bl_timeStampClear(g_ts_ctrl.src_table);
 
       for (i = 0; i < TS_MAX_ID; i++)
       {
-         g_ts_ctrl.table->entry[i].id = 0xFF;
+         e = &g_ts_ctrl.table->entry[i];
+         e->id = 0xFF;
       }
 
       mode = g_ts_ctrl.mode;

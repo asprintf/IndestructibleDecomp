@@ -83,6 +83,7 @@ void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b
    register kal_int32        n;
    kal_int32                 i;
    register kal_int32        j;
+   brom_rsa_red_t            *rd;
    kal_int32                 k;
    kal_uint32                m;
    register kal_uint32       acc;
@@ -90,10 +91,11 @@ void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b
    const kal_uint16          *sub;
 
    mul = &eng->mul;
+   rd  = &eng->red;
    n0inv = mul->n0inv;
    mul->depth++;
    t   = mul->prod;
-   mod = eng->red.mod;
+   mod = rd->mod;
    n   = mod->len;
    p.len = a->len + b->len;
    p.d   = t + 2 * n + 1 - p.len;
@@ -125,7 +127,7 @@ void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b
       len = n;
       if (0 != t[0])
       {
-         sub = eng->red.mult[1];
+         sub = rd->mult[1];
          len = n + 1;
       }
       else

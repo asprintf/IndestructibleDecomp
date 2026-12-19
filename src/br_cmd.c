@@ -585,8 +585,7 @@ Assumptions : was sub_FFF09094 (0xFFF09094).  Also appends [addr,
 ***********************************************************/
 kal_uint32 brom_daAddBlock(kal_uint32 addr, kal_uint32 len, kal_uint32 sig_len)
 {
-   kal_uint32 end = addr + len;
-   kal_uint32 code_end = end - sig_len;
+   kal_uint32 code_end = addr + len - sig_len;
    kal_uint32 n = g_brom_cmd_state.block_count;
 
    if (n >= BROM_BLOCK_MAX)
@@ -599,7 +598,7 @@ kal_uint32 brom_daAddBlock(kal_uint32 addr, kal_uint32 len, kal_uint32 sig_len)
    g_brom_cmd_state.da_blocks[n].code_end = code_end;
    g_brom_cmd_state.da_blocks[n].sig_len  = sig_len;
    g_brom_cmd_state.block_ranges[n].start = addr;
-   g_brom_cmd_state.block_ranges[n].end   = end;
+   g_brom_cmd_state.block_ranges[n].end   = addr + len;
    g_brom_cmd_state.block_count = g_brom_cmd_state.block_count + 1;
 
    return 0;
@@ -1208,46 +1207,51 @@ void brom_commandLoop(void)
       }
       brom_sendByte(cmd, 1);
 
+      /* Case order: ADS lays the case bodies out in source order, and the ROM's layout gives
+       * this order; the GET_VERSION case (answered above) adds 0xFF to the case set, which
+       * moves ADS's binary-search pivots to the ROM's.  [dump] */
       switch (cmd)
       {
+         case BROM_CMD_GET_VERSION:
+            break;
          case BROM_CMD_READ16:            brom_cmdRead(1, 0);         break;
-         case BROM_CMD_LEGACY_READ:       brom_cmdRead(1, 1);         break;
-         case BROM_CMD_READ32:            brom_cmdRead(0, 0);         break;
-         case BROM_CMD_WRITE16:           brom_cmdWrite(1, 1);        break;
          case BROM_CMD_WRITE16_NO_ECHO:   brom_cmdWrite(1, 0);        break;
-         case BROM_CMD_WRITE32:           brom_cmdWrite(0, 1);        break;
-         case BROM_CMD_JUMP_DA:           brom_cmdJumpDa();           break;
-         case BROM_CMD_JUMP_BL:           brom_cmdJumpBl();           break;
-         case BROM_CMD_SEND_DA:           brom_cmdSendDa();           break;
-         case BROM_CMD_GET_TARGET_CONFIG: brom_cmdGetTargetConfig();  break;
-         case BROM_CMD_SEND_EPP:          brom_cmdSendEpp();          break;
-         case BROM_CMD_SET_BAUD:          brom_cmdSetBaud();          break;
-         case BROM_CMD_GET_BROM_LOG:      brom_cmdGetBromLog();       break;
-         case BROM_CMD_GET_ME_ID:         brom_cmdGetMeId();          break;
-         case BROM_CMD_SEND_AUTH:         brom_cmdSendAuth();         break;
-         case BROM_CMD_UNK_E3:            brom_cmdE3();               break;
          case BROM_CMD_UNK_E4:            brom_cmdE4();               break;
          case BROM_CMD_UNK_E6:            brom_cmdE6();               break;
-         case BROM_CMD_UNK_DA:
-            brom_cmdResvBuf();
+         case BROM_CMD_WRITE16:           brom_cmdWrite(1, 1);        break;
+         case BROM_CMD_LEGACY_READ:       brom_cmdRead(1, 1);         break;
+         case BROM_CMD_WRITE32:           brom_cmdWrite(0, 1);        break;
+         case BROM_CMD_READ32:            brom_cmdRead(0, 0);         break;
+         case BROM_CMD_GET_TARGET_CONFIG: brom_cmdGetTargetConfig();  break;
+         case BROM_CMD_GET_ME_ID:         brom_cmdGetMeId();          break;
+         case BROM_CMD_SEND_CERT:
+            brom_cmdSendCert();
             brom_mpuModeBIfOn_1B2();
             break;
          case BROM_CMD_UNK_88:
             brom_cmd88();
             brom_mpuModeBIfOn_1B2();
             break;
-         case BROM_CMD_UART1_LOG_EN:
-            brom_cmdUart1LogEn();
-            brom_mpuModeBIfOn_1B2();
-            break;
-         case BROM_CMD_SEND_CERT:
-            brom_cmdSendCert();
+         case BROM_CMD_UNK_DA:
+            brom_cmdResvBuf();
             brom_mpuModeBIfOn_1B2();
             break;
          case BROM_CMD_UNK_E5:
             brom_cmdE5();
             brom_mpuModeBIfOn_1B2();
             break;
+         case BROM_CMD_UART1_LOG_EN:
+            brom_cmdUart1LogEn();
+            brom_mpuModeBIfOn_1B2();
+            break;
+         case BROM_CMD_SET_BAUD:          brom_cmdSetBaud();          break;
+         case BROM_CMD_GET_BROM_LOG:      brom_cmdGetBromLog();       break;
+         case BROM_CMD_SEND_AUTH:         brom_cmdSendAuth();         break;
+         case BROM_CMD_UNK_E3:            brom_cmdE3();               break;
+         case BROM_CMD_JUMP_BL:           brom_cmdJumpBl();           break;
+         case BROM_CMD_JUMP_DA:           brom_cmdJumpDa();           break;
+         case BROM_CMD_SEND_DA:           brom_cmdSendDa();           break;
+         case BROM_CMD_SEND_EPP:          brom_cmdSendEpp();          break;
          default:
             break;
       }

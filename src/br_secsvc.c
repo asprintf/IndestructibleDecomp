@@ -92,10 +92,11 @@ Assumptions : was sub_FFF067E8 (0xFFF067E8).  The release callback is
 kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job_t *job,
                             kal_uint32 hash_only, kal_uint8 *opt)
 {
-   kal_uint8      *expect = 0;
+   void           *w = work;
    brom_rsa_arg_t  pin;
    brom_sec_buf_t  hin;
    kal_uint8       digest[32];
+   kal_uint8      *expect = 0;
    kal_uint32      status = BROM_SVC_ERR_ARG;
 
    if ((0 == job) || (0 == job->hash.start) || (0 == job->hash.finish) || (0 == job->hash.run)
@@ -142,20 +143,19 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
       h->progress(BROM_SVC_STEP_HASH, 0);
    }
 
-   status = job->hash.start(h, work, &hin, opt);
+   status = job->hash.start(h, w, &hin, opt);
    if (!BROM_SVC_DONE(status))
    {
       goto hash_failed;
    }
 
-   status = job->hash.run(h, work, &hin, digest, opt);
+   status = job->hash.run(h, w, &hin, digest, opt);
    if (!BROM_SVC_DONE(status))
    {
-      job->hash.finish(h, work, &hin, opt);
-      goto hash_failed;
+      goto hash_run_failed;
    }
 
-   status = job->hash.finish(h, work, &hin, opt);
+   status = job->hash.finish(h, w, &hin, opt);
    if (!BROM_SVC_DONE(status))
    {
       goto hash_failed;
@@ -182,11 +182,7 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
       goto done;
    }
 
-   if (0 == (job->flags & BROM_SIG_PK))
-   {
-      expect = job->sig;
-   }
-   else
+   if (0 != (job->flags & BROM_SIG_PK))
    {
       /* public-key op on the signature */
       pin.in      = (kal_uint32)job->sig;
@@ -205,20 +201,19 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
          h->progress(BROM_SVC_STEP_PK, 0);
       }
 
-      status = job->pk.start(h, work, &pin, opt);
+      status = job->pk.start(h, w, &pin, opt);
       if (!BROM_SVC_DONE(status))
       {
          goto pk_failed;
       }
 
-      status = job->pk.run(h, work, &pin, opt);
+      status = job->pk.run(h, w, &pin, opt);
       if (!BROM_SVC_DONE(status))
       {
-         job->pk.finish(h, work, &pin, opt);
-         goto pk_failed;
+         goto pk_run_failed;
       }
 
-      status = job->pk.finish(h, work, &pin, opt);
+      status = job->pk.finish(h, w, &pin, opt);
       if (!BROM_SVC_DONE(status))
       {
          goto pk_failed;
@@ -229,6 +224,10 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
          h->progress(BROM_SVC_STEP_PK, 1);
       }
    }
+   else
+   {
+      expect = job->sig;
+   }
 
    if (0 != memcmp(expect, digest, job->digest_len))
    {
@@ -236,12 +235,18 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
    }
    goto done;
 
+hash_run_failed:
+   job->hash.finish(h, w, &hin, opt);
+
 hash_failed:
    if (0 != h->progress)
    {
       h->progress(BROM_SVC_STEP_HASH, 1);
    }
    goto done;
+
+pk_run_failed:
+   job->pk.finish(h, w, &pin, opt);
 
 pk_failed:
    if (0 != h->progress)

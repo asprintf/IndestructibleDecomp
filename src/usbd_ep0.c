@@ -302,7 +302,7 @@ kal_uint32 usbd_feature(const kal_uint8 *setup, kal_uint32 set)
                   }
                   else
                   {
-                     usbhw_setHalt(index & 0xF, 0, set);
+                     usbhw_setHalt(index & 0xF, 0, set, 0);
                   }
                }
                else
@@ -313,7 +313,7 @@ kal_uint32 usbd_feature(const kal_uint8 *setup, kal_uint32 set)
                   }
                   else
                   {
-                     usbhw_setHalt(index & 0xF, 1, set);
+                     usbhw_setHalt(index & 0xF, 1, set, 0);
                   }
                }
             }
@@ -430,7 +430,6 @@ Assumptions : was sub_FFF03B8E (0xFFF03B8E).
 kal_uint32 usbd_getDescriptor(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
    kal_uint32 r = 0;
-   kal_uint16 value;
    kal_uint32 index;
 
    if (0x80 != USBD_REQ_TYPE(setup))
@@ -439,16 +438,14 @@ kal_uint32 usbd_getDescriptor(usbd_xfer_t *xfer, const kal_uint8 *setup)
    }
    else
    {
-      value = USBD_WVALUE(setup);
-
-      switch (value & 0xFF00)
+      switch (USBD_WVALUE(setup) & 0xFF00)
       {
          case 0x100:
             usbd_ep0Send(xfer, setup, g_usbd.dev_desc, 18);
             break;
 
          case 0x200:
-            index = value & 0xFF;
+            index = USBD_WVALUE(setup) & 0xFF;
 
             if (g_usbd.dev_desc[17] <= index)
             {
@@ -461,7 +458,7 @@ kal_uint32 usbd_getDescriptor(usbd_xfer_t *xfer, const kal_uint8 *setup)
             break;
 
          case 0x300:
-            index = value & 0xFF;
+            index = USBD_WVALUE(setup) & 0xFF;
 
             if (g_usbd.n_str <= index)
             {
@@ -576,14 +573,13 @@ void usbd_setup(void)
    usbd_req_fn fn;
 
    usbhw_readFifo(0, 8, g_usbd.setup);
-   type = g_usbd.setup[0];
-
-   switch (type & 0x60)
+   switch (g_usbd.setup[0] & 0x60)
    {
       case 0:
          usbd_stdRequest(&g_usbd.xfer, g_usbd.setup);
          break;
       case 0x20:
+         type = g_usbd.setup[0];
          if ((0xA1 == type) || (0x21 == type))
          {
             fn = g_usbd.iface[USBD_WINDEX(g_usbd.setup) & 0xFF].class_req;

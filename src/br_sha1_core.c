@@ -102,23 +102,20 @@ Assumptions : was sub_FFF07B54 (0xFFF07B54).  The rest is not cleared when
 ***********************************************************/
 void brom_sha1Pad(brom_sha1_ctx_t *ctx)
 {
-   kal_uint32 w;
    kal_int32  i;
 
-   w = ctx->block[ctx->word_idx] << 8;
-   ctx->block[ctx->word_idx] = w;
-   w |= 0x80;
-   ctx->block[ctx->word_idx] = w;
+   ctx->block[ctx->word_idx] <<= 8;
+   ctx->block[ctx->word_idx] |= 0x80;
    switch (ctx->byte_idx)
    {
-      case 0:
-         ctx->block[ctx->word_idx] = w << 24;
+      case 2:
+         ctx->block[ctx->word_idx] <<= 8;
          break;
       case 1:
-         ctx->block[ctx->word_idx] = w << 16;
+         ctx->block[ctx->word_idx] <<= 16;
          break;
-      case 2:
-         ctx->block[ctx->word_idx] = w << 8;
+      case 0:
+         ctx->block[ctx->word_idx] <<= 24;
          break;
       default:
          break;

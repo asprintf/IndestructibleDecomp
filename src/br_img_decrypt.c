@@ -49,11 +49,13 @@
 
 #define BROM_TS_DECRYPT          (15)
 
-extern const kal_uint32 BROM_DEC_KEY[];                 /* 0xFFF0B4EC: 8 words  [dump] */
-
-extern const kal_uint32 BROM_DEC_IV[];                  /* 0xFFF0B50C */
-
-extern const kal_uint32 BROM_DEC_LADDER[];              /* 0xFFF0B51C: 3 x 16 bytes */
+/* Key, IV and key-ladder words: this file's own constant data (ADS reaches the key
+ * and the ladder from the IV's literal, -0x20 and +0x10).  Defined here without their
+ * values, which stay in the ROM: tools/build.py places this area at 0xFFF0B4EC and
+ * checks each address against decomp/data_syms.tsv.  [dump] */
+const kal_uint32 BROM_DEC_KEY[8];       /* 0xFFF0B4EC */
+const kal_uint32 BROM_DEC_IV[4];        /* 0xFFF0B50C */
+const kal_uint32 BROM_DEC_LADDER[12];   /* 0xFFF0B51C: 3 x 16 bytes */
 
 /**********************************************************
 Description : Section 2 of a boot-device image (bytes +8 "signed",

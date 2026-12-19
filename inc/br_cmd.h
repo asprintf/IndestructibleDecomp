@@ -110,7 +110,7 @@ extern brom_cmd_state_t g_brom_cmd_state;               /* 0x70004574 */
 #define g_brom_block_ranges        ((const brom_range_t *)g_brom_cmd_state.block_ranges)
 extern const kal_uint8 g_brom_me_id[];                  /* 0x70004548: 16 bytes */
 #define BROM_ME_ID_LEN             (16)
-extern kal_uint32 g_brom_log_len;              /* 0x70004518: g_brom_log.used */
+extern kal_uint32 g_brom_log_len;              /* 0x70004518, br_log.c */
 
 /* GET_TARGET_CONFIG bits.  Bit values [dump]; meanings from the public
  * protocol [guess]: 1 secure boot, 2 SLA, 4 DAA. */

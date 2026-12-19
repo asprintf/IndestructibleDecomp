@@ -115,23 +115,25 @@ kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *
    kal_uint32       *out;
    kal_uint32        len;
    const kal_uint32 *in;
+   volatile kal_uint32 *mode = (volatile kal_uint32 *)BROM_DES_MODE;
+   volatile kal_uint32 *cfg  = (volatile kal_uint32 *)BROM_DES_CFG;
 
    (void)unused;
    if (0 != encrypt)
    {
-      DRV_WriteReg32(BROM_DES_MODE, DRV_Reg32(BROM_DES_MODE) | 1);
+      *mode = *mode | 1;
    }
    else
    {
-      DRV_WriteReg32(BROM_DES_MODE, DRV_Reg32(BROM_DES_MODE));
+      *mode = *mode;
    }
    if ((0 != (arg->flags & 0x8)) && (0 != (opts & 2)))
    {
-      DRV_WriteReg32(BROM_DES_CFG, DRV_Reg32(BROM_DES_CFG) | 0x100);
+      *cfg = *cfg | 0x100;
    }
    else
    {
-      DRV_WriteReg32(BROM_DES_CFG, DRV_Reg32(BROM_DES_CFG) & ~0x100);
+      *cfg = *cfg & ~0x100;
    }
    in = arg->in;
    out = arg->out;

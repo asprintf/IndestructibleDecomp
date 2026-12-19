@@ -1187,6 +1187,7 @@ kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
    kal_int32  diff;
    kal_uint32 div0;                     /* divider field 0 divides by 2 */
    kal_uint32 d;
+   kal_uint32 cur;
    kal_uint32 n;
    volatile struct
    {
@@ -1206,8 +1207,9 @@ kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
    for (; v.i < 0xFF; v.i++)
    {
       n = ctx->src_clk;
+      cur = v.i;
       d = div0;
-      if (0 != v.i)
+      if (0 != cur)
       {
          d = v.i << 2;
       }

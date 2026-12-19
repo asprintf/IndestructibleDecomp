@@ -30,6 +30,14 @@
 #include "bl_time_stamp_util.h"
 #include "br_hwcfg.h"
 
+/* This object's data, at 0x70004514 in SRAM (tools/build.py places it; the
+ * code reaches every item from one base address).  [dump] addresses */
+kal_char   g_brom_log_tag;                        /* 0x70004514 */
+kal_uint32 g_brom_log_len;                        /* 0x70004518 */
+kal_uint32 g_brom_log_seq;                        /* 0x7000451C */
+kal_uint32 g_brom_log_kind;                       /* 0x70004520 */
+kal_char   g_brom_log_line[BROM_LOG_LINE_SIZE];   /* 0x70004524 */
+
 /**********************************************************
 Description : Append bytes to the log buffer; whatever does not fit in
               the 0x300 bytes is dropped.
@@ -40,7 +48,7 @@ Assumptions : was sub_FFF08778 (0xFFF08778).
 void brom_logWrite(const kal_char *data, kal_uint32 len)
 {
    kal_uint32 n = len;
-   kal_uint32 used = g_brom_log.used;
+   kal_uint32 used = g_brom_log_len;
 
    if ((used + len) > BROM_LOG_BUF_SIZE)
    {
@@ -50,7 +58,7 @@ void brom_logWrite(const kal_char *data, kal_uint32 len)
    if (0 < n)
    {
       __rt_memcpy(g_brom_log_buf + used, data, n);
-      g_brom_log.used += n;
+      g_brom_log_len += n;
    }
 }
 /**********************************************************
@@ -61,7 +69,7 @@ Assumptions : was sub_FFF087A6 (0xFFF087A6).
 ***********************************************************/
 void brom_logWriteLine(void)
 {
-   const kal_char *line = (const kal_char *)g_brom_log.line;
+   const kal_char *line = g_brom_log_line;
    const kal_char *end  = line;
 
    while (0 != *end)
@@ -116,7 +124,7 @@ void brom_hexFormat(kal_uint32 value, kal_char *out, kal_uint32 digits)
    }
 }
 /**********************************************************
-Description : Format a record into g_brom_log.line.
+Description : Format a record into g_brom_log_line.
 Input       : a, b -- printed as 4 hex digits each
               c    -- one hex digit after the tag (not with KIND_SEQ)
               d    -- printed in brackets with KIND_EXTRA
@@ -126,41 +134,38 @@ Assumptions : was sub_FFF087F4 (0xFFF087F4).  With KIND_SEQ the line starts
 ***********************************************************/
 void brom_logFormat(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d)
 {
-   kal_uint32 b_ = b;
-   kal_char *line = (kal_char *)g_brom_log.line;
-
-   if (0 != (g_brom_log.kind & BROM_LOG_KIND_SEQ))
+   if (0 != (g_brom_log_kind & BROM_LOG_KIND_SEQ))
    {
-      brom_hexFormat(g_brom_log.seq, line, 2);
-      g_brom_log.seq++;
+      brom_hexFormat(g_brom_log_seq, g_brom_log_line, 2);
+      g_brom_log_seq++;
    }
    else
    {
-      line[0] = g_brom_log.tag;
-      line[1] = (kal_char)brom_hexDigit(c);
+      g_brom_log_line[0] = g_brom_log_tag;
+      g_brom_log_line[1] = (kal_char)brom_hexDigit(c);
    }
 
-   line[2] = ':';
-   line[3] = ' ';
-   brom_hexFormat(a, &line[4], 4);
-   line[8] = ' ';
-   brom_hexFormat(b_, &line[9], 4);
+   g_brom_log_line[2] = ':';
+   g_brom_log_line[3] = ' ';
+   brom_hexFormat(a, &g_brom_log_line[4], 4);
+   g_brom_log_line[8] = ' ';
+   brom_hexFormat(b, &g_brom_log_line[9], 4);
 
-   if (0 != (g_brom_log.kind & BROM_LOG_KIND_EXTRA))
+   if (0 != (g_brom_log_kind & BROM_LOG_KIND_EXTRA))
    {
-      line[13] = ' ';
-      line[14] = '[';
-      brom_hexFormat(d, &line[15], 4);
-      line[19] = ']';
-      line[20] = '\n';
-      line[21] = '\r';
-      line[22] = 0;
+      g_brom_log_line[13] = ' ';
+      g_brom_log_line[14] = '[';
+      brom_hexFormat(d, &g_brom_log_line[15], 4);
+      g_brom_log_line[19] = ']';
+      g_brom_log_line[20] = '\n';
+      g_brom_log_line[21] = '\r';
+      g_brom_log_line[22] = 0;
    }
    else
    {
-      line[13] = '\n';
-      line[14] = '\r';
-      line[15] = 0;
+      g_brom_log_line[13] = '\n';
+      g_brom_log_line[14] = '\r';
+      g_brom_log_line[15] = 0;
    }
 }
 /**********************************************************
@@ -171,7 +176,7 @@ Assumptions : was sub_FFF0887A (0xFFF0887A).
 ***********************************************************/
 void brom_logError(kal_uint32 code, kal_uint32 arg)
 {
-   g_brom_log.kind = BROM_LOG_KIND_SEQ;
+   g_brom_log_kind = BROM_LOG_KIND_SEQ;
    brom_logFormat(code, arg, 0, 0);
    brom_logWriteLine();
 }
@@ -235,10 +240,10 @@ Assumptions : was sub_FFF08918 (0xFFF08918).
 ***********************************************************/
 void brom_logFlush(void)
 {
-   if (0 < g_brom_log.used)
+   if (0 < g_brom_log_len)
    {
-      brom_ioWriteBuf((const kal_uint8 *)g_brom_log_buf, g_brom_log.used, 0);
-      g_brom_log.used = 0;
+      brom_ioWriteBuf((const kal_uint8 *)g_brom_log_buf, g_brom_log_len, 0);
+      g_brom_log_len = 0;
    }
 }
 /**********************************************************
@@ -266,8 +271,8 @@ Assumptions : was sub_FFF08940 (0xFFF08940).
 ***********************************************************/
 void brom_logF(kal_uint32 a, kal_uint32 b, kal_uint32 c)
 {
-   g_brom_log.kind = 0;
-   g_brom_log.tag  = 'F';
+   g_brom_log_kind = 0;
+   g_brom_log_tag  = 'F';
    brom_logFormat(a, b, c, 0);
    brom_logWriteLine();
 }
@@ -279,8 +284,8 @@ Assumptions : was sub_FFF08956 (0xFFF08956).
 ***********************************************************/
 void brom_logTagged3(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d, kal_char tag)
 {
-   g_brom_log.kind = BROM_LOG_KIND_EXTRA;
-   g_brom_log.tag  = tag;
+   g_brom_log_kind = BROM_LOG_KIND_EXTRA;
+   g_brom_log_tag  = tag;
    brom_logFormat(a, b, c, d);
    brom_logWriteLine();
 }
@@ -292,8 +297,8 @@ Assumptions : was sub_FFF0896C (0xFFF0896C).
 ***********************************************************/
 void brom_logTagged(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_char tag)
 {
-   g_brom_log.kind = 0;
-   g_brom_log.tag  = tag;
+   g_brom_log_kind = 0;
+   g_brom_log_tag  = tag;
    brom_logFormat(a, b, c, 0);
    brom_logWriteLine();
 }

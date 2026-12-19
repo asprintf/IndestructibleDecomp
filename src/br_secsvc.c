@@ -97,11 +97,12 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
    brom_sec_buf_t  hin;
    kal_uint8       digest[32];
    kal_uint8      *expect = 0;
-   kal_uint32      status = BROM_SVC_ERR_ARG;
+   kal_uint32      status;
 
    if ((0 == job) || (0 == job->hash.start) || (0 == job->hash.finish) || (0 == job->hash.run)
        || (0 == job->digest_len))
    {
+      status = BROM_SVC_ERR_ARG;
       goto done;
    }
 
@@ -110,6 +111,7 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
       if ((0 == job->key) || (0 == job->pk.start) || (0 == job->pk.finish)
           || ((0 == hash_only) && (0 == job->pk.run)))
       {
+         status = BROM_SVC_ERR_ARG;
          goto done;
       }
 

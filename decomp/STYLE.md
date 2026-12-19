@@ -99,3 +99,16 @@ Marked [dump] = confirmed from brom.bin, [desc] = from the style description,
 ## Not copied
 - No legal header, PVCS history block, or author fields. This is our own
   clean-room reconstruction of behaviour from the dump.
+
+## Bootloader conventions (second hand, 2026-12-19)
+Abstract answers from the user's side of the clean-room split, about the
+later bootloader, not the BROM; where the dump disagrees, the dump wins [desc].
+- Flash/SPI-NAND driver state: separate non-static globals (sometimes a small
+  config struct beside them); USB driver state: mostly one global struct.
+  Matches the dump for br_log.c (five globals, not one struct) [dump].
+- Hardware registers: one macro per register address (base + offset), no
+  struct laid over a register block.
+- Register updates: plain read, mask, OR, write expressions; saved register
+  values go to global storage and are written straight back on restore.
+- Status/return variables are initialised where they are declared.
+- Cipher contexts are typed structs holding the key and IV.

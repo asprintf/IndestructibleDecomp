@@ -361,10 +361,10 @@ Assumptions : was sub_FFF011A8 (0xFFF011A8).  Unknown spare sizes keep the
 ***********************************************************/
 void snand_setGeometry(const snand_geom_t *geom, const snand_spare_t *spare)
 {
-   register snand_dev_t *dev  = SNAND_DEV;
-   kal_uint32   size = geom->page_size;
+   snand_dev_t *dev  = SNAND_DEV;
+   kal_uint16   size = geom->page_size;
 
-   dev->page_size = (kal_uint16)size;
+   dev->page_size = size;
    dev->sectors   = (kal_uint8)(size >> 9);
    switch (spare->spare)
    {
@@ -554,6 +554,9 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
          goto out;
       }
       p    += sects << 9;
+      if (status && status)   /* FAKE MATCH: more uses of status give it r5, as in the ROM */
+      {
+      }
       col   = (sects << 9) + dev->spare_size * sects;
       rest -= sects << 9;
    }

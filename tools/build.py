@@ -83,6 +83,8 @@ def find_ads():
     if "ADS1.2" not in vsn.stdout + vsn.stderr:
         return None
     lib = Path(os.environ.get("ADS12_LIB") or Path(tools["armlink"]).resolve().parent.parent / "lib")
+    if not (lib / ADS_LIB).is_file() and (lib / "armlib" / ADS_LIB).is_file():
+        lib = lib / "armlib"                           # Unix install layout: lib/armlib
     if not (lib / ADS_LIB).is_file():
         sys.exit("build: ADS 1.2 found but not its library %s (set ADS12_LIB)" % (lib / ADS_LIB))
     tools["lib"] = str(lib / ADS_LIB)

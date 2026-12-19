@@ -31,23 +31,18 @@
 #define BROM_LOG_BUF_SIZE      (0x300)
 #define BROM_LOG_LINE_SIZE     (24)
 
-/* brom_log_t.kind */
+/* g_brom_log_kind */
 #define BROM_LOG_KIND_SEQ      (0x1)   /* line starts with a 2-digit sequence number */
 #define BROM_LOG_KIND_EXTRA    (0x2)   /* line carries a third value in brackets     */
 
-/* Fixed in SRAM at 0x70004514.  [dump] offsets from sub_FFF087F4 */
-typedef struct
-{
-   kal_char   tag;                          /* 0x70004514 first character of a record */
-   kal_uint8  pad[3];
-   kal_uint32 used;                         /* 0x70004518 bytes in the buffer         */
-   kal_uint32 seq;                          /* 0x7000451C error record counter        */
-   kal_uint32 kind;                         /* 0x70004520 BROM_LOG_KIND_*             */
-   kal_char   line[BROM_LOG_LINE_SIZE];     /* 0x70004524 record being formatted      */
-} brom_log_t;
-
-#define BROM_LOG_ADDR          (0x70004514)
-extern brom_log_t g_brom_log;                  /* BROM_LOG_ADDR */
+/* Log state, fixed in SRAM from 0x70004514.  Separate globals of br_log.c, not one
+ * struct: the code reaches the line through its own address constant (the shared
+ * literal plus 16), apart from the other fields.  [dump] offsets from sub_FFF087F4 */
+extern kal_char   g_brom_log_tag;                        /* 0x70004514 first character of a record */
+extern kal_uint32 g_brom_log_len;                        /* 0x70004518 bytes in the buffer         */
+extern kal_uint32 g_brom_log_seq;                        /* 0x7000451C error record counter        */
+extern kal_uint32 g_brom_log_kind;                       /* 0x70004520 BROM_LOG_KIND_*             */
+extern kal_char   g_brom_log_line[BROM_LOG_LINE_SIZE];   /* 0x70004524 record being formatted      */
 extern kal_char g_brom_log_buf[];                       /* BROM_LOG_BUF_ADDR */
 
 /* Boot status / error code right after the log record; its detail word

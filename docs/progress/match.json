@@ -369,8 +369,8 @@
   },
   "FFF011A8": {
    "name": "snand_setGeometry",
-   "status": "differs",
-   "score": 0.622
+   "status": "match",
+   "score": 1.0
   },
   "FFF01202": {
    "name": "snand_countOnes",
@@ -384,8 +384,8 @@
   },
   "FFF0130C": {
    "name": "snand_read",
-   "status": "differs",
-   "score": 0.91
+   "status": "match",
+   "score": 1.0
   },
   "FFF014AE": {
    "name": "snand_setInfo",
@@ -614,8 +614,8 @@
   },
   "FFF025D0": {
    "name": "msdc_setClock",
-   "status": "differs",
-   "score": 0.989
+   "status": "match",
+   "score": 1.0
   },
   "FFF0268C": {
    "name": "msdc_setCardDetect",
@@ -1989,8 +1989,8 @@
   },
   "FFF067E8": {
    "name": "brom_sigVerifyEx",
-   "status": "differs",
-   "score": 0.779
+   "status": "match",
+   "score": 1.0
   },
   "FFF069D6": {
    "name": "brom_sigVerify",
@@ -2069,8 +2069,8 @@
   },
   "FFF06E64": {
    "name": "brom_rsaStart",
-   "status": "differs",
-   "score": 0.632
+   "status": "match",
+   "score": 1.0
   },
   "FFF06F4A": {
    "name": "brom_rsaNop",
@@ -2159,8 +2159,8 @@
   },
   "FFF075BE": {
    "name": "brom_rsaExp",
-   "status": "differs",
-   "score": 0.985
+   "status": "match",
+   "score": 1.0
   },
   "FFF07770": {
    "name": "brom_rsaEngInit",
@@ -2235,7 +2235,7 @@
   "FFF07EBA": {
    "name": "brom_desRun",
    "status": "differs",
-   "score": 0.255
+   "score": 0.349
   },
   "FFF07F58": {
    "name": "brom_desStart",
@@ -2300,7 +2300,7 @@
   "FFF08234": {
    "name": "brom_rangeCheckAll",
    "status": "differs",
-   "score": 0.792
+   "score": 0.877
   },
   "FFF08274": {
    "name": "brom_rangeAddExtra",
@@ -2439,8 +2439,8 @@
   },
   "FFF087F4": {
    "name": "brom_logFormat",
-   "status": "differs",
-   "score": 0.841
+   "status": "match",
+   "score": 1.0
   },
   "FFF0887A": {
    "name": "brom_logError",

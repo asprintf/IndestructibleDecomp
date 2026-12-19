@@ -189,9 +189,11 @@ Assumptions : was sub_FFF08234 (0xFFF08234).
 ***********************************************************/
 kal_uint32 brom_rangeCheckAll(kal_uint32 addr, kal_uint32 len, kal_uint32 mask)
 {
+   const brom_range_group_t *table = g_brom_range_table;
+   kal_uint32 count = g_brom_range_count;
    kal_uint32 result;
 
-   result = brom_rangeCheckGroups(addr, len, g_brom_range_table, g_brom_range_count, mask);
+   result = brom_rangeCheckGroups(addr, len, table, count, mask);
 
    if ((result < 0xFF) && (BROM_RANGE_FREE == result) && (0 < g_brom_range_extra_grp.count))
    {

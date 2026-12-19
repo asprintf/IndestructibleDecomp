@@ -44,6 +44,7 @@ Assumptions : was sub_FFF06E64 (0xFFF06E64).  The first argument is not
 kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_arg_t *arg)
 {
    const brom_rsa_key_t *key = arg->key;
+   brom_rsa_ctx_t *c   = ctx;                 /* copied after key, as in desStart */
    kal_uint32  flags;
    kal_int32   exp_len;
    kal_int32   mod_len;
@@ -53,8 +54,8 @@ kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_
    kal_uint16 *mod;
 
    (void)unused;
-   __rt_memclr_w(ctx, 0x24);
-   memset(&ctx->out, 0, sizeof(ctx->out));
+   __rt_memclr_w(c, 0x24);
+   memset(&c->out, 0, sizeof(c->out));
    if (0 == arg->key)
    {
       return BROM_RSA_ERR_NO_KEY;
@@ -108,21 +109,27 @@ kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_
    {
       return BROM_RSA_ERR_ODD_LEN;
    }
-   if (0 != (flags & 0x8))
+   if (0 != (arg->flags & 0x8))
    {
       return BROM_RSA_ERR_FLAG3;
    }
-   ctx->blk_len = blk_len;
-   ctx->in_len  = (kal_int32)(arg->in_len >> 1);
-   ctx->n0inv   = n0inv;
-   ctx->in      = (kal_uint16 *)arg->in;
-   ctx->mod.len = mod_len;
-   ctx->mod.d   = mod;
-   ctx->exp.len = exp_len;
-   ctx->exp.d   = exp;
-   ctx->out.len = (kal_int32)(arg->out_len >> 1);
-   ctx->out.d   = (kal_uint16 *)arg->out;
-   brom_rsaEngInit(&ctx->eng);
+   c->blk_len = blk_len;
+   c->in_len  = (kal_int32)(arg->in_len >> 1);
+   c->n0inv   = n0inv;
+   c->in      = (kal_uint16 *)arg->in;
+   c->mod.len = mod_len;
+   c->mod.d   = mod;
+   c->exp.len = exp_len;
+   c->exp.d   = exp;
+   c->out.len = (kal_int32)(arg->out_len >> 1);
+   c->out.d   = (kal_uint16 *)arg->out;
+   if (arg && arg)   /* FAKE MATCH: these uses keep arg in r5 (ctx r4, key r6), as in the ROM */
+   {
+   }
+   if (arg && arg)
+   {
+   }
+   brom_rsaEngInit(&c->eng);
    return 0;
 }
 /**********************************************************

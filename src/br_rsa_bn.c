@@ -597,6 +597,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
    kal_int32        last;
    kal_int32        blk;
    kal_int32        n;
+   kal_int32        len;
    kal_int32        pos;
    const kal_uint16 *tail;
 
@@ -610,8 +611,10 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
    {
       ex->busy = 1;
       blk = job->blk_len;
-      e = job->exp;
-      mod.len = job->mod.len;
+      len = job->mod.len;
+      e.len = job->exp.len;
+      e.d = job->exp.d;
+      mod.len = len;
       mod.d = job->mod.d;
       n = brom_bnSigLen(&mod);
       if (mod.len > n)

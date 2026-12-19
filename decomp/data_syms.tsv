@@ -58,8 +58,11 @@ addr	name	what
 70004500	g_brom_range_count	
 70004504	g_brom_range_extra	BROM_RANGE_EXTRA_MAX entries
 7000450C	g_brom_retry_timer	
-70004514	g_brom_log	
-70004518	g_brom_log_len	g_brom_log.used
+70004514	g_brom_log_tag	
+70004518	g_brom_log_len	bytes in the log buffer
+7000451C	g_brom_log_seq	
+70004520	g_brom_log_kind	
+70004524	g_brom_log_line	BROM_LOG_LINE_SIZE bytes
 7000453C	g_brom_status	boot status / error code
 70004540	g_brom_bdev_detail	
 70004544	g_brom_bootcfg	brom_getBootCfg result

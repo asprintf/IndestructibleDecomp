@@ -28,7 +28,7 @@ Assumptions : Block unknown; used as
 ***********************************************************/
 kal_uint32 brom_a0700Bit5(void)
 {
-   if (0 != (DRV_Reg16(0xA0700A00) & 0x20))
+   if (0 != (DRV_Reg16(PMU_REG_A00) & 0x20))
    {
       return 1;
    }

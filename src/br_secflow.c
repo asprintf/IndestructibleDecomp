@@ -258,7 +258,7 @@ kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
    } small;
    kal_uint32 r;
 
-   __rt_memclr_w(blk, sizeof(blk));
+   memset(blk, 0, sizeof(blk));
    blk[0]     = a;
    blk[1]     = b;
    blk[2]     = (kal_uint32)&small;
@@ -1109,12 +1109,12 @@ done:
    g_brom_bdev_detail = status;
    if (0 < len)
    {
-      __rt_memset((void *)addr_, BROM_EPP_FILL, len);
+      memset((void *)addr_, BROM_EPP_FILL, len);
    }
 
    if (0 < arg_len)
    {
-      __rt_memset((void *)arg, BROM_EPP_FILL, arg_len);
+      memset((void *)arg, BROM_EPP_FILL, arg_len);
    }
 
    return result;

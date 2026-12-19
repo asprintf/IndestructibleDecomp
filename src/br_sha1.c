@@ -36,7 +36,7 @@ kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_se
    brom_sha1_ctx_t *c = ctx;
 
    (void)unused;
-   __rt_memclr_w(c, sizeof(brom_sha1_ctx_t));
+   memset(c, 0, sizeof(brom_sha1_ctx_t));
    if (0 != (in->buf & 3))
    {
       return BROM_SHA1_ERR_ALIGN;

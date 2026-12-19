@@ -28,11 +28,11 @@ extern kal_uint32 bl_msToTicks(kal_uint32 ms);
 
 typedef struct
 {
-   kal_uint8  id;                   /* +0x00, 0xFF = unused entry */
+   kal_uint8  id;                   /* 0xFF = unused entry */
    kal_uint8  pad[3];
-   kal_uint32 info[3];              /* +0x04 free-form data */
-   kal_uint32 start;                /* +0x10 tick at begin */
-   kal_uint32 end;                  /* +0x14 tick at end */
+   kal_uint32 info[3];              /* free-form data */
+   kal_uint32 start;                /* tick at begin */
+   kal_uint32 end;                  /* tick at end */
 } ts_entry_t;
 
 typedef struct

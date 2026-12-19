@@ -128,7 +128,7 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
    data_len = BROM_IMG_U32(hdr, 0x20) - sig_len;
    img      = req->img;
    sig      = (kal_uint8 *)img + data_len;
-   __rt_memclr_w(&job, sizeof(job));
+   memset(&job, 0, sizeof(job));
    job.hash       = *(const brom_hash_desc_t *)brom_secTabA();
    job.data       = (kal_uint32)img;
    job.data_len   = data_len;
@@ -262,8 +262,8 @@ kal_uint32 brom_hwCipher(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req, 
       return BROM_SVC_ERR_ARG;
    }
 
-   __rt_memclr_w(&arg, sizeof(arg));
-   __rt_memclr_w(&job, sizeof(job));
+   memset(&arg, 0, sizeof(arg));
+   memset(&job, 0, sizeof(job));
    arg.in        = (const kal_uint32 *)req->buf;
    arg.len       = req->len;
    arg.out       = (kal_uint32 *)req->buf;

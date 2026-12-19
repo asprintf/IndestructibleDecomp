@@ -53,9 +53,9 @@ typedef kal_uint32 (*brom_patch_get_t)(kal_uint32 idx, kal_uint32 *fn);
 typedef struct
 {
    kal_uint8        hdr[8];                  /* section header */
-   kal_uint32       flags;                   /* +0x08 bit 0: log only failures */
-   kal_uint32       count;                   /* +0x0C bytes in the mark list, 1..255 */
-   brom_patch_get_t get;                     /* +0x10 in the image's code */
+   kal_uint32       flags;                   /* bit 0: log only failures */
+   kal_uint32       count;                   /* bytes in the mark list, 1..255 */
+   brom_patch_get_t get;                     /* in the image's code */
 } brom_patch_desc_t;
 
 #define BROM_PATCH_ENTRIES       (8)

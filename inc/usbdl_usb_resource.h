@@ -29,34 +29,34 @@ typedef void (*usbd_init_fn)(const kal_char *name);
 /* Endpoint record, 36 bytes. */
 typedef struct
 {
-   kal_uint8  desc[7];              /* +0x00 endpoint descriptor            */
+   kal_uint8  desc[7];              /* endpoint descriptor            */
    kal_uint8  pad_07[5];
-   kal_uint16 desc_len;             /* +0x0C always 7                       */
+   kal_uint16 desc_len;             /* always 7                       */
    kal_uint8  pad_0e[2];
-   usbd_fn    reset_cb;             /* +0x10 called after a bus reset       */
-   kal_uint8  ep_num;               /* +0x14                                */
+   usbd_fn    reset_cb;             /* called after a bus reset       */
+   kal_uint8  ep_num;
    kal_uint8  pad_15[7];
-   kal_uint32 word_1c;              /* +0x1C -1 (IN) or 0 (OUT) at reset    */
-   kal_uint32 word_20;              /* +0x20 OUT only, 0 at reset           */
+   kal_uint32 word_1c;              /* -1 (IN) or 0 (OUT) at reset    */
+   kal_uint32 word_20;              /* OUT only, 0 at reset           */
 } usbd_ep_t;
 
 /* Interface record, 52 bytes. */
 typedef struct
 {
-   const kal_char *name;            /* +0x00 "ACM DATA" etc.                */
-   usbd_req_fn     class_req;       /* +0x04 class request handler or 0     */
-   kal_uint16      desc_len;        /* +0x08 interface + class descriptors  */
-   kal_uint8       desc[30];        /* +0x0A desc[4] = bNumEndpoints        */
-   usbd_ep_t      *ep[3];           /* +0x28                                */
+   const kal_char *name;            /* "ACM DATA" etc.                */
+   usbd_req_fn     class_req;       /* class request handler or 0     */
+   kal_uint16      desc_len;        /* interface + class descriptors  */
+   kal_uint8       desc[30];        /* desc[4] = bNumEndpoints        */
+   usbd_ep_t      *ep[3];
 } usbd_iface_t;
 
 /* EP0 transfer in progress (0x70005120). */
 struct usbd_xfer_s
 {
-   kal_uint8        addr;           /* +0x00 address from SET_ADDRESS       */
+   kal_uint8        addr;           /* address from SET_ADDRESS       */
    kal_uint8        pad_01[3];
-   kal_int32        remain;         /* +0x04 bytes still to send            */
-   const kal_uint8 *ptr;            /* +0x08                                */
+   kal_int32        remain;         /* bytes still to send            */
+   const kal_uint8 *ptr;
    kal_uint32       unk_0c;
 };
 

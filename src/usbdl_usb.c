@@ -178,13 +178,13 @@ done:
 	return ok;
 }
 
-/* initialise download state from record 7, 0xA0030814 and bootcfg */
+/* initialise download state from record 7, RGU RETN_DAT0 (0xA0030814) and bootcfg */
 void usbdl_initState(void)
 {
 	usbdl_param_t *param;
 	kal_uint32 secs;
 
-	__rt_memclr_w((void *)&g_usbdl_state, 0x2C);
+	memset((void *)&g_usbdl_state, 0, 0x2C);
 	param = (usbdl_param_t *)brom_bootImgRecord(7);
 	g_usbdl_state.mode = 7;
 
@@ -208,7 +208,7 @@ void usbdl_initState(void)
 		g_usbdl_state.timeout_c4 = param->timeout_c4;
 	}
 
-	secs = DRV_Reg32(0xA0030814) & 0xFF;
+	secs = DRV_Reg32(RGU_RETN_DAT0) & 0xFF;
 
 	if (0 != secs)
 	{
@@ -247,10 +247,10 @@ kal_uint32 usbdl_cableIn(void)
 	return brom_a0700Bit5Set();
 }
 
-/* detection source for mode bit 1: 0xA0030800 bit 2 set and bit 1 clear */
+/* detection source for mode bit 1: RGU RETN_FLAG (0xA0030800) BY_FLAG_EN set, TYPE_MASK clear */
 kal_uint32 usbdl_wdtFlag(void)
 {
-	kal_uint32 v = DRV_Reg32(0xA0030800);
+	kal_uint32 v = DRV_Reg32(RGU_RETN_FLAG);
 
 	if ((0 != (v & 4)) && (0 == (v & 2)))
 	{
@@ -381,7 +381,7 @@ kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 tim
 /* read 0xA0010224 bit 6, inverted when 0xA01C0020 bit 3 is set */
 kal_uint32 usbdl_comModePin(void)
 {
-	kal_uint32 v = (DRV_Reg16(0xA0010224) >> 6) & 1;
+	kal_uint32 v = (DRV_Reg16(CONFIG_HW_MISC_224) >> 6) & 1;
 
 	if (0 != brom_hwCfg20Bit3())
 	{

@@ -48,28 +48,28 @@ void usbd_clearState(void)
 
    while (i < 3)
    {
-      __rt_memclr_w(&g_usbd.iface[i], sizeof(usbd_iface_t));
+      memset(&g_usbd.iface[i], 0, sizeof(usbd_iface_t));
       i++;
    }
 
    i = 0;
    while (i < 2)
    {
-      __rt_memclr_w(&g_usbd.ep_in[i], sizeof(usbd_ep_t));
+      memset(&g_usbd.ep_in[i], 0, sizeof(usbd_ep_t));
       i++;
    }
 
    i = 0;
    while (i < 3)
    {
-      __rt_memclr_w(&g_usbd.ep_out[i], sizeof(usbd_ep_t));
+      memset(&g_usbd.ep_out[i], 0, sizeof(usbd_ep_t));
       i++;
    }
 
    i = 0;
    while (i < 1)
    {
-      __rt_memclr_w(&g_usbd.ep_intr[i], sizeof(usbd_ep_t));
+      memset(&g_usbd.ep_intr[i], 0, sizeof(usbd_ep_t));
       i++;
    }
 

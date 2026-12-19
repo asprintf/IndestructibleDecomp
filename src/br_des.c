@@ -32,7 +32,7 @@
 #include "br_cmd.h"
 #include "bl_time_stamp_util.h"
 
-#define BROM_A01100C0          (0xA01100C0)
+#define SEJ_CTRL_C0            (0xA01100C0)
 
 static __inline void des_regSetBits(kal_uint32 addr, kal_uint32 bits)
 {
@@ -67,7 +67,7 @@ Assumptions : 8 bytes are copied first
 ***********************************************************/
 void brom_desKeyPart(const kal_uint8 *part, kal_uint8 *out)
 {
-   __rt_memcpy(out, part, 8);
+   memcpy(out, part, 8);
    if (1 == brom_secZero2())
    {
       out[7] = part[6];
@@ -287,7 +287,7 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 
    if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x10))
    {
-      DRV_WriteReg32(BROM_A01100C0, 2);
+      DRV_WriteReg32(SEJ_CTRL_C0, 2);
    }
 
    if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x20))

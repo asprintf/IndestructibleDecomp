@@ -545,7 +545,7 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
       {
          goto out;
       }
-      __rt_memcpy(p, dev->page, tail);
+      memcpy(p, dev->page, tail);
       rest -= tail;
    }
    if ((0 < sects) || (0 < tail))

@@ -48,7 +48,7 @@ void brom_logWrite(const kal_char *data, kal_uint32 len)
 
    if (0 < n)
    {
-      __rt_memcpy(g_brom_log_buf + used, data, n);
+      memcpy(g_brom_log_buf + used, data, n);
       g_brom_log_len += n;
    }
 }

@@ -152,7 +152,7 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
       goto done;
    }
 
-   __rt_memclr_w(&req, sizeof(req));
+   memset(&req, 0, sizeof(req));
    req.buf       = BROM_IMG_U32(fi, 0x1C) + BROM_HDR_LIST(fi) + BROM_IMG_U32(s2, 12);
    req.len       = BROM_IMG_U32(s2, 16);
    req.key       = &key;

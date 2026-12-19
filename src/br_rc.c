@@ -150,7 +150,7 @@ void brom_rcInit(void)
    brom_rcBuf();
    if ((BROM_RC_MAGIC0 != g_brom_rc.magic[0]) || (BROM_RC_MAGIC1 != g_brom_rc.magic[1]))
    {
-      __rt_memclr_w(&g_brom_rc, sizeof(brom_rc_t));
+      memset(&g_brom_rc, 0, sizeof(brom_rc_t));
       g_brom_rc.status   = BROM_RC_ERR_INIT;
       g_brom_rc.magic[0] = BROM_RC_MAGIC0;
       g_brom_rc.magic[1] = BROM_RC_MAGIC1;
@@ -395,7 +395,7 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
       }
    }
 
-   __rt_memcpy_w(g_brom_rc.digest, digest, 32);
+   memcpy(g_brom_rc.digest, digest, 32);
    __rt_memcpy_w(&g_brom_rc.sec, sec11, sizeof(brom_rc_sec_t));
    g_brom_rc.sec3 = sec3;
    g_brom_rc.list = (const kal_uint8 *)(buf + BROM_HDR_LIST(hdr));

@@ -47,7 +47,7 @@ kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_
    kal_uint16 *mod;
 
    (void)unused;
-   __rt_memclr_w(c, 0x24);
+   memset(c, 0, 0x24);
    memset(&c->out, 0, sizeof(c->out));
    if (0 == arg->key)
    {

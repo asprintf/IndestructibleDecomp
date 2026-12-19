@@ -54,7 +54,7 @@
 #define BROM_TIMER_CTRL          (BROM_TIMER_BASE + 0x28)   /* 0 stop, 1/3 run */
 #define BROM_TIMER_COUNT         (BROM_TIMER_BASE + 0x2C)
 
-/* Watchdog block (write 0x1971 to +0x08 to restart). */
+/* Watchdog / Reset Generation Unit (RGU_base = 0xA0030000). */
 #define BROM_WDT_BASE            (0xA0030000)
 #define BROM_WDT_MODE            (BROM_WDT_BASE + 0x00)   /* bit 0: enable; writes carry the key */
 #define BROM_WDT_RESTART         (BROM_WDT_BASE + 0x08)
@@ -63,25 +63,30 @@
 #define BROM_WDT_RESTART_KEY     (0x1971)
 #define BROM_WDT_MODE_KEY        (0x2200)
 #define BROM_WDT_SWRST_KEY       (0x1209)
+#define RGU_RETN_FLAG            (BROM_WDT_BASE + 0x0800)   /* bit 1: USBDL type, bit 2: by flag enable */
+#define RGU_RETN_DAT0            (BROM_WDT_BASE + 0x0814)   /* USBDL timeout (seconds) */
 
-/* Memory-region protection block (name is a, addresses are).
- * The BROM programs 16 regions (start/end in 4 KB units, bit 8 = enabled) into
- * 0xA0540000+4*i / 0xA0540040+4*i, then sets the enable bits in the control
- * register.  A live read after boot gave 0x0000010D = 0xD | 0x100. */
-#define BROM_MPU_CTRL            (0xA0530000)   /* bit 0: enabled; set via |= 0xD    */
-#define BROM_MPU_MODE            (0xA0530004)   /* written with 3 or 0x13            */
-#define BROM_MPU_STATUS(i)       (0xA0530008 + 4 * (i))   /* i = 0..7, cleared at setup */
-#define BROM_MPU_MASK            (0xA053002C)   /* bit n: region n enabled           */
-#define BROM_MPU_REGION_START(i) (0xA0540000 + 4 * (i))   /* i = 0..15 */
-#define BROM_MPU_REGION_END(i)   (0xA0540040 + 4 * (i))
+/* L1 cache controller (L1CACHE_BASE = 0xA0530000) and MPU (MPU_BASE = 0xA0540000).
+ * 16 regions (start/end in 4 KB units, bit 8 = enabled) are programmed into
+ * MPU_PROT0..15 / MPU_PROT0_END..15_END, then enabled in CACHE_CON (+0x00)
+ * and MPU_CHANNEL_EN (+0x2C).  +0x04 = CACHE_OP, +0x08..+0x24 = hit/cycle counters. */
+#define BROM_MPU_CTRL            (0xA0530000)   /* CACHE_CON; bit 0: enabled; set via |= 0xD */
+#define BROM_MPU_MODE            (0xA0530004)   /* CACHE_OP; written with 3 or 0x13          */
+#define BROM_MPU_STATUS(i)       (0xA0530008 + 4 * (i))   /* CACHE_HCNT0L..CCNT1U, cleared at setup */
+#define BROM_MPU_MASK            (0xA053002C)   /* MPU_CHANNEL_EN; bit n: region n enabled   */
+#define BROM_MPU_REGION_START(i) (0xA0540000 + 4 * (i))   /* MPU_PROT0..15 */
+#define BROM_MPU_REGION_END(i)   (0xA0540040 + 4 * (i))   /* MPU_PROT0_END..15_END */
 
-/* Configuration registers (addresses, meaning).
+/* EFUSE_base = 0xA01C0000 and SEJ_base = 0xA0110000.
  * 0xA01C0120 bit 7: protection wrappers do nothing when set;
  *            bit 8: read by brom_hwCfgBit8.
- * 0xA0110000 bits 0-3: boot configuration field. */
-/* Clock registers used by the function-table entries (src/br_ftab.c). addresses, meaning */
-#define BROM_CLK_A0010108        (0xA0010108)
-#define BROM_CLK_A0170140        (0xA0170140)
+ * 0xA0110000 (SEJ_base) bits 0-3: boot configuration field. */
+/* Clock registers used by the function-table entries (src/br_ftab.c). */
+#define CONFIG_CLK_CON           (0xA0010108)
+#define PLL_CLK_CON              (0xA0170140)
+#define CONFIG_HW_MISC_224       (0xA0010224)
+#define PMU_REG_A00              (0xA0700A00)
+#define RTC_BBPU                 (0xA0710000)   /* bit 6: RTC write busy */
 
 #define BROM_HWCFG_BASE          (0xA01C0000)   /* bit 0: ready, bit 2: request */
 #define BROM_HWCFG_020           (BROM_HWCFG_BASE + 0x020)

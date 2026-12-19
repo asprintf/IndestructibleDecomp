@@ -93,9 +93,9 @@ typedef struct
  * from its start (count + 0xA4). */
 typedef struct
 {
-   kal_uint32               block_count;                   /* +0x00 */
-   brom_da_block_t          da_blocks[BROM_BLOCK_MAX];     /* +0x04 */
-   brom_range_t             block_ranges[BROM_BLOCK_MAX];  /* +0xA4 */
+   kal_uint32               block_count;
+   brom_da_block_t          da_blocks[BROM_BLOCK_MAX];
+   brom_range_t             block_ranges[BROM_BLOCK_MAX];
 } brom_cmd_state_t;
 
 extern brom_cmd_state_t g_brom_cmd_state;               /* 0x70004574 */

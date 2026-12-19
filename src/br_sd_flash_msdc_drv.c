@@ -1334,7 +1334,7 @@ void msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 le
    kal_uint16 byte;
    kal_uint16 bit;
 
-   __rt_memclr(((kal_uint8 *)dst), ((kal_uint32)len >> 3) + ((len & 7) ? 1 : 0));
+   memset(((kal_uint8 *)dst), 0, ((kal_uint32)len >> 3) + ((len & 7) ? 1 : 0));
    for (i = 0; i < len; i++)
    {
       byte = (kal_uint16)((start + i) / 8);

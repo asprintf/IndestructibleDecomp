@@ -34,10 +34,10 @@ typedef void (*msdc_delay_t)(kal_uint32 ms);
 /* Read request (0x70004098 in the BROM). */
 typedef struct
 {
-   kal_uint32  addr;          /* +0x0 byte address on the card      */
-   kal_uint8  *buf;           /* +0x4 */
-   kal_uint32  len;           /* +0x8 bytes                         */
-   kal_uint32  retry;         /* +0xC 1: second attempt (slow clock) */
+   kal_uint32  addr;          /* byte address on the card      */
+   kal_uint8  *buf;
+   kal_uint32  len;           /* bytes                         */
+   kal_uint32  retry;         /* 1: second attempt (slow clock) */
 } msdc_req_t;
 
 /* ADS 1.2 aligns a 64-bit field to 4 bytes; gcc (EABI) to 8 unless told. */

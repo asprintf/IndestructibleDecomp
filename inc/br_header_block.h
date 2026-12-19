@@ -42,20 +42,20 @@
 /* Partition entry, as the records point to it. */
 typedef struct
 {
-   kal_uint32 magic;          /* +0x00 "BBBB"                                  */
-   kal_uint8  dev_type;       /* +0x04 NAND: 9 or 10 (10: with remap table)    */
+   kal_uint32 magic;          /* "BBBB"                                  */
+   kal_uint8  dev_type;       /* NAND: 9 or 10 (10: with remap table)    */
    kal_uint8  unk_05;
-   kal_uint16 kind;           /* +0x06                                         */
-   kal_uint32 start;          /* +0x08 first page / byte offset                */
-   kal_uint32 end;            /* +0x0C end page (NAND)                         */
-   kal_uint32 flags;          /* +0x10 bit 0: entry used                       */
+   kal_uint16 kind;
+   kal_uint32 start;          /* first page / byte offset                */
+   kal_uint32 end;            /* end page (NAND)                         */
+   kal_uint32 flags;          /* bit 0: entry used                       */
 } brom_brlyt_entry_t;
 
 /* Boot layout as a structure (the hand-over block holds one, br_bl_param.h). */
 typedef struct
 {
-   kal_uint32         hdr[BROM_BRLYT_END_WORD + 2];   /* +0x00 "BRLYT", word 3 = end of the boot area */
-   brom_brlyt_entry_t entry[BROM_BRLYT_ENTRIES];      /* +0x14 */
+   kal_uint32         hdr[BROM_BRLYT_END_WORD + 2];   /* "BRLYT", word 3 = end of the boot area */
+   brom_brlyt_entry_t entry[BROM_BRLYT_ENTRIES];
 } brom_brlyt_t;
 
 /* Partition kinds (brom_brlyt_entry_t.kind) the boot logic treats specially.
@@ -75,13 +75,13 @@ typedef struct
 /* Image record (8 x 20 bytes at 0x70002848). */
 typedef struct
 {
-   kal_uint32                load_addr;  /* +0x00 */
-   kal_uint32                load_len;   /* +0x04 */
-   const brom_brlyt_entry_t *part;       /* +0x08 */
-   kal_uint8                 index;      /* +0x0C record number                         */
-   kal_uint8                 state;      /* +0x0D BROM_REC_*                            */
-   kal_uint16                status;     /* +0x0E 0xFF: not done yet                    */
-   kal_uint16                detail;     /* +0x10 copy of g_brom_bdev_detail            */
+   kal_uint32                load_addr;
+   kal_uint32                load_len;
+   const brom_brlyt_entry_t *part;
+   kal_uint8                 index;      /* record number                         */
+   kal_uint8                 state;      /* BROM_REC_*                            */
+   kal_uint16                status;     /* 0xFF: not done yet                    */
+   kal_uint16                detail;     /* copy of g_brom_bdev_detail            */
    kal_uint16                unk_12;
 } brom_bdev_rec_t;
 

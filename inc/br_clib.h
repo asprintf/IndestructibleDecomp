@@ -37,9 +37,9 @@ typedef unsigned long long brom_divres_t;
 
 typedef struct
 {
-   kal_int32  j;                         /* +0x00: second index, starts at 23 */
-   kal_int32  k;                         /* +0x04: first index (updated slot), starts at 54 */
-   kal_uint32 tab[BROM_RAND_TAB_LEN];    /* +0x08 */
+   kal_int32  j;                         /* second index, starts at 23 */
+   kal_int32  k;                         /* first index (updated slot), starts at 54 */
+   kal_uint32 tab[BROM_RAND_TAB_LEN];
 } brom_rand_state_t;
 
 extern kal_int32     memcmp(const void *a, const void *b, kal_uint32 n);
@@ -62,8 +62,10 @@ extern void          __rt_div0(void);
    the library otherwise; the gcc build (no builtins) calls the library routine. */
 #ifdef __GNUC__
 #define memset(d, c, n)           __rt_memset((d), (c), (n))
+#define memcpy(d, s, n)           __rt_memcpy((d), (s), (n))
 #else
 extern void         *memset(void *dst, int c, unsigned int n);
+extern void         *memcpy(void *dst, const void *src, unsigned int n);
 #endif
 
 /* Semihosting operations used by the library. */

@@ -667,7 +667,7 @@ void brom_cmdSendDa(void)
    return;
 
 wipe:
-   __rt_memset((void *)addr, 0x44, len);
+   memset((void *)addr, 0x44, len);
 fail:
    brom_sendWord16((kal_uint16)status, 1);
    brom_bootFail(0);
@@ -1162,7 +1162,7 @@ Output      : None
 ***********************************************************/
 void brom_cmdInit(void)
 {
-   __rt_memclr_w(&g_brom_cmd_state, sizeof(g_brom_cmd_state));
+   memset(&g_brom_cmd_state, 0, sizeof(g_brom_cmd_state));
    brom_mpuRestartOpenAddr0();
    brom_secInit();
    brom_retryDisable();

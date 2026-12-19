@@ -77,6 +77,6 @@ void brom_keyCopy3(const kal_uint8 *key, kal_uint32 len, kal_uint8 *dst)
 
    for (i = 0; i < 3; i++)
    {
-      __rt_memcpy(dst + 7 * i, part[i], 7);
+      memcpy(dst + 7 * i, part[i], 7);
    }
 }

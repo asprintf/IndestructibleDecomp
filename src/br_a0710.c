@@ -51,7 +51,7 @@ kal_uint32 brom_waitA0710Idle(kal_uint32 us)
    kal_uint32 ticks = bl_usToTicks(us);
    kal_uint32 start = bl_getTick();
 
-   while (0 != (DRV_Reg16(0xA0710000) & 0x40))
+   while (0 != (DRV_Reg16(RTC_BBPU) & 0x40))
    {
       if (bl_isTimeout(start, ticks))
       {

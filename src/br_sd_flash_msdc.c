@@ -66,7 +66,7 @@ kal_uint32 msdc_init(void)
    kal_uint32  ret = 0;
    kal_uint32  st;
 
-   __rt_memclr_w(&g_msdc_ctx, sizeof(msdc_ctx_t));
+   memset(&g_msdc_ctx, 0, sizeof(msdc_ctx_t));
    memset(&g_msdc_req, 0, sizeof(msdc_req_t));
    g_msdc_ctx.buf     = (kal_uint8 *)MSDC_BUF_ADDR;
    g_msdc_ctx.buf_len = BROM_BDEV_SECTOR;

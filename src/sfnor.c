@@ -101,7 +101,7 @@ kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
       brom_bdevSelect(1);
       base   = 0;
       blk[0] = (kal_uint32)base;
-      __rt_memcpy(hdr, (const void *)base, SFNOR_HDR_LEN);
+      memcpy(hdr, (const void *)base, SFNOR_HDR_LEN);
       if (0 != cb)
       {
          cb(0, 0, hdr, SFNOR_HDR_LEN);
@@ -117,7 +117,7 @@ kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
       else
       {
          at = ((const sfnor_hdr_t *)hdr)->step;
-         __rt_memcpy(brlyt, (const void *)at, BROM_BDEV_BRLYT_LEN);
+         memcpy(brlyt, (const void *)at, BROM_BDEV_BRLYT_LEN);
          if (0 != cb)
          {
             cb(1, 0, brlyt, BROM_BDEV_BRLYT_LEN);
@@ -131,7 +131,7 @@ kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
             at = 3 * ((const sfnor_hdr_t *)hdr)->step;
             if (brlyt[BROM_BRLYT_END_WORD] > at)
             {
-               __rt_memcpy(ext, (const void *)at, BROM_BDEV_SECTOR);
+               memcpy(ext, (const void *)at, BROM_BDEV_SECTOR);
                if (0 != cb)
                {
                   cb(3, 0, ext, BROM_BDEV_SECTOR);
@@ -176,7 +176,7 @@ kal_uint32 sfnor_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
 {
    kal_uint32 ret = 0;
 
-   __rt_memcpy((void *)rec->load_addr, (const void *)rec->part->start, rec->load_len);
+   memcpy((void *)rec->load_addr, (const void *)rec->part->start, rec->load_len);
    if (0 != cb)
    {
       cb(idx, 0, (void *)rec->load_addr, rec->load_len);

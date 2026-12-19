@@ -40,29 +40,29 @@ kal_uint32 brom_ftClockSwitch(kal_uint32 on)
 
    if (0 != on)
    {
-      DRV_WriteReg16(BROM_CLK_A0170140, DRV_Reg16(BROM_CLK_A0170140) | 2);
+      DRV_WriteReg16(PLL_CLK_CON, DRV_Reg16(PLL_CLK_CON) | 2);
       bl_delayUs(5);
-      DRV_WriteReg16(BROM_CLK_A0170140, DRV_Reg16(BROM_CLK_A0170140) | 3);
+      DRV_WriteReg16(PLL_CLK_CON, DRV_Reg16(PLL_CLK_CON) | 3);
       bl_delayUs(25);
-      DRV_WriteReg16(BROM_CLK_A0170140, DRV_Reg16(BROM_CLK_A0170140) & ~2);
+      DRV_WriteReg16(PLL_CLK_CON, DRV_Reg16(PLL_CLK_CON) & ~2);
       bl_delayUs(150);
-      v = DRV_Reg16(BROM_CLK_A0010108);
+      v = DRV_Reg16(CONFIG_CLK_CON);
       v &= ~0x8000;
       v |= 0x8000;
-      DRV_WriteReg16(BROM_CLK_A0010108, v);
-      v = DRV_Reg16(BROM_CLK_A0010108);
+      DRV_WriteReg16(CONFIG_CLK_CON, v);
+      v = DRV_Reg16(CONFIG_CLK_CON);
       v &= ~0x11F8;
       v |= 0x1110;
-      DRV_WriteReg16(BROM_CLK_A0010108, v);
+      DRV_WriteReg16(CONFIG_CLK_CON, v);
    }
    else
    {
-      v = DRV_Reg16(BROM_CLK_A0010108);
+      v = DRV_Reg16(CONFIG_CLK_CON);
       v &= ~0x11F8;
       v |= 0x48;
-      DRV_WriteReg16(BROM_CLK_A0010108, v);
-      DRV_WriteReg16(BROM_CLK_A0010108, DRV_Reg16(BROM_CLK_A0010108) & ~0x8000);
-      DRV_WriteReg16(BROM_CLK_A0170140, (DRV_Reg16(BROM_CLK_A0170140) >> 1) << 1);
+      DRV_WriteReg16(CONFIG_CLK_CON, v);
+      DRV_WriteReg16(CONFIG_CLK_CON, DRV_Reg16(CONFIG_CLK_CON) & ~0x8000);
+      DRV_WriteReg16(PLL_CLK_CON, (DRV_Reg16(PLL_CLK_CON) >> 1) << 1);
       bl_delayUs(50);
    }
 
@@ -86,7 +86,7 @@ Output      : 0 or 1
 ***********************************************************/
 kal_uint32 brom_ftClockBit12(void)
 {
-   if (0 != (DRV_Reg16(BROM_CLK_A0010108) & 0x1000))
+   if (0 != (DRV_Reg16(CONFIG_CLK_CON) & 0x1000))
    {
       return 1;
    }

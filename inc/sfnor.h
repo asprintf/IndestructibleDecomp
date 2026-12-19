@@ -50,7 +50,7 @@
 typedef struct
 {
    kal_char   tag[16];       /* "SF_BOOT"                                     */
-   kal_uint32 step;          /* +0x10 offset of the layout; 3 * step: extra   */
+   kal_uint32 step;          /* offset of the layout; 3 * step: extra   */
 } sfnor_hdr_t;
 
 /* Saved pin registers: two objects of sfnor_pins.c's data area at 0x700040A8

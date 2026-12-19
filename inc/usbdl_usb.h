@@ -38,18 +38,18 @@ typedef struct
 
 typedef struct
 {
-   kal_uint32 unk_00[2];            /* +0x00 [unknown]                      */
-   kal_uint32 flags;                /* +0x08                                */
-   kal_uint32 timeout_cc;           /* +0x0C                                */
-   usbdl_msg_t msg;                 /* +0x10 replacement log text           */
-   kal_uint8  unk_50;               /* +0x50 [unknown]                      */
-   kal_uint8  byte_51;              /* +0x51 (81)                           */
-   kal_uint8  mode;                 /* +0x52 (82)                           */
-   kal_uint8  unk_53[5];            /* +0x53 [unknown]                      */
-   kal_uint32 timeout_c4;           /* +0x58 (88)                           */
-   kal_uint32 timeout_c8;           /* +0x5C (92)                           */
-   kal_uint16 id_60;                /* +0x60 (96) first device id           */
-   kal_uint16 id_62;                /* +0x62 (98) second device id          */
+   kal_uint32 unk_00[2];            /* [unknown]                      */
+   kal_uint32 flags;
+   kal_uint32 timeout_cc;
+   usbdl_msg_t msg;                 /* replacement log text           */
+   kal_uint8  unk_50;               /* [unknown]                      */
+   kal_uint8  byte_51;              /* (81)                           */
+   kal_uint8  mode;                 /* (82)                           */
+   kal_uint8  unk_53[5];            /* [unknown]                      */
+   kal_uint32 timeout_c4;           /* (88)                           */
+   kal_uint32 timeout_c8;           /* (92)                           */
+   kal_uint16 id_60;                /* (96) first device id           */
+   kal_uint16 id_62;                /* (98) second device id          */
 } usbdl_param_t;
 
 /* Download state block, fixed in SRAM at 0x700040B4. offsets;

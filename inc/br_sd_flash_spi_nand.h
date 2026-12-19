@@ -40,15 +40,15 @@ typedef struct
 /* Device record "NFIINFO" (first 64 of 128 bytes per copy). */
 typedef struct
 {
-   kal_char     boot_tag[12];       /* +0x00 "BOOTLOADER!"                   */
+   kal_char     boot_tag[12];       /* "BOOTLOADER!"                   */
    kal_uint8    unk_0c[4];
-   kal_char     nfi_tag[8];         /* +0x10 "NFIINFO"                       */
-   snand_geom_t geom;               /* +0x18                                 */
-   kal_uint16   spare_size;         /* +0x1E per page                        */
-   kal_uint16   block_pages;        /* +0x20                                 */
-   kal_uint16   blocks;             /* +0x22 0: 1024 checked; else / 4       */
-   kal_uint16   page_shift;         /* +0x24                                 */
-   kal_uint16   block_shift;        /* +0x26                                 */
+   kal_char     nfi_tag[8];         /* "NFIINFO"                       */
+   snand_geom_t geom;
+   kal_uint16   spare_size;         /* per page                        */
+   kal_uint16   block_pages;
+   kal_uint16   blocks;             /* 0: 1024 checked; else / 4       */
+   kal_uint16   page_shift;
+   kal_uint16   block_shift;
    kal_uint8    unk_28[24];
 } snand_info_t;
 

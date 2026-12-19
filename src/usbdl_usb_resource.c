@@ -146,17 +146,17 @@ void usbd_buildConfDesc(kal_uint32 unused)
    kal_uint32 j;
 
    (void)unused;
-   __rt_memcpy(g_usbd.conf_buf, g_usbd.cfg_desc, 9);
+   memcpy(g_usbd.conf_buf, g_usbd.cfg_desc, 9);
 
    off = 9;
    for (i = 0; i < g_usbd.n_iface; i++)
    {
-      __rt_memcpy(g_usbd.conf_buf + off, g_usbd.iface[i].desc, g_usbd.iface[i].desc_len);
+      memcpy(g_usbd.conf_buf + off, g_usbd.iface[i].desc, g_usbd.iface[i].desc_len);
       off += g_usbd.iface[i].desc_len;
 
       for (j = 0; j < g_usbd.iface[i].desc[4]; j++)
       {
-         __rt_memcpy(g_usbd.conf_buf + off, g_usbd.iface[i].ep[j]->desc, g_usbd.iface[i].ep[j]->desc_len);
+         memcpy(g_usbd.conf_buf + off, g_usbd.iface[i].ep[j]->desc, g_usbd.iface[i].ep[j]->desc_len);
          off += g_usbd.iface[i].ep[j]->desc_len;
       }
    }

@@ -59,44 +59,44 @@ typedef struct
 /* Montgomery multiplication state. */
 typedef struct
 {
-   kal_int32   depth;            /* +0x00 */
-   kal_uint16  n0inv;            /* +0x04 -N^-1 mod 2^16 */
-   kal_uint16  prod[0x101];      /* +0x06 Montgomery product, 2n+1 limbs */
+   kal_int32   depth;
+   kal_uint16  n0inv;            /* -N^-1 mod 2^16 */
+   kal_uint16  prod[0x101];      /* Montgomery product, 2n+1 limbs */
 } brom_rsa_mul_t;
 
 /* Exponentiation job state. */
 typedef struct
 {
-   kal_int32   busy;             /* +0x00 */
-   kal_uint16  blk[0x80];        /* +0x04 one block, padded or result */
+   kal_int32   busy;
+   kal_uint16  blk[0x80];        /* one block, padded or result */
 } brom_rsa_exp_t;
 
 /* Reduction (division by the modulus) state. */
 typedef struct
 {
-   kal_int32   depth;            /* +0x000 */
-   kal_int32   mod_len;          /* +0x004 significant limbs of the modulus */
-   brom_bn_t   rem;              /* +0x008 window of the dividend */
-   brom_bn_t  *mod;              /* +0x010 */
-   kal_uint16  rem_buf[0x80];    /* +0x014 */
-   kal_uint16  mult[2][0x81];    /* +0x114 k * modulus, leading zero limb */
+   kal_int32   depth;
+   kal_int32   mod_len;          /* significant limbs of the modulus */
+   brom_bn_t   rem;              /* window of the dividend */
+   brom_bn_t  *mod;
+   kal_uint16  rem_buf[0x80];
+   kal_uint16  mult[2][0x81];    /* k * modulus, leading zero limb */
 } brom_rsa_red_t;
 
 /* Quotient-digit trial state. */
 typedef struct
 {
-   kal_int32   depth;            /* +0x000 */
-   kal_uint16  prod[0x81];       /* +0x004 modulus * trial digit */
-   kal_uint16  diff[0x81];       /* +0x106 window - product */
+   kal_int32   depth;
+   kal_uint16  prod[0x81];       /* modulus * trial digit */
+   kal_uint16  diff[0x81];       /* window - product */
 } brom_rsa_qd_t;
 
 /* Modular exponentiation buffers. */
 typedef struct
 {
-   kal_uint16  quot[0x100];      /* +0x000 quotient of the reductions */
-   kal_uint16  base[0x80];       /* +0x200 base, Montgomery form */
-   kal_uint16  acc[0x80];        /* +0x300 accumulator, Montgomery form */
-   kal_uint16  tmp[0x100];       /* +0x400 */
+   kal_uint16  quot[0x100];      /* quotient of the reductions */
+   kal_uint16  base[0x80];       /* base, Montgomery form */
+   kal_uint16  acc[0x80];        /* accumulator, Montgomery form */
+   kal_uint16  tmp[0x100];
 } brom_rsa_mx_t;
 
 /* Engine work area, 0xE34 bytes (+0x2C of the context gives the 0xE60 of

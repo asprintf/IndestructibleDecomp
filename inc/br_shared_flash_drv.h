@@ -34,15 +34,15 @@ typedef void (*brom_bdev_cb_t)(kal_uint32 stage, kal_uint32 status, void *buf, k
 /* Device descriptor (ROM table 0xFFF0BDA4). */
 typedef struct
 {
-   kal_uint8   type;                                                     /* +0x00 */
+   kal_uint8   type;
    kal_uint8   pad_01[3];
-   kal_uint32  (*init)(void);                                            /* +0x04 */
-   kal_uint32  (*deinit)(void);                                          /* +0x08 */
-   void        (*map)(kal_uint32 off);                                   /* +0x0C may be 0 */
-   kal_uint32  (*read_header)(kal_uint32 *blk, brom_bdev_cb_t cb);       /* +0x10 */
-   kal_uint32  (*find_image)(kal_uint32 idx, brom_bdev_rec_t *rec);      /* +0x14 */
-   kal_uint32  (*load)(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb); /* +0x18 */
-   kal_uint32  min_level;                                                /* +0x1C */
+   kal_uint32  (*init)(void);
+   kal_uint32  (*deinit)(void);
+   void        (*map)(kal_uint32 off);                                   /* may be 0 */
+   kal_uint32  (*read_header)(kal_uint32 *blk, brom_bdev_cb_t cb);
+   kal_uint32  (*find_image)(kal_uint32 idx, brom_bdev_rec_t *rec);
+   kal_uint32  (*load)(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb);
+   kal_uint32  min_level;
 } brom_bdev_desc_t;
 
 /* Slot of the hand-over block (0x70002914) that points to the active device

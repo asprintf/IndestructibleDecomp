@@ -165,7 +165,7 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
          goto done;
       }
 
-      __rt_memcpy(opt, digest, brom_secTabAWord());
+      memcpy(opt, digest, brom_secTabAWord());
    }
 
    if (0 != hash_only)

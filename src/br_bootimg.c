@@ -131,7 +131,7 @@ kal_uint32 brom_imgScrub(void)
 
    if (0 == g_brom_img_scrubbed)
    {
-      __rt_memclr_w(&g_brom_bdev_state.img, sizeof(g_brom_bdev_state.img));
+      memset(&g_brom_bdev_state.img, 0, sizeof(g_brom_bdev_state.img));
 
       for (i = 0; i < BROM_BL_PARAM_RECORDS; i++)
       {
@@ -147,7 +147,7 @@ kal_uint32 brom_imgScrub(void)
             }
             else
             {
-               __rt_memset((void *)r->load_addr, 0x42, r->load_len);
+               memset((void *)r->load_addr, 0x42, r->load_len);
                rec->status = BROM_IMG_ERR_SCRUBBED;
             }
          }
@@ -178,7 +178,7 @@ void brom_bdevResetRecords(void)
    kal_uint32 i;
    brom_bdev_rec_t *rec;
 
-   __rt_memclr_w(&g_brom_bl_param, sizeof(brom_bl_param_t));
+   memset(&g_brom_bl_param, 0, sizeof(brom_bl_param_t));
    g_brom_bl_param.version = BROM_BL_PARAM_VERSION;
 
    for (i = 0; i < BROM_BL_PARAM_RECORDS; i++)
@@ -201,7 +201,7 @@ void brom_bdevResetState(void)
 {
    brom_bdev_keep_t keep = g_brom_bdev_state.keep;
 
-   __rt_memclr_w(&g_brom_bdev_state, sizeof(brom_bdev_state_t));
+   memset(&g_brom_bdev_state, 0, sizeof(brom_bdev_state_t));
    g_brom_bdev_state.keep = keep;
    brom_bdevResetRecords();
 }

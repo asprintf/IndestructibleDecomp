@@ -66,11 +66,11 @@ extern kal_uint8 g_brom_bdev_type;             /* 0x7000408D: last brom_bdevSele
  * state below; cb_type: the device type they are for (10: none). */
 typedef struct
 {
-   const brom_bdev_desc_t *dev;             /* +0x00 device whose header was read */
-   kal_uint8               cb_type;         /* +0x04 */
+   const brom_bdev_desc_t *dev;             /* device whose header was read */
+   kal_uint8               cb_type;
    kal_uint8               pad_05[3];
-   brom_bdev_cb_t          hdr_cb;          /* +0x08 */
-   brom_bdev_cb_t          load_cb;         /* +0x0C */
+   brom_bdev_cb_t          hdr_cb;
+   brom_bdev_cb_t          load_cb;
 } brom_bdev_keep_t;
 
 /* Loaded image ranges the memory commands may access (src/br_cmd.c),
@@ -79,9 +79,9 @@ typedef struct
 
 typedef struct
 {
-   brom_range_t      range[BROM_IMG_MAX];   /* +0x00 0x700064E4 */
-   kal_uint32        hash[BROM_IMG_MAX][2]; /* +0x40 0x70006524 descriptor words +8, +12 */
-   kal_uint32        count;                 /* +0x80 0x70006564 */
+   brom_range_t      range[BROM_IMG_MAX];   /* 0x700064E4 */
+   kal_uint32        hash[BROM_IMG_MAX][2]; /* 0x70006524 descriptor words +8, +12 */
+   kal_uint32        count;                 /* 0x70006564 */
 } brom_img_ranges_t;
 
 /* Boot device state, 0xC4 bytes at 0x700064D4 (cleared by
@@ -89,20 +89,20 @@ typedef struct
  * the boot image information read by br_bootimg.c. */
 typedef struct
 {
-   brom_bdev_keep_t  keep;                  /* +0x00 0x700064D4 */
-   brom_img_ranges_t img;                   /* +0x10 0x700064E4 */
-   brom_bdev_rec_t  *rec_boot;              /* +0x94 0x70006568 kind 1  */
-   void             *rec_type0;             /* +0x98 records of types 0, 2, 7 and 8 */
-   void             *rec_type2;             /* +0x9C in the loaded image (set by    */
-   void             *rec_type7;             /* +0xA0 brom_imgVerifyRec)             */
-   void             *rec_type8;             /* +0xA4 */
+   brom_bdev_keep_t  keep;                  /* 0x700064D4 */
+   brom_img_ranges_t img;                   /* 0x700064E4 */
+   brom_bdev_rec_t  *rec_boot;              /* 0x70006568 kind 1  */
+   void             *rec_type0;             /* records of types 0, 2, 7 and 8 */
+   void             *rec_type2;             /* in the loaded image (set by    */
+   void             *rec_type7;             /* brom_imgVerifyRec)             */
+   void             *rec_type8;
    kal_uint32        unk_a8;
-   brom_bdev_rec_t  *rec_kind9;             /* +0xAC 0x70006580 kind 9  */
-   const kal_uint8  *patch_fi;              /* +0xB0 0x70006584 sections of the checked kind-9 */
-   const kal_uint8  *patch_s14;             /* +0xB4                image (brom_patchCheck) */
-   const void       *patch_desc;            /* +0xB8 */
-   const kal_uint8  *patch_marks;           /* +0xBC */
-   brom_bdev_rec_t  *rec_rc;                /* +0xC0 0x70006594 kind 10 */
+   brom_bdev_rec_t  *rec_kind9;             /* 0x70006580 kind 9  */
+   const kal_uint8  *patch_fi;              /* 0x70006584 sections of the checked kind-9 */
+   const kal_uint8  *patch_s14;             /* image (brom_patchCheck) */
+   const void       *patch_desc;
+   const kal_uint8  *patch_marks;
+   brom_bdev_rec_t  *rec_rc;                /* 0x70006594 kind 10 */
 } brom_bdev_state_t;
 
 #define BROM_BDEV_STATE_ADDR     (0x700064D4)

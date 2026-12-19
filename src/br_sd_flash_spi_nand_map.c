@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -84,7 +84,7 @@ kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)
    return 0;
 }
 
-/* Unreferenced in ROM (0xFFF00A76..0xFFF00AA1).  [dump] */
+/* Unreferenced. */
 kal_uint32 snand_eccBits(kal_uint32 idx)
 {
    switch (idx)

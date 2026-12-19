@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -23,8 +23,7 @@
 #include "bl_time_stamp_util.h"
 #include "br_hwcfg.h"
 
-/* This object's data, at 0x70004514 in SRAM (tools/build.py places it; the
- * code reaches every item from one base address).  [dump] addresses */
+/* This object's data, at 0x70004514 in SRAM . addresses */
 kal_char   g_brom_log_tag;                        /* 0x70004514 */
 kal_uint32 g_brom_log_len;                        /* 0x70004518 */
 kal_uint32 g_brom_log_seq;                        /* 0x7000451C */
@@ -219,7 +218,7 @@ kal_uint32 brom_getBootCfgChecked(kal_uint32 *raw_ptr)
    return brom_getBootCfg(raw_ptr);
 }
 
-/* Unreferenced in ROM (0xFFF08916..0xFFF08917).  [dump] */
+/* Unreferenced. */
 void brom_logHang(void)
 {
    for (;;)

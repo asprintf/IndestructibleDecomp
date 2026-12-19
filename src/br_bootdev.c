@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -56,7 +56,7 @@
 #define IMGV_AS_ROM(v, x)
 #endif
 
-/* Status codes.  [dump] values, names [guess] */
+/* Status codes. values, names */
 #define BROM_IMGV_SIG_TYPE       (0x100C)   /* FILE_INFO +0x1B does not fit           */
 
 #define BROM_IMGV_NO_ENTRY       (0x101A)   /* boot image with FILE_INFO +0x30 = 0    */

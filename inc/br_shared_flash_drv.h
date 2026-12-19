@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -18,12 +18,6 @@
  *   (br_header_block.h), and per image record the image lookup and the
  *   load.
  *
- * Source:
- * -------
- *   ROM table 0xFFF0BDA4, callers 0xFFF09D4C / 0xFFF09EE4 / 0xFFF0A078
- *   File name: [hint]
- *   Layout: [dump], names [guess]
- *
  *============================================================================
  ****************************************************************************/
 #ifndef __BR_SHARED_FLASH_DRV_H__
@@ -34,10 +28,10 @@
 #include "br_log.h"
 
 /* Progress callback of the header read and the load: (stage or record index,
- * status, buffer, length).  [dump] */
+ * status, buffer, length). */
 typedef void (*brom_bdev_cb_t)(kal_uint32 stage, kal_uint32 status, void *buf, kal_uint32 len);
 
-/* Device descriptor (ROM table 0xFFF0BDA4).  [dump] */
+/* Device descriptor (ROM table 0xFFF0BDA4). */
 typedef struct
 {
    kal_uint8   type;                                                     /* +0x00 */
@@ -53,16 +47,16 @@ typedef struct
 
 /* Slot of the hand-over block (0x70002914) that points to the active device
  * context; the ROM keeps its address in a constant at 0xFFF0BE58
- * (src/br_boot.c).  [dump] */
+ * (src/br_boot.c). */
 extern void **const g_brom_bdev_slot;
 
 /* g_brom_bdev_detail (0x70004540): see br_log.h */
 
-/* Descriptor table in the ROM, ended by type 10.  [dump] */
-extern const brom_bdev_desc_t BROM_BDEV_TABLE[];        /* 0xFFF0BDA4 */
+/* Descriptor table in the ROM, ended by type 10. */
+extern const brom_bdev_desc_t BROM_BDEV_TABLE[];
 #define BROM_BDEV_END            (10)
 
-extern void       brom_bdevSelect(kal_uint32 type);                      /* sub_FFF0A842, br_bootdev.c */
-extern void       brom_bdevSetCtx(void *ctx);                            /* sub_FFF0AA24, br_boot.c */
+extern void       brom_bdevSelect(kal_uint32 type);
+extern void       brom_bdevSetCtx(void *ctx);
 
 #endif /* __BR_SHARED_FLASH_DRV_H__ */

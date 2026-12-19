@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -42,7 +42,7 @@
 Description : Counter block: 32-bit id (two half-word registers).
 Input       : None
 Output      : the id
-Assumptions : [guess] anti-rollback counter.
+Assumptions : anti-rollback counter.
 ***********************************************************/
 kal_uint32 brom_counterId(void)
 {

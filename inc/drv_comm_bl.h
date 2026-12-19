@@ -6,17 +6,11 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
  *   Watchdog helpers (0xA0030000).
- *
- * Source:
- * -------
- *   ROM 0xFFF089B8 .. 0xFFF08A02
- *   File name: [guess]
- *   Behaviour: [dump]
  *
  *============================================================================
  ****************************************************************************/
@@ -25,10 +19,10 @@
 
 #include "br_sw_types.h"
 
-extern void       bl_watchdogEnable(kal_int32 enable);   /* sub_FFF089B8 */
-extern void       bl_watchdogSwReset(void);              /* sub_FFF089D4 */
-extern void       bl_watchdogKick(void);                 /* sub_FFF089DC */
-extern kal_uint32 bl_watchdogWasReset(void);             /* sub_FFF089E4 */
-extern void       bl_watchdogRewriteMode(void);          /* sub_FFF089F6 */
+extern void       bl_watchdogEnable(kal_int32 enable);
+extern void       bl_watchdogSwReset(void);
+extern void       bl_watchdogKick(void);
+extern kal_uint32 bl_watchdogWasReset(void);
+extern void       bl_watchdogRewriteMode(void);
 
 #endif /* __DRV_COMM_BL_H__ */

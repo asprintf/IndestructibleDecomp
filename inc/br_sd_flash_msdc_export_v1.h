@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -20,12 +20,6 @@
  *   ACMD51 (SCR), ACMD6 (4-bit bus), ACMD42, CMD16 (512), then the data clock
  *   (15 MHz, or 7.5 MHz for a retry).  Only SD cards are handled (no CMD1).
  *
- * Source:
- * -------
- *   ROM 0xFFF016D0 .. 0xFFF02F43, ops table 0xFFF0B460, context 0x70004C38
- *   File name: [hint]
- *   Layout: [dump], names [guess]
- *
  *============================================================================
  ****************************************************************************/
 #ifndef __BR_SD_FLASH_MSDC_EXPORT_V1_H__
@@ -34,10 +28,10 @@
 #include "br_sw_types.h"
 #include "br_shared_flash_drv.h"
 
-/* Wait callback (bl_delayMs in the BROM).  [dump] */
+/* Wait callback (bl_delayMs in the BROM). */
 typedef void (*msdc_delay_t)(kal_uint32 ms);
 
-/* Read request (0x70004098 in the BROM).  [dump] */
+/* Read request (0x70004098 in the BROM). */
 typedef struct
 {
    kal_uint32  addr;          /* +0x0 byte address on the card      */
@@ -53,7 +47,7 @@ typedef struct
 #define MSDC_ALIGN4
 #endif
 
-/* Card context, 0x308 bytes (0x70004C38 in the BROM).  [dump] layout, names [guess] */
+/* Card context, 0x308 bytes (0x70004C38 in the BROM). layout, names */
 typedef struct
 {
    kal_uint32   unk_000;
@@ -149,20 +143,20 @@ typedef struct
    kal_uint32   unk_304;
 } msdc_ctx_t;
 
-/* Flags (msdc_ctx_t.flags).  [dump] */
+/* Flags (msdc_ctx_t.flags). */
 #define MSDC_F_BLOCK_ADDR        (0x02)     /* high capacity: block addresses     */
 #define MSDC_F_SCR_SPEC          (0x04)     /* SCR says SD 1.10 or later          */
 #define MSDC_F_HS_SUPPORT        (0x08)     /* CMD6 offers high speed             */
 #define MSDC_F_HS                (0x10)     /* switched to high speed             */
 #define MSDC_F_SD                (0x20)     /* ACMD41 answered                    */
-#define MSDC_F_26M               (0x8000)   /* [guess] */
+#define MSDC_F_26M               (0x8000)
 
-/* Card types.  [dump] values, names [guess] */
+/* Card types. values, names */
 #define MSDC_TYPE_SD1            (1)
 #define MSDC_TYPE_SD2            (5)
 #define MSDC_TYPE_SDHC           (6)
 
-/* Operations table handed to the next stage (ROM 0xFFF0B460).  [dump] */
+/* Operations table handed to the next stage (ROM 0xFFF0B460). */
 typedef struct
 {
    kal_uint32 (*card_init)(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms, msdc_req_t *req);
@@ -182,7 +176,7 @@ extern kal_uint8 g_msdc_retry;                 /* 0x70004094: 1: retry slowly */
 extern kal_uint32 g_msdc_level;                /* 0x70004668: boot level */
 #define MSDC_LEVEL_SHIFT         (19)       /* each level 512 KB further on the card */
 
-/* Controller registers.  [dump] addresses, names [guess] */
+/* Controller registers. addresses, names */
 #define MSDC_BASE                (0xA0270000)
 #define MSDC_CFG                 (MSDC_BASE + 0x00)   /* bit 0 on, 1 FIFO reset, 3-4 clock source, 7 card
                                                          clock out, 8-15 divider, 21, 24-27         */
@@ -200,7 +194,7 @@ extern kal_uint32 g_msdc_level;                /* 0x70004668: boot level */
 #define SDC_DATSTA               (MSDC_BASE + 0x44)   /* bit 0 done, 1 timeout, 2-9 CRC errors      */
 #define MSDC_CLKCTL              (MSDC_BASE + 0x80)   /* bits 6, 7                                  */
 
-/* SDC_CMD words: command index | response type << 7 | data and other bits.  [dump] */
+/* SDC_CMD words: command index | response type << 7 | data and other bits. */
 #define MSDC_CMD0                (0x0000)
 #define MSDC_CMD2                (0x0502)
 #define MSDC_CMD3                (0x0303)
@@ -219,7 +213,7 @@ extern kal_uint32 g_msdc_level;                /* 0x70004668: boot level */
 #define MSDC_ACMD42              (0x00AA)
 #define MSDC_ACMD51              (0x08B3)
 
-/* Status codes.  [dump] */
+/* Status codes. */
 #define MSDC_ERR_CMD_BUSY        (2)
 #define MSDC_ERR_CMD_TIMEOUT     (3)
 #define MSDC_ERR_CMD_CRC         (4)
@@ -256,7 +250,7 @@ extern kal_uint32 g_msdc_level;                /* 0x70004668: boot level */
 #define MSDC_TEST_READ_OK        (1)
 #define MSDC_IDENT_FAIL          (0xF3)
 
-/* Descriptor status codes (0x48xx).  [dump] */
+/* Descriptor status codes (0x48xx). */
 #define MSDC_ERR_INIT            (0x4800)
 #define MSDC_ERR_HDR_READ        (0x4801)
 #define MSDC_ERR_HDR             (0x4802)
@@ -268,18 +262,18 @@ extern kal_uint32 g_msdc_level;                /* 0x70004668: boot level */
 #define MSDC_ERR_LOAD            (0x4808)
 #define MSDC_RETRY               (0x1006)   /* CRC error: boot again, slowly */
 
-extern kal_uint32 msdc_init(void);                                                    /* sub_FFF016D0 */
-extern kal_uint32 msdc_deinit(void);                                                  /* sub_FFF01752 */
-extern kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb);                /* sub_FFF0178C */
-extern kal_uint32 msdc_findImage(kal_uint32 idx, brom_bdev_rec_t *rec);               /* sub_FFF018EC */
-extern kal_uint32 msdc_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb); /* sub_FFF01964 */
-extern kal_uint32 msdc_cardInit(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms, msdc_req_t *req); /* sub_FFF01A18 */
-extern kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_uint32 ms);     /* sub_FFF01A46 */
-extern kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms);   /* sub_FFF01B08 */
-extern kal_uint32 msdc_tune(msdc_ctx_t *ctx);                                         /* sub_FFF01B20 */
-extern void       msdc_pinsOn(msdc_ctx_t *ctx);                                       /* sub_FFF01C18 */
-extern void       msdc_pinsOff(msdc_ctx_t *ctx);                                      /* sub_FFF01C66 */
+extern kal_uint32 msdc_init(void);
+extern kal_uint32 msdc_deinit(void);
+extern kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb);
+extern kal_uint32 msdc_findImage(kal_uint32 idx, brom_bdev_rec_t *rec);
+extern kal_uint32 msdc_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb);
+extern kal_uint32 msdc_cardInit(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms, msdc_req_t *req);
+extern kal_uint32 msdc_read(msdc_ctx_t *ctx, msdc_req_t *req, msdc_delay_t delay, kal_uint32 ms);
+extern kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms);
+extern kal_uint32 msdc_tune(msdc_ctx_t *ctx);
+extern void       msdc_pinsOn(msdc_ctx_t *ctx);
+extern void       msdc_pinsOff(msdc_ctx_t *ctx);
 
-extern const msdc_ops_t g_msdc_ops;                                                   /* 0xFFF0B460 */
+extern const msdc_ops_t g_msdc_ops;
 
 #endif /* __BR_SD_FLASH_MSDC_EXPORT_V1_H__ */

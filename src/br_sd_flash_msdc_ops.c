@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -26,7 +26,7 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_msdc_export_v1.h"
 
-/* Pins and power of the card slot.  [dump] addresses, names [guess] */
+/* Pins and power of the card slot. addresses, names */
 #define MSDC_PDN_SET             (0xA001010C)   /* bit 4: controller clock off */
 
 #define MSDC_GPIO_PULL           (0xA0010234)   /* bit 0 */
@@ -59,25 +59,25 @@
 #define MSDC_AS_ROM(v, x)
 #endif
 
-kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx);                                          /* sub_FFF01F3A */
+kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk);                              /* sub_FFF01FAE */
+kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk);
 
-void       msdc_resetFifo(msdc_ctx_t *ctx);                                            /* sub_FFF0215C */
+void       msdc_resetFifo(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal_uint32 nblk); /* sub_FFF02186 */
+kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal_uint32 nblk);
 
-kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx);                                          /* sub_FFF0248A */
+kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx);
 
-void       msdc_powerPin(kal_uint32 off);                                              /* sub_FFF024CC */
+void       msdc_powerPin(kal_uint32 off);
 
-void       msdc_pinmux(void);                                                          /* sub_FFF024E8 */
+void       msdc_pinmux(void);
 
-void       msdc_ioDefault(void);                                                       /* sub_FFF02534 */
+void       msdc_ioDefault(void);
 
-void       msdc_hwInit(msdc_ctx_t *ctx);                                               /* sub_FFF0253E */
+void       msdc_hwInit(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req);                           /* sub_FFF02DD4 */
+kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req);
 
 /**********************************************************
 Description : Initialise the controller and the card (ops table entry 0).

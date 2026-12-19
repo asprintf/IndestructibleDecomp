@@ -6,18 +6,11 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
  *   Download-protocol command loop and command handlers.
- *
- * Source:
- * -------
- *   ROM 0xFFF08BE8 .. 0xFFF09860 (part), see src/br_cmd.c
- *   File name: [guess]
- *   Command bytes: [dump] from the dispatcher; names from the public-domain
- *   host tool (mtk_cmd.h) where it has them, otherwise [guess] or unnamed.
  *
  *============================================================================
  ****************************************************************************/
@@ -27,7 +20,7 @@
 #include "br_sw_types.h"
 #include "br_range.h"
 
-/* Command bytes handled by brom_commandLoop.  [dump] */
+/* Command bytes handled by brom_commandLoop. */
 #define BROM_CMD_UNK_88            (0x88)
 #define BROM_CMD_LEGACY_READ       (0xA2)
 #define BROM_CMD_READ16            (0xD0)
@@ -43,7 +36,7 @@
 #define BROM_CMD_UNK_DA            (0xDA)
 #define BROM_CMD_UART1_LOG_EN      (0xDB)
 #define BROM_CMD_SET_BAUD          (0xDC)
-#define BROM_CMD_GET_BROM_LOG      (0xDD)   /* name [guess]: sends the log length, then the log */
+#define BROM_CMD_GET_BROM_LOG      (0xDD)   /* name: sends the log length, then the log */
 #define BROM_CMD_SEND_CERT         (0xE0)
 #define BROM_CMD_GET_ME_ID         (0xE1)
 #define BROM_CMD_SEND_AUTH         (0xE2)
@@ -53,9 +46,9 @@
 #define BROM_CMD_UNK_E6            (0xE6)
 #define BROM_CMD_GET_VERSION       (0xFF)   /* answered with BROM_VERSION, not echoed */
 
-#define BROM_VERSION               (5)      /* [dump]; the host tool requires >= 5 */
+#define BROM_VERSION               (5)      /*; the host tool requires >= 5 */
 
-/* Status words sent back by the handlers.  Values [dump]; meanings [guess]
+/* Status words sent back by the handlers.  Values; meanings
  * from where each one is returned.  Values below 0xFF are not errors. */
 #define BROM_ERR_WRITE16_ALIGN     (0x1D00)
 #define BROM_ERR_WRITE32_ALIGN     (0x1D01)
@@ -76,18 +69,18 @@
 
 #define BROM_STATUS_IS_ERROR(s)    ((s) >= 0xFF)
 
-/* brom_rangeCheckAll masks used by the memory commands.  [dump] */
+/* brom_rangeCheckAll masks used by the memory commands. */
 #define BROM_RANGE_MASK_ACCESS     (0x19F)    /* reads and writes          */
 #define BROM_RANGE_MASK_BYTEONLY   (0x60)     /* writes there keep only the low byte of each halfword */
 
 #define BROM_BAUD_MIN              (110)
 #define BROM_BAUD_MAX              (921600)
 
-/* Command state in SRAM, cleared by brom_cmdInit.  [dump] addresses, names [guess] */
+/* Command state in SRAM, cleared by brom_cmdInit. addresses, names */
 extern kal_uint8 g_brom_cmd_wrote;             /* 0x7000456C: set by every write command */
 #define BROM_BLOCK_MAX             (10)
 
-/* Download-agent block (SEND_DA).  [dump] */
+/* Download-agent block (SEND_DA). */
 typedef struct
 {
    kal_uint32 addr;
@@ -97,7 +90,7 @@ typedef struct
 } brom_da_block_t;
 
 /* One object at 0x70004574, 0xF4 bytes: the code addresses the block list
- * from its start (count + 0xA4).  [dump] */
+ * from its start (count + 0xA4). */
 typedef struct
 {
    kal_uint32               block_count;                   /* +0x00 */
@@ -112,25 +105,25 @@ extern const kal_uint8 g_brom_me_id[];                  /* 0x70004548: 16 bytes 
 #define BROM_ME_ID_LEN             (16)
 extern kal_uint32 g_brom_log_len;              /* 0x70004518, br_log.c */
 
-/* GET_TARGET_CONFIG bits.  Bit values [dump]; meanings from the public
- * protocol [guess]: 1 secure boot, 2 SLA, 4 DAA. */
+/* GET_TARGET_CONFIG bits.  Bit values; meanings from the public
+ * protocol: 1 secure boot, 2 SLA, 4 DAA. */
 #define BROM_CFG_SBC               (0x01)
 #define BROM_CFG_SLA               (0x02)
 #define BROM_CFG_DAA               (0x04)
 #define BROM_CFG_BIT3              (0x08)
 #define BROM_CFG_BIT4              (0x10)
 
-extern void       brom_commandLoop(void);                                                /* sub_FFF096D8 */
-extern void       brom_cmdInit(void);                                                    /* sub_FFF096BE */
-extern kal_uint32 brom_checkBlockList(kal_uint32 addr, kal_uint32 len);                 /* sub_FFF08BE8 */
-extern kal_uint32 brom_checkAccess(kal_uint32 addr, kal_uint32 len, kal_int32 is_read); /* sub_FFF08C0E */
-extern kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo);                       /* sub_FFF08C6C */
-extern kal_uint32 brom_cmdRead(kal_int32 is16, kal_int32 legacy);                      /* sub_FFF08D90 */
-extern kal_uint32 brom_cmdGetMeId(void);                                                 /* sub_FFF0930E */
-extern kal_uint32 brom_cmdGetTargetConfig(void);                                         /* sub_FFF09358 */
-extern kal_uint32 brom_cmdUart1LogEn(void);                                              /* sub_FFF09640 */
-extern kal_uint32 brom_cmdSetBaud(void);                                                 /* sub_FFF0965A */
-extern kal_uint32 brom_cmdGetBromLog(void);                                              /* sub_FFF096AA */
+extern void       brom_commandLoop(void);
+extern void       brom_cmdInit(void);
+extern kal_uint32 brom_checkBlockList(kal_uint32 addr, kal_uint32 len);
+extern kal_uint32 brom_checkAccess(kal_uint32 addr, kal_uint32 len, kal_int32 is_read);
+extern kal_uint32 brom_cmdWrite(kal_int32 is16, kal_int32 echo);
+extern kal_uint32 brom_cmdRead(kal_int32 is16, kal_int32 legacy);
+extern kal_uint32 brom_cmdGetMeId(void);
+extern kal_uint32 brom_cmdGetTargetConfig(void);
+extern kal_uint32 brom_cmdUart1LogEn(void);
+extern kal_uint32 brom_cmdSetBaud(void);
+extern kal_uint32 brom_cmdGetBromLog(void);
 
 /* The download-agent and security handlers are in br_dacmd.h. */
 

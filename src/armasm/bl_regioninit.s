@@ -6,7 +6,7 @@
 ;
 ; Project:
 ; --------
-;   MT6260A BROM reconstruction
+;   MT6260A BootROM
 ;
 ; Description:
 ; ------------
@@ -58,7 +58,7 @@ bl_zeroWords
         BCC     bl_zeroWords
         BX      lr
 
-; literal pool  [dump]
+; literal pool
 rom_data    DCD 0xFFF0BF88                  ; initialised data image in ROM
 ram_data    DCD 0x70003F60                  ; its SRAM address (the stack top)
 data_size   DCD 0x130

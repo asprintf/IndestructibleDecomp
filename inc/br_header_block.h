@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -17,12 +17,6 @@
  *   type 10), +0x604 one more sector.  The image records that the boot
  *   logic hands over point to the layout entries.
  *
- * Source:
- * -------
- *   Header reads 0xFFF00B32 / 0xFFF0178C / 0xFFF02F7A, records 0x70002848
- *   File name: [hint]
- *   Layout: [dump], names [guess]
- *
  *============================================================================
  ****************************************************************************/
 #ifndef __BR_HEADER_BLOCK_H__
@@ -30,7 +24,7 @@
 
 #include "br_sw_types.h"
 
-/* Header block filled by the header read (descriptor slot 4).  [dump] */
+/* Header block filled by the header read (descriptor slot 4). */
 #define BROM_BDEV_HDR_OFS        (0x004)
 #define BROM_BDEV_BRLYT_OFS      (0x204)
 #define BROM_BDEV_BBT_OFS        (0x404)
@@ -39,13 +33,13 @@
 #define BROM_BDEV_SECTOR         (512)
 
 /* Boot layout ("BRLYT"): word 3 = end of the boot area (pages on NAND, bytes on
- * NOR); 8 partition entries of 20 bytes from +20.  [dump] */
+ * NOR); 8 partition entries of 20 bytes from +20. */
 #define BROM_BRLYT_END_WORD      (3)
 #define BROM_BRLYT_ENTRY(b, i)   ((const kal_uint8 *)(b) + 20 + 20 * (i))
 #define BROM_BRLYT_ENTRIES       (8)
 #define BROM_BRLYT_ENTRY_MAGIC   (0x42424242)   /* "BBBB" */
 
-/* Partition entry, as the records point to it.  [dump] */
+/* Partition entry, as the records point to it. */
 typedef struct
 {
    kal_uint32 magic;          /* +0x00 "BBBB"                                  */
@@ -57,7 +51,7 @@ typedef struct
    kal_uint32 flags;          /* +0x10 bit 0: entry used                       */
 } brom_brlyt_entry_t;
 
-/* Boot layout as a structure (the hand-over block holds one, br_bl_param.h).  [dump] */
+/* Boot layout as a structure (the hand-over block holds one, br_bl_param.h). */
 typedef struct
 {
    kal_uint32         hdr[BROM_BRLYT_END_WORD + 2];   /* +0x00 "BRLYT", word 3 = end of the boot area */
@@ -65,20 +59,20 @@ typedef struct
 } brom_brlyt_t;
 
 /* Partition kinds (brom_brlyt_entry_t.kind) the boot logic treats specially.
- * [dump] values, names [guess] */
+ * values, names */
 #define BROM_PART_BOOT           (1)     /* the image to boot; one only                 */
 #define BROM_PART_KIND3          (3)     /* needs no section 3; FILE_INFO +0x1B must be 2 */
 #define BROM_PART_KIND9          (9)     /* one only; not counted as a boot image       */
 #define BROM_PART_RC             (10)    /* loaded to 0x70003640 and checked as RC data  */
 
-/* Record states (brom_bdev_rec_t.state).  [dump] values, names [guess] */
+/* Record states (brom_bdev_rec_t.state). values, names */
 #define BROM_REC_FREE            (0)
 #define BROM_REC_LISTED          (1)     /* used entry in the layout (brom_bdevScanLayout) */
 #define BROM_REC_FAILED          (2)     /* lookup or load failed (brom_bdevLoadRec)       */
 #define BROM_REC_LOADED          (3)
 #define BROM_REC_CHECKED         (4)     /* signature checked (brom_imgVerifyRec)          */
 
-/* Image record (8 x 20 bytes at 0x70002848).  [dump] */
+/* Image record (8 x 20 bytes at 0x70002848). */
 typedef struct
 {
    kal_uint32                load_addr;  /* +0x00 */

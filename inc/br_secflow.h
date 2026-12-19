@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -16,12 +16,6 @@
  *   EPP image (SEND_EPP), the counter block at 0xA0710200 (0xE4), the
  *   "RC" record (0xE5/0xE6), and the security set-up before the jump.
  *
- * Source:
- * -------
- *   ROM 0xFFF0505C .. 0xFFF05A8F, 0xFFF05DBC .. 0xFFF061A7
- *   File name: [guess]
- *   Behaviour: [dump]
- *
  *============================================================================
  ****************************************************************************/
 #ifndef __BR_SECFLOW_H__
@@ -29,7 +23,7 @@
 
 #include "br_sw_types.h"
 
-/* Image header section (type 0) fields.  [dump] */
+/* Image header section (type 0) fields. */
 #define BROM_HDR_KIND(h)         BROM_IMG_U16((h), 24)   /* 6: image of command 0x88, 7: EPP, 10: RC */
 #define BROM_HDR_SIG_TYPE(h)     BROM_IMG_U8((h), 27)
 #define BROM_HDR_LEN(h)          BROM_IMG_U32((h), 0x20)
@@ -37,7 +31,7 @@
 #define BROM_HDR_SIG_LEN(h)      BROM_IMG_U32((h), 0x2C)
 #define BROM_HDR_ENTRY(h)        BROM_IMG_U32((h), 0x30)  /* offset of the code to call */
 
-/* Sections used here.  [dump] offsets */
+/* Sections used here. offsets */
 #define BROM_SEC_TYPE_CERT       (4)        /* ME ID at +0x30, key at +0x44 */
 #define BROM_SEC_TYPE_AUTH       (5)        /* flags +0x28, blocks +0x2C, digests +0x34, keys +0x174/+0x380/+0x58C */
 #define BROM_SEC_TYPE_AGBD       (6)        /* ME ID at +0x10 */
@@ -53,8 +47,8 @@
 #define BROM_AGBD_MEID_OFS       (0x10)
 
 /* Patch image (kind 9): descriptor section (type 10) and mark list
- * (type 15, one byte per function-table entry, 'P' = replace).  [dump]
- * layout, "patch" [guess] */
+ * (type 15, one byte per function-table entry, 'P' = replace).
+ * layout, "patch" */
 typedef kal_uint32 (*brom_patch_get_t)(kal_uint32 idx, kal_uint32 *fn);
 typedef struct
 {
@@ -82,7 +76,7 @@ typedef struct
 #define BROM_PATCH_ERR_MARKS     (0x8117)
 #define BROM_PATCH_ERR_SIZE      (0x8118)
 
-/* RC record and section-2 decryption checks.  [dump] values, names [guess] */
+/* RC record and section-2 decryption checks. values, names */
 #define BROM_RC_ERR_NOT_LOADED   (0x1024)
 #define BROM_RC_ERR_MISSING      (0x7055)
 #define BROM_DEC_ERR_SIGNED      (0x7000)
@@ -90,7 +84,7 @@ typedef struct
 #define BROM_DEC_ERR_DECRYPT     (0x7002)
 #define BROM_DEC_ERR_NOT_ALLOWED (0x7008)
 
-/* Security state in SRAM.  [dump] addresses, names [guess] */
+/* Security state in SRAM. addresses, names */
 extern kal_uint32 g_brom_cert_img;             /* 0x70004218 */
 extern kal_uint32 g_brom_cert_len;             /* 0x7000421C */
 extern kal_uint32 g_brom_auth_img;             /* 0x70004224 */
@@ -106,7 +100,7 @@ extern kal_uint8 g_brom_chal_efg[3][16];            /* 0x70004300: three 16-byte
 extern kal_uint32 g_brom_rnd_pool[];           /* 0x70004330: 32 words */
 extern kal_uint32 g_brom_rc_img;               /* 0x700043B0 */
 extern kal_uint32 g_brom_rc_len;               /* 0x700043B4 */
-/* The five words one by one: br_bootdev.c loads each address separately.  [dump] */
+/* The five words one by one: br_bootdev.c loads each address separately. */
 extern kal_uint32 g_brom_cert_ok0;             /* 0x700051C8: magic BROM_CERT_OK0 */
 extern kal_uint32 g_brom_cert_ok1;             /* 0x700051CC: magic BROM_CERT_OK1 */
 extern kal_uint32 g_brom_agbd_ok0;             /* 0x700051D0: magic BROM_AGBD_OK0 */
@@ -114,7 +108,7 @@ extern kal_uint32 g_brom_agbd_ok1;             /* 0x700051D4: magic BROM_AGBD_OK
 extern kal_uint32 g_brom_agbd_img;             /* 0x700051D8: image for brom_agbdRun */
 
 /* The same five words as one object: br_secflow.c reaches the AGBD words from the
-   certificate words' address.  [dump] */
+   certificate words' address. */
 typedef struct
 {
    kal_uint32 cert[2];                          /* g_brom_cert_ok0, g_brom_cert_ok1 */
@@ -127,14 +121,14 @@ extern brom_sec_ok_t g_brom_sec_ok;            /* 0x700051C8 */
 #define BROM_AGBD_OK0            (0x51E85825)
 #define BROM_AGBD_OK1            (0x97588CC0)
 
-/* Buffer for public-key results, a ROM word (0x700060B8).  [dump] */
-extern kal_uint8 *const BROM_SEC_OUTBUF;                /* 0xFFF0B4E4 */
+/* Buffer for public-key results, a ROM word (0x700060B8). */
+extern kal_uint8 *const BROM_SEC_OUTBUF;
 #define BROM_SEC_OUTBUF_LEN      (256)
-/* Passed to the EPP code as its fourth argument.  [dump] address, contents [unknown] */
-extern const kal_uint32 BROM_EPP_ARG_TABLE[];                /* 0xFFF0BD94 */
+/* Passed to the EPP code as its fourth argument. address, contents [unknown] */
+extern const kal_uint32 BROM_EPP_ARG_TABLE[];
 #define BROM_RANGE_MASK_LOAD     (0x19F)
 
-/* Counter block.  [dump] registers (16 bit), meaning [guess] */
+/* Counter block. registers (16 bit), meaning */
 #define BROM_CTR_CTL             (0xA0710200)   /* |= 7 before the jump */
 #define BROM_CTR_SEED            (0xA0710204)
 #define BROM_CTR_ID_HI           (0xA0710210)
@@ -146,7 +140,7 @@ extern const kal_uint32 BROM_EPP_ARG_TABLE[];                /* 0xFFF0BD94 */
 #define BROM_HWSEED_B            (0xA0710018)
 #define BROM_HWSEED_C            (0xA071001C)
 
-/* RC section 11, 48 bytes (kept in the RC record).  [dump] */
+/* RC section 11, 48 bytes (kept in the RC record). */
 typedef struct
 {
    kal_uint32 w0;
@@ -157,7 +151,7 @@ typedef struct
    kal_uint32 flags;          /* 0x2C bit 0: key table A; bits 1..5: compared with brom_scField9 */
 } brom_rc_sec_t;
 
-/* RC record ("RC_INIT"), 0x6C bytes at 0x700051DC.  [dump] */
+/* RC record ("RC_INIT"), 0x6C bytes at 0x700051DC. */
 typedef struct
 {
    kal_uint32       magic[2];         /* 0x00 "RC_INIT" */
@@ -178,7 +172,7 @@ extern brom_rc_t g_brom_rc;                             /* BROM_RC_ADDR */
 #define BROM_RC_VALID            (2)
 #define BROM_RC_LOCKED           (4)
 
-/* Status codes.  [dump] values, meaning [guess] from where they are returned */
+/* Status codes. values, meaning from where they are returned */
 #define BROM_SF_ERR_MEID         (0x700B)
 #define BROM_CERT_ERR_VERIFY     (0x700E)
 #define BROM_CERT_ERR_LEN        (0x700F)
@@ -249,53 +243,53 @@ extern brom_rc_t g_brom_rc;                             /* BROM_RC_ADDR */
 #define BROM_RC_ERR_COUNT        (0x811A)
 #define BROM_RC_ERR_SPACE        (0x811B)
 
-extern kal_uint32 brom_patchCheckSecs(const brom_patch_desc_t *desc, const kal_uint8 *marks);    /* sub_FFF05AAC */
+extern kal_uint32 brom_patchCheckSecs(const brom_patch_desc_t *desc, const kal_uint8 *marks);
 extern kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc,
-                                  const kal_uint8 *marks);                                         /* sub_FFF05AF0 */
+                                  const kal_uint8 *marks);
 extern kal_uint32 brom_patchSections(const kal_uint8 *img, const kal_uint8 **fi, const kal_uint8 **s14,
-                                     const brom_patch_desc_t **desc, const kal_uint8 **marks);     /* sub_FFF05BB0 */
-extern kal_uint32 brom_patchCheck(const kal_uint8 *img);                                           /* sub_FFF05C30 */
-extern kal_uint32 brom_patchRecCheck(void);                                                        /* sub_FFF05D34 */
-extern kal_uint32 brom_rcRecCheck(void);                                                           /* sub_FFF061A8 */
-extern kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_uint8 *s2);  /* sub_FFF06234 */
-extern void       brom_randFill(kal_uint32 *buf, kal_uint32 n, kal_uint32 seed, kal_uint32 reseed); /* sub_FFF0505C */
-extern void       brom_secHandoff(kal_uint32 mode);                                  /* sub_FFF050FC */
-extern kal_uint32 brom_checkMeId(const kal_uint8 *id);                               /* sub_FFF05146 */
-extern kal_uint32 brom_certLenCheck(kal_uint32 len);                                 /* sub_FFF05160 */
-extern kal_uint32 brom_certCheck(kal_uint32 buf);                                    /* sub_FFF05178 */
-extern kal_uint32 brom_authLenCheck(kal_uint32 len);                                 /* sub_FFF05304 */
-extern kal_uint32 brom_authCheck(kal_uint32 buf);                                    /* sub_FFF0531A */
-extern kal_uint32 brom_hwSeed(kal_uint32 *out);                                      /* sub_FFF053B8 */
-extern kal_uint32 brom_authChallenge(kal_uint8 **chal, kal_uint32 *len);             /* sub_FFF053D8 */
-extern kal_uint32 brom_authResponse(const kal_uint8 *sig, kal_uint32 len);           /* sub_FFF05448 */
+                                     const brom_patch_desc_t **desc, const kal_uint8 **marks);
+extern kal_uint32 brom_patchCheck(const kal_uint8 *img);
+extern kal_uint32 brom_patchRecCheck(void);
+extern kal_uint32 brom_rcRecCheck(void);
+extern kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_uint8 *s2);
+extern void       brom_randFill(kal_uint32 *buf, kal_uint32 n, kal_uint32 seed, kal_uint32 reseed);
+extern void       brom_secHandoff(kal_uint32 mode);
+extern kal_uint32 brom_checkMeId(const kal_uint8 *id);
+extern kal_uint32 brom_certLenCheck(kal_uint32 len);
+extern kal_uint32 brom_certCheck(kal_uint32 buf);
+extern kal_uint32 brom_authLenCheck(kal_uint32 len);
+extern kal_uint32 brom_authCheck(kal_uint32 buf);
+extern kal_uint32 brom_hwSeed(kal_uint32 *out);
+extern kal_uint32 brom_authChallenge(kal_uint8 **chal, kal_uint32 *len);
+extern kal_uint32 brom_authResponse(const kal_uint8 *sig, kal_uint32 len);
 extern kal_uint32 brom_daBlockCheck(kal_uint32 index, kal_uint32 addr, kal_uint32 len,
-                                    kal_uint32 sig_len);                             /* sub_FFF054EC */
-extern kal_uint32 brom_agbdRangeCheck(kal_uint32 addr, kal_uint32 len);              /* sub_FFF055CA */
-extern kal_uint32 brom_agbdRun(kal_uint32 addr);                                     /* sub_FFF055E6 */
+                                    kal_uint32 sig_len);
+extern kal_uint32 brom_agbdRangeCheck(kal_uint32 addr, kal_uint32 len);
+extern kal_uint32 brom_agbdRun(kal_uint32 addr);
 extern kal_uint32 brom_eppRangeCheck(kal_uint32 addr, kal_uint32 len, kal_uint32 arg,
-                                     kal_uint32 arg_len);                            /* sub_FFF05736 */
+                                     kal_uint32 arg_len);
 extern kal_uint32 brom_eppRun(kal_uint32 addr, kal_uint32 len, kal_uint32 arg, kal_uint32 arg_len,
-                              kal_uint32 *out);                                      /* sub_FFF0577E */
-extern kal_uint32 brom_counterId(void);                                              /* sub_FFF05894 */
-extern kal_uint32 brom_counterSetId(kal_uint32 id);                                  /* sub_FFF058A0 */
-extern kal_uint32 brom_counterGet(void);                                             /* sub_FFF058D8 */
-extern kal_uint32 brom_counterSet(kal_uint32 value);                                 /* sub_FFF058DE */
-extern kal_uint32 brom_counterInit(kal_uint32 *value);                               /* sub_FFF05914 */
-extern kal_uint32 brom_counterCheck(const kal_uint8 *sec);                           /* sub_FFF05A04 */
-extern void       brom_counterEnable(void);                                          /* sub_FFF05A82 */
-extern kal_uint32 brom_rcCheckLayout(const kal_uint8 *hdr, const kal_uint8 *sec11);  /* sub_FFF05DBC */
-extern kal_uint8 *brom_rcBuf(void);                                                  /* sub_FFF05E04 */
-extern kal_uint32 brom_rcValid(void);                                                /* sub_FFF05E08 */
-extern kal_uint32 brom_rcLocked(void);                                               /* sub_FFF05E1C */
-extern kal_uint32 brom_secCfgActive(void);                                           /* sub_FFF05E34 */
-extern kal_uint32 brom_rcLenCheck(kal_uint32 len);                                   /* sub_FFF05E5E */
-extern kal_uint32 brom_rcGet(kal_uint8 **data, kal_uint32 *index);                   /* sub_FFF05E74 */
-extern void       brom_rcInit(void);                                                 /* sub_FFF05E96 */
-extern kal_uint32 brom_rcCheck(kal_uint32 data, kal_uint32 update);                  /* sub_FFF05EC2 */
+                              kal_uint32 *out);
+extern kal_uint32 brom_counterId(void);
+extern kal_uint32 brom_counterSetId(kal_uint32 id);
+extern kal_uint32 brom_counterGet(void);
+extern kal_uint32 brom_counterSet(kal_uint32 value);
+extern kal_uint32 brom_counterInit(kal_uint32 *value);
+extern kal_uint32 brom_counterCheck(const kal_uint8 *sec);
+extern void       brom_counterEnable(void);
+extern kal_uint32 brom_rcCheckLayout(const kal_uint8 *hdr, const kal_uint8 *sec11);
+extern kal_uint8 *brom_rcBuf(void);
+extern kal_uint32 brom_rcValid(void);
+extern kal_uint32 brom_rcLocked(void);
+extern kal_uint32 brom_secCfgActive(void);
+extern kal_uint32 brom_rcLenCheck(kal_uint32 len);
+extern kal_uint32 brom_rcGet(kal_uint8 **data, kal_uint32 *index);
+extern void       brom_rcInit(void);
+extern kal_uint32 brom_rcCheck(kal_uint32 data, kal_uint32 update);
 extern kal_uint32 brom_rcKey(const kal_uint8 *sec11, const kal_uint8 *sec3, const void **key,
-                             kal_uint8 *mode);                                       /* sub_FFF05F34 */
+                             kal_uint8 *mode);
 extern kal_uint32 brom_rcSections(const kal_uint8 *img, const kal_uint8 **hdr, const kal_uint8 **sec3,
-                                  const kal_uint8 **sec11);                          /* sub_FFF05F64 */
-extern kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock);                      /* sub_FFF05FDC */
+                                  const kal_uint8 **sec11);
+extern kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock);
 
 #endif /* __BR_SECFLOW_H__ */

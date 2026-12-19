@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -29,11 +29,11 @@
 #define SNAND_DEV                (*(snand_dev_t **)g_brom_bdev_slot)
 
 /* Local Function */
-static const kal_char g_snand_nfi_tag[8]   = "NFIINFO";       /* 0xFFF0B420 */
+static const kal_char g_snand_nfi_tag[8]   = "NFIINFO";
 
-static const kal_char g_snand_boot_tag[12] = "BOOTLOADER!";   /* 0xFFF0B428 */
+static const kal_char g_snand_boot_tag[12] = "BOOTLOADER!";
 
-static const snand_geom_t g_snand_geom[2]  =                  /* 0xFFF0B434 */
+static const snand_geom_t g_snand_geom[2]  =
 {
    {0, 2048, 3},
    {0,  512, 3}

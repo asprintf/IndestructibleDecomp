@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -21,7 +21,7 @@
 
 #include "br_sw_types.h"
 
-/* Error codes of the descriptor ops.  [dump] */
+/* Error codes of the descriptor ops. */
 #define BROM_RSA_ERR_NO_KEY      (0x6001)
 #define BROM_RSA_ERR_UNSUPPORTED (0x6004)
 #define BROM_RSA_ERR_ALIGN       (0x6007)
@@ -36,7 +36,7 @@
 #define BROM_RSA_ERR_IN_1024     (0x602E)
 #define BROM_RSA_ERR_IN_2048     (0x602F)
 
-/* Return codes of brom_rsaExp.  [dump] */
+/* Return codes of brom_rsaExp. */
 #define BROM_RSA_EXP_OK          (0)
 #define BROM_RSA_EXP_TOO_LONG    (2)     /* block longer than the modulus */
 #define BROM_RSA_EXP_OUT_SMALL   (3)
@@ -44,10 +44,10 @@
 #define BROM_RSA_EXP_BAD_ARG     (5)
 
 /* Multiples of the modulus kept for the quotient-digit search: only 1 (the
- * modulus itself); the loops over the table never run.  [dump] */
+ * modulus itself); the loops over the table never run. */
 #define BROM_RSA_MULT_CACHE      (1)
 
-/* Big number: len limbs of 16 bits, most significant first.  [dump] */
+/* Big number: len limbs of 16 bits, most significant first. */
 typedef struct
 {
    kal_int32   len;
@@ -55,8 +55,8 @@ typedef struct
 } brom_bn_t;
 
 /* Engine work area, 0xE34 bytes (+0x2C of the context gives the 0xE60 of
- * BROM_SEC_WORK_SIZE).  [dump] */
-/* Montgomery multiplication state.  [dump] */
+ * BROM_SEC_WORK_SIZE). */
+/* Montgomery multiplication state. */
 typedef struct
 {
    kal_int32   depth;            /* +0x00 */
@@ -64,14 +64,14 @@ typedef struct
    kal_uint16  prod[0x101];      /* +0x06 Montgomery product, 2n+1 limbs */
 } brom_rsa_mul_t;
 
-/* Exponentiation job state.  [dump] */
+/* Exponentiation job state. */
 typedef struct
 {
    kal_int32   busy;             /* +0x00 */
    kal_uint16  blk[0x80];        /* +0x04 one block, padded or result */
 } brom_rsa_exp_t;
 
-/* Reduction (division by the modulus) state.  [dump] */
+/* Reduction (division by the modulus) state. */
 typedef struct
 {
    kal_int32   depth;            /* +0x000 */
@@ -82,7 +82,7 @@ typedef struct
    kal_uint16  mult[2][0x81];    /* +0x114 k * modulus, leading zero limb */
 } brom_rsa_red_t;
 
-/* Quotient-digit trial state.  [dump] */
+/* Quotient-digit trial state. */
 typedef struct
 {
    kal_int32   depth;            /* +0x000 */
@@ -90,7 +90,7 @@ typedef struct
    kal_uint16  diff[0x81];       /* +0x106 window - product */
 } brom_rsa_qd_t;
 
-/* Modular exponentiation buffers.  [dump] */
+/* Modular exponentiation buffers. */
 typedef struct
 {
    kal_uint16  quot[0x100];      /* +0x000 quotient of the reductions */
@@ -102,7 +102,7 @@ typedef struct
 /* Engine work area, 0xE34 bytes (+0x2C of the context gives the 0xE60 of
  * BROM_SEC_WORK_SIZE).  It is made of one block per routine, each starting
  * with its own nesting or busy counter (the ROM addresses them through a
- * pointer to the block).  [dump] */
+ * pointer to the block). */
 typedef struct brom_rsa_eng_s
 {
    kal_int32      div_max;       /* 0x000 most quotient-digit trials seen */
@@ -114,7 +114,7 @@ typedef struct brom_rsa_eng_s
    brom_rsa_mx_t  mx;            /* 0x834 */
 } brom_rsa_eng_t;
 
-/* Key as the caller lays it out.  [dump] */
+/* Key as the caller lays it out. */
 typedef struct
 {
    kal_int32   exp_len;          /* 0x00 limbs */
@@ -125,7 +125,7 @@ typedef struct
                                     (flag bit 7) or at 0x10C */
 } brom_rsa_key_t;
 
-/* Argument block of the start op.  [dump] */
+/* Argument block of the start op. */
 typedef struct
 {
    kal_uint32  in;               /* 0x00 word aligned */
@@ -136,7 +136,7 @@ typedef struct
    const brom_rsa_key_t *key;    /* 0x14 */
 } brom_rsa_arg_t;
 
-/* Context: job description, then the engine.  [dump] */
+/* Context: job description, then the engine. */
 typedef struct
 {
    kal_uint8   mode;             /* 0x00 0: one block per modulus-sized input */
@@ -150,27 +150,27 @@ typedef struct
    brom_rsa_eng_t eng;           /* 0x2C */
 } brom_rsa_ctx_t;
 
-extern kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_arg_t *arg);  /* sub_FFF06E64 */
-extern kal_uint32 brom_rsaNop(void);                                     /* sub_FFF06F4A */
-extern kal_uint32 brom_rsaUnsupported(void);                             /* sub_FFF06F4E */
-extern kal_uint32 brom_rsaRun(kal_uint32 unused, brom_rsa_ctx_t *ctx);   /* sub_FFF06F54 */
-extern void       brom_bnCopy(kal_uint16 *dst, const kal_uint16 *src, kal_uint32 n);           /* sub_FFF06FB8 */
-extern kal_uint32 brom_bnBit(const brom_bn_t *a, kal_int32 bit);                               /* sub_FFF06FC8 */
-extern kal_int32  brom_bnBitLen(const brom_bn_t *a);                                           /* sub_FFF06FF4 */
-extern void       brom_bnFill(kal_uint16 *dst, kal_uint16 v, kal_uint32 n);                    /* sub_FFF07042 */
-extern kal_int32  brom_bnCmpN(const kal_uint16 *a, const kal_uint16 *b, kal_int32 n);          /* sub_FFF0704E */
-extern void       brom_bnSubN(const kal_uint16 *a, kal_int32 n, const kal_uint16 *b, kal_uint16 *out); /* sub_FFF07076 */
-extern void       brom_bnMulLimb(const kal_uint16 *a, kal_int32 n, kal_uint32 q, kal_uint16 *out);     /* sub_FFF070B6 */
-extern void       brom_bnAddN(const kal_uint16 *a, kal_int32 n, const kal_uint16 *b, kal_uint16 *out); /* sub_FFF070D6 */
-extern void       brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q);       /* sub_FFF070F4 */
-extern kal_int32  brom_bnSigLen(const brom_bn_t *a);                                           /* sub_FFF07296 */
-extern kal_int32  brom_bnCmp(const brom_bn_t *a, const brom_bn_t *b);                          /* sub_FFF072AE */
-extern void       brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, brom_bn_t *rem); /* sub_FFF07308 */
-extern void       brom_rsaModExp(brom_rsa_eng_t *eng, const brom_bn_t *x, const brom_bn_t *e, brom_bn_t *out); /* sub_FFF07430 */
-extern void       brom_rsaSetMod(brom_rsa_eng_t *eng, brom_bn_t *mod, kal_uint32 n0inv);       /* sub_FFF0752E */
-extern kal_int32  brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out);        /* sub_FFF075BE */
-extern void       brom_rsaEngInit(brom_rsa_eng_t *eng);                                         /* sub_FFF07770 */
-extern void       brom_bnMul(const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out);          /* sub_FFF077B0, ARM */
-extern void       brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out); /* sub_FFF0786C, ARM */
+extern kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_arg_t *arg);
+extern kal_uint32 brom_rsaNop(void);
+extern kal_uint32 brom_rsaUnsupported(void);
+extern kal_uint32 brom_rsaRun(kal_uint32 unused, brom_rsa_ctx_t *ctx);
+extern void       brom_bnCopy(kal_uint16 *dst, const kal_uint16 *src, kal_uint32 n);
+extern kal_uint32 brom_bnBit(const brom_bn_t *a, kal_int32 bit);
+extern kal_int32  brom_bnBitLen(const brom_bn_t *a);
+extern void       brom_bnFill(kal_uint16 *dst, kal_uint16 v, kal_uint32 n);
+extern kal_int32  brom_bnCmpN(const kal_uint16 *a, const kal_uint16 *b, kal_int32 n);
+extern void       brom_bnSubN(const kal_uint16 *a, kal_int32 n, const kal_uint16 *b, kal_uint16 *out);
+extern void       brom_bnMulLimb(const kal_uint16 *a, kal_int32 n, kal_uint32 q, kal_uint16 *out);
+extern void       brom_bnAddN(const kal_uint16 *a, kal_int32 n, const kal_uint16 *b, kal_uint16 *out);
+extern void       brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q);
+extern kal_int32  brom_bnSigLen(const brom_bn_t *a);
+extern kal_int32  brom_bnCmp(const brom_bn_t *a, const brom_bn_t *b);
+extern void       brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, brom_bn_t *rem);
+extern void       brom_rsaModExp(brom_rsa_eng_t *eng, const brom_bn_t *x, const brom_bn_t *e, brom_bn_t *out);
+extern void       brom_rsaSetMod(brom_rsa_eng_t *eng, brom_bn_t *mod, kal_uint32 n0inv);
+extern kal_int32  brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out);
+extern void       brom_rsaEngInit(brom_rsa_eng_t *eng);
+extern void       brom_bnMul(const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out);
+extern void       brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out);
 
 #endif /* __BR_RSA_H__ */

@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -21,11 +21,11 @@
 #include "br_sw_types.h"
 #include "br_seccfg.h"
 
-#define BROM_SHA1_ERR_ALIGN      (0x6007)       /* data pointer not word aligned [dump] */
-#define BROM_SHA1_ERR_EMPTY      (0x600A)       /* zero length [dump] */
+#define BROM_SHA1_ERR_ALIGN      (0x6007)       /* data pointer not word aligned */
+#define BROM_SHA1_ERR_EMPTY      (0x600A)       /* zero length */
 #define BROM_SHA1_DIGEST_LEN     (20)
 
-/* Hash state, 0x6C bytes.  [dump] */
+/* Hash state, 0x6C bytes. */
 typedef struct
 {
    kal_uint32 block[16];      /* 0x00 message words, big endian, filled byte by byte */
@@ -38,18 +38,18 @@ typedef struct
    kal_uint32 pad68;          /* 0x68 cleared, not used here */
 } brom_sha1_ctx_t;
 
-/* Message schedule, shared scratch in SRAM.  [dump] */
+/* Message schedule, shared scratch in SRAM. */
 extern kal_uint32 g_brom_sha1_w[];                      /* 0x700043BC: 80 words */
 
-extern kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in);   /* sub_FFF07A68 */
-extern kal_uint32 brom_sha1Nop(void);                                                                /* sub_FFF07A96 */
+extern kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in);
+extern kal_uint32 brom_sha1Nop(void);
 extern kal_uint32 brom_sha1Run(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in,
-                               kal_uint8 *digest);                                                  /* sub_FFF07A9A */
-extern void       brom_sha1Init(brom_sha1_ctx_t *ctx);                                              /* sub_FFF07ABC */
-extern void       brom_sha1Update(brom_sha1_ctx_t *ctx, const kal_uint8 *data, kal_int32 len);      /* sub_FFF07AF0 */
-extern void       brom_sha1Pad(brom_sha1_ctx_t *ctx);                                               /* sub_FFF07B54 */
-extern void       brom_sha1Output(const brom_sha1_ctx_t *ctx, kal_uint8 *digest);                   /* sub_FFF07BBE */
-extern void       brom_sha1Final(brom_sha1_ctx_t *ctx, kal_uint8 *digest);                          /* sub_FFF07BF0 */
-extern void       brom_sha1Block(brom_sha1_ctx_t *ctx);                                             /* sub_FFF07C4C, ARM */
+                               kal_uint8 *digest);
+extern void       brom_sha1Init(brom_sha1_ctx_t *ctx);
+extern void       brom_sha1Update(brom_sha1_ctx_t *ctx, const kal_uint8 *data, kal_int32 len);
+extern void       brom_sha1Pad(brom_sha1_ctx_t *ctx);
+extern void       brom_sha1Output(const brom_sha1_ctx_t *ctx, kal_uint8 *digest);
+extern void       brom_sha1Final(brom_sha1_ctx_t *ctx, kal_uint8 *digest);
+extern void       brom_sha1Block(brom_sha1_ctx_t *ctx);
 
 #endif /* __BR_SHA1_H__ */

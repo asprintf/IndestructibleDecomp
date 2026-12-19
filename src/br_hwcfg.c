@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -82,8 +82,7 @@ kal_uint32 brom_hwCfg20Bit6(void)
 Description : Bit 0 of 0xA01C0120.
 Input       : None
 Output      : 0 or 1
-Assumptions : No caller in the ROM (not
-              in IDA's function list either; found between its neighbours).
+Assumptions : No caller.
 ***********************************************************/
 kal_uint32 brom_hwCfg120Bit0(void)
 {

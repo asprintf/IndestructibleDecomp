@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -168,7 +168,6 @@ kal_uint32 sfnorc_isIdle(void)
 Description : sfnor_sendList.  Not referenced.
 Input       : list
 Output      : None
-Assumptions : Not in IDA's function list.
 ***********************************************************/
 void sfnor_sendListAlias(const kal_uint8 *list)
 {
@@ -189,7 +188,6 @@ void sfnor_readId(kal_uint8 *id)
 Description : Bit 0 of 0xA0140018.  Not referenced.
 Input       : None
 Output      : 0 / 1
-Assumptions : Not in IDA's function list.
 ***********************************************************/
 kal_uint32 sfnorc_miscBit0(void)
 {
@@ -203,7 +201,6 @@ kal_uint32 sfnorc_miscBit0(void)
 Description : Bits 12-15 of 0xA0140018.  Not referenced.
 Input       : None
 Output      : the field
-Assumptions : Not in IDA's function list.
 ***********************************************************/
 kal_uint32 sfnorc_miscField(void)
 {

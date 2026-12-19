@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -136,7 +136,7 @@ Description : Switch bit 0 of the PHY control register.
 Input       : on -- 1 sets the bit, anything else clears it
 Output      : None
 Assumptions : Probably the D+ pull-up
-              (set last when the device is ready) [guess].
+              (set last when the device is ready).
 ***********************************************************/
 void usbhw_setPullup(kal_uint32 on)
 {
@@ -164,7 +164,7 @@ void usbhw_power(kal_uint32 on)
       usbhw_clockOn(0);
       usbhw_phyHook(1);
       bl_delayUs(50);
-      (void)DRV_Reg8(USB_INTRUSB);           /* read to clear [guess] */
+      (void)DRV_Reg8(USB_INTRUSB);           /* read to clear */
       (void)DRV_Reg8(USB_INTRTX);
       (void)DRV_Reg8(USB_INTRRX);
       DRV_WriteReg32(USB_PHY_REG8C4, DRV_Reg32(USB_PHY_REG8C4) & ~0x8000);

@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -43,9 +43,7 @@ const void *usbdl_getDevInfo(void)
 Description : ROM string table (product id, string descriptors).
 Input       : None
 Output      : 0xFFF0B498
-Assumptions : Entry 1 of the table at
-              0xFFF0B47C.  IDA also listed its last two instructions
-              (0xFFF03802) as a function; nothing points there.
+Assumptions : Entry 1 of the device-info table.
 ***********************************************************/
 const void *usbdl_getStrTable(void)
 {

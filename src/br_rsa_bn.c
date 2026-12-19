@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -26,7 +26,7 @@ static __inline kal_uint16 *brom_rsaMult1(brom_rsa_red_t *rd)
    return rd->mult[1];
 }
 
-extern const kal_uint16 g_brom_rsa_one;           /* 0xFFF0BC30 */
+extern const kal_uint16 g_brom_rsa_one;
 
 /* Midpoint of two digit bounds as the ROM forms it: bits 1..16 of the sum. */
 #define RSA_MID(a, b)    ((kal_uint16)((kal_uint32)((a) + (b)) >> 1))

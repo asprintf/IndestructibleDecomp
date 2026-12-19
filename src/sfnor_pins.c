@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -24,7 +24,7 @@
 #include "br_shared_flash_drv.h"
 #include "sfnor.h"
 
-/* Pin set-up.  [dump] addresses, names [guess] */
+/* Pin set-up. addresses, names */
 #define GPIO_DIR1                (0xA0010230)
 
 #define GPIO_DOUT1               (0xA0010308)
@@ -48,7 +48,7 @@
 #define SFNOR_MODE_B_SET         (0x1)
 
 /* Plain (non-volatile) GPIO reads: the ROM's code schedules and hoists these loads,
-   which ADS does only for non-volatile accesses.  [dump] */
+   which ADS does only for non-volatile accesses. */
 #define GPIO_Read16(addr)        (*(kal_uint16 *)(addr))
 #define GPIO_Read32(addr)        (*(kal_uint32 *)(addr))
 

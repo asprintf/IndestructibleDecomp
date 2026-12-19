@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -24,7 +24,7 @@ Description : Bit 5 of the half-word at 0xA0700A00.
 Input       : None
 Output      : 0 or 1
 Assumptions : Block unknown; used as
-              the "cable" detection source of USB download [guess].
+              the "cable" detection source of USB download.
 ***********************************************************/
 kal_uint32 brom_a0700Bit5(void)
 {

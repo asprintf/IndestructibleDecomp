@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -30,7 +30,7 @@ brom_vectors:
         b       .                           @ 0x18 irq
         b       .                           @ 0x1C fiq
 
-/* SRAM bank base addresses; each one is read once at reset.  [dump] */
+/* SRAM bank base addresses; each one is read once at reset. */
 brom_sram_bank0: .word 0x70000000
 brom_sram_bank1: .word 0x70002000
 brom_sram_bank2: .word 0x70004000
@@ -109,7 +109,7 @@ brom_reset_tail:
         mov     ip, #0
         bx      lr                          @ lr = r0 returned by brom_main
 
-/* literal pool: addresses of ROM cells.  [dump] */
+/* literal pool: addresses of ROM cells. */
 brom_pool_unused: .word 0xFFF0BC5C          @ cell holds 0x70003A60
 brom_pool_stack:  .word 0xFFF0BC58          @ cell holds 0x70003F60 (stack top)
 brom_pool_marker: .word 0xFFF00038          @ the 0xBBBBBBBB marker above

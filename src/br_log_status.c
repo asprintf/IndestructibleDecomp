@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -18,8 +18,8 @@
 #include "br_log.h"
 #include "br_clib.h"
 
-/* This object's data, at 0x7000453C in SRAM (tools/build.py places it).
- * [dump] addresses */
+/* This object's data, at 0x7000453C in SRAM .
+ * addresses */
 kal_uint32 g_brom_status;                      /* 0x7000453C */
 kal_uint32 g_brom_bdev_detail;                 /* 0x70004540 */
 

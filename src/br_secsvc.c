@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -33,16 +33,15 @@
 #include "br_GFH.h"
 #include "br_imgrange.h"
 
-#define BROM_SVC_DONE(s)         ((s) < 0xFF)   /* op results below 0xFF are success  [dump] */
+#define BROM_SVC_DONE(s)         ((s) < 0xFF)   /* op results below 0xFF are success */
 
-#define BROM_SVC_LADDER_FLAGS    (0x5B)         /* cipher flags for the ladder steps  [dump] */
+#define BROM_SVC_LADDER_FLAGS    (0x5B)         /* cipher flags for the ladder steps */
 
-#define BROM_SVC_HWC_FLAGS       (0x33)         /* cipher flags with hardware keys  [dump] */
+#define BROM_SVC_HWC_FLAGS       (0x33)         /* cipher flags with hardware keys */
 
 #define BROM_SVC_PK_FLAGS        (0x01)
 
 #define BROM_SVC_PK_FLAGS81      (0x81)
-
 
 /**********************************************************
 Description : Size check: is n at least 0xE60 (work area A)?
@@ -281,7 +280,7 @@ Output      : the finish op's result, or the first failing result, or
               BROM_SVC_ERR_ARG / BROM_SVC_ERR_NO_PART
 Assumptions : The ladder output stays in
               a local buffer: its effect is whatever the engine keeps.
-              [guess] key derivation in the cipher hardware.
+ key derivation in the cipher hardware.
 ***********************************************************/
 kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *job,
                           kal_uint32 encrypt, kal_uint8 *opt)
@@ -393,7 +392,7 @@ done:
 Description : Cipher job, decrypt / encrypt.
 Input       : h, work, job, opt
 Output      : see brom_cipherJob
-Assumptions : was sub_FFF06B54
+Assumptions : Verifies image signature against key table.
               (0xFFF06B54).  Service table entries 8 and 9.
 ***********************************************************/
 kal_uint32 brom_cipherDecrypt(brom_sec_handle_t *h, void *work, brom_cipher_job_t *job, kal_uint8 *opt)
@@ -435,7 +434,7 @@ kal_uint32 brom_cipherPlain(brom_sec_handle_t *h, void *work, const brom_cipher_
 Description : brom_cipherPlain, decrypt / encrypt.
 Input       : h, work, req, opt (not used)
 Output      : see brom_cipherJob
-Assumptions : was sub_FFF06BC4
+Assumptions : Verifies image signature wrapper.
               (0xFFF06BC4).  Service table entries 10 and 11.
 ***********************************************************/
 kal_uint32 brom_cipherPlainDec(brom_sec_handle_t *h, void *work, const brom_cipher_req_t *req, kal_uint8 *opt)

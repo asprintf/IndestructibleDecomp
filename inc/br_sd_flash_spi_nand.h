@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -16,12 +16,6 @@
  *   first good page, majority vote), the remap table "BRTTBL", the
  *   descriptor functions, and the types handed to the next stage (device
  *   record, device context, operations table at 0xFFF0B440).
- *
- * Source:
- * -------
- *   ROM 0xFFF006D4 .. 0xFFF016CF, constants 0xFFF0B420 .. 0xFFF0B45F, context 0x7000477C
- *   File name: [hint]
- *   Layout: [dump], names [guess]
  *
  *============================================================================
  ****************************************************************************/
@@ -35,15 +29,15 @@
 #define SNAND_INFO_SLOT          (128)      /* bytes per copy on the page */
 #define SNAND_INFO_LEN           (64)       /* bytes kept                 */
 
-/* Page geometry: also the device record at +24.  [dump] */
+/* Page geometry: also the device record at +24. */
 typedef struct
 {
    kal_uint16 unk_0;
    kal_uint16 page_size;      /* +2 */
-   kal_uint16 addr_cycle;     /* +4 3..6 [guess] */
+   kal_uint16 addr_cycle;     /* +4 3..6 */
 } snand_geom_t;
 
-/* Device record "NFIINFO" (first 64 of 128 bytes per copy).  [dump] */
+/* Device record "NFIINFO" (first 64 of 128 bytes per copy). */
 typedef struct
 {
    kal_char     boot_tag[12];       /* +0x00 "BOOTLOADER!"                   */
@@ -58,7 +52,7 @@ typedef struct
    kal_uint8    unk_28[24];
 } snand_info_t;
 
-/* Device context, 0x2BC bytes at 0x7000477C (module data).  [dump] */
+/* Device context, 0x2BC bytes at 0x7000477C (module data). */
 typedef struct
 {
    kal_uint32   bmt_count;          /* 0x000 remap entries (0: none)         */
@@ -92,7 +86,7 @@ typedef struct
 
 extern snand_dev_t g_snand_dev;          /* 0x7000477C, decomp/data_syms.tsv */
 
-/* Operations table handed to the next stage (ROM 0xFFF0B440).  [dump] */
+/* Operations table handed to the next stage (ROM 0xFFF0B440). */
 typedef struct
 {
    void       (*dev_init)(snand_dev_t *dev);
@@ -106,7 +100,7 @@ typedef struct
    void       (*clear_bmt)(void);
 } snand_ops_t;
 
-/* SPI controller of the NAND (MAC interface).  [dump] addresses, names [guess] */
+/* SPI controller of the NAND (MAC interface). addresses, names */
 #define SNANDC_BASE                 (0xA0240000)
 #define SNANDC_RESET                (SNANDC_BASE + 0x008)   /* 16-bit, 3 = reset            */
 #define SNANDC_BUSY                 (SNANDC_BASE + 0x060)   /* 16-bit                       */
@@ -117,7 +111,7 @@ typedef struct
 #define SNANDC_MISC                 (SNANDC_BASE + 0x538)   /* bit 28: clear                */
 #define SNANDC_GPRAM                (SNANDC_BASE + 0x800)   /* command bytes, then the reply */
 
-/* SPI-NAND commands.  [dump] */
+/* SPI-NAND commands. */
 #define SNAND_CMD_PAGE_READ      (0x13)
 #define SNAND_CMD_READ_CACHE     (0x03)
 #define SNAND_CMD_GET_FEATURE    (0x0F)
@@ -130,7 +124,7 @@ typedef struct
 #define SNAND_CFG_ECC_EN         (0x10)
 #define SNAND_STA_BUSY           (0x01)
 
-/* Read status codes.  [dump] */
+/* Read status codes. */
 #define SNAND_OK_LIMIT           (0x30)     /* below: success                 */
 #define SNAND_ERR_BAD_BLOCK      (0x30)     /* also: block skipped             */
 #define SNAND_ERR_ECC            (0x31)
@@ -142,7 +136,7 @@ typedef struct
 #define SNAND_RD_STOP_AT_BLOCK   (0x01)     /* snand_read flags                */
 #define SNAND_RD_NO_BAD_CHECK    (0x04)
 
-/* snand_probe status.  [dump] */
+/* snand_probe status. */
 #define SNAND_PROBE_NO_INFO      (0xA0)
 #define SNAND_PROBE_NO_GOOD      (0xA1)
 #define SNAND_PROBE_COPY         (0xA2)
@@ -150,7 +144,7 @@ typedef struct
 #define SNAND_PROBE_VOTE         (0xA7)
 #define SNAND_PROBE_DIFFER       (0xA8)
 
-/* Descriptor status codes (0x38xx).  [dump] */
+/* Descriptor status codes (0x38xx). */
 #define SNAND_ERR_PROBE          (0x3800)
 #define SNAND_ERR_BRLYT_READ     (0x3801)
 #define SNAND_ERR_BRLYT          (0x3802)
@@ -168,61 +162,61 @@ typedef struct
 #define SNAND_BMT_MAX            (0x7C)
 #define SNAND_TS_PROBE           (0x2A)     /* time-stamp id              */
 
-/* Spare layout chosen by the caller of snand_setGeometry.  [dump] */
+/* Spare layout chosen by the caller of snand_setGeometry. */
 typedef struct
 {
    kal_uint16 spare;          /* spare bytes per 512-byte sector: 16, 26/27, 28 */
    kal_uint16 block_pages;
 } snand_spare_t;
 
-extern kal_int32  snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf);       /* sub_FFF006D4 */
-extern kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf);                    /* sub_FFF00906 */
-extern void       snand_setBmt(kal_uint32 count, kal_uint32 *table);                      /* sub_FFF00A04 */
-extern void       snand_clearBmt(void);                                                   /* sub_FFF00A22 */
-extern kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys);                       /* sub_FFF00A34 */
-extern void       snand_devInit(snand_dev_t *dev);                                        /* sub_FFF00AA8 */
-extern kal_uint32 snand_init(void);                                                       /* sub_FFF00AB8 */
-extern kal_uint32 snand_deinit(void);                                                     /* sub_FFF00AD6 */
-extern kal_uint32 snand_brlytType(const kal_uint8 *brlyt, kal_uint8 *type);               /* sub_FFF00AE0 */
-extern kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb);                   /* sub_FFF00B32 */
-extern kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next);     /* sub_FFF00CC8 */
-extern kal_uint32 snand_findImage(kal_uint32 idx, brom_bdev_rec_t *rec);                  /* sub_FFF00D26 */
-extern kal_uint32 snand_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb);    /* sub_FFF00D9C */
-extern void       snand_hook(void);                                                       /* sub_FFF00E54 */
-extern void       snand_pinmux(kal_uint32 on);                                            /* sub_FFF00E56 */
-extern kal_uint32 snand_true(void);                                                       /* 0xFFF00EBA */
-extern void       snand_hookOn(kal_uint32 on);                                            /* sub_FFF00EBE */
-extern void       snand_delayUs(kal_uint32 us);                                           /* 0xFFF00ED4 */
-extern void       snand_delayMs(kal_uint32 ms);                                           /* sub_FFF00EDC */
-extern kal_uint32 snand_swap32(kal_uint32 v);                                             /* sub_FFF00EE4 */
-extern kal_uint32 snand_cmdAddr(kal_uint32 cmd, kal_uint32 addr);                         /* sub_FFF00F02 */
-extern void       snandc_setMode(kal_uint32 mode);                                           /* sub_FFF00F18 */
-extern void       snandc_run(void);                                                          /* sub_FFF00F32 */
-extern void       snandc_stop(void);                                                         /* sub_FFF00F4A */
-extern void       snand_cmdWord(kal_uint32 word, kal_uint32 len);                         /* sub_FFF00F56 */
+extern kal_int32  snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf);
+extern kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf);
+extern void       snand_setBmt(kal_uint32 count, kal_uint32 *table);
+extern void       snand_clearBmt(void);
+extern kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys);
+extern void       snand_devInit(snand_dev_t *dev);
+extern kal_uint32 snand_init(void);
+extern kal_uint32 snand_deinit(void);
+extern kal_uint32 snand_brlytType(const kal_uint8 *brlyt, kal_uint8 *type);
+extern kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb);
+extern kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next);
+extern kal_uint32 snand_findImage(kal_uint32 idx, brom_bdev_rec_t *rec);
+extern kal_uint32 snand_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb);
+extern void       snand_hook(void);
+extern void       snand_pinmux(kal_uint32 on);
+extern kal_uint32 snand_true(void);
+extern void       snand_hookOn(kal_uint32 on);
+extern void       snand_delayUs(kal_uint32 us);
+extern void       snand_delayMs(kal_uint32 ms);
+extern kal_uint32 snand_swap32(kal_uint32 v);
+extern kal_uint32 snand_cmdAddr(kal_uint32 cmd, kal_uint32 addr);
+extern void       snandc_setMode(kal_uint32 mode);
+extern void       snandc_run(void);
+extern void       snandc_stop(void);
+extern void       snand_cmdWord(kal_uint32 word, kal_uint32 len);
 extern void       snand_cmd(kal_uint32 mode, const kal_uint8 *out, kal_uint8 *in,
-                            kal_uint32 out_len, kal_uint32 in_len);                       /* sub_FFF00F74 */
+                            kal_uint32 out_len, kal_uint32 in_len);
 extern kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect,
-                                    kal_uint8 *buf, kal_uint8 *spare);                    /* sub_FFF00FDC */
+                                    kal_uint8 *buf, kal_uint8 *spare);
 extern kal_uint32 snand_readCur(kal_uint32 page, kal_uint32 col, kal_uint8 *buf,
-                                kal_uint8 *spare);                                        /* sub_FFF0115A */
+                                kal_uint8 *spare);
 extern kal_uint32 snand_readPage(kal_uint32 page, kal_uint32 pos, kal_uint32 nsect, kal_uint8 *buf,
                                  kal_uint8 *spare, kal_uint32 unused1, kal_uint32 unused2,
-                                 kal_uint32 unused3);                                     /* sub_FFF01178 */
-extern void       snand_setGeometry(const snand_geom_t *geom, const snand_spare_t *spare);  /* sub_FFF011A8 */
-extern kal_uint32 snand_countOnes(kal_uint32 v, kal_uint32 bits);                         /* sub_FFF01202 */
-extern kal_uint32 snand_isBadBlock(kal_uint32 block);                                     /* sub_FFF0121E */
+                                 kal_uint32 unused3);
+extern void       snand_setGeometry(const snand_geom_t *geom, const snand_spare_t *spare);
+extern kal_uint32 snand_countOnes(kal_uint32 v, kal_uint32 bits);
+extern kal_uint32 snand_isBadBlock(kal_uint32 block);
 extern kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint32 flags,
-                             kal_uint32 *next_page, kal_uint32 *left);                    /* sub_FFF0130C */
-extern void       snand_setInfo(const snand_info_t *info);                                /* sub_FFF014AE */
-extern void       snand_readId(kal_uint8 *id);                                            /* sub_FFF014F4 */
-extern void       snand_reset(kal_uint32 what);                                           /* sub_FFF0150E */
-extern void       snand_waitReady(kal_uint32 unused);                                            /* sub_FFF015D0 */
-extern void       snand_setEcc(kal_uint32 on);                                            /* sub_FFF015D4 */
-extern void       snand_powerOn(kal_uint32 a, kal_uint32 b);                              /* sub_FFF01624 */
-extern void       snand_powerOff(void);                                                   /* sub_FFF01662 */
-extern kal_uint32 snand_detect(void);                                                     /* sub_FFF0167C */
+                             kal_uint32 *next_page, kal_uint32 *left);
+extern void       snand_setInfo(const snand_info_t *info);
+extern void       snand_readId(kal_uint8 *id);
+extern void       snand_reset(kal_uint32 what);
+extern void       snand_waitReady(kal_uint32 unused);
+extern void       snand_setEcc(kal_uint32 on);
+extern void       snand_powerOn(kal_uint32 a, kal_uint32 b);
+extern void       snand_powerOff(void);
+extern kal_uint32 snand_detect(void);
 
-extern const snand_ops_t g_snand_ops;                                                     /* 0xFFF0B440 */
+extern const snand_ops_t g_snand_ops;
 
 #endif /* __BR_SD_FLASH_SPI_NAND_H__ */

@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -38,12 +38,11 @@
 
 #define BROM_SF_HANDLE           ((brom_sec_handle_t *)BROM_SEC_CTX_A)
 
-#define BROM_TS_RC               (3)        /* time-stamp ids  [dump] */
+#define BROM_TS_RC               (3)        /* time-stamp ids */
 
-/* The loaded RC image, one .bss area at 0x700043B0 (brom_prepareHandoff hands it over).  [dump] */
+/* The loaded RC image, one .bss area at 0x700043B0 (brom_prepareHandoff hands it over). */
 kal_uint32 g_brom_rc_img;                    /* 0x700043B0 */
 kal_uint32 g_brom_rc_len;                    /* 0x700043B4 */
-
 
 /**********************************************************
 Description : Address of the RC receive buffer (0x70003640).
@@ -59,7 +58,7 @@ Description : RC record state: loaded and valid (brom_rcLocked: and
               locked).
 Input       : None
 Output      : 1 or 0
-Assumptions : was sub_FFF05E1C
+Assumptions : Returns 0 or >= 0xFF.
               (0xFFF05E1C).
 ***********************************************************/
 kal_uint32 brom_rcValid(void)

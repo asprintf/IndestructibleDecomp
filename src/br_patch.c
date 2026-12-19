@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -55,7 +55,7 @@ Output      : 0, 0x7050 (getter outside the image), or the last failure
               (0x7051 no address, 0x7052 address outside, or the
               getter's own status); a mark past entry 7 only warns (0xF2)
 Assumptions : The function table is the
-              one at 0x70004060 (entries 0..7).  [guess] that the kind-9
+              one at 0x70004060 (entries 0..7). that the kind-9
               image is a ROM patch.
 ***********************************************************/
 kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, const kal_uint8 *marks)

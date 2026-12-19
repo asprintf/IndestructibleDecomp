@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -42,12 +42,10 @@
 
 #define BROM_TS_DECRYPT          (15)
 
-/* Key, IV and key-ladder words: this file's own constant data (ADS reaches the key
- * and the ladder from the IV's literal, -0x20 and +0x10).  Defined here without their
- * values, which stay in the ROM: tools/build.py places this area at 0xFFF0B4EC and
- * checks each address against decomp/data_syms.tsv.  [dump] */
-const kal_uint32 BROM_DEC_KEY[8];       /* 0xFFF0B4EC */
-const kal_uint32 BROM_DEC_IV[4];        /* 0xFFF0B50C */
+/* Key, IV and key-ladder words: placed at 0xFFF0B4EC (key and ladder are
+ * reached relative to IV at -0x20 and +0x10). */
+const kal_uint32 BROM_DEC_KEY[8];
+const kal_uint32 BROM_DEC_IV[4];
 const kal_uint32 BROM_DEC_LADDER[12];   /* 0xFFF0B51C: 3 x 16 bytes */
 
 /**********************************************************
@@ -69,7 +67,7 @@ Output      : 0, 0x7008, 0x8101, 0x7000, 0x7001, brom_imgCheckArea's
               goes to the detail word)
 Assumptions : Time stamp 15.  The first
               word of the key block is left unset, as in brom_secWrapC.
-              [guess] meaning of the two flags.
+ meaning of the two flags.
 ***********************************************************/
 kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_uint8 *s2)
 {
@@ -181,7 +179,6 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
          r = BROM_DEC_ERR_DECRYPT;
       }
    }
-
 
 done:
    return r;

@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -59,7 +59,7 @@ Description : Constant 1.
 Input       : None
 Output      : 1
 Assumptions : Probably a compile-time
-              switch turned into a function.  [guess]
+              switch turned into a function.
 ***********************************************************/
 kal_uint32 brom_scOne(void)
 {
@@ -88,7 +88,7 @@ Input       : None
 Output      : the bit, 0 or 1 (brom_scField9: 0..31)
               brom_scBit0 sets hand-over
               flag 8; brom_scB6Clear keeps brom_clockUp / brom_clockDown
-              from touching the clock.  [dump]
+              from touching the clock.
 ***********************************************************/
 kal_uint32 brom_scField9(void)   { return (DRV_Reg32(BROM_SECCFG_A) >> 9) & 0x1F; }
 kal_uint32 brom_scBit0(void)     { return DRV_Reg32(BROM_SECCFG_A) & 1; }

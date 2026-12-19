@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -29,7 +29,7 @@ Input       : img -- FILE_INFO; sec -- section, flags at +8 and +9
 Output      : 0 (fits, or neither flag set), 0x8005 (no img), 0x8101 (no
               section), 0x7007 (+0x28 + +0x2C fill +0x20), 0x7004 (does
               not fit or zero length)
-Assumptions : Called by sub_FFF06234 when
+Assumptions : Called by brom_imgDecryptCheck when
               one of the two flags is set.  Meaning of the area [unknown].
 ***********************************************************/
 kal_uint32 brom_imgCheckArea(const kal_uint8 *img, const kal_uint8 *sec)

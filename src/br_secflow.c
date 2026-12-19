@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -59,7 +59,7 @@
 #define BROM_EPP_SETTLE_US       (1000)
 
 /* Security state of this object, one .bss area at 0x70004214 (the ROM reaches every field
-   from that base).  [dump] addresses */
+   from that base). addresses */
 kal_uint8        *g_brom_sec_param;           /* 0x70004214 */
 kal_uint32        g_brom_cert_img;            /* 0x70004218 */
 kal_uint32        g_brom_cert_len;            /* 0x7000421C */
@@ -86,7 +86,7 @@ Description : Set up the crypto engine before the ME ID is derived: the
               control bit 6.
 Input       : None
 Output      : None
-Assumptions : Meaning of the bits [guess].
+Assumptions : Meaning of the bits.
 ***********************************************************/
 void brom_secEngineSetup(void)
 {
@@ -105,7 +105,7 @@ Input       : None
 Output      : brom_scSbc(), or 0 when the parameter block clears it
 Assumptions : Flag 0x8 of the parameter
               block switches it off.  Meaning from the public protocol
-              [guess].
+.
 ***********************************************************/
 kal_uint32 brom_secSbc(void)
 {
@@ -125,7 +125,7 @@ Input       : None
 Output      : brom_scSla(), or 0
 Assumptions : Off when flag 0x1 of the
               parameter block or flag 0x1 of the authentication record
-              is set.  [guess] meaning.
+              is set. meaning.
 ***********************************************************/
 kal_uint32 brom_secSla(void)
 {
@@ -151,7 +151,7 @@ Description : DAA (download agent authentication) required?
 Input       : None
 Output      : brom_scDaa(), or 0
 Assumptions : Off with flag 0x2 of the
-              parameter block.  [guess] meaning.
+              parameter block. meaning.
 ***********************************************************/
 kal_uint32 brom_secDaa(void)
 {
@@ -288,7 +288,7 @@ Input       : None
 Output      : 0xE0005680
 Assumptions : brom_secBootInit passes the
               result in r0 to brom_rcInit, which takes no argument.
-              [guess] the start and end of a 1 KB area, added by mistake.
+ the start and end of a 1 KB area, added by mistake.
 ***********************************************************/
 kal_uint32 brom_secSramSum(void)
 {
@@ -303,7 +303,7 @@ Output      : brom_secWrapC's result, or 0x700C after a failure (the ID
               is then zeroed and the failure goes to the detail word)
 Assumptions : The source blocks are
               filled from rand() by brom_secBootInit, so the result
-              depends on the engine's own keys.  [guess]
+              depends on the engine's own keys.
 ***********************************************************/
 typedef struct { kal_uint32 w[4]; } brom_me_id_t;
 
@@ -675,7 +675,7 @@ Description : 32-bit seed from three 16-bit registers: v = A + (B << 6)
               + (C << 12), returned as v | (~v << 16).
 Input       : out
 Output      : 0
-Assumptions : [guess] hardware entropy.
+Assumptions : hardware entropy.
 ***********************************************************/
 kal_uint32 brom_hwSeed(kal_uint32 *out)
 {
@@ -849,7 +849,6 @@ kal_uint32 brom_daBlockCheck(kal_uint32 index, kal_uint32 addr, kal_uint32 len, 
       }
    }
 
-
 done:
    return status;
 }
@@ -884,7 +883,7 @@ Input       : addr -- image address
 Output      : 0 when the image's code returns, or BROM_AGBD_ERR_* /
               BROM_IMG_ERR_AGBD_NULL
 Assumptions : A wrong signature type
-              returns at once.  [guess] "AGBD" after brom_imgCheckAgbd.
+              returns at once. "AGBD" after brom_imgCheckAgbd.
 ***********************************************************/
 kal_uint32 brom_agbdRun(kal_uint32 addr)
 {

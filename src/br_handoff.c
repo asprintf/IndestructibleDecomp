@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -47,7 +47,7 @@ void brom_bdevSetCtx(void *ctx)
 
 /* Hand-over slot of the active boot device context (0x70002914, set by
  * brom_bdevSetCtx).  The ROM keeps its address in this constant (0xFFF0BE58),
- * which the device drivers load by name.  [dump] */
+ * which the device drivers load by name. */
 void **const g_brom_bdev_slot = (void **)0x70002914;
 /**********************************************************
 Description : Put the addresses of three ROM tables into the hand-over
@@ -63,9 +63,9 @@ Assumptions : Block +0x8DC = 0xFFF0BBCC,
               8 (SPI-NAND) -> 0xFFF0B440 (src/br_sd_flash_spi_nand.c), 9 -> 0xFFF0B460
               (SD, g_msdc_ops in src/br_sd_flash_msdc.c); 0xFFF0BE4C lists the two tables.
 ***********************************************************/
-extern const kal_uint32 BROM_SECSVC_TABLE[];           /* 0xFFF0BBCC */
-extern const kal_uint32 BROM_BDEV_OPS_PAIRS[];         /* 0xFFF0BE34 */
-extern const kal_uint32 BROM_BDEV_OPS_LIST[];          /* 0xFFF0BE4C */
+extern const kal_uint32 BROM_SECSVC_TABLE[];
+extern const kal_uint32 BROM_BDEV_OPS_PAIRS[];
+extern const kal_uint32 BROM_BDEV_OPS_LIST[];
 
 void brom_handoffTables(void)
 {

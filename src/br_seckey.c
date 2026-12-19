@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -33,7 +33,7 @@
 
 #define BROM_SECSEED             (0xA0110080)   /* 3 words */
 
-#define BROM_SECSEED_0           (0xAE0ACBEA)   /* [dump] */
+#define BROM_SECSEED_0           (0xAE0ACBEA)
 
 #define BROM_SECSEED_1           (0xCD957018)
 
@@ -97,7 +97,7 @@ Input       : None
 Output      : None
 Assumptions : Called by
               brom_secEngineSetup for boot configurations 1 and 3.
-              [guess] seed or key registers of the engine.
+ seed or key registers of the engine.
 ***********************************************************/
 void brom_secSetSeed(void)
 {

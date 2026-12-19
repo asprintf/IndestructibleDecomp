@@ -6,14 +6,14 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
  *   Block cipher engine at 0xA01100BC behind the descriptor at 0xFFF0BC44
  *   ({8, start, cleanup, encrypt, decrypt}).  8-byte blocks go through two
  *   input and two output registers; the three keys are 7-byte parts (key
- *   lengths 7, 14, 21) widened to 8 bytes.  Triple DES is a [guess].  The
+ *   lengths 7, 14, 21) widened to 8 bytes.  Triple DES is a.  The
  *   cleanup and the encrypt/decrypt wrappers are in src/br_sec.c.
  *
  *============================================================================

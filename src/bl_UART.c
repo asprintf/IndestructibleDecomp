@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -21,8 +21,8 @@
 #include "br_timer.h"
 #include "br_clib.h"
 
-/* Start command of a download host, A0 0A 50 05 (bl_uartWaitHost).  [dump] */
-static const kal_uint8 bl_uartStartCmd[4] = { 0xA0, 0x0A, 0x50, 0x05 };   /* 0xFFF0BDA0 */
+/* Start command of a download host, A0 0A 50 05 (bl_uartWaitHost). */
+static const kal_uint8 bl_uartStartCmd[4] = { 0xA0, 0x0A, 0x50, 0x05 };
 
 /**********************************************************
 Description : Blocking receive of one byte on the UART.
@@ -180,8 +180,7 @@ Assumptions : The divisor is
               round(clock / baud) / 256 rounded up, with a fractional
               step count in +0x28/+0x2C.  DLAB is set around the
               divisor writes and the old LCR written back; the FIFO is
-              set up with 0x47 then 0x97.  (IDA drops the DLAB steps and
-              the first FCR write.)
+              set up with 0x47 then 0x97.
 ***********************************************************/
 void bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud)
 {

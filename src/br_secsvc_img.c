@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -27,11 +27,11 @@
 #include "br_GFH.h"
 #include "br_imgrange.h"
 
-#define BROM_SVC_DONE(s)         ((s) < 0xFF)   /* op results below 0xFF are success  [dump] */
+#define BROM_SVC_DONE(s)         ((s) < 0xFF)   /* op results below 0xFF are success */
 
-#define BROM_SVC_LADDER_FLAGS    (0x5B)         /* cipher flags for the ladder steps  [dump] */
+#define BROM_SVC_LADDER_FLAGS    (0x5B)         /* cipher flags for the ladder steps */
 
-#define BROM_SVC_HWC_FLAGS       (0x33)         /* cipher flags with hardware keys  [dump] */
+#define BROM_SVC_HWC_FLAGS       (0x33)         /* cipher flags with hardware keys */
 
 #define BROM_SVC_PK_FLAGS        (0x01)
 
@@ -65,7 +65,7 @@ Description : Build an image verification request {img, flags, 0, no
               key}; brom_imgvReqInit1 with flags BROM_IMGV_PK.
 Input       : req, img, flags
 Output      : None
-Assumptions : was sub_FFF06C40
+Assumptions : Checks image signature and key.
               (0xFFF06C40).  The callers fill in the key afterwards.
 ***********************************************************/
 void brom_imgvReqInit(brom_imgv_req_t *req, const kal_uint8 *img, kal_uint32 flags)
@@ -91,7 +91,7 @@ Output      : status of the header checks, BROM_SVC_ERR_*,
               brom_sigVerify
 Assumptions : Service table entry 3.
               Header bytes: +27 signature type, +0x20 image length,
-              +0x2C signature length.  [dump]
+              +0x2C signature length.
 ***********************************************************/
 kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_t *req, kal_uint8 *opt)
 {
@@ -287,7 +287,7 @@ kal_uint32 brom_hwCipher(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req, 
 Description : brom_hwCipher, decrypt / encrypt.
 Input       : h, work, req
 Output      : see brom_hwCipher
-Assumptions : was sub_FFF06E54
+Assumptions : Checks image certificate/signature.
               (0xFFF06E54).  Service table entries 4 and 5.
 ***********************************************************/
 kal_uint32 brom_hwDecrypt(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req)

@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -160,7 +160,7 @@ kal_uint32 brom_imgScrub(void)
    return BROM_IMG_SCRUB_DONE;
 }
 
-/* Unreferenced in ROM (0xFFF0A71A..0xFFF0A727).  [dump] */
+/* Unreferenced. */
 void brom_bdevSetKeepCb(kal_uint8 cb_type, brom_bdev_cb_t hdr_cb, brom_bdev_cb_t load_cb)
 {
    g_brom_bdev_state.keep.cb_type = cb_type;
@@ -221,7 +221,7 @@ Description : Raise the clock for the checks: unless brom_scB6Clear or
               logged.
 Input       : None
 Output      : None
-Assumptions : [guess] that entry 4 sets
+Assumptions : that entry 4 sets
               the clock.
 ***********************************************************/
 void brom_clockUp(void)

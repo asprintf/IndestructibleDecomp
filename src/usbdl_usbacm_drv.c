@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -21,8 +21,7 @@
 #include "usbdl_usb_resource.h"
 #include "usbdl_usb.h"
 
-/* This object's data, 0x700041C4 .. 0x70004213 in SRAM (tools/build.py
- * places it; the code reaches every item from one base address).  [dump] */
+/* This object's data, 0x700041C4 .. 0x70004213 in SRAM . */
 usbacm_flags_t g_usbacm_flags;                   /* 0x700041C4 */
 usbacm_uart_t  g_usbacm_uart;                    /* 0x700041CC */
 usbacm_state_t g_usbacm;                         /* 0x700041D8 */

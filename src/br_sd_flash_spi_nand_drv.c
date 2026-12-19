@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -49,7 +49,6 @@
 Description : bl_delayUs wrapper.  Not referenced.
 Input       : us
 Output      : None
-Assumptions : Not in IDA's function list.
 ***********************************************************/
 void snand_delayUs(kal_uint32 us)
 {

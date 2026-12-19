@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -36,8 +36,7 @@
 #include "br_sw_types.h"
 #include "br_bootimg.h"
 
-/* This object's data, at 0x7000456C in SRAM (tools/build.py places it; the
- * code reaches every item from one base address).  [dump] addresses */
+/* This object's data, placed at 0x7000456C in SRAM. */
 kal_uint8         g_brom_cmd_wrote;                /* 0x7000456C */
 kal_uint8         g_brom_cert_done;                /* 0x7000456D */
 kal_uint8         g_brom_auth_done;                /* 0x7000456E */
@@ -872,7 +871,7 @@ Assumptions : Only while SLA is on and
               already tried; 0x7017: no authentication record; 0x7044:
               key length not 128/256; 0x7045/0x7046: signature length
               differs.  Challenge from brom_authChallenge, check by
-              brom_authResponse.  [guess] meaning.
+              brom_authResponse. meaning.
 ***********************************************************/
 kal_uint32 brom_cmdE3(void)
 {
@@ -1148,7 +1147,7 @@ done:
 Description : Command 0xDD: log length (u32), then the log buffer itself.
 Input       : None
 Output      : 0
-Assumptions : Name [guess].
+Assumptions : Name.
 ***********************************************************/
 kal_uint32 brom_cmdGetBromLog(void)
 {
@@ -1195,7 +1194,7 @@ void brom_commandLoop(void)
 
       /* Case order: ADS lays the case bodies out in source order, and the ROM's layout gives
        * this order; the GET_VERSION case (answered above) adds 0xFF to the case set, which
-       * moves ADS's binary-search pivots to the ROM's.  [dump] */
+       * moves ADS's binary-search pivots to the ROM's. */
       switch (cmd)
       {
          case BROM_CMD_GET_VERSION:

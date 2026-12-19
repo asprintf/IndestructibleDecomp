@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -130,7 +130,7 @@ Description : Disable, clear the status words and load control bits 8-9.
 Input       : flags -- OR-ed into the control register after bits 8-9 are
               cleared; mode 3 is written when flags != 0
 Output      : None
-Assumptions : Caller (sub_FFF0026E) passes 0x100.
+Assumptions : Caller passes 0x100.
 ***********************************************************/
 void brom_mpuInit(kal_uint32 flags)
 {
@@ -187,7 +187,7 @@ kal_uint32 brom_mpuEnable(void)
 Description : Disable the controller and clear its status words.
 Input       : mode -- 1 writes mode 0x13 first; 0 or 1 write mode 3 last
 Output      : None
-Assumptions : Purpose [guess].
+Assumptions : Purpose.
 ***********************************************************/
 void brom_mpuReset(kal_int32 mode)
 {

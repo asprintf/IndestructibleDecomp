@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -28,8 +28,7 @@
 #include "usbdl_usb_resource.h"
 #include "usbdl_usb.h"
 
-/* This object's data, at 0x70005140 in SRAM (tools/build.py places it; the
- * code reaches both from one base address).  [dump] addresses */
+/* This object's data, at 0x70005140 in SRAM . addresses */
 usbd_ring_t g_usbd_tx;                           /* 0x70005140 */
 usbd_ring_t g_usbd_rx;                           /* 0x70005184 */
 
@@ -174,7 +173,7 @@ void usbdl_usbStop(void)
    g_usbdl_port.configured = 0;
 }
 
-/* Unreferenced in ROM (0xFFF047B6..0xFFF047B9).  [dump] */
+/* Unreferenced. */
 kal_uint32 usbdl_ret0(void)
 {
    return 0;

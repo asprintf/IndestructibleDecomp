@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -15,12 +15,6 @@
  *   way, and a retry counter.  When a boot fails, the BROM waits for a delay
  *   (1000 ms, or the value given with the signature "RETY" "DELY") and resets
  *   the chip through the watchdog; the next start then gives up after one retry.
- *
- * Source:
- * -------
- *   ROM 0xFFF082CC .. 0xFFF0835A, 0xFFF08422 .. 0xFFF084A6, 0xFFF08768
- *   File name: [guess]
- *   Layout: [dump]; interpretation [guess]
  *
  *============================================================================
  ****************************************************************************/
@@ -34,7 +28,7 @@
 #define BROM_RETRY_SIG_DELY     (0x594C4544)   /* "DELY" */
 #define BROM_RETRY_DEFAULT_MS   (1000)
 
-/* Fixed in SRAM at 0x700061B8.  [dump] */
+/* Fixed in SRAM at 0x700061B8. */
 typedef struct
 {
    kal_uint8  wdt_reset;            /* 0x700061B8 last reset came from the watchdog */
@@ -49,19 +43,19 @@ typedef struct
 #define BROM_RETRY_ADDR         (0x700061B8)
 extern brom_retry_t g_brom_retry;              /* BROM_RETRY_ADDR */
 
-/* Retry allowed (.data, initial value 1).  [dump] */
+/* Retry allowed (.data, initial value 1). */
 extern kal_uint8 g_brom_retry_enable;   /* 0x7000408C */
 
-/* Delay timer: start tick and duration, 0/0 = not started.  [dump] */
+/* Delay timer: start tick and duration, 0/0 = not started. */
 extern kal_uint32 g_brom_retry_timer[];        /* 0x7000450C */
 
-extern kal_uint8  brom_retryCount(void);          /* sub_FFF082CC */
-extern kal_bool   brom_retryArmed(void);          /* sub_FFF082D2 */
-extern kal_bool   brom_retryActive(void);         /* sub_FFF082EC */
-extern void       brom_retryReset(void);          /* sub_FFF08306, does not return */
-extern kal_bool   brom_retryDelayRunning(void);   /* sub_FFF08322 */
-extern void       brom_retryInit(void);           /* sub_FFF08422 */
-extern void       brom_retryClear(void);          /* sub_FFF08472 */
-extern void       brom_retryDisable(void);        /* sub_FFF08768 */
+extern kal_uint8  brom_retryCount(void);
+extern kal_bool   brom_retryArmed(void);
+extern kal_bool   brom_retryActive(void);
+extern void       brom_retryReset(void);
+extern kal_bool   brom_retryDelayRunning(void);
+extern void       brom_retryInit(void);
+extern void       brom_retryClear(void);
+extern void       brom_retryDisable(void);
 
 #endif /* __BR_RETRY_H__ */

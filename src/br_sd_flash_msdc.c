@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -31,7 +31,7 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_msdc_export_v1.h"
 
-/* This object's .bss: the retry flag and the read request (0x70004094 .. 0x700040A7).  [dump] */
+/* This object's .bss: the retry flag and the read request (0x70004094 .. 0x700040A7). */
 kal_uint8  g_msdc_retry;                     /* 0x70004094: 1: retry slowly */
 msdc_req_t g_msdc_req;                       /* 0x70004098 */
 

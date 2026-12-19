@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -26,7 +26,7 @@
 #include "br_shared_flash_drv.h"
 #include "br_sd_flash_msdc_export_v1.h"
 
-/* Pins and power of the card slot.  [dump] addresses, names [guess] */
+/* Pins and power of the card slot. addresses, names */
 #define MSDC_PDN_SET             (0xA001010C)   /* bit 4: controller clock off */
 
 #define MSDC_GPIO_PULL           (0xA0010234)   /* bit 0 */
@@ -94,91 +94,91 @@
 #endif
 
 /* Local Function */
-kal_uint32 msdc_checkR1(msdc_ctx_t *ctx);                                              /* sub_FFF01CD8 */
+kal_uint32 msdc_checkR1(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_isPresent(msdc_ctx_t *ctx);                                            /* 0xFFF01CF0 */
+kal_uint32 msdc_isPresent(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_waitData(msdc_ctx_t *ctx);                                             /* sub_FFF01CF4 */
+kal_uint32 msdc_waitData(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_waitCmd(msdc_ctx_t *ctx);                                              /* sub_FFF01D5E */
+kal_uint32 msdc_waitCmd(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_sendCmd(msdc_ctx_t *ctx, kal_uint32 cmd, kal_uint32 arg);              /* sub_FFF01DC6 */
+kal_uint32 msdc_sendCmd(msdc_ctx_t *ctx, kal_uint32 cmd, kal_uint32 arg);
 
-void       msdc_setField(volatile kal_uint32 *reg, kal_uint32 val, kal_uint32 mask);   /* sub_FFF01E72 */
+void       msdc_setField(volatile kal_uint32 *reg, kal_uint32 val, kal_uint32 mask);
 
-kal_uint32 msdc_switchFunc(msdc_ctx_t *ctx, kal_uint32 arg, kal_uint8 *buf);           /* sub_FFF01E96 */
+kal_uint32 msdc_switchFunc(msdc_ctx_t *ctx, kal_uint32 arg, kal_uint8 *buf);
 
-kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx);                                          /* sub_FFF01F3A */
+kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk);                              /* sub_FFF01FAE */
+kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk);
 
-kal_uint32 msdc_getStatus(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *st);            /* sub_FFF01FF6 */
+kal_uint32 msdc_getStatus(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *st);
 
-kal_uint32 msdc_waitDataBusy(msdc_ctx_t *ctx);                                         /* sub_FFF02018 */
+kal_uint32 msdc_waitDataBusy(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_stopTrans(msdc_ctx_t *ctx, kal_uint32 wait);                           /* sub_FFF0209C */
+kal_uint32 msdc_stopTrans(msdc_ctx_t *ctx, kal_uint32 wait);
 
-void       msdc_resetFifo(msdc_ctx_t *ctx);                                            /* sub_FFF0215C */
+void       msdc_resetFifo(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal_uint32 nblk); /* sub_FFF02186 */
+kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal_uint32 nblk);
 
-kal_uint32 msdc_setBlkLen(msdc_ctx_t *ctx, kal_uint32 len);                            /* sub_FFF022A4 */
+kal_uint32 msdc_setBlkLen(msdc_ctx_t *ctx, kal_uint32 len);
 
-void       msdc_parseScr(msdc_ctx_t *ctx, const kal_uint8 *scr);                       /* sub_FFF022F4 */
+void       msdc_parseScr(msdc_ctx_t *ctx, const kal_uint8 *scr);
 
-kal_uint32 msdc_appCmd(msdc_ctx_t *ctx, kal_uint32 rca);                               /* sub_FFF02326 */
+kal_uint32 msdc_appCmd(msdc_ctx_t *ctx, kal_uint32 rca);
 
-kal_uint32 msdc_readScr(msdc_ctx_t *ctx, kal_uint32 *scr);                             /* sub_FFF02354 */
+kal_uint32 msdc_readScr(msdc_ctx_t *ctx, kal_uint32 *scr);
 
-kal_uint32 msdc_testRead(msdc_ctx_t *ctx);                                             /* sub_FFF023FE */
+kal_uint32 msdc_testRead(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_checkStatus(msdc_ctx_t *ctx);                                          /* sub_FFF02478 */
+kal_uint32 msdc_checkStatus(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx);                                          /* sub_FFF0248A */
+kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx);
 
-void       msdc_powerPin(kal_uint32 off);                                              /* sub_FFF024CC */
+void       msdc_powerPin(kal_uint32 off);
 
-void       msdc_pinmux(void);                                                          /* sub_FFF024E8 */
+void       msdc_pinmux(void);
 
-void       msdc_nullsub(void);                                                         /* 0xFFF02532 */
+void       msdc_nullsub(void);
 
-void       msdc_ioDefault(void);                                                       /* sub_FFF02534 */
+void       msdc_ioDefault(void);
 
-void       msdc_hwInit(msdc_ctx_t *ctx);                                               /* sub_FFF0253E */
+void       msdc_hwInit(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz);                             /* sub_FFF025D0 */
+kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz);
 
-kal_uint32 msdc_setCardDetect(msdc_ctx_t *ctx, kal_uint32 arg);                        /* sub_FFF0268C */
+kal_uint32 msdc_setCardDetect(msdc_ctx_t *ctx, kal_uint32 arg);
 
-kal_uint32 msdc_setBusWidth(msdc_ctx_t *ctx, kal_uint32 width);                        /* sub_FFF026BC */
+kal_uint32 msdc_setBusWidth(msdc_ctx_t *ctx, kal_uint32 width);
 
-kal_uint32 msdc_select(msdc_ctx_t *ctx, kal_uint32 rca);                               /* sub_FFF02724 */
+kal_uint32 msdc_select(msdc_ctx_t *ctx, kal_uint32 rca);
 
-void       msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 len); /* sub_FFF0274C */
+void       msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 len);
 
-void       msdc_parseCsd(msdc_ctx_t *ctx, const kal_uint8 *csd);                       /* sub_FFF027B2 */
+void       msdc_parseCsd(msdc_ctx_t *ctx, const kal_uint8 *csd);
 
-kal_uint32 msdc_readCsd(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *csd);             /* sub_FFF0297E */
+kal_uint32 msdc_readCsd(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *csd);
 
-kal_uint32 msdc_readRca(msdc_ctx_t *ctx, kal_uint16 *rca);                             /* sub_FFF029B0 */
+kal_uint32 msdc_readRca(msdc_ctx_t *ctx, kal_uint16 *rca);
 
-void       msdc_parseCid(msdc_ctx_t *ctx, const kal_uint8 *cid);                       /* sub_FFF029DE */
+void       msdc_parseCid(msdc_ctx_t *ctx, const kal_uint8 *cid);
 
-kal_uint32 msdc_readCid(msdc_ctx_t *ctx, kal_uint32 *cid);                             /* sub_FFF02A3A */
+kal_uint32 msdc_readCid(msdc_ctx_t *ctx, kal_uint32 *cid);
 
-kal_uint32 msdc_opCondHcs(msdc_ctx_t *ctx);                                            /* sub_FFF02A70 */
+kal_uint32 msdc_opCondHcs(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_opCondFixed(msdc_ctx_t *ctx);                                          /* sub_FFF02BDA */
+kal_uint32 msdc_opCondFixed(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_opCond(msdc_ctx_t *ctx);                                               /* sub_FFF02D48 */
+kal_uint32 msdc_opCond(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_goIdle(msdc_ctx_t *ctx);                                               /* sub_FFF02D64 */
+kal_uint32 msdc_goIdle(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_ifCond(msdc_ctx_t *ctx);                                               /* sub_FFF02D7A */
+kal_uint32 msdc_ifCond(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_identify(msdc_ctx_t *ctx);                                             /* sub_FFF02DB6 */
+kal_uint32 msdc_identify(msdc_ctx_t *ctx);
 
-kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req);                           /* sub_FFF02DD4 */
+kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req);
 
 /**********************************************************
 Description : Error bits of the R1 response.

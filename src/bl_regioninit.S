@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -21,7 +21,7 @@
 
 /* void bl_regionInit(void)                                    0xFFF0B3AC
  * copy .data (0x130 bytes ROM 0xFFF0BF88 -> SRAM 0x70003F60), then zero
- * 0x70004090 .. 0x70004764.  Preserves r0-r4 (pushes them).  [dump] */
+ * 0x70004090 .. 0x70004764.  Preserves r0-r4 (pushes them). */
         .globl  bl_regionInit
         .type   bl_regionInit, %function
 bl_regionInit:
@@ -41,7 +41,7 @@ bl_regionInit:
         bx      lr
 
 /* void bl_copyWords(const u32 *src, u32 *dst, u32 *end)       0xFFF0B3E4
- * while (dst < end) *dst++ = *src++;   (unsigned compare)  [dump] */
+ * while (dst < end) *dst++ = *src++;   (unsigned compare) */
         .globl  bl_copyWords
         .type   bl_copyWords, %function
 bl_copyWords:
@@ -52,7 +52,7 @@ bl_copyWords:
         bx      lr
 
 /* void bl_zeroWords(u32 *start, u32 *end)                     0xFFF0B3F8
- * while (start < end) *start++ = 0;   [dump] */
+ * while (start < end) *start++ = 0; */
         .globl  bl_zeroWords
         .type   bl_zeroWords, %function
 bl_zeroWords:
@@ -62,7 +62,7 @@ bl_zeroWords:
         bcc     bl_zeroWords
         bx      lr
 
-/* literal pool  [dump] */
+/* literal pool */
 rom_data:   .word 0xFFF0BF88                @ initialised data image in ROM
 ram_data:   .word 0x70003F60                @ its SRAM address (the stack top)
 data_size:  .word 0x130

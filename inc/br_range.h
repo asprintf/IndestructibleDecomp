@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -14,13 +14,7 @@
  *   mask bit; a caller asks whether an address range overlaps any range of
  *   the groups selected by its mask.  The fixed groups are a ROM table
  *   (0xFFF0BC60, 7 groups); one extra range can be added at run time.
- *   Called from the command handlers (not reconstructed yet).
- *
- * Source:
- * -------
- *   ROM 0xFFF08160 .. 0xFFF082BA
- *   File name: [guess]
- *   Behaviour: [dump]
+ *   Called from the command handlers.
  *
  *============================================================================
  ****************************************************************************/
@@ -42,7 +36,7 @@ typedef struct
    kal_uint32          count;
 } brom_range_group_t;
 
-/* brom_rangeCheck results.  [dump] */
+/* brom_rangeCheck results. */
 #define BROM_RANGE_FREE         (1)        /* no overlap                           */
 #define BROM_RANGE_PARTIAL      (2)        /* overlaps a range partly              */
 #define BROM_RANGE_INSIDE       (3)        /* inside a range, or covering it       */
@@ -53,17 +47,17 @@ typedef struct
 #define BROM_RANGE_ROM_COUNT    (7)
 #define BROM_RANGE_EXTRA_MAX    (1)
 
-/* Fixed in SRAM.  [dump] */
+/* Fixed in SRAM. */
 extern const brom_range_group_t *g_brom_range_table; /* 0x700044FC */
 extern kal_uint32 g_brom_range_count;          /* 0x70004500 */
 extern brom_range_t g_brom_range_extra[];               /* 0x70004504: BROM_RANGE_EXTRA_MAX entries */
 extern brom_range_group_t g_brom_range_extra_grp; /* 0x70004080: .data: mask 0x80, count 0 */
 
-extern kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *ranges, kal_uint32 count); /* sub_FFF08160 */
+extern kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *ranges, kal_uint32 count);
 extern kal_uint32 brom_rangeCheckGroups(kal_uint32 addr, kal_uint32 len, const brom_range_group_t *groups,
-                                        kal_uint32 count, kal_uint32 mask);                                   /* sub_FFF081D4 */
-extern kal_uint32 brom_rangeCheckAll(kal_uint32 addr, kal_uint32 len, kal_uint32 mask);                      /* sub_FFF08234 */
-extern void       brom_rangeAddExtra(kal_uint32 start, kal_uint32 len);                                       /* sub_FFF08274 */
-extern void       brom_rangeGetRomTable(const brom_range_group_t **table_ptr, kal_uint32 *count_ptr);         /* sub_FFF082B0 */
+                                        kal_uint32 count, kal_uint32 mask);
+extern kal_uint32 brom_rangeCheckAll(kal_uint32 addr, kal_uint32 len, kal_uint32 mask);
+extern void       brom_rangeAddExtra(kal_uint32 start, kal_uint32 len);
+extern void       brom_rangeGetRomTable(const brom_range_group_t **table_ptr, kal_uint32 *count_ptr);
 
 #endif /* __BR_RANGE_H__ */

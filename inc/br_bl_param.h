@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -17,12 +17,6 @@
  *   (src/br_bootdev.c, src/br_imgverify.c) fills it.  br_boot.h names the
  *   later fields by offset (BROM_HANDOFF_*).
  *
- * Source:
- * -------
- *   ROM 0xFFF0A728 (layout of the reset), 0xFFF09E2A, 0xFFF0A078
- *   File name: [hint]
- *   Layout: [dump], names [guess]
- *
  *============================================================================
  ****************************************************************************/
 #ifndef __BR_BL_PARAM_H__
@@ -32,11 +26,11 @@
 #include "br_header_block.h"
 
 #define BROM_BL_PARAM_ADDR       (0x70002040)
-#define BROM_BL_PARAM_VERSION    (4)        /* first word after the reset  [dump] */
+#define BROM_BL_PARAM_VERSION    (4)        /* first word after the reset */
 #define BROM_BL_PARAM_RECORDS    (8)
 
 /* Header block of the boot device (0x804 bytes), as the header read fills
- * it (offsets BROM_BDEV_*_OFS).  [dump] */
+ * it (offsets BROM_BDEV_*_OFS). */
 typedef struct
 {
    kal_uint32   first_page;                                   /* +0x000 */

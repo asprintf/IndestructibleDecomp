@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -25,13 +25,13 @@
 #include "br_secsvc.h"
 #include "br_boot.h"
 
-extern const kal_uint32 g_brom_sec_tab_a[];  /* 0xFFF0BC34 */
+extern const kal_uint32 g_brom_sec_tab_a[];
 #define BROM_SEC_TAB_A           (g_brom_sec_tab_a)
 
-extern const kal_uint32 g_brom_sec_tab_b[];  /* 0xFFF0BC1C */
+extern const kal_uint32 g_brom_sec_tab_b[];
 #define BROM_SEC_TAB_B           (g_brom_sec_tab_b)
 
-extern const kal_uint32 g_brom_sec_tab_c[];  /* 0xFFF0BC44 */
+extern const kal_uint32 g_brom_sec_tab_c[];
 #define BROM_SEC_TAB_C           (g_brom_sec_tab_c)
 
 #define BROM_SEC_KICK_ON         (0xA0010324)   /* half-word */
@@ -82,7 +82,7 @@ kal_uint32 brom_secTabCWord(void)     { return BROM_SEC_TAB_C[0]; }
 Description : Write 1 to one of two engine registers.
 Input       : which -- non-zero: 0xA0010324, zero: 0xA0010314
 Output      : 0
-Assumptions : [guess] clock gate
+Assumptions : clock gate
               set/clear of a crypto engine.
 ***********************************************************/
 kal_uint32 brom_secEngineKick(kal_uint32 which)

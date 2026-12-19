@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -32,13 +32,12 @@
 #include "br_bl_param.h"
 #include "br_bootdev.h"
 
-/* This object's data, at 0x700044FC in SRAM (tools/build.py places it; the
- * code reaches every item from one base address).  [dump] addresses */
+/* This object's data, at 0x700044FC in SRAM . addresses */
 const brom_range_group_t *g_brom_range_table;                  /* 0x700044FC */
 kal_uint32                g_brom_range_count;                  /* 0x70004500 */
 brom_range_t              g_brom_range_extra[BROM_RANGE_EXTRA_MAX]; /* 0x70004504 */
 
-/* Where the first and the last byte lie relative to one range. [dump] */
+/* Where the first and the last byte lie relative to one range. */
 #define POS_FIRST_BEFORE   (0x02)
 
 #define POS_FIRST_INSIDE   (0x01)

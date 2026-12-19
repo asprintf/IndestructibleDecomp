@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -20,13 +20,13 @@
 #include "br_timer.h"
 #include "bl_time_stamp_util.h"
 
-#define BROM_REBOOT_WAIT_TICKS   (0x32DD)       /* [dump] */
+#define BROM_REBOOT_WAIT_TICKS   (0x32DD)
 
 /**********************************************************
 Description : Set control bit 8, then wait about 0x32DD timer ticks.
 Input       : unused -- brom_reboot passes its own argument on (r0 kept)
 Output      : None
-Assumptions : [guess] the hardware resets
+Assumptions : the hardware resets
               the chip during the wait.
 ***********************************************************/
 void brom_rebootWait(kal_uint32 unused)
@@ -67,7 +67,7 @@ Description : Empty function, called from the reset code right after
               bl_regionInit (ARM in the ROM).
 Input       : None
 Output      : None
-Assumptions : [guess] a hook left
+Assumptions : a hook left
               empty in this ROM.
 ***********************************************************/
 void brom_nullsub_64CC(void)

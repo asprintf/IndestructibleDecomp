@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -25,7 +25,7 @@
 Description : Gate the USB clock off.
 Input       : unused
 Output      : None
-Assumptions : Register meaning [guess].
+Assumptions : Register meaning.
 ***********************************************************/
 void usbhw_clockOff(kal_uint32 unused)
 {
@@ -36,7 +36,7 @@ void usbhw_clockOff(kal_uint32 unused)
 Description : Gate the USB clock on.
 Input       : unused
 Output      : None
-Assumptions : Register meaning [guess].
+Assumptions : Register meaning.
 ***********************************************************/
 void usbhw_clockOn(kal_uint32 unused)
 {

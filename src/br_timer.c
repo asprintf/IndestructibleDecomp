@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -94,7 +94,7 @@ kal_uint32 bl_getTick(void)
 Description : TRUE once at least `duration` ticks passed since `start`.
 Input       : start -- earlier timestamp, duration -- ticks
 Output      : KAL_TRUE if duration <= elapsed
-Assumptions : args in r0/r1 (IDA shows none).
+Assumptions : args in r0/r1.
               If the counter wrapped (start > now) the original computes
               now - (start + 1), not now - start; reproduced as-is.
 ***********************************************************/
@@ -161,7 +161,7 @@ kal_uint32 bl_ticksToMs(kal_uint32 ticks)
 Description : Convert milliseconds to counter ticks.
 Input       : ms
 Output      : ticks (~26041.67 per ms, rounded), or MS_SATURATE_LIMIT
-Assumptions : QUIRK [dump]: for
+Assumptions : QUIRK: for
               ms >= 0x2843E the original returns 0x2843E itself, i.e. the
               millisecond limit and not a tick count; reproduced as-is.
 ***********************************************************/

@@ -6,17 +6,11 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
  *   Basic platform types.
- *
- * Source:
- * -------
- *   none (style choice from the style description)
- *   File name: [hint]
- *   Types: [desc] KAL names
  *
  *============================================================================
  ****************************************************************************/

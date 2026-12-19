@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -21,7 +21,7 @@
 #include "br_main.h"
 #include "sfnor.h"
 
-/* Bit 1: serial flash readable at address 0.  [dump] address, meaning [guess] */
+/* Bit 1: serial flash readable at address 0. address, meaning */
 #define BROM_FLASH_MAP           (0xA0510000)
 
 #define BROM_FLASH_MAP_ON        (0x2)

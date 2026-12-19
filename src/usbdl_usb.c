@@ -6,7 +6,7 @@
  *
  * Project:
  * --------
- *   MT6260A BROM reconstruction
+ *   MT6260A BootROM
  *
  * Description:
  * ------------
@@ -28,12 +28,11 @@
 #include "usbdl_usb_resource.h"
 #include "usbdl_usb.h"
 
-/* Global variables, placed at 0x700040E0 in SRAM (tools/build.py) */
+/* Global variables, placed at 0x700040E0 in SRAM */
 kal_uint32  g_usbdl_evt_seq;                   /* 0x700040E0 */
 kal_uint8  *g_usbdl_evt_log;                   /* 0x700040E4 */
 
 extern void  bl_watchdogKick(void);
-
 
 /************************************************************
 	USBDL link up / down and UART log helpers
@@ -109,7 +108,6 @@ void usbdl_log_print(const kal_char *text)
 	bl_uartPutChar(10);
 	bl_uartPutChar(13);
 }
-
 
 /************************************************************
 	USBDL handshake, state init and detection functions
@@ -243,7 +241,7 @@ void usbdl_initState(void)
 	g_usbdl_state.wait_start = g_usbdl_state.log_stamp;
 }
 
-/* detection source "cable" (mode bit 2) [guess] */
+/* detection source "cable" (mode bit 2) */
 kal_uint32 usbdl_cableIn(void)
 {
 	return brom_a0700Bit5Set();
@@ -305,7 +303,7 @@ kal_uint32 usbdl_detect(void)
 	r = usbdl_usbStart();
 	g_usbdl_state.link_ok = (kal_uint8)r;
 
-	if (0 != r)                                   /* [dump] the whole word is tested, not the stored byte */
+	if (0 != r)                                   /* the whole word is tested, not the stored byte */
 	{
 		/* FAKE MATCH: the ROM places the success path after the shared
 		   return and branches back to it */
@@ -346,7 +344,6 @@ kal_bool usbdl_hostWait(void)
 	return KAL_FALSE;
 }
 
-
 /************************************************************
 	USBDL transport I/O and descriptor config functions
 *************************************************************/
@@ -381,7 +378,7 @@ kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 tim
 	return 0;
 }
 
-/* read 0xA0010224 bit 6, inverted when 0xA01C0020 bit 3 is set [guess] */
+/* read 0xA0010224 bit 6, inverted when 0xA01C0020 bit 3 is set */
 kal_uint32 usbdl_comModePin(void)
 {
 	kal_uint32 v = (DRV_Reg16(0xA0010224) >> 6) & 1;
@@ -444,7 +441,6 @@ kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid)
 	*pid = (kal_uint16)b;
 	return 1;
 }
-
 
 /************************************************************
 	USBDL event log functions

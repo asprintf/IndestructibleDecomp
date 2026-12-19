@@ -8,10 +8,10 @@
 .s0{stroke:#e76624}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>
 <rect class="bg" width="820" height="656" rx="8"/>
-<text x="20" y="26" font-size="15" font-weight="600">BROM: 649/652 functions byte-matched (99.5%), 99.6% of code bytes</text>
+<text x="20" y="26" font-size="15" font-weight="600">BROM: 650/652 functions byte-matched (99.7%), 99.9% of code bytes</text>
 <text class="m" font-size="11" x="20" y="46">652/652 reconstructed, 651 tested. Tiles: 4 KB bands of the ROM; cells: functions sized by code bytes; byte-matched = identical with ADS 1.2.</text>
-<rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">649</tspan></text>
-<rect class="f1" x="178" y="55" width="11" height="11" rx="2"/><text font-size="12" x="194" y="65">tested, not matched <tspan class="m">3</tspan></text>
+<rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">650</tspan></text>
+<rect class="f1" x="178" y="55" width="11" height="11" rx="2"/><text font-size="12" x="194" y="65">tested, not matched <tspan class="m">2</tspan></text>
 <g><title>0xFFF05000: 44 of 44 functions reconstructed</title>
 <rect class="f0 sep1" x="21.0" y="88.0" width="53.8" height="40.3"><title>FFF05FDC brom_rcLoad, 412 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="74.8" y="88.0" width="51.7" height="40.3"><title>FFF05178 brom_certCheck, 396 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -288,7 +288,7 @@
 <rect class="f0 sep1" x="346.1" y="290.6" width="29.3" height="28.6"><title>FFF0926C brom_cmd88, 160 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="375.4" y="290.6" width="28.6" height="28.6"><title>FFF09E2A brom_bdevScanLayout, 156 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="404.0" y="290.6" width="26.0" height="28.6"><title>FFF09880 bl_uartWaitHost, 142 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f1 sep1" x="430.1" y="290.6" width="25.3" height="28.6"><title>FFF099D0 brom_imgFindSection, 138 bytes, tested</title></rect>
+<rect class="f0 sep1" x="430.1" y="290.6" width="25.3" height="28.6"><title>FFF099D0 brom_imgFindSection, 138 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="346.1" y="319.3" width="24.7" height="21.3"><title>FFF09AF0 brom_imgCheckLayout, 100 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="346.1" y="340.5" width="24.7" height="20.8"><title>FFF091A8 brom_cmdSendCert, 98 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="346.1" y="361.3" width="24.7" height="20.8"><title>FFF0920A brom_cmdSendAuth, 98 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -700,7 +700,6 @@
 <rect class="f0 sep1" x="792.9" y="401.3" width="6.1" height="1.7"><title>FFF0B26C __call_via_r2, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 </g>
 <text x="20" y="430" font-size="13" font-weight="600">Largest functions not yet byte-matched (bytes, ADS match score)</text>
-<text class="m" font-size="11" x="20" y="457">FFF099D0</text><text font-size="11" x="86" y="457">brom_imgFindSection</text><rect class="f1" x="250" y="448" width="420.0" height="9" rx="2"/><text font-size="11" x="676.0" y="457">138, 85%</text>
-<text class="m" font-size="11" x="20" y="474">FFF0B398</text><text font-size="11" x="86" y="474">_ttywrch</text><rect class="f1" x="250" y="465" width="54.8" height="9" rx="2"/><text font-size="11" x="310.8" y="474">18, 0%</text>
-<text class="m" font-size="11" x="20" y="491">FFF0B250</text><text font-size="11" x="86" y="491">_sys_exit</text><rect class="f1" x="250" y="482" width="48.7" height="9" rx="2"/><text font-size="11" x="304.7" y="491">16, 0%</text>
+<text class="m" font-size="11" x="20" y="457">FFF0B398</text><text font-size="11" x="86" y="457">_ttywrch</text><rect class="f1" x="250" y="448" width="420.0" height="9" rx="2"/><text font-size="11" x="676.0" y="457">18, 0%</text>
+<text class="m" font-size="11" x="20" y="474">FFF0B250</text><text font-size="11" x="86" y="474">_sys_exit</text><rect class="f1" x="250" y="465" width="373.3" height="9" rx="2"/><text font-size="11" x="629.3" y="474">16, 0%</text>
 </svg>

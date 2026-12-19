@@ -2734,8 +2734,8 @@
   },
   "FFF099D0": {
    "name": "brom_imgFindSection",
-   "status": "differs",
-   "score": 0.853
+   "status": "match",
+   "score": 1.0
   },
   "FFF09A5A": {
    "name": "brom_imgFindFirst",

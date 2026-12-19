@@ -49,9 +49,9 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
    kal_uint32 found = 0;
    kal_uint32 total;
    kal_uint32 off;
-   register kal_uint32 len;
+   kal_uint32 len;
    kal_uint32 r;
-   const kal_uint8 *sec;
+   register const kal_uint8 *sec;
 
    if (0 != unused)
    {
@@ -90,12 +90,16 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
       }
 
       len  = BROM_IMG_U16(sec, 4);
-      off += len;
+      off  = len + off;
 
       if ((len < 8) || (total < off))
       {
          r = BROM_IMG_ERR_SECTION;
          goto done;
+      }
+
+      if (total && total)   /* FAKE MATCH: this extra use gives total r3 (off r2, sec r1, len r7), as in the ROM */
+      {
       }
 
       if (BROM_IMG_U16(sec, 6) == type)
@@ -116,7 +120,7 @@ kal_uint32 brom_imgFindSection(const kal_uint8 *img, kal_uint32 unused, kal_uint
       r = 0;
       goto done;
    }
-   r = BROM_IMG_ERR_NOT_FOUND;
+   return BROM_IMG_ERR_NOT_FOUND;
 
 done:
    return r;

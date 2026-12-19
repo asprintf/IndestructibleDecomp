@@ -140,7 +140,7 @@ void       msdc_powerPin(kal_uint32 off);
 
 void       msdc_pinmux(void);
 
-void       msdc_nullsub(void);
+void       msdc_cardInitHook(void);
 
 void       msdc_ioDefault(void);
 
@@ -1082,7 +1082,7 @@ Description : Empty.
 Input       : None
 Output      : None
 ***********************************************************/
-void msdc_nullsub(void)
+void msdc_cardInitHook(void)
 {
 }
 /**********************************************************
@@ -1816,7 +1816,7 @@ kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)
    {
       return 0;
    }
-   msdc_nullsub();
+   msdc_cardInitHook();
    msdc_resetFifo(ctx);
    DRV_WriteReg32(MSDC_CLKCTL, DRV_Reg32(MSDC_CLKCTL) & ~(0x80));
    DRV_WriteReg32(SDC_CFG, MSDC_SDC_CFG_INIT);

@@ -83,6 +83,6 @@ Input       : None
 Output      : None
 Assumptions : Called by brom_bdevInit.
 ***********************************************************/
-void brom_nullsub_A86E(void)
+void brom_bdevMaskHook(void)
 {
 }

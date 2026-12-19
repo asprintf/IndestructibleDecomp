@@ -76,7 +76,7 @@ extern void brom_logSummary(void);
 extern void brom_protectionOff(void);
 extern void brom_bootFail(kal_int32 print);
 extern void brom_bootCheck(kal_uint32 *entry_ptr);
-extern void brom_nullsub_8526(void);
+extern void brom_bootPreludeHook(void);
 extern void brom_bootPrelude(void);
 extern void brom_bootMain(void);
 extern void brom_prepareHandoff(kal_uint32 *addr_ptr, kal_uint32 *size_ptr);
@@ -91,7 +91,7 @@ extern kal_uint32 usbdl_comModePin(void);
 extern kal_uint32 usbdl_detect(void);
 extern kal_uint32 brom_a0710WaitLong(void);
 extern void       brom_secBootInit(void);
-extern void       brom_nullsub_AA20(void);
+extern void       brom_secBootHook(void);
 extern void       brom_handoffTables(void);
 
 #endif /* __BR_BOOT_H__ */

@@ -22,7 +22,7 @@
 extern void bl_timerInit(kal_int32 enable);
 extern void bl_timerStart(kal_int32 mode);
 extern void bl_timerStop(void);
-extern void brom_nullsub_AA94(kal_int32 arg);                /* 0xFFF0AA94, empty */
+extern void bl_timerInitHook(kal_int32 arg);                /* 0xFFF0AA94, empty */
 extern kal_uint32 bl_ticksToUs(kal_uint32 ticks);
 extern kal_uint32 bl_usToTicks(kal_uint32 us);
 extern kal_uint32 bl_ticksToMs(kal_uint32 ticks);

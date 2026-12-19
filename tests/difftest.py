@@ -659,7 +659,7 @@ def batch2(check, R, edge, only, regs, tables0):
         check("logUsb", "brom_logUsbInfo", ROM_BASE + 0x839C, True, [], m, t, cmp_ret=False, hooks=base_hooks)
         check("logSummary", "brom_logSummary", ROM_BASE + 0x83B8, True, [], m, t, cmp_ret=False, hooks=base_hooks)
         check("protOff", "brom_protectionOff", ROM_BASE + 0x83C8, True, [], m, t, cmp_ret=False)
-        check("nullsub8526", "brom_nullsub_8526", ROM_BASE + 0x8526, True, [], m, t, cmp_ret=False)
+        check("nullsub8526", "brom_bootPreludeHook", ROM_BASE + 0x8526, True, [], m, t, cmp_ret=False)
         h = dict(base_hooks); h[0x41000040] = ("jumpFn", only(2, lambda box, args: 0))
         check("jumpViaTable", "brom_jumpViaTable", ROM_BASE + 0x82C0, True, [R.getrandbits(32), R.getrandbits(32)], m, t, cmp_ret=False, hooks=h)
         check("bootFail", "brom_bootFail", ROM_BASE + 0x83D0, True, [R.choice([0, 1])], m, t, cmp_ret=False, hooks=base_hooks,
@@ -1908,9 +1908,9 @@ def clib(check, R, edge, s):
     th = lambda a: (ROM_BASE + a) not in FARM
     A, B = 0x70006800, 0x70007000                 # two work areas of 0x400 bytes
     def areas(): return {A: rb(0x400), B: rb(0x400)}
-    check("nullsub", "brom_nullsub_64CC", ROM_BASE + 0x64CC, False, [], {}, 0, cmp_ret=False)
+    check("nullsub", "brom_earlyInitHook", ROM_BASE + 0x64CC, False, [], {}, 0, cmp_ret=False)
     for v in (0, 1, 0xFFFFFFFF):
-        check("nullsub", "brom_nullsub_AA94", ROM_BASE + 0xAA94, False, [v], {}, 0)
+        check("nullsub", "bl_timerInitHook", ROM_BASE + 0xAA94, False, [v], {}, 0)
     # memory routines: return dst + n; _w variants with aligned pointers
     sizes = list(range(0, 70)) + [127, 128, 129, 255, 256, 257, 0x3F0]
     for _ in range(3):
@@ -2920,7 +2920,7 @@ def batch10(check, R, edge, s):
         check("msPure", "msdc_parseCsd", ROM_BASE + 0x27B2, True, [MS_CTX, 0x70007100], m, 0, cmp_ret=False)
         check("msBits", "msdc_getBits", ROM_BASE + 0x274C, True, [0x70007200, 0x70007100, pick([0, 1, 7, 8, 21, 48, 62, 112, 126, R.randrange(120)]),
               pick([0, 1, 2, 3, 4, 7, 8, 9, 12, 16, 22, 24, 32])], {**m, 0x70007200: rb(8)}, 0, cmp_ret=False)
-        check("msPins", "msdc_nullsub", ROM_BASE + 0x2532, True, [], m, 0, cmp_ret=False)
+        check("msPins", "msdc_cardInitHook", ROM_BASE + 0x2532, True, [], m, 0, cmp_ret=False)
         check("msPins", "msdc_ioDefault", ROM_BASE + 0x2534, True, [], m, 0, cmp_ret=False)
         check("msPins", "msdc_powerPin", ROM_BASE + 0x24CC, True, [pick([0, 1, R.getrandbits(32)])], m, 0, cmp_ret=False)
         check("msPins", "msdc_pinmux", ROM_BASE + 0x24E8, True, [], m, 0, cmp_ret=False)
@@ -3178,9 +3178,9 @@ def batch11(check, R, edge, s):
         check("bdevSel", "brom_bdevAllowed", ROM_BASE + 0xA82E, True, [R.randrange(32)], m, 0)
     for v in (0, 0x70007000, R.getrandbits(32)):
         check("bdevSel", "brom_bdevSetCtx", ROM_BASE + 0xAA24, True, [v], {}, 0, cmp_ret=False)
-    check("bdevSel", "brom_nullsub_A788", ROM_BASE + 0xA788, True, [], {}, 0, cmp_ret=False)
-    check("bdevSel", "brom_nullsub_A86E", ROM_BASE + 0xA86E, True, [], {}, 0, cmp_ret=False)
-    check("bdevSel", "brom_nullsub_AA20", ROM_BASE + 0xAA20, True, [], {}, 0, cmp_ret=False)
+    check("bdevSel", "brom_bdevInitHook", ROM_BASE + 0xA788, True, [], {}, 0, cmp_ret=False)
+    check("bdevSel", "brom_bdevMaskHook", ROM_BASE + 0xA86E, True, [], {}, 0, cmp_ret=False)
+    check("bdevSel", "brom_secBootHook", ROM_BASE + 0xAA20, True, [], {}, 0, cmp_ret=False)
 
     # ---- load of one record: lookup, RC data, range checks, load
     FIND, LOAD, LCB = F + 0x10, F + 0x20, F + 0x30

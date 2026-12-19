@@ -109,8 +109,8 @@ void brom_bdevInit(void)
 
    brom_bdevResetState();
    brom_bdevSetupMask();
-   brom_nullsub_A86E();
-   brom_nullsub_A788();
+   brom_bdevMaskHook();
+   brom_bdevInitHook();
    brom_bdevMaxLevel();
 }
 /**********************************************************

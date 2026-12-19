@@ -142,10 +142,10 @@ extern kal_uint32  brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *l
 extern kal_uint32  brom_bdevLoadAll(void);
 extern void        brom_bdevResetRecords(void);
 extern void        brom_bdevResetState(void);
-extern void        brom_nullsub_A788(void);
+extern void        brom_bdevInitHook(void);
 extern void        brom_bdevSetupMask(void);
 extern kal_bool    brom_bdevAllowed(kal_uint32 type);
-extern void        brom_nullsub_A86E(void);
+extern void        brom_bdevMaskHook(void);
 extern kal_uint32  brom_bdevMask(void);
 extern const brom_bdev_sel_t *brom_bdevList(void);
 

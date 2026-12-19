@@ -70,6 +70,6 @@ Output      : None
 Assumptions : a hook left
               empty in this ROM.
 ***********************************************************/
-void brom_nullsub_64CC(void)
+void brom_earlyInitHook(void)
 {
 }

@@ -120,7 +120,7 @@ FFF02478	msdc_checkStatus	kal_uint32 msdc_checkStatus(msdc_ctx_t *ctx)	dump: Car
 FFF0248A	msdc_verifyClock	kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx)	dump: Check the card at the new clock, twice
 FFF024CC	msdc_powerPin	void msdc_powerPin(kal_uint32 off)	dump: Card power pin
 FFF024E8	msdc_pinmux	void msdc_pinmux(void)	dump: Switch the card pins to the controller
-FFF02532	msdc_nullsub	void msdc_nullsub(void)	dump: Empty
+FFF02532	msdc_cardInitHook	void msdc_cardInitHook(void)	dump: Empty
 FFF02534	msdc_ioDefault	void msdc_ioDefault(void)	dump: Default pad set-up of the controller
 FFF0253E	msdc_hwInit	void msdc_hwInit(msdc_ctx_t *ctx)	dump: Controller on (once): clock, pull-ups, card detect
 FFF025D0	msdc_setClock	kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)	dump: Set the card clock: the divider that comes closest to `khz` from below
@@ -354,7 +354,7 @@ FFF06476	brom_ftabCall7	void brom_ftabCall7(const kal_uint8 *rec, const kal_uint
 FFF06490	brom_rebootWait	void brom_rebootWait(void)	dump: control bit 8 then wait 0x32DD ticks
 FFF064C0	brom_secCtlBit8Off	void brom_secCtlBit8Off(void)	dump: brom_secCtlBit8(0)
 FFF064C8	brom_secCtlBit9b	void brom_secCtlBit9b(void)	dump: branch to brom_secCtlBit9
-FFF064CC	brom_nullsub_64CC	void brom_nullsub_64CC(void)	dump: empty function
+FFF064CC	brom_earlyInitHook	void brom_earlyInitHook(void)	dump: empty function
 FFF064D4	brom_a0700Bit5Set	unsigned int brom_a0700Bit5Set(void)	dump: Wrapper of brom_a0700Bit5, normalised to 0/1.
 FFF064E6	brom_a0700NotOne	unsigned int brom_a0700NotOne(void)	dump: 1 when brom_one() returns 0, i.e. always 0.
 FFF064F8	brom_a0700Bit5	unsigned int brom_a0700Bit5(void)	dump: Bit 5 of the half-word at 0xA0700A00.
@@ -478,7 +478,7 @@ FFF083D0	brom_bootFail	void __fastcall brom_bootFail(int print)	dump: Boot faile
 FFF08422	brom_retryInit	void brom_retryInit(void)	dump: arm BOOT RETY or disable after a retry
 FFF08472	brom_retryClear	void brom_retryClear(void)	dump: clear signature, hand-over flag bit 2
 FFF084A8	brom_bootCheck	void __fastcall brom_bootCheck(unsigned int *entry)	dump: image status and entry, Jump to BL
-FFF08526	brom_nullsub_8526	void brom_nullsub_8526(void)	dump: empty
+FFF08526	brom_bootPreludeHook	void brom_bootPreludeHook(void)	dump: empty
 FFF08528	brom_bootPrelude	void brom_bootPrelude(void)	dump: boot cfg check, SRAM init, protection on
 FFF085A0	brom_bootMain	void brom_bootMain(void)	dump: prelude, image load, command loop if UART host / USB start command, else check image and jump via table
 FFF0863E	brom_prepareHandoff	void __fastcall brom_prepareHandoff(unsigned int *addr, unsigned int *size)	dump: hand-over block 0x70002040, 0x8F4 bytes
@@ -583,7 +583,7 @@ FFF0A68C	brom_bootImgEntry	unsigned int __fastcall brom_bootImgEntry(unsigned in
 FFF0A6B0	brom_imgScrub	unsigned int brom_imgScrub(void)	dump: fills loaded images with 0x42, returns 0x1016
 FFF0A728	brom_bdevResetRecords	void brom_bdevResetRecords(void)	dump: clears the hand-over block, eight records
 FFF0A762	brom_bdevResetState	void brom_bdevResetState(void)	dump: clears 0x700064D4 (0xC4) except 16 bytes
-FFF0A788	brom_nullsub_A788	void brom_nullsub_A788(void)	dump: empty
+FFF0A788	brom_bdevInitHook	void brom_bdevInitHook(void)	dump: empty
 FFF0A78A	brom_clockUp	void brom_clockUp(void)	dump: brom_uartReinit(1) unless already up; guess: clock
 FFF0A7B2	brom_clockDown	void brom_clockDown(void)	dump: brom_uartReinit(0) when up
 FFF0A7CC	brom_eppParamPresent	unsigned int __fastcall brom_eppParamPresent(const unsigned char **out)	dump: EPP_PARAM at 0x70002648
@@ -591,7 +591,7 @@ FFF0A7F6	brom_bootImgStatus2	unsigned int brom_bootImgStatus2(void)	dump: status
 FFF0A81C	brom_bdevSetupMask	void brom_bdevSetupMask(void)	dump: device mask and list
 FFF0A82E	brom_bdevAllowed	kal_bool brom_bdevAllowed(kal_uint32 type)	dump: bit type of the device mask
 FFF0A842	brom_bdevSelect	void brom_bdevSelect(kal_uint32 type)	dump: remember the type, reduce the mask
-FFF0A86E	brom_nullsub_A86E	void brom_nullsub_A86E(void)	dump: empty
+FFF0A86E	brom_bdevMaskHook	void brom_bdevMaskHook(void)	dump: empty
 FFF0A878	brom_bootModeFromImage	kal_uint32 brom_bootModeFromImage(void)	dump: skip-host bits from the loaded image
 FFF0A904	brom_bdevMask	kal_uint32 brom_bdevMask(void)	dump: 0x302 minus disabled devices
 FFF0A932	brom_bdevList	const brom_bdev_sel_t *brom_bdevList(void)	dump: ROM device list 0xFFF0BE24
@@ -610,10 +610,10 @@ FFF0A9B8	brom_hwCfgRead140	void brom_hwCfgRead140(kal_uint32 *out)	dump: two wor
 FFF0A9D0	brom_hwCfgBit7	unsigned int brom_hwCfgBit7(void)	dump: bit 7 of 0xA01C0120; protection off switch
 FFF0A9DA	brom_hwCfgBit8	unsigned int brom_hwCfgBit8(void)	dump: bit 8 of 0xA01C0120
 FFF0A9EC	brom_getBootCfg	unsigned int __fastcall brom_getBootCfg(unsigned int *raw)	dump: 0xA0110000 bits0-3: 1/2/3 -> same, 7 -> 4, else 0xFF
-FFF0AA20	brom_nullsub_AA20	void brom_nullsub_AA20(void)	dump: empty
+FFF0AA20	brom_secBootHook	void brom_secBootHook(void)	dump: empty
 FFF0AA24	brom_bdevSetCtx	void brom_bdevSetCtx(void *ctx)	dump: device context -> 0x70002914
 FFF0AA30	brom_handoffTables	void brom_handoffTables(void)	dump: ROM table pointers into the hand-over block
-FFF0AA94	brom_nullsub_AA94	void brom_nullsub_AA94(void)	dump: bx lr
+FFF0AA94	bl_timerInitHook	void bl_timerInitHook(void)	dump: bx lr
 FFF0AA98	bl_timerStart	void __fastcall bl_timerStart(int mode)	dump: writes 1 (mode 0) or 3 to 0xA00C0028
 FFF0AABC	bl_timerStop	void bl_timerStop(void)	dump: writes 0 to 0xA00C0028
 FFF0AACC	bl_timerInit	void bl_timerInit(int enable)	dump: stops counter, restarts it when enable != 0

@@ -82,7 +82,7 @@ brom_reset:
         mov     r0, #1
         bl      bl_timerInit                @ 0xFFF0AACC
         bl      bl_regionInit               @ 0xFFF0B3AC
-        bl      brom_nullsub_64CC           @ 0xFFF064CC
+        bl      brom_earlyInitHook           @ 0xFFF064CC
         blx     brom_main                   @ 0xFFF08148, Thumb; does not return in practice
                                             @ (it ends in loops/jumps); the code below is
                                             @ only reached if it ever does

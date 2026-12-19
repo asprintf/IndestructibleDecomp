@@ -347,7 +347,7 @@ Description : Empty hook at the start of the prelude.
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_nullsub_8526(void)
+void brom_bootPreludeHook(void)
 {
 }
 /**********************************************************
@@ -362,7 +362,7 @@ void brom_bootPrelude(void)
    kal_uint32 raw;
    kal_uint32 v;
 
-   brom_nullsub_8526();
+   brom_bootPreludeHook();
    brom_logPuts("\n\r");
    brom_clearStatus(0);
 
@@ -390,7 +390,7 @@ void brom_bootPrelude(void)
       brom_logError((kal_uint16)v, 0);
    }
 
-   brom_nullsub_AA20();
+   brom_secBootHook();
    brom_secBootInit();
    brom_sramInit();
    brom_bdevInit();

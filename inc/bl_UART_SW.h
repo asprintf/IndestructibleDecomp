@@ -24,7 +24,7 @@ extern void      bl_uartPutChar(kal_uint8 ch);
 extern kal_int32 bl_uartReadBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout);
 extern kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 timeout);
 extern void      bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud);
-extern void      bl_uartBaudHook(void);                                    /* nullsub_13 (0xFFF099CC) */
+extern void      bl_uartBaudHook(void);
 extern void      bl_uartWaitTxEmpty(void);
 extern kal_uint32 bl_uartWaitHost(void);
 

@@ -22,7 +22,7 @@
 
         IMPORT  bl_timerInit                ; 0xFFF0AACC, ARM
         IMPORT  bl_regionInit               ; 0xFFF0B3AC, ARM
-        IMPORT  brom_nullsub_64CC           ; 0xFFF064CC, ARM
+        IMPORT  brom_earlyInitHook           ; 0xFFF064CC, ARM
         IMPORT  brom_main                   ; 0xFFF08148, Thumb
 
         EXPORT  brom_vectors
@@ -91,7 +91,7 @@ brom_reset
         MOV     r0, #1
         BL      bl_timerInit
         BL      bl_regionInit
-        BL      brom_nullsub_64CC
+        BL      brom_earlyInitHook
         BLX     brom_main                   ; Thumb; does not return in practice
 brom_reset_tail
         MOV     lr, r0

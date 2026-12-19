@@ -89,13 +89,13 @@ extern kal_uint32 brom_secWrapA(kal_uint32 a, kal_uint32 b);
 extern kal_uint32 brom_secWrapB(kal_uint32 a, kal_uint32 b);
 extern kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
                                 kal_uint32 e, kal_uint32 f, kal_uint32 g);
-extern void       brom_secNull2(void);                       /* nullsub_10 (0xFFF0500A) */
+extern void       brom_secNull2(void);
 extern kal_uint32 brom_secSramSum(void);
 extern kal_uint32 brom_meIdDerive(kal_uint32 *id);
 extern void       brom_secBootInit(void);
 extern void       brom_secInit(void);
 extern kal_uint32 brom_secZero(void);
-extern void       brom_secNull(void);                        /* nullsub_11 (0xFFF06510) */
+extern void       brom_secNull(void);
 extern kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg);
 extern kal_uint32 brom_secCallEnc(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d);
 extern kal_uint32 brom_secCallDec(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d);

@@ -211,7 +211,7 @@ Input       : None
 Output      : None
 Assumptions : Called by brom_bdevInit.
 ***********************************************************/
-void brom_nullsub_A788(void)
+void brom_bdevInitHook(void)
 {
 }
 /**********************************************************

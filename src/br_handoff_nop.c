@@ -23,6 +23,6 @@ Input       : None
 Output      : None
 Assumptions : Called by the boot prelude.
 ***********************************************************/
-void brom_nullsub_AA20(void)
+void brom_secBootHook(void)
 {
 }

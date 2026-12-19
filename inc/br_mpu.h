@@ -71,8 +71,8 @@ extern void       brom_mpuModeBIfOn_1B2(void);
 extern void       brom_mpuModeBAIfOn(void);
 extern void       brom_mpuModeBIfOn_1E2(void);
 extern void       brom_mpuProgramRegions(void);
-extern void       brom_mpuHookBefore(void);            /* nullsub_1, 0xFFF00242 */
-extern void       brom_mpuHookAfter(void);             /* nullsub_2, 0xFFF00244 */
+extern void       brom_mpuHookBefore(void);
+extern void       brom_mpuHookAfter(void);
 extern void       brom_mpuUnprotectAddr0(void);
 extern void       brom_mpuDisableRegions(void);
 extern void       brom_mpuModeB_31A(void);

@@ -33,7 +33,7 @@ Description : Empty function (ARM in the ROM); bl_timerInit calls it with 1.
 Input       : arg -- ignored
 Output      : None
 ***********************************************************/
-void brom_nullsub_AA94(kal_int32 arg)
+void bl_timerInitHook(kal_int32 arg)
 {
    (void)arg;
 }
@@ -68,11 +68,11 @@ Description : Reset the counter and restart it when `enable` is set.
 Input       : enable -- reset code calls this with 1
 Output      : None
 Assumptions : The original first calls the
-              empty brom_nullsub_AA94 with r0 = 1; kept here.
+              empty bl_timerInitHook with r0 = 1; kept here.
 ***********************************************************/
 void bl_timerInit(kal_int32 enable)
 {
-   brom_nullsub_AA94(1);
+   bl_timerInitHook(1);
    bl_timerStop();
 
    if (0 != enable)

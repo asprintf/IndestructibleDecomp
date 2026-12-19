@@ -26,7 +26,7 @@ extern kal_uint32 brom_ftabCall3(void);
 extern void       brom_ftabCall5(kal_uint32 arg);
 
 /* Entries */
-extern void       brom_ftNull(void);                         /* nullsub_21 (0xFFF0A60E), entry 0 */
+extern void       brom_ftNull(void);
 extern kal_uint32 brom_ftUartClock(void);
 extern kal_uint32 brom_ftClockBit12(void);
 extern kal_uint32 brom_ftClockSwitch(kal_uint32 on);

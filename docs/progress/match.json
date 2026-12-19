@@ -3217,6 +3217,11 @@
    "status": "library",
    "score": 1.0
   },
+  "FFF0B250": {
+   "name": "_sys_exit",
+   "status": "library",
+   "score": 1.0
+  },
   "FFF0B26C": {
    "name": "__call_via_r2",
    "status": "library",
@@ -3224,6 +3229,11 @@
   },
   "FFF0B278": {
    "name": "__default_signal_handler",
+   "status": "library",
+   "score": 1.0
+  },
+  "FFF0B398": {
+   "name": "_ttywrch",
    "status": "library",
    "score": 1.0
   }

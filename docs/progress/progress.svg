@@ -8,10 +8,9 @@
 .s0{stroke:#e76624}.s1{stroke:#9dc8f7}.s2{stroke:#338ced}.s3{stroke:#1757ac}.g{stroke:#30363d}}
 </style>
 <rect class="bg" width="820" height="656" rx="8"/>
-<text x="20" y="26" font-size="15" font-weight="600">BROM: 650/652 functions byte-matched (99.7%), 99.9% of code bytes</text>
+<text x="20" y="26" font-size="15" font-weight="600">BROM: 652/652 functions byte-matched (100.0%), 100.0% of code bytes</text>
 <text class="m" font-size="11" x="20" y="46">652/652 reconstructed, 651 tested. Tiles: 4 KB bands of the ROM; cells: functions sized by code bytes; byte-matched = identical with ADS 1.2.</text>
-<rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">650</tspan></text>
-<rect class="f1" x="178" y="55" width="11" height="11" rx="2"/><text font-size="12" x="194" y="65">tested, not matched <tspan class="m">2</tspan></text>
+<rect class="f0" x="20" y="55" width="11" height="11" rx="2"/><text font-size="12" x="36" y="65">byte-matched <tspan class="m">652</tspan></text>
 <g><title>0xFFF05000: 44 of 44 functions reconstructed</title>
 <rect class="f0 sep1" x="21.0" y="88.0" width="53.8" height="40.3"><title>FFF05FDC brom_rcLoad, 412 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="74.8" y="88.0" width="51.7" height="40.3"><title>FFF05178 brom_certCheck, 396 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -694,12 +693,10 @@
 <rect class="f0 sep1" x="759.9" y="393.3" width="15.2" height="9.7"><title>FFF0B1EC __32__rt_raise, 28 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="775.1" y="383.7" width="10.9" height="9.7"><title>FFF0B3E4 bl_copyWords, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="775.1" y="393.3" width="10.9" height="9.7"><title>FFF0B3F8 bl_zeroWords, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f1 sep1" x="786.0" y="383.7" width="13.0" height="7.2"><title>FFF0B398 _ttywrch, 18 bytes, tested</title></rect>
-<rect class="f1 sep1" x="786.0" y="390.9" width="7.0" height="12.1"><title>FFF0B250 _sys_exit, 16 bytes, tested</title></rect>
+<rect class="f0 sep1" x="786.0" y="383.7" width="13.0" height="7.2"><title>FFF0B398 _ttywrch, 18 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="786.0" y="390.9" width="7.0" height="12.1"><title>FFF0B250 _sys_exit, 16 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="792.9" y="390.9" width="6.1" height="10.4"><title>FFF0B1DC __rt_div0, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="792.9" y="401.3" width="6.1" height="1.7"><title>FFF0B26C __call_via_r2, 2 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 </g>
 <text x="20" y="430" font-size="13" font-weight="600">Largest functions not yet byte-matched (bytes, ADS match score)</text>
-<text class="m" font-size="11" x="20" y="457">FFF0B398</text><text font-size="11" x="86" y="457">_ttywrch</text><rect class="f1" x="250" y="448" width="420.0" height="9" rx="2"/><text font-size="11" x="676.0" y="457">18, 0%</text>
-<text class="m" font-size="11" x="20" y="474">FFF0B250</text><text font-size="11" x="86" y="474">_sys_exit</text><rect class="f1" x="250" y="465" width="373.3" height="9" rx="2"/><text font-size="11" x="629.3" y="474">16, 0%</text>
 </svg>

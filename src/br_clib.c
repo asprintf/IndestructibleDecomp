@@ -546,13 +546,11 @@ kal_uint64 _ll_shift_l(kal_uint64 a, kal_uint32 n)
 
 /**********************************************************
 Description : Semihosting: write one character (SYS_WRITEC, Thumb
-              SVC 0xAB) / report the end of the program (SYS_EXIT with
-              ADP_Stopped_ApplicationExit, ARM SVC 0x123456).
-Input       : ch; code -- ignored, the ROM always reports 0x20026
-Output      : None (_sys_exit returns only when the debugger resumes)
-Assumptions : was _ttywrch (0xFFF0B398), was _sys_exit (0xFFF0B250).  No
-              debugger is attached on the phone: the SVC goes to the
-              exception vector.
+              SVC 0xAB).
+Input       : ch
+Output      : None
+Assumptions : was _ttywrch (0xFFF0B398).  No debugger is attached on the
+              phone: the SVC goes to the exception vector.
 ***********************************************************/
 void _ttywrch(kal_int32 ch)
 {
@@ -566,6 +564,14 @@ void _ttywrch(kal_int32 ch)
    (void)c;
 }
 
+/**********************************************************
+Description : Semihosting: report the end of the program (SYS_EXIT with
+              ADP_Stopped_ApplicationExit, ARM SVC 0x123456).
+Input       : code -- ignored, the ROM always reports 0x20026
+Output      : None (_sys_exit returns only when the debugger resumes)
+Assumptions : was _sys_exit (0xFFF0B250).  No debugger is attached on the
+              phone: the SVC goes to the exception vector.
+***********************************************************/
 #ifdef __GNUC__
 __attribute__((target("arm")))
 #endif

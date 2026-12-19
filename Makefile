@@ -6,6 +6,7 @@
 #   make match           compare the C with the ROM per function (needs ADS 1.2)
 #   make match-asm       byte check of the assembly files
 #   make match-lib       byte check of the C library area (needs the ADS 1.2 library, $(ADS12_LIB))
+#   make rom             link the full byte-identical 65,536-byte ROM to $(OUT)/brom.bin (needs ADS 1.2)
 #   make progress        regenerate the badges, charts, checklist and history
 #   make clean
 #
@@ -16,12 +17,16 @@ ROM     ?= brom.bin
 PYTHON  ?= python3
 OUT     ?= out
 
-.PHONY: all build test test-gcc match match-asm match-lib progress clean check-rom
+.PHONY: all build rom test test-gcc match match-asm match-lib progress clean check-rom
 
 all: build
 
 build:
 	python3 tools/build.py $(OUT)
+
+rom:
+	mkdir -p $(OUT)
+	python3 tools/link_rom.py $(if $(wildcard $(ROM)),$(ROM)) --out $(OUT)/brom.bin
 
 check-rom:
 	@test -f "$(ROM)" || { echo "no ROM dump at $(ROM): use make ... ROM=path/to/your/brom.bin"; exit 1; }

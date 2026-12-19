@@ -91,7 +91,7 @@
  },
  {
   "day": "2026-12-19",
-  "sha": "ef3aae3c51",
+  "sha": "worktree",
   "tested": 651,
   "reconstructed": 1,
   "named": 0,
@@ -103,8 +103,8 @@
    "named": 0,
    "unidentified": 0,
    "total": 43960,
-   "matched": 43340
+   "matched": 43422
   },
-  "matched": 645
+  "matched": 646
  }
 ]

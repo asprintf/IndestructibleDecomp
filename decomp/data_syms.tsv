@@ -8,6 +8,7 @@ addr	name	what
 70002D40	g_brom_auth_buf	authentication record buffer; end of g_brom_cert_buf
 70002D40	g_brom_sec_sum_b	alias of g_brom_auth_buf (brom_secSramSum)
 70003640	g_brom_e5_buf	E5 / RC buffer; end of g_brom_auth_buf
+70003640	g_brom_auth_buf_end	alias of g_brom_e5_buf (brom_rcLenCheck literal)
 70003A60	g_brom_e5_buf_end	end of g_brom_e5_buf
 70003F60	g_brom_mpu_table_a	MPU region table A, copied from ROM at reset
 70003FC0	g_brom_mpu_table_b	MPU region table B, copied from ROM at reset

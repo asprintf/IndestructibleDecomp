@@ -83,21 +83,6 @@
 #define BROM_IMGV_KEY_MODE_ROM   (2)        /* g_brom_bootcfg: the ROM key, flag 8    */
 
 /**********************************************************
-Description : Does p hold the string "EPP_PARAM"?
-Input       : p (may be NULL)
-Output      : 1 or 0
-Assumptions : was sub_FFF09C84 (0xFFF09C84).
-***********************************************************/
-kal_uint32 brom_isEppParam(const kal_uint8 *p)
-{
-   if ((0 != p) && (0 == strcmp((const kal_char *)p, "EPP_PARAM")))
-   {
-      return 1;
-   }
-
-   return 0;
-}
-/**********************************************************
 Description : Raise max_level to the highest min_level in the descriptor
               table.
 Input       : None

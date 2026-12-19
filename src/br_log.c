@@ -232,6 +232,14 @@ kal_uint32 brom_getBootCfgChecked(kal_uint32 *raw_ptr)
 
    return brom_getBootCfg(raw_ptr);
 }
+
+/* Unreferenced in ROM (0xFFF08916..0xFFF08917).  [dump] */
+void brom_logHang(void)
+{
+   for (;;)
+   {
+   }
+}
 /**********************************************************
 Description : Send the collected log over the transport and empty it.
 Input       : None

@@ -116,7 +116,7 @@ Assumptions : was sub_FFF05E5E (0xFFF05E5E).
 ***********************************************************/
 kal_uint32 brom_rcLenCheck(kal_uint32 len)
 {
-   kal_uint32 max = (kal_uint32)(g_brom_e5_buf_end - g_brom_e5_buf);
+   kal_uint32 max = (kal_uint32)(g_brom_e5_buf_end - g_brom_auth_buf_end);
 
    if ((0 == len) || (max < len))
    {

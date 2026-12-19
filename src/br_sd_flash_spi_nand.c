@@ -38,20 +38,6 @@
 #define SNAND_DEV                (*(snand_dev_t **)g_brom_bdev_slot)
 
 /**********************************************************
-Description : Clear the remap fields of a device context.
-Input       : dev
-Output      : None
-Assumptions : was sub_FFF00AA8 (0xFFF00AA8).
-***********************************************************/
-void snand_devInit(snand_dev_t *dev)
-{
-   dev->bmt_unit  = 0;
-   dev->bmt_count = 0;
-   dev->bmt       = 0;
-   dev->unk_00c   = 0;
-   dev->unk_00d   = 0;
-}
-/**********************************************************
 Description : Descriptor init: publish the context, clear it, power on.
 Input       : None
 Output      : 0

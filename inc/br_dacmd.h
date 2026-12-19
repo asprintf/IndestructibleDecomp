@@ -57,6 +57,7 @@ extern kal_uint8 g_brom_epp_done;              /* 0x70004572 */
 extern kal_uint8 g_brom_cert_buf[];            /* 0x70002940 */
 extern kal_uint8 g_brom_auth_buf[];            /* 0x70002D40: end of g_brom_cert_buf */
 extern kal_uint8 g_brom_e5_buf[];              /* 0x70003640: end of g_brom_auth_buf */
+extern kal_uint8 g_brom_auth_buf_end[];        /* 0x70003640: alias for brom_rcLenCheck */
 extern kal_uint8 g_brom_e5_buf_end[];          /* 0x70003A60 */
 #define BROM_CMD88_MAGIC           (0xFFF0BD9C)   /* c4 08 11 a9 */
 

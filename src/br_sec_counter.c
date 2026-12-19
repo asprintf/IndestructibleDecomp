@@ -46,31 +46,22 @@
 #define BROM_CTR_WAIT_MS         (10000)
 
 /**********************************************************
-Description : Counter block: 32-bit id (two half-word registers) and a
-              16-bit value.
+Description : Counter block: 32-bit id (two half-word registers).
 Input       : None
-Output      : the id / the value
-Assumptions : was sub_FFF05894 (0xFFF05894), was sub_FFF058D8
-              (0xFFF058D8).  [guess] anti-rollback counter.
+Output      : the id
+Assumptions : was sub_FFF05894 (0xFFF05894).  [guess] anti-rollback counter.
 ***********************************************************/
 kal_uint32 brom_counterId(void)
 {
    return (DRV_Reg16(BROM_CTR_ID_HI) << 16) | DRV_Reg16(BROM_CTR_ID_LO);
 }
-
-kal_uint32 brom_counterGet(void)
-{
-   return DRV_Reg16(BROM_CTR_VALUE);
-}
 /**********************************************************
-Description : Write the id / the value, start the block (brom_a0710Start
-              with 2 / 1) and read it back.
-Input       : id / value
-Output      : 0, or BROM_CTR_ERR_ID_START / _ID_READ / _VAL_START /
-              _VAL_READ
-Assumptions : was sub_FFF058A0 (0xFFF058A0), was sub_FFF058DE
-              (0xFFF058DE).  The start result goes to the status detail
-              word when that is still 0.
+Description : Write the id, start the block (brom_a0710Start with 2) and
+              read it back.
+Input       : id
+Output      : 0, or BROM_CTR_ERR_ID_START / _ID_READ
+Assumptions : was sub_FFF058A0 (0xFFF058A0).  The start result goes to the
+              status detail word when that is still 0.
 ***********************************************************/
 kal_uint32 brom_counterSetId(kal_uint32 id)
 {
@@ -97,6 +88,19 @@ kal_uint32 brom_counterSetId(kal_uint32 id)
    }
 
    return r;
+}
+/**********************************************************
+Description : Read the 16-bit counter value, or write the value, start the
+              block (brom_a0710Start with 1) and read it back.
+Input       : None / value
+Output      : the value / 0, or BROM_CTR_ERR_VAL_START / _VAL_READ
+Assumptions : was sub_FFF058D8 (0xFFF058D8), was sub_FFF058DE (0xFFF058DE).
+              The start result goes to the status detail word when that is
+              still 0.
+***********************************************************/
+kal_uint32 brom_counterGet(void)
+{
+   return DRV_Reg16(BROM_CTR_VALUE);
 }
 
 kal_uint32 brom_counterSet(kal_uint32 value)

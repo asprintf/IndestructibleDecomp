@@ -93,6 +93,8 @@ brom_reset:
         blx     brom_main                   @ 0xFFF08148, Thumb; does not return in practice
                                             @ (it ends in loops/jumps); the code below is
                                             @ only reached if it ever does
+        .globl  brom_reset_tail
+brom_reset_tail:
         mov     lr, r0
         mov     r4, r1
         mov     r5, r2

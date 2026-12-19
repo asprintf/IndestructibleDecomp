@@ -40,15 +40,6 @@
 #include "br_bootdev.h"
 
 /**********************************************************
-Description : Empty.
-Input       : None
-Output      : None
-Assumptions : was nullsub_16 (0xFFF0AA20).  Called by the boot prelude.
-***********************************************************/
-void brom_nullsub_AA20(void)
-{
-}
-/**********************************************************
 Description : Store the active boot device context in the hand-over block
               (+0x8D4, 0x70002914).
 Input       : ctx

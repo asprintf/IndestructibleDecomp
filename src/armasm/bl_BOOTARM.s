@@ -32,6 +32,7 @@
 
         EXPORT  brom_vectors
         EXPORT  brom_reset
+        EXPORT  brom_reset_tail
         EXPORT  brom_boot_end
 
 brom_vectors
@@ -97,6 +98,7 @@ brom_reset
         BL      bl_regionInit
         BL      brom_nullsub_64CC
         BLX     brom_main                   ; Thumb; does not return in practice
+brom_reset_tail
         MOV     lr, r0
         MOV     r4, r1
         MOV     r5, r2

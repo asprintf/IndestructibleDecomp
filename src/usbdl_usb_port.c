@@ -183,6 +183,12 @@ void usbdl_usbStop(void)
    usbdl_hookDown();
    g_usbdl_port.configured = 0;
 }
+
+/* Unreferenced in ROM (0xFFF047B6..0xFFF047B9).  [dump] */
+kal_uint32 usbdl_ret0(void)
+{
+   return 0;
+}
 /**********************************************************
 Description : Serve USB events once.
 Input       : None

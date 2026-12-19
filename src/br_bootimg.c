@@ -170,6 +170,14 @@ kal_uint32 brom_imgScrub(void)
 
    return BROM_IMG_SCRUB_DONE;
 }
+
+/* Unreferenced in ROM (0xFFF0A71A..0xFFF0A727).  [dump] */
+void brom_bdevSetKeepCb(kal_uint8 cb_type, brom_bdev_cb_t hdr_cb, brom_bdev_cb_t load_cb)
+{
+   g_brom_bdev_state.keep.cb_type = cb_type;
+   g_brom_bdev_state.keep.hdr_cb  = hdr_cb;
+   g_brom_bdev_state.keep.load_cb = load_cb;
+}
 /**********************************************************
 Description : Clear the hand-over block and set up the eight records:
               record i points to layout entry i, status 0xFF.

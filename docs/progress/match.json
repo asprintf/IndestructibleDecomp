@@ -759,8 +759,8 @@
   },
   "FFF03144": {
    "name": "sfnor_pinSave",
-   "status": "differs",
-   "score": 0.625
+   "status": "match",
+   "score": 1.0
   },
   "FFF03196": {
    "name": "sfnor_pinRestore",

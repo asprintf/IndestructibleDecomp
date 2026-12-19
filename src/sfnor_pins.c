@@ -54,6 +54,11 @@
 
 #define SFNOR_MODE_B_SET         (0x1)
 
+/* Plain (non-volatile) GPIO reads: the ROM's code schedules and hoists these loads,
+   which ADS does only for non-volatile accesses.  [dump] */
+#define GPIO_Read16(addr)        (*(kal_uint16 *)(addr))
+#define GPIO_Read32(addr)        (*(kal_uint32 *)(addr))
+
 sfnor_pins_t     g_sfnor_pins;
 sfnor_pin_mode_t g_sfnor_pin_mode;
 
@@ -87,24 +92,19 @@ Assumptions : was sub_FFF03144 (0xFFF03144).  Both branches of the bit 11
 ***********************************************************/
 void sfnor_pinSave(void)
 {
-   kal_uint16 dout;
-   kal_uint16 v;
-
-   dout = DRV_Reg16(GPIO_DOUT1);
-   g_sfnor_pins.dout = dout;
-   v = DRV_Reg16(GPIO_DOUT1_CLR) | SFNOR_PIN_CS;
-   if (0 != (dout & SFNOR_PIN_CS))
+   g_sfnor_pins.dout = GPIO_Read16(GPIO_DOUT1);
+   if (0 != (g_sfnor_pins.dout & SFNOR_PIN_CS))
    {
-      DRV_WriteReg16(GPIO_DOUT1_CLR, v);
+      DRV_WriteReg16(GPIO_DOUT1_CLR, GPIO_Read16(GPIO_DOUT1_CLR) | SFNOR_PIN_CS);
    }
    else
    {
-      DRV_WriteReg16(GPIO_DOUT1_CLR, v);
+      DRV_WriteReg16(GPIO_DOUT1_CLR, GPIO_Read16(GPIO_DOUT1_CLR) | SFNOR_PIN_CS);
    }
-   g_sfnor_pins.dir = DRV_Reg16(GPIO_DIR1);
+   g_sfnor_pins.dir = GPIO_Read16(GPIO_DIR1);
    DRV_WriteReg16(GPIO_DIR1, g_sfnor_pins.dir | 1);
-   g_sfnor_pin_mode.mode0 = DRV_Reg32(GPIO_MODE_A);
-   g_sfnor_pin_mode.mode1 = DRV_Reg32(GPIO_MODE_B);
+   g_sfnor_pin_mode.mode0 = GPIO_Read32(GPIO_MODE_A);
+   g_sfnor_pin_mode.mode1 = GPIO_Read32(GPIO_MODE_B);
    DRV_WriteReg32(GPIO_MODE_A, (g_sfnor_pin_mode.mode0 & SFNOR_MODE_A_KEEP) + SFNOR_MODE_A_SET);
    DRV_WriteReg32(GPIO_MODE_B, (g_sfnor_pin_mode.mode1 & SFNOR_MODE_B_KEEP) + SFNOR_MODE_B_SET);
 }
@@ -122,10 +122,10 @@ void sfnor_pinRestore(void)
    DRV_WriteReg16(GPIO_DIR1, g_sfnor_pins.dir);
    if (0 != (g_sfnor_pins.dout & SFNOR_PIN_CS))
    {
-      DRV_WriteReg16(GPIO_DOUT1_SET, DRV_Reg16(GPIO_DOUT1_SET) | SFNOR_PIN_CS);
+      DRV_WriteReg16(GPIO_DOUT1_SET, GPIO_Read16(GPIO_DOUT1_SET) | SFNOR_PIN_CS);
    }
    else
    {
-      DRV_WriteReg16(GPIO_DOUT1_CLR, DRV_Reg16(GPIO_DOUT1_CLR) | SFNOR_PIN_CS);
+      DRV_WriteReg16(GPIO_DOUT1_CLR, GPIO_Read16(GPIO_DOUT1_CLR) | SFNOR_PIN_CS);
    }
 }

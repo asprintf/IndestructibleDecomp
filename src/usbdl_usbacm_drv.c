@@ -25,10 +25,10 @@
  * Global variables
  *****************************************************************************/
 
-/* This object's data, 0x700041C4 .. 0x70004213 in SRAM . */
-usbacm_flags_t g_usbacm_flags;                   /* 0x700041C4 */
-usbacm_uart_t  g_usbacm_uart;                    /* 0x700041CC */
-usbacm_state_t g_UsbAcm;                         /* 0x700041D8 */
+/* This object's data. */
+usbacm_flags_t g_usbacm_flags;
+usbacm_uart_t  g_usbacm_uart;
+usbacm_state_t g_UsbAcm;
 
 /*****************************************************************************
  * Code
@@ -381,7 +381,7 @@ Description : Create the second bulk interface (vendor class).
 Input       : name
 Output      : None
 Assumptions : The reset callbacks go to
-              g_UsbAcm.data_in / data_out (ROM behaviour).
+              g_UsbAcm.data_in / data_out.
 ***********************************************************/
 void usbacm_vcomInit(const kal_char *name)
 {
@@ -475,7 +475,7 @@ void usbacm_clearPtrs(void)
    g_UsbAcm.data_ifnum = 0;
 }
 /**********************************************************
-Description : Same as usbacm_clearPtrs (second copy in the ROM).
+Description : Same as usbacm_clearPtrs (second copy).
 Input       : None
 Output      : None
 ***********************************************************/

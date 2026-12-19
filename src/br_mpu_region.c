@@ -11,7 +11,7 @@
  * Description:
  * ------------
  *   Programming and clearing of the protected regions from the region tables
- *   (0x70003F60 / 0x70003FC0), and the protection check of an address.
+ *   (g_brom_mpu_table_a / g_brom_mpu_table_b), and the protection check of an address.
  *
  *============================================================================
  ****************************************************************************/

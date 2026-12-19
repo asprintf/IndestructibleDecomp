@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   SPI-NAND controller driver (0xA0240000): commands, page reads, geometry
+ *   SPI-NAND controller driver (SNANDC_BASE): commands, page reads, geometry
  *   and bad-block checks.
  *
  *============================================================================
@@ -222,7 +222,7 @@ kal_uint32 snand_readSectors(kal_uint32 page, kal_uint32 col, kal_uint32 nsect, 
    volatile kal_uint8 *src;
    kal_uint8   *dst;
 
-   (void)spare;      /* FAKE MATCH: the ROM reads spare (a volatile parameter) once here and drops it */
+   (void)spare;      /* FAKE MATCH */
    status = snand_mapPage(page, &phys);
    if (status >= SNAND_OK_LIMIT)
    {
@@ -540,7 +540,7 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
          goto out;
       }
       p    += sects << 9;
-      if (status && status)   /* FAKE MATCH: more uses of status give it r5, as in the ROM */
+      if (status && status)   /* FAKE MATCH */
       {
       }
       col   = (sects << 9) + dev->spare_size * sects;
@@ -602,7 +602,7 @@ void snand_readId(kal_uint8 *id)
 }
 /**********************************************************
 Description : Reset.  Bit 0: controller (wait for its FIFO, reset, clear
-              bit 28 of 0xA0240538); bit 1: flash (RESET command, 30 us,
+              bit 28 of SNANDC_MISC); bit 1: flash (RESET command, 30 us,
               then poll the status byte for up to 10 ms).
 Input       : what
 Output      : None

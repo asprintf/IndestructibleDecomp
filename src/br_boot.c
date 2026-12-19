@@ -101,7 +101,7 @@ Description : Count the retry and reset through the watchdog; without an
               active retry just stop.
 Input       : None
 Output      : does not return
-Assumptions : The original reads the
+Assumptions : It reads the
               counter back (brom_retryCount) and ignores the value.
 ***********************************************************/
 void brom_retryReset(void)
@@ -366,7 +366,7 @@ void brom_bootPreludeHook(void)
 }
 /**********************************************************
 Description : Prelude of the boot: read the boot configuration (halt when
-              it is 7, or invalid without bit 10 of 0xA01C0130), set up
+              it is 7, or invalid without bit 10 of BROM_SECCFG_B), set up
               SRAM and switch the memory protection on.
 Input       : None
 Output      : None
@@ -482,8 +482,8 @@ hang:
 Description : Fill the hand-over block for the next stage.
 Input       : addr_ptr, size_ptr -- receive address and size of the block
 Output      : None
-Assumptions : Source words at 0x70004218..
-              0x700043B4 and 0x70004548 are not identified yet.
+Assumptions : Source words from g_brom_cert_img on; g_brom_rc_len and
+              g_brom_me_id are not identified yet.
 ***********************************************************/
 void brom_prepareHandoff(kal_uint32 *addr_ptr, kal_uint32 *size_ptr)
 {

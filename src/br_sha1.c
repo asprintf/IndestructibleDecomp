@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   SHA-1 behind the hash descriptor at 0xFFF0BC34 ({1, 20, start, nop,
+ *   SHA-1 behind the hash descriptor ({1, 20, start, nop,
  *   run}).  The state keeps a SHA-0 switch (sha1 = 0 drops the one-bit
  *   rotate of the message schedule); init always selects SHA-1.  The
  *   message schedule lives in a shared SRAM scratch of 80 words.

@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   RSA engine behind the descriptor at 0xFFF0BC1C ({0x100, start, nop,
+ *   RSA engine behind the descriptor ({0x100, start, nop,
  *   unsupported, run}): 16-bit-limb big numbers, long division, Montgomery
  *   multiplication and modular exponentiation (src/br_rsa.c).
  *
@@ -101,17 +101,17 @@ typedef struct
 
 /* Engine work area, 0xE34 bytes (+0x2C of the context gives the 0xE60 of
  * BROM_SEC_WORK_SIZE).  It is made of one block per routine, each starting
- * with its own nesting or busy counter (the ROM addresses them through a
- * pointer to the block). */
+ * with its own nesting or busy counter (reached through a pointer to
+ * the block). */
 typedef struct brom_rsa_eng_s
 {
-   kal_int32      div_max;       /* 0x000 most quotient-digit trials seen */
-   kal_int32      div_iter;      /* 0x004 trials of the last digit */
-   brom_rsa_mul_t mul;           /* 0x008 */
-   brom_rsa_exp_t exp;           /* 0x210 */
-   brom_rsa_red_t red;           /* 0x314 */
-   brom_rsa_qd_t  qd;            /* 0x62C */
-   brom_rsa_mx_t  mx;            /* 0x834 */
+   kal_int32      div_max;       /* most quotient-digit trials seen */
+   kal_int32      div_iter;      /* trials of the last digit */
+   brom_rsa_mul_t mul;
+   brom_rsa_exp_t exp;
+   brom_rsa_red_t red;
+   brom_rsa_qd_t  qd;
+   brom_rsa_mx_t  mx;
 } brom_rsa_eng_t;
 
 /* Key as the caller lays it out. */
@@ -150,6 +150,7 @@ typedef struct
    brom_rsa_eng_t eng;           /* 0x2C */
 } brom_rsa_ctx_t;
 
+extern const kal_uint16 g_brom_rsa_one;
 extern kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_arg_t *arg);
 extern kal_uint32 brom_rsaNop(void);
 extern kal_uint32 brom_rsaUnsupported(void);

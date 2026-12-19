@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   The counter block at 0xA0710200: ID, get/set, init and check.
+ *   The counter block at BROM_CTR_CTL: ID, get/set, init and check.
  *
  *============================================================================
  ****************************************************************************/
@@ -192,8 +192,7 @@ kal_uint32 brom_counterInit(kal_uint32 *value)
          if (BROM_SF_OK(r))
          {
             r = brom_counterSet(0xFFFF);
-            /* FAKE MATCH: this check jumps to the code that follows anyway.
-               It gives the ROM's dead `mov r0, r4` after the call. */
+            /* FAKE MATCH */
             if (!BROM_SF_OK(r))
             {
                goto lock;
@@ -270,9 +269,7 @@ kal_uint32 brom_counterCheck(const kal_uint8 *sec)
             else
             {
                r = brom_counterSet((kal_uint16)v);
-               /* FAKE MATCH: this check jumps to the next statement.  It
-                  gives the ROM's dead `mov r0, r4` after the call (a check
-                  compiled out in the original?) */
+               /* FAKE MATCH */
                if (!BROM_SF_OK(r))
                {
                   goto lock;

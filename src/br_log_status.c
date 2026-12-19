@@ -22,10 +22,9 @@
  * Global variables
  *****************************************************************************/
 
-/* This object's data, at 0x7000453C in SRAM .
- * addresses */
-kal_uint32 g_brom_status;                      /* 0x7000453C */
-kal_uint32 g_brom_bdev_detail;                 /* 0x70004540 */
+/* This object's data. */
+kal_uint32 g_brom_status;
+kal_uint32 g_brom_bdev_detail;
 
 /*****************************************************************************
  * Code

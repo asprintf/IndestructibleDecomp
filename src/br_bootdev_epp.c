@@ -10,8 +10,7 @@
  *
  * Description:
  * ------------
- *   EPP_PARAM string check (split from br_bootdev.c at the ROM's literal
- *   pool boundary 0xFFF09C9C..0xFFF09CA7).
+ *   EPP_PARAM string check for the boot device code (br_bootdev.c).
  *
  *============================================================================
  ****************************************************************************/

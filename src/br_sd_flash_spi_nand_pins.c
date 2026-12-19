@@ -30,14 +30,14 @@
  * Global definitions
  *-----------------------------------------------------*/
 
-/* pad macro switch registers (CONFIG_base = 0xA0010000) */
+/* pad macro switch registers (CONFIG_base) */
 #define RW_CONFIG_HW_MISC2       (0xA0010230)    /* bit 0: 1 = SNOR (SFI), 0 = SPI-NAND */
 
-/* clock gating registers (CONFIG_base = 0xA0010000) */
+/* clock gating registers (CONFIG_base) */
 #define RW_CONFIG_PDN_COND2      (0xA0010308)
 #define RW_CONFIG_PDN_SETD2      (0xA0010318)
 
-/* GPIO pin-mux registers (GPIO_base = 0xA0020000) */
+/* GPIO pin-mux registers (GPIO_base) */
 #define SPI_NAND_GPIO_MODE8      (0xA0020C80)
 #define SPI_NAND_GPIO_MODE9      (0xA0020C90)
 

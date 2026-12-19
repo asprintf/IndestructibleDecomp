@@ -32,9 +32,9 @@
  * Global variables
  *****************************************************************************/
 
-/* This object's data, at 0x70005140 in SRAM . addresses */
-usbd_ring_t g_usbd_tx;                           /* 0x70005140 */
-usbd_ring_t g_usbd_rx;                           /* 0x70005184 */
+/* This object's data. */
+usbd_ring_t g_usbd_tx;
+usbd_ring_t g_usbd_rx;
 
 /*****************************************************************************
  * Forward declarations
@@ -88,8 +88,7 @@ Output      : None
 Assumptions : Mode 1 registers three
               interfaces (communication, data, vendor bulk), mode 0 two
               (data first).  The fourth argument of usbd_addInterface
-              is not stored by it.  The names are string literals: the ROM
-              places them after the function and loads them with adr.
+              is not stored by it.  The names are string literals.
 ***********************************************************/
 void usbdl_registerAcm(kal_uint32 attach)
 {
@@ -299,8 +298,7 @@ kal_uint32 usbdl_rxPop(kal_uint8 *out)
    {
       i = g_usbdl_port.rx_index;
       g_usbdl_port.rx_index = i + 1;
-      /* FAKE MATCH: the copy j = i inside the index keeps the ROM's operand order of the
-         address add (adds r0, r0, r2); j is just i */
+      /* FAKE MATCH */
       *out = g_usbd_rx.buf[j = i];
       ret = 1;
       if (g_usbd_rx.count == j + 1)

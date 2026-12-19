@@ -27,8 +27,7 @@
 #define DRV_Reg8(addr)           (*(volatile kal_uint8 *)(addr))
 #define DRV_WriteReg8(addr,val)  (*(volatile kal_uint8 *)(addr) = (kal_uint8)(val))
 
-/* Read-modify-write through a local (the open-source MediaTek LK names); ADS
- * then keeps the address in r0 and the value in r1, as the ROM does. */
+/* Read-modify-write through a local (names as in the open-source MediaTek LK). */
 #define DRV_SetBits32(addr,bits)   do { kal_uint32 drv_v_ = DRV_Reg32(addr); drv_v_ |= (bits); DRV_WriteReg32((addr), drv_v_); } while (0)
 #define DRV_ClearBits32(addr,bits) do { kal_uint32 drv_v_ = DRV_Reg32(addr); drv_v_ &= ~(bits); DRV_WriteReg32((addr), drv_v_); } while (0)
 
@@ -54,7 +53,7 @@
 #define BROM_TIMER_CTRL          (BROM_TIMER_BASE + 0x28)   /* 0 stop, 1/3 run */
 #define BROM_TIMER_COUNT         (BROM_TIMER_BASE + 0x2C)
 
-/* Watchdog / Reset Generation Unit (RGU_base = 0xA0030000). */
+/* Watchdog / reset generation unit. */
 #define BROM_WDT_BASE            (0xA0030000)
 #define BROM_WDT_MODE            (BROM_WDT_BASE + 0x00)   /* bit 0: enable; writes carry the key */
 #define BROM_WDT_RESTART         (BROM_WDT_BASE + 0x08)
@@ -66,7 +65,7 @@
 #define RGU_RETN_FLAG            (BROM_WDT_BASE + 0x0800)   /* bit 1: USBDL type, bit 2: by flag enable */
 #define RGU_RETN_DAT0            (BROM_WDT_BASE + 0x0814)   /* USBDL timeout (seconds) */
 
-/* L1 cache controller (L1CACHE_BASE = 0xA0530000) and MPU (MPU_BASE = 0xA0540000).
+/* L1 cache controller (BROM_MPU_CTRL) and memory protection unit (MPU).
  * 16 regions (start/end in 4 KB units, bit 8 = enabled) are programmed into
  * MPU_PROT0..15 / MPU_PROT0_END..15_END, then enabled in CACHE_CON (+0x00)
  * and MPU_CHANNEL_EN (+0x2C).  +0x04 = CACHE_OP, +0x08..+0x24 = hit/cycle counters. */
@@ -77,10 +76,10 @@
 #define BROM_MPU_REGION_START(i) (0xA0540000 + 4 * (i))   /* MPU_PROT0..15 */
 #define BROM_MPU_REGION_END(i)   (0xA0540040 + 4 * (i))   /* MPU_PROT0_END..15_END */
 
-/* EFUSE_base = 0xA01C0000 and SEJ_base = 0xA0110000.
- * 0xA01C0120 bit 7: protection wrappers do nothing when set;
+/* eFuse configuration block (BROM_HWCFG_BASE) and security engine (BROM_SECCTL).
+ * BROM_HWCFG_120 bit 7: protection wrappers do nothing when set;
  *            bit 8: read by brom_hwCfgBit8.
- * 0xA0110000 (SEJ_base) bits 0-3: boot configuration field. */
+ * BROM_BOOTCFG bits 0-3: boot configuration field. */
 /* Clock registers used by the function-table entries (src/br_ftab.c). */
 #define CONFIG_CLK_CON           (0xA0010108)
 #define PLL_CLK_CON              (0xA0170140)

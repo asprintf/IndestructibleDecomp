@@ -32,9 +32,9 @@
  * Global variables
  *****************************************************************************/
 
-/* Global variables, placed at 0x700040E0 in SRAM */
-kal_uint32  g_usbdl_evt_seq;                   /* 0x700040E0 */
-kal_uint8  *g_usbdl_evt_log;                   /* 0x700040E4 */
+/* Global variables */
+kal_uint32  g_usbdl_evt_seq;
+kal_uint8  *g_usbdl_evt_log;
 
 /*****************************************************************************
  * Forward declarations
@@ -190,7 +190,7 @@ done:
 	return ok;
 }
 
-/* initialise download state from record 7, RGU RETN_DAT0 (0xA0030814) and bootcfg */
+/* initialise download state from record 7, RGU RETN_DAT0 (RGU_RETN_DAT0) and bootcfg */
 void usbdl_initState(void)
 {
 	usbdl_param_t *param;
@@ -259,7 +259,7 @@ kal_uint32 usbdl_cableIn(void)
 	return brom_a0700Bit5Set();
 }
 
-/* detection source for mode bit 1: RGU RETN_FLAG (0xA0030800) BY_FLAG_EN set, TYPE_MASK clear */
+/* detection source for mode bit 1: RGU RETN_FLAG (RGU_RETN_FLAG) BY_FLAG_EN set, TYPE_MASK clear */
 kal_uint32 usbdl_wdtFlag(void)
 {
 	kal_uint32 v = DRV_Reg32(RGU_RETN_FLAG);
@@ -317,8 +317,7 @@ kal_uint32 usbdl_detect(void)
 
 	if (0 != r)                                   /* the whole word is tested, not the stored byte */
 	{
-		/* FAKE MATCH: the ROM places the success path after the shared
-		   return and branches back to it */
+		/* FAKE MATCH */
 		goto linked;
 	}
 
@@ -390,7 +389,7 @@ kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 tim
 	return 0;
 }
 
-/* read 0xA0010224 bit 6, inverted when 0xA01C0020 bit 3 is set */
+/* read CONFIG_HW_MISC_224 bit 6, inverted when BROM_HWCFG_020 bit 3 is set */
 kal_uint32 usbdl_comModePin(void)
 {
 	kal_uint32 v = (DRV_Reg16(CONFIG_HW_MISC_224) >> 6) & 1;
@@ -426,7 +425,7 @@ kal_uint8 usbdl_getComMode(void)
 	return mode;
 }
 
-/* get USB VID/PID from parameter block (flag 0x40) or 0xA01C0038/30 */
+/* get USB VID/PID from parameter block (flag 0x40) or BROM_HWCFG_BASE + 0x38/0x30 */
 kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid)
 {
 	kal_uint32 a;
@@ -491,7 +490,7 @@ void usbdl_evtLog(kal_uint32 code, kal_uint32 arg)
 /* adopt and clear event log buffer when "USBD""LDBG" signature matches */
 void usbdl_evtLogInit(void)
 {
-	const kal_uint32 *sig = (const kal_uint32 *)USBDL_EVT_SIG_ADDR;
+	const kal_uint32 *sig = g_usbdl_evt_sig;
 	kal_uint8 *buf = (kal_uint8 *)sig[2];
 
 	if ((0 != buf) && (sig[0] == USBDL_EVT_SIG0) && (sig[1] == USBDL_EVT_SIG1))

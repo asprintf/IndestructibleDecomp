@@ -47,10 +47,10 @@ static __inline kal_uint32 brom_rangeCheckWrap(kal_uint32 addr,
  * Global variables
  *****************************************************************************/
 
-/* This object's data, at 0x700044FC in SRAM . addresses */
-const brom_range_group_t *g_brom_range_table;                  /* 0x700044FC */
-kal_uint32                g_brom_range_count;                  /* 0x70004500 */
-brom_range_t              g_brom_range_extra[BROM_RANGE_EXTRA_MAX]; /* 0x70004504 */
+/* This object's data. */
+const brom_range_group_t *g_brom_range_table;
+kal_uint32                g_brom_range_count;
+brom_range_t              g_brom_range_extra[BROM_RANGE_EXTRA_MAX];
 
 /*****************************************************************************
  * Macro and constant definitions
@@ -73,7 +73,7 @@ brom_range_t              g_brom_range_extra[BROM_RANGE_EXTRA_MAX]; /* 0x7000450
  * Code
  *****************************************************************************/
 
-/* FAKE MATCH: inline wrappers prevent base-literal CSE and let ADS interleave the two loads. */
+/* FAKE MATCH */
 static __inline const brom_range_group_t *brom_rangeGetTablePtr(const brom_range_group_t * const *p)
 {
    return *p;
@@ -204,7 +204,7 @@ void brom_sramInit(void)
    }
 
    __rt_memclr_w(g_brom_scratch, g_brom_scratch_end - g_brom_scratch);
-   brom_rangeGetRomTable(&g_brom_range_table, &g_brom_range_count);
+   brom_rangeGetFixedTable(&g_brom_range_table, &g_brom_range_count);
 }
 /**********************************************************
 Description : Check against the fixed groups, then the extra range.

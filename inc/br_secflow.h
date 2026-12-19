@@ -13,7 +13,7 @@
  *   Security check flows behind the download commands: certificate
  *   (SEND_CERT), authentication record (SEND_AUTH), challenge/response
  *   (0xE3), DA block signatures (SEND_DA), the image of command 0x88, the
- *   EPP image (SEND_EPP), the counter block at 0xA0710200 (0xE4), the
+ *   EPP image (SEND_EPP), the counter block at BROM_CTR_CTL (0xE4), the
  *   "RC" record (0xE5/0xE6), and the security set-up before the jump.
  *
  *============================================================================
@@ -23,7 +23,7 @@
 
 #include "br_sw_types.h"
 
-/* Sections used here. offsets */
+/* Sections used here. */
 #define BROM_SEC_TYPE_CERT       (4)        /* ME ID at +0x30, key at +0x44 */
 #define BROM_SEC_TYPE_AUTH       (5)        /* flags +0x28, blocks +0x2C, digests +0x34, keys +0x174/+0x380/+0x58C */
 #define BROM_SEC_TYPE_AGBD       (6)        /* ME ID at +0x10 */
@@ -68,7 +68,7 @@ typedef struct
 #define BROM_PATCH_ERR_MARKS     (0x8117)
 #define BROM_PATCH_ERR_SIZE      (0x8118)
 
-/* RC record and section-2 decryption checks. values, names */
+/* RC record and section-2 decryption checks. */
 #define BROM_RC_ERR_NOT_LOADED   (0x1024)
 #define BROM_RC_ERR_MISSING      (0x7055)
 #define BROM_DEC_ERR_SIGNED      (0x7000)
@@ -76,28 +76,28 @@ typedef struct
 #define BROM_DEC_ERR_DECRYPT     (0x7002)
 #define BROM_DEC_ERR_NOT_ALLOWED (0x7008)
 
-/* Security state in SRAM. addresses, names */
-extern kal_uint32 g_brom_cert_img;             /* 0x70004218 */
-extern kal_uint32 g_brom_cert_len;             /* 0x7000421C */
-extern kal_uint32 g_brom_auth_img;             /* 0x70004224 */
-extern kal_uint32 g_brom_auth_len;             /* 0x70004228 */
-extern kal_uint32 g_brom_chal_idx;             /* 0x7000422C */
-extern kal_uint8 BROM_CHAL_BUF[];                       /* 0x700042A0: 4 x 16 bytes */
-extern kal_uint8 g_brom_chal_key[];                 /* 0x700042E0: 32 bytes, loaded into the key registers */
+/* Security state in SRAM. */
+extern kal_uint32 g_brom_cert_img;
+extern kal_uint32 g_brom_cert_len;
+extern kal_uint32 g_brom_auth_img;
+extern kal_uint32 g_brom_auth_len;
+extern kal_uint32 g_brom_chal_idx;
+extern kal_uint8 BROM_CHAL_BUF[];                       /* 4 x 16 bytes */
+extern kal_uint8 g_brom_chal_key[];                 /* 32 bytes, loaded into the key registers */
 #define BROM_CHAL_KEY            ((kal_uint32)g_brom_chal_key)
-extern kal_uint8 g_brom_chal_efg[3][16];            /* 0x70004300: three 16-byte blocks */
+extern kal_uint8 g_brom_chal_efg[3][16];            /* three 16-byte blocks */
 #define BROM_CHAL_E              ((kal_uint32)g_brom_chal_efg[0])
 #define BROM_CHAL_F              ((kal_uint32)g_brom_chal_efg[1])
 #define BROM_CHAL_G              ((kal_uint32)g_brom_chal_efg[2])
-extern kal_uint32 g_brom_rnd_pool[];           /* 0x70004330: 32 words */
-extern kal_uint32 g_brom_rc_img;               /* 0x700043B0 */
-extern kal_uint32 g_brom_rc_len;               /* 0x700043B4 */
+extern kal_uint32 g_brom_rnd_pool[];           /* 32 words */
+extern kal_uint32 g_brom_rc_img;
+extern kal_uint32 g_brom_rc_len;
 /* The five words one by one: br_bootdev.c loads each address separately. */
-extern kal_uint32 g_brom_cert_ok0;             /* 0x700051C8: magic BROM_CERT_OK0 */
-extern kal_uint32 g_brom_cert_ok1;             /* 0x700051CC: magic BROM_CERT_OK1 */
-extern kal_uint32 g_brom_agbd_ok0;             /* 0x700051D0: magic BROM_AGBD_OK0 */
-extern kal_uint32 g_brom_agbd_ok1;             /* 0x700051D4: magic BROM_AGBD_OK1 */
-extern kal_uint32 g_brom_agbd_img;             /* 0x700051D8: image for brom_agbdRun */
+extern kal_uint32 g_brom_cert_ok0;             /* magic BROM_CERT_OK0 */
+extern kal_uint32 g_brom_cert_ok1;             /* magic BROM_CERT_OK1 */
+extern kal_uint32 g_brom_agbd_ok0;             /* magic BROM_AGBD_OK0 */
+extern kal_uint32 g_brom_agbd_ok1;             /* magic BROM_AGBD_OK1 */
+extern kal_uint32 g_brom_agbd_img;             /* image for brom_agbdRun */
 
 /* The same five words as one object: br_secflow.c reaches the AGBD words from the
    certificate words' address. */
@@ -107,14 +107,15 @@ typedef struct
    kal_uint32 agbd[3];                          /* g_brom_agbd_ok0, g_brom_agbd_ok1, g_brom_agbd_img */
 } brom_sec_ok_t;
 
-extern brom_sec_ok_t g_brom_sec_ok;            /* 0x700051C8 */
+extern brom_sec_ok_t g_brom_sec_ok;
 #define BROM_CERT_OK0            (0x3B6C243C)
 #define BROM_CERT_OK1            (0x0F843E0A)
 #define BROM_AGBD_OK0            (0x51E85825)
 #define BROM_AGBD_OK1            (0x97588CC0)
 
-/* Buffer for public-key results, a ROM word (0x700060B8). */
-extern kal_uint8 *const BROM_SEC_OUTBUF;
+/* Buffer for public-key results (constant pointer). */
+extern kal_uint8 *const BROM_SEC_OUTBUF;          /* points to g_brom_sec_buf */
+extern kal_uint8 g_brom_sec_buf[];
 #define BROM_SEC_OUTBUF_LEN      (256)
 /* Passed to the EPP code as its fourth argument. address, contents [unknown] */
 extern const kal_uint32 BROM_EPP_ARG_TABLE[];
@@ -143,7 +144,7 @@ typedef struct
    kal_uint32 flags;          /* 0x2C bit 0: key table A; bits 1..5: compared with brom_scField9 */
 } brom_rc_sec_t;
 
-/* RC record ("RC_INIT"), 0x6C bytes at 0x700051DC. */
+/* RC record ("RC_INIT"), 0x6C bytes. */
 typedef struct
 {
    kal_uint32       magic[2];         /* 0x00 "RC_INIT" */
@@ -156,8 +157,7 @@ typedef struct
    const kal_uint8 *list;             /* 0x68 32-byte digests */
 } brom_rc_t;
 
-#define BROM_RC_ADDR             (0x700051DC)
-extern brom_rc_t g_brom_rc;                             /* BROM_RC_ADDR */
+extern brom_rc_t g_brom_rc;
 #define BROM_RC_MAGIC0           (0x495F4352)   /* "RC_I" */
 #define BROM_RC_MAGIC1           (0x0054494E)   /* "NIT" */
 #define BROM_RC_LOADED           (1)

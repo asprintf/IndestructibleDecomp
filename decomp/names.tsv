@@ -462,7 +462,7 @@ FFF081D4	brom_rangeCheckGroups	unsigned int __fastcall brom_rangeCheckGroups(uns
 FFF08208	brom_sramInit	void brom_sramInit(void)	dump: RESV area, scratch, range table
 FFF08234	brom_rangeCheckAll	unsigned int __fastcall brom_rangeCheckAll(unsigned int addr, unsigned int len, unsigned int mask)	dump: ROM table 0xFFF0BC60 then extra group
 FFF08274	brom_rangeAddExtra	void __fastcall brom_rangeAddExtra(unsigned int start, unsigned int len)	dump: one extra range at 0x70004504
-FFF082B0	brom_rangeGetRomTable	void __fastcall brom_rangeGetRomTable(void **tab, unsigned int *n)	dump: 0xFFF0BC60, 7
+FFF082B0	brom_rangeGetFixedTable	void __fastcall brom_rangeGetFixedTable(void **tab, unsigned int *n)	dump: 0xFFF0BC60, 7
 FFF082C0	brom_jumpViaTable	void __fastcall brom_jumpViaTable(unsigned int entry, unsigned int arg)	dump: calls entry 1 of the table at 0x70004060
 FFF082CC	brom_retryCount	unsigned char brom_retryCount(void)	dump: byte 0x700061B9
 FFF082D2	brom_retryArmed	int brom_retryArmed(void)	dump: BOOT RETY signature at 0x700061BC

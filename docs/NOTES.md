@@ -142,8 +142,9 @@ handshake and the byte layer the transport uses (`src/usbdl_usb.c`).
   bit 0 boot configuration 3, bit 1 `0xA0030800` bit 2 set and bit 1 clear, bit 2 `0xA0700A00` bit 5.
   Each picks a time-out (default 40000 ms; `0xA0030814` low byte in seconds for source 1, 0xFF = forever).
 - Enumeration is polled: `usbhw_isr` is called from every wait loop, nothing runs from an interrupt.
-- ROM data tables are referenced by ROM address in the C (`USBDL_START_CMD` 0xFFF0B478, `USBDL_INFO_FNS`
-  0xFFF0B47C, `USBDL_DEV_INFO` 0xFFF0B484), like the range table; the tests map reconstructed code and
+- ROM data tables are named symbols placed by decomp/data_syms.tsv (`USBDL_START_CMD` 0xFFF0B478,
+  `g_usbdl_dev_info` 0xFFF0B484, with the two getters just before it), like the range table
+  (`g_brom_range_groups`); the C holds no fixed RAM/ROM addresses. The tests map reconstructed code and
   string pointers stored in SRAM back to ROM addresses before comparing.
 - COM mode 1 registers three interfaces (communication, data, vendor bulk "VIRTUALCOM"), mode 0 two.
   The device descriptor ids come from `usbdl_getDeviceIds` when configured, else from the ROM device data.

@@ -167,10 +167,9 @@ kal_uint32 brom_recvWord32(void)
 Description : Send a 32-bit value, most significant byte first, using
               the currently selected transport; optionally flush.
 Input       : value -- word to send, flush -- nonzero to call flush()
-Output      : None (r0 is left over from the flush test or call; no
-              caller reads it)
+Output      : None
 Assumptions : The write pointer is read
-              once before the loop, as the original does (so a flush that
+              once before the loop (so a flush that
               changes the pointers cannot affect the bytes already queued).
 ***********************************************************/
 void brom_sendWord32(kal_uint32 value, kal_int32 flush)

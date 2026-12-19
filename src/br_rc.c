@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   RC record (0x700051DC): validity, lock, key, sections and load.
+ *   RC record: validity, lock, key, sections and load.
  *
  *============================================================================
  ****************************************************************************/
@@ -48,16 +48,16 @@
  * Global variables
  *****************************************************************************/
 
-/* The loaded RC image, one .bss area at 0x700043B0 (brom_prepareHandoff hands it over). */
-kal_uint32 g_brom_rc_img;                    /* 0x700043B0 */
-kal_uint32 g_brom_rc_len;                    /* 0x700043B4 */
+/* The loaded RC image, one .bss area (brom_prepareHandoff hands it over). */
+kal_uint32 g_brom_rc_img;
+kal_uint32 g_brom_rc_len;
 
 /*****************************************************************************
  * Code
  *****************************************************************************/
 
 /**********************************************************
-Description : Address of the RC receive buffer (0x70003640).
+Description : Address of the RC receive buffer.
 Input       : None
 Output      : the buffer
 ***********************************************************/
@@ -70,8 +70,7 @@ Description : RC record state: loaded and valid (brom_rcLocked: and
               locked).
 Input       : None
 Output      : 1 or 0
-Assumptions : Returns 0 or >= 0xFF.
-              (0xFFF05E1C).
+Assumptions : Returns 0 or >= 0xFF..
 ***********************************************************/
 kal_uint32 brom_rcValid(void)
 {

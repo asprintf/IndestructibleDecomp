@@ -10,12 +10,12 @@
  *
  * Description:
  * ------------
- *   The C library routines of the ROM, written from their behaviour for the
- *   gcc build.  The ROM itself contains the ARM ADS 1.2 C library (mostly
- *   hand-written ARM assembly); tools/match_lib.py checks those bytes against
- *   an ADS 1.2 installation, so nothing of that library is copied here.
+ *   The C library routines of the boot code, written from their behaviour
+ *   for the gcc build.  The ARM build links the ARM C library itself
+ *   (tools/match_lib.py checks it), so nothing of that library is copied
+ *   here.
  *
- *   Behaviour kept from the ROM:
+ *   Behaviour of the library routines:
  *   - the memory routines return the END of the destination (dst + n), not
  *     dst; the _w variants expect word-aligned pointers (the compiler only
  *     uses them for word-aligned objects);
@@ -44,7 +44,7 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-#define BROM_RAND        ((brom_rand_state_t *)BROM_RAND_STATE_ADDR)
+#define BROM_RAND        (&g_brom_rand_state)
 #define BROM_RAND_MUL    (69069u)
 #define BROM_RAND_ADD    (0x66D619E1u)
 
@@ -65,7 +65,7 @@ static void brom_ttyPuts(const kal_char *s);
 Description : Compare n bytes.
 Input       : a, b, n
 Output      : difference of the first differing bytes (unsigned), or 0
-Assumptions : The ROM compares words first
+Assumptions : The library compares words first
               when both pointers are aligned; the result is the same.
 ***********************************************************/
 kal_int32 memcmp(const void *a, const void *b, kal_uint32 n)
@@ -113,7 +113,7 @@ void srand(kal_uint32 seed)
 Description : Start-up seeding (seed 1).
 Input       : None
 Output      : None
-Assumptions : Not called in the ROM; it
+Assumptions : Not called; it
               comes with the library object.
 ***********************************************************/
 void _rand_init(void)
@@ -127,8 +127,8 @@ Description : Next random number: x[k] += x[j], then both indices move down
 Input       : None
 Output      : 0 .. 0x7FFFFFFF
 Assumptions : The indices are used as they
-              are (no range check), and k is read again after the stores,
-              as in the ROM.
+              are (no range check), and k is read again after the
+              stores.
 ***********************************************************/
 kal_int32 rand(void)
 {
@@ -167,8 +167,8 @@ kal_int32 rand(void)
 Description : Fill n bytes with a word pattern, any alignment.
 Input       : dst, n, fill (the byte replicated four times)
 Output      : dst + n
-Assumptions : _memset (0xFFF0AD9C), entry of __rt_memset; inside the
-              function 0xFFF0AD98.  Aligns dst with byte stores, then
+Assumptions : _memset, entry of __rt_memset; inside the
+              function __rt_memclr.  Aligns dst with byte stores, then
               continues in _memset_w.
 ***********************************************************/
 void *_memset(void *dst, kal_uint32 n, kal_uint32 fill)
@@ -225,8 +225,8 @@ Description : Fill n bytes from a word-aligned dst: words, then the last
               one to three bytes.
 Input       : dst (word aligned), n, fill
 Output      : dst + n
-Assumptions : _memset_w (0xFFF0ADE4), inside the function 0xFFF0ADE0.  The
-              ROM stores 32, 16, 8 and 4 bytes at a time; same stores in
+Assumptions : _memset_w, inside the function __rt_memclr_w.  The
+              library stores 32, 16, 8 and 4 bytes at a time; same stores in
               the same order.
 ***********************************************************/
 void *_memset_w(void *dst, kal_uint32 n, kal_uint32 fill)
@@ -354,7 +354,7 @@ void *__rt_memcpy(void *dst, const void *src, kal_uint32 n)
 Description : Copy n bytes between word-aligned buffers.
 Input       : dst, src (both word aligned), n
 Output      : dst + n
-Assumptions : really __rt_memcpy_w.  The ROM moves
+Assumptions : __rt_memcpy_w.  The library moves
               32, 16, 8 and 4 bytes at a time, then the last bytes.
 ***********************************************************/
 void *__rt_memcpy_w(void *dst, const void *src, kal_uint32 n)
@@ -437,8 +437,8 @@ brom_divres_t __rt_udiv(kal_uint32 divisor, kal_uint32 dividend)
 Description : Compare two strings.
 Input       : a, b
 Output      : < 0, 0, > 0 (see the file header for the word-loop values)
-Assumptions : really strcmp.  When both
-              are word aligned the ROM compares words and finds a zero byte
+Assumptions : strcmp.  When both are word
+              aligned the library compares words and finds a zero byte
               with (w - 0x01010101) & ~w & 0x80808080.
 ***********************************************************/
 kal_int32 strcmp(const kal_char *a, const kal_char *b)
@@ -509,10 +509,8 @@ Description : 64-bit helpers of the compiler: products and a left shift.
               The products keep the low 64 bits.
 Input       : _ll_mul: a, b; _ll_mullu: a (64 bit), b (32 bit);
               _ll_muluu: a, b (32 bit); _ll_shift_l: a, n
-Output      : the 64-bit result (r0 low, r1 high)
-Assumptions : was
-              _ll_muluu (0xFFF0AC58), The
-              ROM's _ll_mullu / _ll_muluu just widen their arguments and
+Output      : the 64-bit result
+Assumptions : _ll_mullu / _ll_muluu just widen their arguments and
               branch to _ll_mul.  _ll_shift_l shifts with ARM register
               shifts: only the low byte of a count is used and 32 or more
               gives 0; a count whose n - 32 is negative as a signed word
@@ -576,7 +574,7 @@ void _ttywrch(kal_int32 ch)
 /**********************************************************
 Description : Semihosting: report the end of the program (SYS_EXIT with
               ADP_Stopped_ApplicationExit, ARM SVC 0x123456).
-Input       : code -- ignored, the ROM always reports 0x20026
+Input       : code -- ignored, 0x20026 is always reported
 Output      : None (_sys_exit returns only when the debugger resumes)
 Assumptions : No debugger is attached on the
               phone: the SVC goes to the exception vector.
@@ -613,8 +611,8 @@ Input       : sig -- 1..13 (else "Unknown signal"); type -- detail:
               text becomes ": Heap memory corrupted"
 Output      : 1
 Assumptions : The texts are the
-              library's, read from the ROM (table of 23-byte entries at
-              0xFFF0BE5C, details at 0xFFF0B318 ..).
+              library's (table of 23-byte entries
+              BROM_SIG_MSG, details from BROM_SIG_FPE_INVALID on).
 ***********************************************************/
 kal_int32 __default_signal_handler(kal_int32 sig, kal_uint32 type)
 {
@@ -673,7 +671,7 @@ kal_int32 __default_signal_handler(kal_int32 sig, kal_uint32 type)
 Description : Raise a signal: run its handler.
 Input       : sig, type
 Output      : the default handler's result (1)
-Assumptions : The ROM asks for the installed
+Assumptions : It asks for the installed
               handler through a call the linker resolved to the next
               instruction (no signal() in the image), so the "handler" is
               always the default marker and __default_signal_handler
@@ -714,8 +712,8 @@ Input       : a, b; fn; d
 Output      : fn's result
 Assumptions : The callee also sees its
               own address in r2, as with bx r2.  gcc makes this a real call
-              (blx r2) rather than the ROM's jump: a callee with stack
-              arguments would see them moved; the ROM never calls it (only
+              (blx r2) rather than a jump: a callee with stack
+              arguments would see them moved; nothing calls it (only
               a branch of __raise that cannot be taken).
 ***********************************************************/
 kal_uint64 __call_via_r2(kal_uint32 a, kal_uint32 b, brom_via_fn_t fn, kal_uint32 d)

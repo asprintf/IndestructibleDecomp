@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Lock, unlock and busy wait of the engine block at 0xA0710000.
+ *   Lock, unlock and busy wait of the engine block at BROM_A0710_BASE.
  *
  *============================================================================
  ****************************************************************************/
@@ -48,10 +48,10 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Wait until bit 6 of the half-word at 0xA0710000 clears.
+Description : Wait until bit 6 of the half-word at BROM_A0710_BASE clears.
 Input       : us -- time-out in microseconds
 Output      : 1 when clear, 0 on time-out
-Assumptions : Called from 0xFFF04E24
+Assumptions : Called from brom_a0710Start
               (outside the USB code); the block is unknown.
 ***********************************************************/
 kal_uint32 brom_waitA0710Idle(kal_uint32 us)
@@ -70,7 +70,7 @@ kal_uint32 brom_waitA0710Idle(kal_uint32 us)
    return 1;
 }
 /**********************************************************
-Description : Start an operation of the 0xA0710000 block and wait for
+Description : Start an operation of the BROM_A0710_BASE block and wait for
               it to finish.
 Input       : n -- the time-out is 30 * n + 90 microseconds
 Output      : 0, or 0x7039 on time-out
@@ -92,7 +92,7 @@ kal_uint32 brom_a0710Start(kal_uint32 n)
    return status;
 }
 /**********************************************************
-Description : Wait up to 840 us for the 0xA0710000 block.
+Description : Wait up to 840 us for the BROM_A0710_BASE block.
 Input       : None
 Output      : 0, or 0x7035 on time-out
 Assumptions : Called by brom_bootMain.

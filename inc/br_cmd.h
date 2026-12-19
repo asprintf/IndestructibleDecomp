@@ -46,13 +46,13 @@
 #define BROM_CMD_UNK_E6            (0xE6)
 #define BROM_CMD_GET_VERSION       (0xFF)   /* answered with BROM_VERSION, not echoed */
 
-#define BROM_VERSION               (5)      /*; the host tool requires >= 5 */
+#define BROM_VERSION               (5)      /* ; the host tool requires >= 5 */
 
 /* Status words sent back by the handlers.  Values; meanings
  * from where each one is returned.  Values below 0xFF are not errors. */
 #define BROM_ERR_WRITE16_ALIGN     (0x1D00)
 #define BROM_ERR_WRITE32_ALIGN     (0x1D01)
-#define BROM_ERR_WRITE_DENIED      (0x1D02)   /* outside the allowed ROM ranges     */
+#define BROM_ERR_WRITE_DENIED      (0x1D02)   /* outside the allowed ranges         */
 #define BROM_ERR_WRITE_BLOCKED     (0x1D03)   /* hits the run-time block list       */
 #define BROM_ERR_WRITE_CHECK       (0x1D04)   /* refused by brom_imgCheckRange      */
 #define BROM_ERR_WRITE_EMPTY       (0x1D05)
@@ -76,8 +76,8 @@
 #define BROM_BAUD_MIN              (110)
 #define BROM_BAUD_MAX              (921600)
 
-/* Command state in SRAM, cleared by brom_cmdInit. addresses, names */
-extern kal_uint8 g_brom_cmd_wrote;             /* 0x7000456C: set by every write command */
+/* Command state in SRAM, cleared by brom_cmdInit. */
+extern kal_uint8 g_brom_cmd_wrote;             /* set by every write command */
 #define BROM_BLOCK_MAX             (10)
 
 /* Download-agent block (SEND_DA). */
@@ -89,7 +89,7 @@ typedef struct
    kal_uint32 sig_len;
 } brom_da_block_t;
 
-/* One object at 0x70004574, 0xF4 bytes: the code addresses the block list
+/* One object, 0xF4 bytes: the code addresses the block list
  * from its start (count + 0xA4). */
 typedef struct
 {
@@ -98,12 +98,12 @@ typedef struct
    brom_range_t             block_ranges[BROM_BLOCK_MAX];
 } brom_cmd_state_t;
 
-extern brom_cmd_state_t g_brom_cmd_state;               /* 0x70004574 */
+extern brom_cmd_state_t g_brom_cmd_state;
 #define g_brom_block_count         (g_brom_cmd_state.block_count)
 #define g_brom_block_ranges        ((const brom_range_t *)g_brom_cmd_state.block_ranges)
-extern const kal_uint8 g_brom_me_id[];                  /* 0x70004548: 16 bytes */
+extern const kal_uint8 g_brom_me_id[];                  /* 16 bytes */
 #define BROM_ME_ID_LEN             (16)
-extern kal_uint32 g_brom_log_len;              /* 0x70004518, br_log.c */
+extern kal_uint32 g_brom_log_len;              /* br_log.c */
 
 /* GET_TARGET_CONFIG bits.  Bit values; meanings from the public
  * protocol: 1 secure boot, 2 SLA, 4 DAA. */

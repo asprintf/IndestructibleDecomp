@@ -27,12 +27,12 @@
  * Global variables
  *****************************************************************************/
 
-/* This object's data, at 0x70004514 in SRAM . addresses */
-kal_char   g_brom_log_tag;                        /* 0x70004514 */
-kal_uint32 g_brom_log_len;                        /* 0x70004518 */
-kal_uint32 g_brom_log_seq;                        /* 0x7000451C */
-kal_uint32 g_brom_log_kind;                       /* 0x70004520 */
-kal_char   g_brom_log_line[BROM_LOG_LINE_SIZE];   /* 0x70004524 */
+/* This object's data. */
+kal_char   g_brom_log_tag;
+kal_uint32 g_brom_log_len;
+kal_uint32 g_brom_log_seq;
+kal_uint32 g_brom_log_kind;
+kal_char   g_brom_log_line[BROM_LOG_LINE_SIZE];
 
 /*****************************************************************************
  * Code
@@ -176,7 +176,7 @@ void brom_logError(kal_uint32 code, kal_uint32 arg)
    brom_logWriteLine();
 }
 /**********************************************************
-Description : Wait for the ready bit of 0xA01C0000.  Every 100 us without
+Description : Wait for the ready bit of BROM_HWCFG_BASE.  Every 100 us without
               it, set the request bit again and log the register.
 Input       : us -- time limit in microseconds
 Output      : 1 when ready, 0 on timeout

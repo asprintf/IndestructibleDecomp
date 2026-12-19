@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Block cipher engine at 0xA01100BC behind the descriptor at 0xFFF0BC44
+ *   Block cipher engine at BROM_DES_MODE behind the descriptor
  *   ({8, start, cleanup, encrypt, decrypt}); 8-byte blocks and three keys
  *   made of 7-byte parts, so (triple) DES (src/br_des.c).
  *

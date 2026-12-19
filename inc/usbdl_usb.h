@@ -21,14 +21,14 @@
 
 /* Optional parameter block pointed to by usbdl_state.param.
  * Flags word at +8 gates which fields are valid. */
-#define USBDL_PARAM_F_TIMEOUT_CC   (0x002)  /* +12 valid                    */
+#define USBDL_PARAM_F_TIMEOUT_CC   (0x002)  /* valid                        */
 #define USBDL_PARAM_F_QUIET        (0x004)  /* suppress log output          */
 #define USBDL_PARAM_F_LOG_MSG      (0x008)  /* use msg[] as the log text    */
-#define USBDL_PARAM_F_MODE         (0x010)  /* +82 supplies mode bits       */
-#define USBDL_PARAM_F_FLAG81       (0x020)  /* +81 valid (COM mode)         */
+#define USBDL_PARAM_F_MODE         (0x010)  /* supplies mode bits           */
+#define USBDL_PARAM_F_FLAG81       (0x020)  /* valid (COM mode)             */
 #define USBDL_PARAM_F_IDS          (0x040)  /* +96/+98 device ids valid     */
-#define USBDL_PARAM_F_TIMEOUT_C4   (0x080)  /* +88 valid                    */
-#define USBDL_PARAM_F_TIMEOUT_C8   (0x100)  /* +92 valid                    */
+#define USBDL_PARAM_F_TIMEOUT_C4   (0x080)  /* valid                        */
+#define USBDL_PARAM_F_TIMEOUT_C8   (0x100)  /* valid                        */
 
 /* Log text; copied as a whole (a structure assignment). size */
 typedef struct
@@ -43,48 +43,46 @@ typedef struct
    kal_uint32 timeout_cc;
    usbdl_msg_t msg;                 /* replacement log text           */
    kal_uint8  reserved1;
-   kal_uint8  byte_51;              /* (81)                           */
-   kal_uint8  mode;                 /* (82)                           */
+   kal_uint8  byte_51;
+   kal_uint8  mode;
    kal_uint8  reserved2[5];
-   kal_uint32 timeout_c4;           /* (88)                           */
-   kal_uint32 timeout_c8;           /* (92)                           */
-   kal_uint16 id_60;                /* (96) first device id           */
-   kal_uint16 id_62;                /* (98) second device id          */
+   kal_uint32 timeout_c4;
+   kal_uint32 timeout_c8;
+   kal_uint16 id_60;                /* first device id                */
+   kal_uint16 id_62;                /* second device id               */
 } usbdl_param_t;
 
-/* Download state block, fixed in SRAM at 0x700040B4. offsets;
- * field meanings marked are inferred from use only. */
+/* Download state block; field meanings are inferred from use only. */
 typedef struct
 {
-   kal_uint8  mode;                 /* 0x700040B4 bit0/1/2 select transport */
-   kal_uint8  status;               /* 0x700040B5 0..2, return of init */
-   kal_uint8  link_ok;              /* 0x700040B6 */
-   kal_uint8  session_active;       /* 0x700040B7 */
-   kal_uint8  flag_b8;              /* 0x700040B8 */
-   kal_uint8  timeout_enabled;      /* 0x700040B9 0 => wait forever  */
-   kal_uint32 log_stamp;            /* 0x700040BC time of last reminder  */
-   kal_uint32 log_period;           /* 0x700040C0 ticks between reminders  */
-   kal_uint32 timeout_c4;           /* 0x700040C4 ticks  */
-   kal_uint32 timeout_c8;           /* 0x700040C8 ticks, -1 = none  */
-   kal_uint32 timeout_cc;           /* 0x700040CC ticks  */
-   kal_uint32 wait_start;           /* 0x700040D0 timestamp  */
-   kal_uint32 wait_duration;        /* 0x700040D4 ticks  */
-   kal_uint32 timeout_sel;          /* 0x700040D8 selected timeout (ms)  */
-   usbdl_param_t *param;            /* 0x700040DC optional parameters  */
+   kal_uint8  mode;                 /* bit0/1/2 select transport */
+   kal_uint8  status;               /* 0..2, return of init */
+   kal_uint8  link_ok;
+   kal_uint8  session_active;
+   kal_uint8  flag_b8;
+   kal_uint8  timeout_enabled;      /* 0 => wait forever             */
+   kal_uint32 log_stamp;            /* time of last reminder             */
+   kal_uint32 log_period;           /* ticks between reminders             */
+   kal_uint32 timeout_c4;           /* ticks             */
+   kal_uint32 timeout_c8;           /* ticks, -1 = none             */
+   kal_uint32 timeout_cc;           /* ticks             */
+   kal_uint32 wait_start;           /* timestamp             */
+   kal_uint32 wait_duration;        /* ticks             */
+   kal_uint32 timeout_sel;          /* selected timeout (ms)             */
+   usbdl_param_t *param;            /* optional parameters             */
 } usbdl_state_t;
 
-#define USBDL_STATE_ADDR   (0x700040B4)
-extern usbdl_state_t g_UsbDlState;            /* USBDL_STATE_ADDR */
+extern usbdl_state_t g_UsbDlState;
 
-extern const kal_uint8 USBDL_START_CMD[];               /* 0xFFF0B478: A0 0A 50 05, ROM data */
-#define USBDL_INFO_FNS           (0xFFF0B47C)   /* two ROM function pointers */
-#define USBDL_DEV_INFO           (0xFFF0B484)   /* ROM data: vendor id, string table */
+extern const kal_uint8 USBDL_START_CMD[];               /* A0 0A 50 05 */
+extern const kal_uint32 g_usbdl_dev_info[];  /* vendor id, string table */
+extern const kal_uint8 USBD_LANGID_DESC[];              /* 04 03 09 04 */
 
 /* Event log: optional ring of 64 records of 12 bytes plus a 16-bit index at
- * +768, adopted when the block at 0x70004F40 carries "USBD" "LDBG". */
-extern kal_uint32 g_usbdl_evt_seq;             /* 0x700040E0 */
-extern kal_uint8 *g_usbdl_evt_log;             /* 0x700040E4 */
-#define USBDL_EVT_SIG_ADDR       (0x70004F40)
+ * +768, adopted when the block carries "USBD" "LDBG". */
+extern kal_uint32 g_usbdl_evt_seq;
+extern kal_uint8 *g_usbdl_evt_log;
+extern const kal_uint32 g_usbdl_evt_sig[];
 #define USBDL_EVT_SIG0           (0x44425355)   /* "USBD" */
 #define USBDL_EVT_SIG1           (0x4742444C)   /* "LDBG" */
 #define USBDL_EVT_LOG_SIZE       (772)

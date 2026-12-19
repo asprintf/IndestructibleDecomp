@@ -10,9 +10,9 @@
  *
  * Description:
  * ------------
- *   Configuration register readers.  Bit 7 of 0xA01C0120 switches the
+ *   Configuration register readers.  Bit 7 of BROM_HWCFG_120 switches the
  *   memory protection wrappers off (see br_mpu.c); the boot configuration
- *   field at 0xA0110000 is checked by the boot prelude.
+ *   field in BROM_BOOTCFG is checked by the boot prelude.
  *
  *============================================================================
  ****************************************************************************/
@@ -26,7 +26,7 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Set the request bit (bit 2) of 0xA01C0000.
+Description : Set the request bit (bit 2) of BROM_HWCFG_BASE.
 Input       : None
 Output      : None
 ***********************************************************/
@@ -35,7 +35,7 @@ void brom_hwCfgRequest(void)
    DRV_WriteReg32(BROM_HWCFG_BASE, DRV_Reg32(BROM_HWCFG_BASE) | 4);
 }
 /**********************************************************
-Description : Ready bit (bit 0) of 0xA01C0000.
+Description : Ready bit (bit 0) of BROM_HWCFG_BASE.
 Input       : None
 Output      : 0 or 1
 ***********************************************************/
@@ -44,7 +44,7 @@ kal_uint32 brom_hwCfgReady(void)
    return DRV_Reg32(BROM_HWCFG_BASE) & 1;
 }
 /**********************************************************
-Description : Bit 5 of 0xA01C0020.
+Description : Bit 5 of BROM_HWCFG_020.
 Input       : None
 Output      : 0 or 1
 ***********************************************************/
@@ -53,7 +53,7 @@ kal_uint32 brom_hwCfgBit5(void)
    return (DRV_Reg32(BROM_HWCFG_020) >> 5) & 1;
 }
 /**********************************************************
-Description : Bit 8 of 0xA01C0020: when set, the SD card is not tried as a
+Description : Bit 8 of BROM_HWCFG_020: when set, the SD card is not tried as a
               boot device (brom_bdevMask).
 Input       : None
 Output      : 0 or 1
@@ -63,7 +63,7 @@ kal_uint32 brom_hwCfg20Bit8(void)
    return (DRV_Reg32(BROM_HWCFG_020) >> 8) & 1;
 }
 /**********************************************************
-Description : Bit 9 of 0xA01C0020.  The SD boot device picks its ACMD41
+Description : Bit 9 of BROM_HWCFG_020.  The SD boot device picks its ACMD41
               loop with it (src/br_sd_flash_msdc.c, msdc_opCond).
 Input       : None
 Output      : 0 or 1
@@ -73,7 +73,7 @@ kal_uint32 brom_hwCfgBit9(void)
    return (DRV_Reg32(BROM_HWCFG_020) >> 9) & 1;
 }
 /**********************************************************
-Description : Bit 6 of 0xA01C0020: when set, the SPI-NAND is not tried as
+Description : Bit 6 of BROM_HWCFG_020: when set, the SPI-NAND is not tried as
               a boot device (brom_bdevMask).
 Input       : None
 Output      : 0 or 1
@@ -83,7 +83,7 @@ kal_uint32 brom_hwCfg20Bit6(void)
    return (DRV_Reg32(BROM_HWCFG_020) >> 6) & 1;
 }
 /**********************************************************
-Description : Bit 0 of 0xA01C0120.
+Description : Bit 0 of BROM_HWCFG_120.
 Input       : None
 Output      : 0 or 1
 Assumptions : No caller.
@@ -93,7 +93,7 @@ kal_uint32 brom_hwCfg120Bit0(void)
    return DRV_Reg32(BROM_HWCFG_120) & 1;
 }
 /**********************************************************
-Description : 1 when bit 2 of 0xA01C0020 is clear.
+Description : 1 when bit 2 of BROM_HWCFG_020 is clear.
 Input       : None
 Output      : 1 or 0
 Assumptions : When it returns 1,
@@ -106,7 +106,7 @@ kal_uint32 brom_hwCfg20Bit2Clear(void)
    return (0 == bit) ? 1 : 0;
 }
 /**********************************************************
-Description : Bit 3 of 0xA01C0020.
+Description : Bit 3 of BROM_HWCFG_020.
 Input       : None
 Output      : 0 or 1
 ***********************************************************/
@@ -115,7 +115,7 @@ kal_uint32 brom_hwCfg20Bit3(void)
    return (DRV_Reg32(BROM_HWCFG_020) >> 3) & 1;
 }
 /**********************************************************
-Description : Low half-word of 0xA01C0030.
+Description : Low half-word of BROM_HWCFG_BASE + 0x30.
 Input       : None
 Output      : 0 .. 0xFFFF
 ***********************************************************/
@@ -124,7 +124,7 @@ kal_uint32 brom_hwCfg30Lo16(void)
    return DRV_Reg32(BROM_HWCFG_BASE + 0x30) & 0xFFFF;
 }
 /**********************************************************
-Description : Low half-word of 0xA01C0038.
+Description : Low half-word of BROM_HWCFG_BASE + 0x38.
 Input       : None
 Output      : 0 .. 0xFFFF
 ***********************************************************/
@@ -133,10 +133,10 @@ kal_uint32 brom_hwCfg38Lo16(void)
    return DRV_Reg32(BROM_HWCFG_BASE + 0x38) & 0xFFFF;
 }
 /**********************************************************
-Description : Copy the two words at 0xA01C0140 into out[0..1].
+Description : Copy the two words at BROM_HWCFG_BASE + 0x140 into out[0..1].
 Input       : out
 Output      : None
-Assumptions : No direct caller in the ROM.
+Assumptions : No direct caller.
 ***********************************************************/
 void brom_hwCfgRead140(kal_uint32 *out)
 {
@@ -148,7 +148,7 @@ void brom_hwCfgRead140(kal_uint32 *out)
    }
 }
 /**********************************************************
-Description : Bit 7 of the configuration register 0xA01C0120.
+Description : Bit 7 of the configuration register BROM_HWCFG_120.
 Input       : None
 Output      : 0 or 1
 Assumptions : When 1, every protection
@@ -159,11 +159,11 @@ kal_uint32 brom_hwCfgBit7(void)
    return (DRV_Reg32(BROM_HWCFG_120) >> 7) & 1;
 }
 /**********************************************************
-Description : Bit 8 of the configuration register 0xA01C0120.
+Description : Bit 8 of the configuration register BROM_HWCFG_120.
 Input       : None
 Output      : 0 or 1
-Assumptions : Callers at 0xFFF09F6C and
-              0xFFF0A580, not analysed yet.
+Assumptions : The callers (in brom_bdevOpen and
+              brom_bootNextLevel) are not analysed yet.
 ***********************************************************/
 kal_uint32 brom_hwCfgBit8(void)
 {

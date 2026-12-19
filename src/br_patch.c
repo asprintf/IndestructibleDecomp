@@ -48,7 +48,6 @@
  * Forward declarations
  *****************************************************************************/
 
-extern kal_uint32 BROM_PATCH_FTAB[];           /* 0x70004060: the function table */
 
 /*****************************************************************************
  * Code
@@ -67,8 +66,8 @@ Output      : 0, 0x7050 (getter outside the image), or the last failure
               (0x7051 no address, 0x7052 address outside, or the
               getter's own status); a mark past entry 7 only warns (0xF2)
 Assumptions : The function table is the
-              one at 0x70004060 (entries 0..7). that the kind-9
-              image is a ROM patch.
+              one of br_ftab.c (entries 0..7); the kind-9 image is a
+              patch of the boot code.
 ***********************************************************/
 kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, const kal_uint8 *marks)
 {
@@ -211,8 +210,8 @@ done:
 /**********************************************************
 Description : Check a patch image (kind 9): sections, kind 9, signature
               type 2, list and signature inside the image, the signature
-              with the key of ROM table B (flag 8), then install the
-              patches.  The four section pointers are kept at 0x70006584
+              with the key of table B (flag 8), then install the
+              patches.  The four section pointers are kept
               (cleared on failure).
 Input       : img
 Output      : 0 or 0x704B .. 0x7053; the status of the failing step goes

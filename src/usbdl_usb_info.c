@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   USB download: device information and string tables in ROM data, and two
+ *   USB download: device information and string tables in constant data, and two
  *   empty hooks.
  *
  *============================================================================
@@ -33,34 +33,35 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : ROM device data (vendor id, ...).
+Description : Device data (vendor id, ...).
 Input       : None
-Output      : 0xFFF0B484
-Assumptions : Entry 0 of the table at
-              0xFFF0B47C.
+Output      : g_usbdl_dev_info
+Assumptions : Entry 0 of the getter table.
 ***********************************************************/
 const void *usbdl_getDevInfo(void)
 {
-   return (const void *)USBDL_DEV_INFO;
+   return g_usbdl_dev_info;
 }
 /**********************************************************
-Description : ROM string table (product id, string descriptors).
+Description : String table (product id, string descriptors).
 Input       : None
-Output      : 0xFFF0B498
+Output      : g_usbdl_dev_info + 20 bytes
 Assumptions : Entry 1 of the device-info table.
 ***********************************************************/
 const void *usbdl_getStrTable(void)
 {
-   return (const void *)(USBDL_DEV_INFO + 20);
+   return (const kal_uint8 *)g_usbdl_dev_info + 20;
 }
 /**********************************************************
-Description : The table of the two ROM data getters.
+Description : The table of the two data getters.
 Input       : None
-Output      : 0xFFF0B47C
+Output      : the getter table
+Assumptions : The two getters sit just before
+              g_usbdl_dev_info.
 ***********************************************************/
 const usbdl_info_fn *usbdl_getInfoFns(void)
 {
-   return (const usbdl_info_fn *)USBDL_INFO_FNS;
+   return (const usbdl_info_fn *)((kal_uint32)g_usbdl_dev_info - 2 * sizeof(usbdl_info_fn));
 }
 /**********************************************************
 Description : Hook before powering up (empty).

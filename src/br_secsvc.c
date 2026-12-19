@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Security services behind the service table at 0xFFF0BBCC, which the
+ *   Security services behind the service table, which the
  *   BROM hands to the next stage (hand-over block +0x8DC).  The drivers run
  *   the algorithm descriptors of src/br_sha1.c, src/br_rsa.c and the
  *   block cipher through function pointers: signature verification (hash,
@@ -84,7 +84,7 @@ Output      : status: the last op's result (below 0xFF) on success, an op
 Assumptions : The release callback is
               called for both steps on every exit, also before the
               argument blocks it receives were filled (they then hold
-              stack garbage, as in the ROM).
+              stack garbage).
 ***********************************************************/
 kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job_t *job,
                             kal_uint32 hash_only, kal_uint8 *opt)
@@ -378,8 +378,7 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
    }
 
    status = job->ops.finish(h, w, job, opt);
-   /* FAKE MATCH: the check and the jump after it both go to done.  It
-      gives the ROM's dead `mov r0, r5` after the call. */
+   /* FAKE MATCH */
    if (!BROM_SVC_DONE(status))
    {
       goto done;
@@ -400,8 +399,7 @@ done:
 Description : Cipher job, decrypt / encrypt.
 Input       : h, work, job, opt
 Output      : see brom_cipherJob
-Assumptions : Verifies image signature against key table.
-              (0xFFF06B54).  Service table entries 8 and 9.
+Assumptions : Verifies image signature against key table..  Service table entries 8 and 9.
 ***********************************************************/
 kal_uint32 brom_cipherDecrypt(brom_sec_handle_t *h, void *work, brom_cipher_job_t *job, kal_uint8 *opt)
 {
@@ -442,8 +440,7 @@ kal_uint32 brom_cipherPlain(brom_sec_handle_t *h, void *work, const brom_cipher_
 Description : brom_cipherPlain, decrypt / encrypt.
 Input       : h, work, req, opt (not used)
 Output      : see brom_cipherJob
-Assumptions : Verifies image signature wrapper.
-              (0xFFF06BC4).  Service table entries 10 and 11.
+Assumptions : Verifies image signature wrapper..  Service table entries 10 and 11.
 ***********************************************************/
 kal_uint32 brom_cipherPlainDec(brom_sec_handle_t *h, void *work, const brom_cipher_req_t *req, kal_uint8 *opt)
 {
@@ -464,9 +461,7 @@ Assumptions : Service table entry 12.
 ***********************************************************/
 kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job, kal_uint8 *digest, kal_uint8 *opt)
 {
-   /* FAKE MATCH: the copies of work only make ADS give it r5 (and opt r6) as in the ROM:
-    * work and opt are used equally often and ADS breaks the tie the other way.  The real
-    * source is unknown; plain `work` gives the same behaviour. */
+   /* FAKE MATCH */
    void      *w1;
    void      *w;
    kal_uint32 status;

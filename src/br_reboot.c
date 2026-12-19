@@ -32,7 +32,7 @@
 
 /**********************************************************
 Description : Set control bit 8, then wait about 0x32DD timer ticks.
-Input       : unused -- brom_reboot passes its own argument on (r0 kept)
+Input       : unused -- brom_reboot passes its own argument on
 Output      : None
 Assumptions : the hardware resets
               the chip during the wait.
@@ -54,7 +54,7 @@ void brom_rebootWait(kal_uint32 unused)
 Description : Clear bit 8 of BROM_SECCTL.
 Input       : None
 Output      : None
-Assumptions : ARM code in the ROM.
+Assumptions : ARM code.
 ***********************************************************/
 void brom_secCtlBit8Off(void)
 {
@@ -64,7 +64,7 @@ void brom_secCtlBit8Off(void)
 Description : Set bit 9 of BROM_SECCTL through brom_secCtlBit9.
 Input       : None
 Output      : None
-Assumptions : ARM code in the ROM (a branch).
+Assumptions : ARM code (a branch).
 ***********************************************************/
 void brom_secCtlBit9b(void)
 {
@@ -72,11 +72,11 @@ void brom_secCtlBit9b(void)
 }
 /**********************************************************
 Description : Empty function, called from the reset code right after
-              bl_regionInit (ARM in the ROM).
+              bl_regionInit (ARM code).
 Input       : None
 Output      : None
 Assumptions : a hook left
-              empty in this ROM.
+              empty.
 ***********************************************************/
 void brom_earlyInitHook(void)
 {

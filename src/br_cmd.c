@@ -40,15 +40,15 @@
  * Global variables
  *****************************************************************************/
 
-/* This object's data, placed at 0x7000456C in SRAM. */
-kal_uint8         g_brom_cmd_wrote;                /* 0x7000456C */
-kal_uint8         g_brom_cert_done;                /* 0x7000456D */
-kal_uint8         g_brom_auth_done;                /* 0x7000456E */
-kal_uint8         g_brom_cmd88_done;               /* 0x7000456F */
-kal_uint8         g_brom_e3_done;                  /* 0x70004570 */
-kal_uint8         g_brom_e5_done;                  /* 0x70004571 */
-kal_uint8         g_brom_epp_done;                 /* 0x70004572 */
-brom_cmd_state_t  g_brom_cmd_state;                /* 0x70004574 */
+/* This object's data. */
+kal_uint8         g_brom_cmd_wrote;
+kal_uint8         g_brom_cert_done;
+kal_uint8         g_brom_auth_done;
+kal_uint8         g_brom_cmd88_done;
+kal_uint8         g_brom_e3_done;
+kal_uint8         g_brom_e5_done;
+kal_uint8         g_brom_epp_done;
+brom_cmd_state_t  g_brom_cmd_state;
 
 /*****************************************************************************
  * Code
@@ -87,7 +87,7 @@ kal_uint32 brom_checkBlockList(kal_uint32 addr, kal_uint32 len)
 Description : May the host read or write [addr, addr + len)?
 Input       : addr, len, is_read -- nonzero for a read
 Output      : a value below 0xFF when allowed, otherwise an error
-Assumptions : Order of checks: the ROM
+Assumptions : Order of checks: the fixed
               range table (mask 0x19F) must report no overlap, then
               brom_imgCheckRange, then (writes only) the block list.  A block
               list error is reported as BROM_ERR_WRITE_BLOCKED.
@@ -350,13 +350,13 @@ kal_uint32 brom_cmdRead(kal_int32 is16, kal_int32 legacy)
 }
 /**********************************************************
 Description : Command 0xDA: read or write one of two small buffers in
-              the reserved area at 0x70002000.
+              the reserved area.
 Input       : None (host sends flags, offset, length)
 Output      : status (also sent)
 Assumptions : Flag bit 0: the host
               writes (and the "wrote" flag is set), else the buffer is
-              sent; bit 1: the 44-byte buffer at 0x70002004, else the
-              16 bytes at 0x70002030.  A zero status is sent before the
+              sent; bit 1: the 44-byte buffer after the first word of
+              g_brom_resv, else the 16 bytes of g_brom_scratch.  A zero status is sent before the
               data and once more at the end.
 ***********************************************************/
 kal_uint32 brom_cmdResvBuf(void)
@@ -684,7 +684,7 @@ fail:
 Description : SEND_CERT: receive a certificate (once).
 Input       : None (host sends the length, at most 0x400)
 Output      : status (also sent)
-Assumptions : Stored at 0x70002940 and
+Assumptions : Stored in g_brom_cert_buf and
               checked by brom_certCheck.  Status word 2 is cleared at the
               end.
 ***********************************************************/
@@ -721,7 +721,7 @@ kal_uint32 brom_cmdSendCert(void)
 Description : SEND_AUTH: receive an authentication file (once).
 Input       : None (host sends the length, at most 0x900)
 Output      : status (also sent)
-Assumptions : Stored at 0x70002D40 and
+Assumptions : Stored in g_brom_auth_buf and
               checked by brom_authCheck.
 ***********************************************************/
 kal_uint32 brom_cmdSendAuth(void)
@@ -772,7 +772,7 @@ void brom_cmd88(void)
    kal_uint32 len;
    kal_uint32 status;
 
-   __rt_memcpy(magic, (const void *)BROM_CMD88_MAGIC, 4);
+   __rt_memcpy(magic, g_brom_cmd88_magic, 4);
    g_brom_cmd_wrote = 1;
 
    if (0 != g_brom_cmd88_done)
@@ -984,7 +984,7 @@ kal_uint32 brom_cmdE4(void)
 }
 /**********************************************************
 Description : Command 0xE5: receive a block (once, at most 0x420 bytes)
-              to 0x70003640 and have brom_rcLoad check it.
+              to g_brom_e5_buf and have brom_rcLoad check it.
 Input       : None
 Output      : status (also sent)
 Assumptions : [unknown] meaning.
@@ -1200,9 +1200,6 @@ void brom_commandLoop(void)
       }
       brom_sendByte(cmd, 1);
 
-      /* Case order: ADS lays the case bodies out in source order, and the ROM's layout gives
-       * this order; the GET_VERSION case (answered above) adds 0xFF to the case set, which
-       * moves ADS's binary-search pivots to the ROM's. */
       switch (cmd)
       {
          case BROM_CMD_GET_VERSION:

@@ -11,8 +11,9 @@
  * Description:
  * ------------
  *   Boot log: text and short hexadecimal records are collected in an SRAM
- *   buffer (0x300 bytes at 0x700061CC) and sent over the selected transport
- *   by brom_logFlush.  Also the two status words at 0x7000453C/0x70004540.
+ *   buffer (0x300 bytes) and sent over the selected transport
+ *   by brom_logFlush.  Also the two status words
+ *   g_brom_status and g_brom_bdev_detail.
  *
  *============================================================================
  ****************************************************************************/
@@ -21,7 +22,6 @@
 
 #include "br_sw_types.h"
 
-#define BROM_LOG_BUF_ADDR      (0x700061CC)
 #define BROM_LOG_BUF_SIZE      (0x300)
 #define BROM_LOG_LINE_SIZE     (24)
 
@@ -29,21 +29,20 @@
 #define BROM_LOG_KIND_SEQ      (0x1)   /* line starts with a 2-digit sequence number */
 #define BROM_LOG_KIND_EXTRA    (0x2)   /* line carries a third value in brackets     */
 
-/* Log state, fixed in SRAM from 0x70004514.  Separate globals of br_log.c, not one
+/* Log state.  Separate globals of br_log.c, not one
  * struct: the code reaches the line through its own address constant (the shared
  * literal plus 16), apart from the other fields. */
-extern kal_char   g_brom_log_tag;                        /* 0x70004514 first character of a record */
-extern kal_uint32 g_brom_log_len;                        /* 0x70004518 bytes in the buffer         */
-extern kal_uint32 g_brom_log_seq;                        /* 0x7000451C error record counter        */
-extern kal_uint32 g_brom_log_kind;                       /* 0x70004520 BROM_LOG_KIND_*             */
-extern kal_char   g_brom_log_line[BROM_LOG_LINE_SIZE];   /* 0x70004524 record being formatted      */
-extern kal_char g_brom_log_buf[];                       /* BROM_LOG_BUF_ADDR */
+extern kal_char   g_brom_log_tag;                        /* first character of a record */
+extern kal_uint32 g_brom_log_len;                        /* bytes in the buffer                    */
+extern kal_uint32 g_brom_log_seq;                        /* error record counter                   */
+extern kal_uint32 g_brom_log_kind;                       /* BROM_LOG_KIND_*                        */
+extern kal_char   g_brom_log_line[BROM_LOG_LINE_SIZE];   /* record being formatted                 */
+extern kal_char g_brom_log_buf[];
 
 /* Boot status / error code right after the log record; its detail word
- * (0x70004540) is g_brom_bdev_detail (boot-device detail code).  Separate globals: the ROM loads each
- * address on its own. */
-extern kal_uint32 g_brom_status;               /* 0x7000453C */
-extern kal_uint32 g_brom_bdev_detail;          /* 0x70004540 */
+ * is g_brom_bdev_detail (boot-device detail code). */
+extern kal_uint32 g_brom_status;
+extern kal_uint32 g_brom_bdev_detail;
 
 /* Error codes seen with brom_logError. values, meaning */
 #define BROM_ERR_BOOTCFG_WAIT  (0x1014)   /* ready bit not seen within 1000 us       */
@@ -64,6 +63,6 @@ extern void      brom_logTagged3(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_u
 extern void      brom_logTagged(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_char tag);
 extern void      brom_clearStatus(kal_uint32 which);
 
-/* ARM C library copy routine in the ROM. name */
+/* ARM C library copy routine. */
 
 #endif /* __BR_LOG_H__ */

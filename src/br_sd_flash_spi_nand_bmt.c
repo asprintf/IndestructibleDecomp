@@ -63,7 +63,7 @@ Output      : 0 two error-free equal copies, 1 two equal copies after
 kal_int32 snand_voteInfo(kal_uint32 page, kal_uint32 geom, kal_uint8 *buf)
 {
    kal_uint32         *info;
-   kal_uint8          *b;           /* FAKE MATCH: the ROM keeps a stack copy of buf */
+   kal_uint8          *b;           /* FAKE MATCH */
    const snand_geom_t *g;
    snand_dev_t        *dev;
    kal_uint32          s;
@@ -244,7 +244,7 @@ kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
    snand_spare_t  spare;
    kal_uint32     status = 0;
    kal_int32      last   = 0;
-   volatile kal_uint16 blk;             /* FAKE MATCH: volatile only keeps blk on the stack as in the ROM */
+   volatile kal_uint16 blk;             /* FAKE MATCH */
    kal_uint32     max;
    snand_dev_t   *dev    = SNAND_DEV;
    kal_int32      r;

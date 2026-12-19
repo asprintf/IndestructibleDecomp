@@ -27,17 +27,11 @@
  * Global variables
  *****************************************************************************/
 
-/* This object's data, at 0x70004130 in SRAM . addresses */
-kal_uint8       g_usbd_if_count;                    /* 0x70004130 */
-usbd_devclass_t g_usbd_devclass;                    /* 0x70004132 */
-usbd_if_entry_t g_UsbIfTab[USBD_IF_MAX];            /* 0x7000413C */
-kal_uint8       g_usbd_conf_buf[USBD_CONF_BUF_SIZE]; /* 0x70004160 */
-
-/*****************************************************************************
- * Forward declarations
- *****************************************************************************/
-
-extern const kal_uint8 USBD_LANGID_DESC[];              /* 0xFFF0B4E0: 04 03 09 04 */
+/* This object's data. */
+kal_uint8       g_usbd_if_count;
+usbd_devclass_t g_usbd_devclass;
+usbd_if_entry_t g_UsbIfTab[USBD_IF_MAX];
+kal_uint8       g_usbd_conf_buf[USBD_CONF_BUF_SIZE];
 
 /*****************************************************************************
  * Code
@@ -45,8 +39,8 @@ extern const kal_uint8 USBD_LANGID_DESC[];              /* 0xFFF0B4E0: 04 03 09 
 
 /**********************************************************
 Description : Register an interface (at most 3).
-Input       : name, init, enable, unused -- a hook the ROM passes but
-              does not store
+Input       : name, init, enable, unused -- a hook that is passed but
+              not stored
 Output      : None
 ***********************************************************/
 void usbd_addInterface(const kal_char *name, usbd_init_fn init, usbd_fn enable, usbd_fn unused)
@@ -193,7 +187,7 @@ Input       : None
 Output      : None
 Assumptions : Device ids: from
               usbdl_getDeviceIds when it reports some, else fixed values
-              in mode 1, else from the ROM device data.
+              in mode 1, else from the built-in device data.
 ***********************************************************/
 void usbd_buildDescriptors(void)
 {

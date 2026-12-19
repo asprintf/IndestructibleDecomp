@@ -25,7 +25,7 @@
 #include "br_shared_flash_drv.h"
 #include "br_range.h"
 
-/* Entry of the device list (ROM 0xFFF0BE24, ended by type 10): when a
+/* Entry of the device list (BROM_BDEV_LIST, ended by type 10): when a
  * device's driver calls brom_bdevSelect, the mask of the devices still to
  * try is reduced to mask. */
 typedef struct
@@ -38,28 +38,28 @@ typedef struct
 extern const brom_bdev_sel_t BROM_BDEV_LIST[];
 #define BROM_BDEV_MASK_DEFAULT   (0x302)    /* types 1, 8, 9 */
 
-/* Boot level, at 0x70004668: a device is tried only when its min_level is
+/* Boot level: a device is tried only when its min_level is
  * not below the level (unless brom_hwCfgBit8); each retry raises it, up to
  * max_level. */
 typedef struct
 {
-   kal_uint32 level;                        /* 0x70004668 */
-   kal_uint32 max_level;                    /* 0x7000466C highest min_level of the devices */
+   kal_uint32 level;
+   kal_uint32 max_level;                    /* highest min_level of the devices */
 } brom_bootlevel_t;
 
-extern brom_bootlevel_t g_brom_bootlevel;               /* 0x70004668 */
+extern brom_bootlevel_t g_brom_bootlevel;
 
-/* Devices that may be tried, at 0x70004674. */
+/* Devices that may be tried. */
 typedef struct
 {
-   kal_uint16             mask;             /* 0x70004674 bit n: device type n */
-   const brom_bdev_sel_t *list;             /* 0x70004678 */
+   kal_uint16             mask;             /* bit n: device type n */
+   const brom_bdev_sel_t *list;
 } brom_bdevsel_t;
 
-extern brom_bdevsel_t g_brom_bdevsel;                   /* 0x70004674 */
+extern brom_bdevsel_t g_brom_bdevsel;
 /* g_brom_bdevsel.list on its own: br_bootdev.c loads its address directly. */
-extern const brom_bdev_sel_t *g_brom_bdev_list;        /* 0x70004678 */
-extern kal_uint8 g_brom_bdev_type;             /* 0x7000408D: last brom_bdevSelect */
+extern const brom_bdev_sel_t *g_brom_bdev_list;
+extern kal_uint8 g_brom_bdev_type;             /* last brom_bdevSelect */
 
 /* Callbacks for the header read and the load, kept across a reset of the
  * state below; cb_type: the device type they are for (10: none). */
@@ -77,41 +77,40 @@ typedef struct
 
 typedef struct
 {
-   brom_range_t      range[BROM_IMG_MAX];   /* 0x700064E4 */
-   kal_uint32        hash[BROM_IMG_MAX][2]; /* 0x70006524 descriptor words +8, +12 */
-   kal_uint32        count;                 /* 0x70006564 */
+   brom_range_t      range[BROM_IMG_MAX];
+   kal_uint32        hash[BROM_IMG_MAX][2]; /* descriptor words +8, +12 */
+   kal_uint32        count;
 } brom_img_ranges_t;
 
-/* Boot device state, 0xC4 bytes at 0x700064D4 (cleared by
+/* Boot device state, 0xC4 bytes (cleared by
  * brom_bdevResetState, except keep).  rec_boot, rec_type* and rec_kind9 are
  * the boot image information read by br_bootimg.c. */
 typedef struct
 {
-   brom_bdev_keep_t  keep;                  /* 0x700064D4 */
-   brom_img_ranges_t img;                   /* 0x700064E4 */
-   brom_bdev_rec_t  *rec_boot;              /* 0x70006568 kind 1  */
+   brom_bdev_keep_t  keep;
+   brom_img_ranges_t img;
+   brom_bdev_rec_t  *rec_boot;              /* kind 1             */
    void             *rec_type0;             /* records of types 0, 2, 7 and 8 */
    void             *rec_type2;             /* in the loaded image (set by    */
    void             *rec_type7;             /* brom_imgVerifyRec)             */
    void             *rec_type8;
    kal_uint32        reserved0;
-   brom_bdev_rec_t  *rec_kind9;             /* 0x70006580 kind 9  */
-   const kal_uint8  *patch_fi;              /* 0x70006584 sections of the checked kind-9 */
+   brom_bdev_rec_t  *rec_kind9;             /* kind 9             */
+   const kal_uint8  *patch_fi;              /* sections of the checked kind-9 */
    const kal_uint8  *patch_s14;             /* image (brom_patchCheck) */
    const void       *patch_desc;
    const kal_uint8  *patch_marks;
-   brom_bdev_rec_t  *rec_rc;                /* 0x70006594 kind 10 */
+   brom_bdev_rec_t  *rec_rc;                /* kind 10 */
 } brom_bdev_state_t;
 
-#define BROM_BDEV_STATE_ADDR     (0x700064D4)
-extern brom_bdev_state_t g_brom_bdev_state;             /* BROM_BDEV_STATE_ADDR */
+extern brom_bdev_state_t g_brom_bdev_state;
 
 /* Time stamp ids. */
 #define BROM_TS_BDEV_OPEN        (10)
 #define BROM_TS_BDEV_LOAD(i)     ((kal_uint8)(2 * (i) + 0x15))
 #define BROM_TS_IMG_VERIFY(i)    ((kal_uint8)(2 * (i) + 0x16))
 
-/* Status codes. values, names */
+/* Status codes. */
 #define BROM_BDEV_NONE           (0x1005)   /* no device in the list gave a header      */
 #define BROM_BDEV_RETRY          (0x1006)   /* a driver asks to start over              */
 #define BROM_BDEV_DUP_BOOT       (0x1008)   /* two kind-1 partitions                    */

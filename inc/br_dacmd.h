@@ -40,26 +40,26 @@
 #define BROM_ERR_E3_SIG128         (0x7045)
 #define BROM_ERR_E3_SIG256         (0x7046)
 
-/* One-shot flags after g_brom_cmd_wrote (0x7000456C), cleared by
+/* One-shot flags after g_brom_cmd_wrote, cleared by
  * brom_cmdInit. */
-extern kal_uint8 g_brom_cert_done;             /* 0x7000456D */
-extern kal_uint8 g_brom_auth_done;             /* 0x7000456E */
-extern kal_uint8 g_brom_cmd88_done;            /* 0x7000456F */
-extern kal_uint8 g_brom_e3_done;               /* 0x70004570 */
-extern kal_uint8 g_brom_e5_done;               /* 0x70004571 */
-extern kal_uint8 g_brom_epp_done;              /* 0x70004572 */
+extern kal_uint8 g_brom_cert_done;
+extern kal_uint8 g_brom_auth_done;
+extern kal_uint8 g_brom_cmd88_done;
+extern kal_uint8 g_brom_e3_done;
+extern kal_uint8 g_brom_e5_done;
+extern kal_uint8 g_brom_epp_done;
 
 /* Download-agent blocks: g_brom_cmd_state.da_blocks (br_cmd.h). */
 #define g_brom_da_blocks           (g_brom_cmd_state.da_blocks)
 
-/* Buffers, back to back in SRAM: the ROM takes their sizes as differences
- * of these addresses. addresses, names */
-extern kal_uint8 g_brom_cert_buf[];            /* 0x70002940 */
-extern kal_uint8 g_brom_auth_buf[];            /* 0x70002D40: end of g_brom_cert_buf */
-extern kal_uint8 g_brom_e5_buf[];              /* 0x70003640: end of g_brom_auth_buf */
-extern kal_uint8 g_brom_auth_buf_end[];        /* 0x70003640: alias for brom_rcLenCheck */
-extern kal_uint8 g_brom_e5_buf_end[];          /* 0x70003A60 */
-#define BROM_CMD88_MAGIC           (0xFFF0BD9C)   /* c4 08 11 a9 */
+/* Buffers, back to back in SRAM; their sizes are differences of these
+ * addresses. */
+extern kal_uint8 g_brom_cert_buf[];
+extern kal_uint8 g_brom_auth_buf[];            /* end of g_brom_cert_buf */
+extern kal_uint8 g_brom_e5_buf[];              /* end of g_brom_auth_buf */
+extern kal_uint8 g_brom_auth_buf_end[];        /* alias for brom_rcLenCheck */
+extern kal_uint8 g_brom_e5_buf_end[];
+extern const kal_uint8 g_brom_cmd88_magic[4];   /* c4 08 11 a9 */
 
 extern kal_uint32 brom_cmdResvBuf(void);
 extern void       brom_cmdJumpBl(void);

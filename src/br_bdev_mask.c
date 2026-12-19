@@ -63,7 +63,7 @@ kal_uint32 brom_bdevMask(void)
 /**********************************************************
 Description : The device list.
 Input       : None
-Output      : ROM table 0xFFF0BE24
+Output      : BROM_BDEV_LIST
 ***********************************************************/
 const brom_bdev_sel_t *brom_bdevList(void)
 {

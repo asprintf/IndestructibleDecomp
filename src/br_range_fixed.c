@@ -2,7 +2,7 @@
  *
  * Filename:
  * ---------
- *   br_range_rom.c
+ *   br_range_fixed.c
  *
  * Project:
  * --------
@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   The ROM range table getter.
+ *   The fixed range table getter.
  *
  *============================================================================
  ****************************************************************************/
@@ -21,12 +21,12 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Hand out the fixed group table in ROM.
+Description : Hand out the fixed group table.
 Input       : table_ptr, count_ptr
 Output      : None
 ***********************************************************/
-void brom_rangeGetRomTable(const brom_range_group_t **table_ptr, kal_uint32 *count_ptr)
+void brom_rangeGetFixedTable(const brom_range_group_t **table_ptr, kal_uint32 *count_ptr)
 {
-   *table_ptr = (const brom_range_group_t *)BROM_RANGE_ROM_TABLE;
-   *count_ptr = BROM_RANGE_ROM_COUNT;
+   *table_ptr = g_brom_range_groups;
+   *count_ptr = BROM_RANGE_FIXED_COUNT;
 }

@@ -24,25 +24,23 @@ typedef kal_int32 (*brom_write_fn)(const kal_uint8 *buf, kal_uint32 count, kal_i
 typedef kal_int32 (*brom_flush_fn)(void);
 typedef void      (*brom_drain_fn)(void);
 
-/* Fixed in SRAM at 0x70004558. */
+/* Fixed in SRAM. */
 typedef struct
 {
-   kal_uint32     transport;        /* 0x70004558 0 = UART, 1 = USB */
-   brom_read_fn   read;             /* 0x7000455C  */
-   brom_write_fn  write;            /* 0x70004560  */
-   brom_flush_fn  flush;            /* 0x70004564 may be NULL  */
-   brom_drain_fn  drain;            /* 0x70004568 wait until all output has left: after a
+   kal_uint32     transport;        /* 0 = UART, 1 = USB */
+   brom_read_fn   read;
+   brom_write_fn  write;
+   brom_flush_fn  flush;            /* may be NULL             */
+   brom_drain_fn  drain;            /* wait until all output has left: after a
                                        read reply and before jumping to the next stage
                                        (UART: wait for TX empty, USB: flush) */
 } brom_io_t;
 
-#define BROM_IO_ADDR      (0x70004558)
-extern volatile brom_io_t g_brom_io;                   /* BROM_IO_ADDR */
+extern volatile brom_io_t g_brom_io;
 
-/* g_brom_io.drain as the other files see it: the ROM's callers outside
- * br_io load 0x70004568 on its own, so it was a global of its own (br_io
- * reaches it from its data-area base). */
-extern brom_drain_fn g_brom_io_drain;           /* 0x70004568 */
+/* g_brom_io.drain as the other files see it: a global of its own, which
+ * br_io reaches from its data-area base. */
+extern brom_drain_fn g_brom_io_drain;
 
 #define BROM_IO_UART      (0)
 #define BROM_IO_USB       (1)
@@ -60,7 +58,7 @@ extern void       brom_ioReadBuf(kal_uint8 *buf, kal_uint32 len, kal_uint32 chec
 extern kal_uint8 brom_getTransport(void);
 extern void      brom_ioWriteBuf(const kal_uint8 *buf, kal_uint32 len, kal_uint32 unused);
 
-/* Transport routines installed by brom_selectTransport (still in ROM). */
+/* Transport routines installed by brom_selectTransport. */
 /* usbdl_readBytes / usbdl_writeBytes: see usbdl_usb.h */
 extern kal_int32  usbdl_flush(void);
 extern kal_uint32 brom_uartClock(void);

@@ -11,7 +11,7 @@
  * Description:
  * ------------
  *   SD boot device (descriptor type 9) on the memory card controller at
- *   0xA0270000.  The descriptor functions read the boot area of the card
+ *   MSDC_BASE.  The descriptor functions read the boot area of the card
  *   from 512 KB x boot level on: a 20-byte header "MSDC_BOOT" whose word 4
  *   is the step to the boot layout "BRLYT", one more sector at 3 x step when
  *   the layout reaches past it, then per image its first 56 bytes and the
@@ -35,9 +35,9 @@
  * Global variables
  *****************************************************************************/
 
-/* This object's .bss: the retry flag and the read request (0x70004094 .. 0x700040A7). */
-kal_uint8  g_msdc_retry;                     /* 0x70004094: 1: retry slowly */
-msdc_req_t g_msdc_req;                       /* 0x70004098 */
+/* This object's .bss: the retry flag and the read request. */
+kal_uint8  g_msdc_retry;                     /* 1: retry slowly */
+msdc_req_t g_msdc_req;
 
 /*****************************************************************************
  * Macro and constant definitions
@@ -80,7 +80,7 @@ kal_uint32 msdc_init(void)
 
    memset(&g_msdc_ctx, 0, sizeof(msdc_ctx_t));
    memset(&g_msdc_req, 0, sizeof(msdc_req_t));
-   g_msdc_ctx.buf     = (kal_uint8 *)MSDC_BUF_ADDR;
+   g_msdc_ctx.buf     = g_msdc_buf;
    g_msdc_ctx.buf_len = BROM_BDEV_SECTOR;
    if (1 == g_msdc_retry)
    {

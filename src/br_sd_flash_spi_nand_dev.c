@@ -10,8 +10,7 @@
  *
  * Description:
  * ------------
- *   SPI-NAND device context initialisation (split from br_sd_flash_spi_nand.c
- *   at the ROM's object alignment boundary 0xFFF00AB6..0xFFF00AB7).
+ *   SPI-NAND device context initialisation.
  *
  *============================================================================
  ****************************************************************************/

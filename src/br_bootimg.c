@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Accessors of the boot image information block (0x70006554).
+ *   Accessors of the boot image information block.
  *
  *============================================================================
  ****************************************************************************/
@@ -129,8 +129,7 @@ kal_uint32 brom_imgScrub(void)
 {
    kal_uint32 i;
    brom_bdev_rec_t *rec;
-   brom_bdev_rec_t *r;                  /* FAKE MATCH: the ROM reads part, address
-                                           and length through a second copy of rec */
+   brom_bdev_rec_t *r;                  /* FAKE MATCH */
    const brom_brlyt_entry_t *part;
 
    if (0 == g_brom_img_scrubbed)
@@ -265,7 +264,7 @@ Assumptions : Bit 3 of
 kal_uint32 brom_eppParamPresent(const kal_uint8 **out)
 {
    kal_uint32 present = 0;
-   const kal_uint8 *p = g_brom_bl_param.hdr.ext;   /* BROM_EPP_PARAM_ADDR */
+   const kal_uint8 *p = g_brom_bl_param.hdr.ext;
 
    if (0 == brom_isEppParam(p))
    {

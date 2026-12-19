@@ -30,7 +30,7 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-/* Pins and power of the card slot. addresses, names */
+/* Pins and power of the card slot. */
 #define MSDC_PDN_SET             (0xA001010C)   /* bit 4: controller clock off */
 
 #define MSDC_GPIO_PULL           (0xA0010234)   /* bit 0 */
@@ -55,12 +55,11 @@
 
 #define MSDC_SDC_CLK_EN          (0x10000)
 
-/* gcc: the value the ROM's register holds where the ROM reads a variable it
- * never set (ADS 1.2 builds the same code as the ROM and needs nothing). */
+/* gcc: the value a variable that is never set is read as here. */
 #if defined(__GNUC__)
-#define MSDC_AS_ROM(v, x)        ((v) = (x))
+#define MSDC_GCC_INIT(v, x)        ((v) = (x))
 #else
-#define MSDC_AS_ROM(v, x)
+#define MSDC_GCC_INIT(v, x)
 #endif /* __GNUC__ */
 
 /*****************************************************************************
@@ -206,14 +205,14 @@ Input       : ctx
 Output      : 0, MSDC_ERR_CLOCK, or the last failure
 Assumptions : The loop variables live in
               the context.  When the card has no SCR spec bit and no clock
-              passes, the ROM returns a register it never set.
+              passes, the return value is undefined.
 ***********************************************************/
 kal_uint32 msdc_tune(msdc_ctx_t *ctx)
 {
    kal_uint32 ret;
    kal_uint32 cfg;
 
-   MSDC_AS_ROM(ret, 0);
+   MSDC_GCC_INIT(ret, 0);
    ctx->max_clk = 49150;
    DRV_WriteReg32(MSDC_CFG, (DRV_Reg32(MSDC_CFG) >> 1) << 1);
    DRV_SetBits32(MSDC_PDN_SET, 0x10);

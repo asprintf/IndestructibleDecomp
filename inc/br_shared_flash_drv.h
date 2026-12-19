@@ -11,10 +11,10 @@
  * Description:
  * ------------
  *   Boot devices.  Each device the BROM can boot from has a descriptor in the
- *   ROM table at 0xFFF0BDA4 (32 bytes each, ended by type 10): serial NOR
+ *   device table (32 bytes each, ended by type 10): serial NOR
  *   (type 1, src/sfnor.c), SPI-NAND (type 8, src/br_sd_flash_spi_nand.c) and the SD
- *   card controller (type 9, src/br_sd_flash_msdc.c).  The boot logic (0xFFF09EE4,
- *   0xFFF09D4C) calls init, the optional map switch, the header read
+ *   card controller (type 9, src/br_sd_flash_msdc.c).  The boot logic (brom_bdevOpen,
+ *   brom_bdevLoadRec) calls init, the optional map switch, the header read
  *   (br_header_block.h), and per image record the image lookup and the
  *   load.
  *
@@ -31,7 +31,7 @@
  * status, buffer, length). */
 typedef void (*brom_bdev_cb_t)(kal_uint32 stage, kal_uint32 status, void *buf, kal_uint32 len);
 
-/* Device descriptor (ROM table 0xFFF0BDA4). */
+/* Device descriptor. */
 typedef struct
 {
    kal_uint8   type;
@@ -44,14 +44,14 @@ typedef struct
    kal_uint32  min_level;
 } brom_bdev_desc_t;
 
-/* Slot of the hand-over block (0x70002914) that points to the active device
- * context; the ROM keeps its address in a constant at 0xFFF0BE58
+/* Slot of the hand-over block that points to the active device
+ * context, kept as a constant pointer
  * (src/br_boot.c). */
 extern void **const g_brom_bdev_slot;
 
-/* g_brom_bdev_detail (0x70004540): see br_log.h */
+/* g_brom_bdev_detail: see br_log.h */
 
-/* Descriptor table in the ROM, ended by type 10. */
+/* Descriptor table, ended by type 10. */
 extern const brom_bdev_desc_t BROM_BDEV_TABLE[];
 #define BROM_BDEV_END            (10)
 

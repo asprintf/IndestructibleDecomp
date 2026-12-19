@@ -11,11 +11,11 @@
  * Description:
  * ------------
  *   SPI-NAND boot device (descriptor type 8) on the serial flash controller
- *   at 0xA0240000: command interface, page reads with the on-chip ECC
+ *   at SNANDC_BASE: command interface, page reads with the on-chip ECC
  *   status, bad-block check, the "NFIINFO" device record (4 copies on the
  *   first good page, majority vote), the remap table "BRTTBL", the
  *   descriptor functions, and the types handed to the next stage (device
- *   record, device context, operations table at 0xFFF0B440).
+ *   record, device context, operations table).
  *
  *============================================================================
  ****************************************************************************/
@@ -33,8 +33,8 @@
 typedef struct
 {
    kal_uint16 reserved0;
-   kal_uint16 page_size;      /* +2 */
-   kal_uint16 addr_cycle;     /* +4 3..6 */
+   kal_uint16 page_size;
+   kal_uint16 addr_cycle;     /* 3..6 */
 } snand_geom_t;
 
 /* Device record "NFIINFO" (first 64 of 128 bytes per copy). */
@@ -52,41 +52,41 @@ typedef struct
    kal_uint8    reserved1[24];
 } snand_info_t;
 
-/* Device context, 0x2BC bytes at 0x7000477C (module data). */
+/* Device context, 0x2BC bytes (module data). */
 typedef struct
 {
-   kal_uint32   bmt_count;          /* 0x000 remap entries (0: none)         */
-   kal_uint32  *bmt;                /* 0x004 block -> physical block         */
-   kal_uint32   bmt_unit;           /* 0x008 pages per block                 */
+   kal_uint32   bmt_count;          /* remap entries (0: none)               */
+   kal_uint32  *bmt;                /* block -> physical block               */
+   kal_uint32   bmt_unit;           /* pages per block                       */
    kal_uint8    unk_00c;
-   kal_uint8    unk_00d;            /* 0x00D cleared after the probe         */
+   kal_uint8    unk_00d;            /* cleared after the probe               */
    kal_uint8    reserved0[2];
-   kal_uint8    spare[28];          /* 0x010 spare bytes of the last read    */
-   kal_uint8    page[512];          /* 0x02C one sector                      */
-   kal_uint32   errs[SNAND_INFO_COPIES];   /* 0x22C differences per copy     */
-   kal_uint32   sums[SNAND_INFO_COPIES];   /* 0x23C xor of the first 64 bytes */
+   kal_uint8    spare[28];          /* spare bytes of the last read          */
+   kal_uint8    page[512];          /* one sector                            */
+   kal_uint32   errs[SNAND_INFO_COPIES];   /* differences per copy           */
+   kal_uint32   sums[SNAND_INFO_COPIES];   /* xor of the first 64 bytes */
    kal_uint8    reserved1[8];
-   snand_info_t info;               /* 0x254 the record that won the vote    */
+   snand_info_t info;               /* the record that won the vote          */
    kal_uint16   reserved2;
-   kal_uint16   page_size;          /* 0x296 */
-   kal_uint16   spare_size;         /* 0x298 spare bytes per sector          */
-   kal_uint16   block_pages;        /* 0x29A */
-   kal_uint32   nsect;              /* 0x29C sectors of the current read     */
-   kal_uint8    fdm_size;           /* 0x2A0 spare bytes kept per sector (8) */
-   kal_uint8    sectors;            /* 0x2A1 sectors per page                */
+   kal_uint16   page_size;
+   kal_uint16   spare_size;         /* spare bytes per sector                */
+   kal_uint16   block_pages;
+   kal_uint32   nsect;              /* sectors of the current read           */
+   kal_uint8    fdm_size;           /* spare bytes kept per sector (8) */
+   kal_uint8    sectors;            /* sectors per page                      */
    kal_uint8    reserved3;
-   kal_uint8    addr_cycle;         /* 0x2A3 */
+   kal_uint8    addr_cycle;
    kal_uint8    reserved4[8];
-   kal_uint32   sector_bits;        /* 0x2AC (fdm_size + 512) * 8            */
-   kal_uint16   saved_dir;          /* 0x2B0 0xA0010230                      */
-   kal_uint16   saved_dout;         /* 0x2B2 0xA0010308                      */
-   kal_uint32   saved_mode0;        /* 0x2B4 0xA0020C80                      */
-   kal_uint32   saved_mode1;        /* 0x2B8 0xA0020C90                      */
+   kal_uint32   sector_bits;        /* (fdm_size + 512) * 8                  */
+   kal_uint16   saved_dir;          /* GPIO_DIR1                            */
+   kal_uint16   saved_dout;         /* GPIO_DOUT1                            */
+   kal_uint32   saved_mode0;        /* GPIO_MODE_A                            */
+   kal_uint32   saved_mode1;        /* GPIO_MODE_B                            */
 } snand_dev_t;
 
-extern snand_dev_t g_snand_dev;          /* 0x7000477C, decomp/data_syms.tsv */
+extern snand_dev_t g_snand_dev;          /* decomp/data_syms.tsv */
 
-/* Operations table handed to the next stage (ROM 0xFFF0B440). */
+/* Operations table handed to the next stage. */
 typedef struct
 {
    void       (*dev_init)(snand_dev_t *dev);
@@ -100,7 +100,7 @@ typedef struct
    void       (*clear_bmt)(void);
 } snand_ops_t;
 
-/* SPI controller of the NAND (MAC interface). addresses, names */
+/* SPI controller of the NAND (MAC interface). */
 #define SNANDC_BASE                 (0xA0240000)
 #define SNANDC_RESET                (SNANDC_BASE + 0x008)   /* 16-bit, 3 = reset            */
 #define SNANDC_BUSY                 (SNANDC_BASE + 0x060)   /* 16-bit                       */

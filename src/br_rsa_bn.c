@@ -40,13 +40,12 @@ static __inline kal_uint16 *brom_rsaMult1(brom_rsa_red_t *rd)
  * Forward declarations
  *****************************************************************************/
 
-extern const kal_uint16 g_brom_rsa_one;
 
 /*****************************************************************************
  * Macro and constant definitions
  *****************************************************************************/
 
-/* Midpoint of two digit bounds as the ROM forms it: bits 1..16 of the sum. */
+/* Midpoint of two digit bounds: bits 1..16 of the sum. */
 #define RSA_MID(a, b)    ((kal_uint16)((kal_uint32)((a) + (b)) >> 1))
 
 /*****************************************************************************
@@ -71,7 +70,7 @@ Input       : a, bit -- 0 or more (brom_rsaExp counts up from 0)
 Output      : non-zero if set (the bit's value within its limb)
 Assumptions : bit / 16 rounds toward
               zero.  A negative bit would shift by 32 or more, which the
-              ROM's register shift turns into 0 (not valid C, never
+              ARM register shift turns into 0 (not valid C, never
               passed).
 ***********************************************************/
 kal_uint32 brom_bnBit(const brom_bn_t *a, kal_int32 bit)

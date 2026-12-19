@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Start and stop of the memory-region protection (MPU) around ROM calls, and
+ *   Start and stop of the memory-region protection (MPU) around outside calls, and
  *   the mode switches that depend on it being active.
  *
  *============================================================================
@@ -48,7 +48,7 @@ Description : Turn the protection on: program the regions (first call
 Input       : None
 Output      : None
 Assumptions : Last step of the boot prelude.
-              The "programmed" flag is the first byte of .bss (0x70004090).
+              The "programmed" flag is the first byte of .bss.
 ***********************************************************/
 void brom_mpuStart(void)
 {
@@ -101,7 +101,7 @@ Description : Restart the protection without the region at address 0.
 Input       : None
 Output      : None
 Assumptions : Called from the command loop
-              area (0xFFF096CA).
+              area.
 ***********************************************************/
 void brom_mpuRestartOpenAddr0(void)
 {

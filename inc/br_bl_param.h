@@ -11,7 +11,7 @@
  * Description:
  * ------------
  *   Hand-over block: the parameters the BROM leaves for the bootloader at
- *   0x70002040 (0x8F4 bytes, address in r4 and size in r5 at the jump, see
+ *   g_brom_bl_param (0x8F4 bytes, address in r4 and size in r5 at the jump, see
  *   brom_reset_tail).  It holds the header block of the boot device
  *   (br_header_block.h) and the eight image records; the boot logic
  *   (src/br_bootdev.c, src/br_imgverify.c) fills it.  br_boot.h names the
@@ -25,7 +25,6 @@
 #include "br_sw_types.h"
 #include "br_header_block.h"
 
-#define BROM_BL_PARAM_ADDR       (0x70002040)
 #define BROM_BL_PARAM_VERSION    (4)        /* first word after the reset */
 #define BROM_BL_PARAM_RECORDS    (8)
 
@@ -44,8 +43,8 @@ typedef struct
 typedef struct
 {
    kal_uint32       version;                                  /* BROM_BL_PARAM_VERSION    */
-   brom_bdev_hdr_t  hdr;                                      /* 0x70002044             */
-   brom_bdev_rec_t  rec[BROM_BL_PARAM_RECORDS];               /* 0x70002848             */
+   brom_bdev_hdr_t  hdr;
+   brom_bdev_rec_t  rec[BROM_BL_PARAM_RECORDS];
    kal_uint32       flags;                                    /* BROM_HANDOFF_F_* (br_boot.h) */
    kal_uint32       me_id[4];                                 /* copy of g_brom_me_id   */
    kal_uint32       cert_img;                                 /* g_brom_cert_img        */
@@ -53,6 +52,6 @@ typedef struct
                                                                  = device context (brom_bdevSetCtx) */
 } brom_bl_param_t;
 
-extern brom_bl_param_t g_brom_bl_param;                 /* BROM_BL_PARAM_ADDR */
+extern brom_bl_param_t g_brom_bl_param;
 
 #endif /* __BR_BL_PARAM_H__ */

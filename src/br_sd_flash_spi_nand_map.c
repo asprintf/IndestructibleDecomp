@@ -10,8 +10,7 @@
  *
  * Description:
  * ------------
- *   SPI-NAND BMT remap table helpers (split from br_sd_flash_spi_nand_bmt.c
- *   at the ROM literal pool boundary 0xFFF009FA..0xFFF00A03).
+ *   SPI-NAND BMT remap table helpers (used by br_sd_flash_spi_nand_bmt.c).
  *
  *============================================================================
  ****************************************************************************/
@@ -66,8 +65,7 @@ Output      : 0, or SNAND_ERR_REMAP when the block is past the table
 ***********************************************************/
 kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)
 {
-   /* FAKE MATCH: the copy of phys and the division through off only reproduce the ROM's
-    * register use; the real source is unknown. */
+   /* FAKE MATCH */
    snand_dev_t *dev;
    kal_uint32  *out;
    kal_uint32   unit;

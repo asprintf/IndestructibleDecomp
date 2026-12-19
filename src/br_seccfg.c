@@ -10,8 +10,8 @@
  *
  * Description:
  * ------------
- *   Security configuration: read-only configuration bits (0xA01C0060,
- *   0xA01C0130), the control word and key registers at 0xA0110000, the
+ *   Security configuration: read-only configuration bits (BROM_SECCFG_A,
+ *   BROM_SECCFG_B), the control word and key registers at BROM_SECCTL, the
  *   reboot path behind function-table entry 7, size checks and small table
  *   accessors of the crypto engines.
  *
@@ -40,7 +40,7 @@ typedef void (*brom_ft7_fn)(const kal_uint8 *rec, const kal_uint8 *dev, const ka
 
 /**********************************************************
 Description : Mark the reboot flag and reboot.
-Input       : unused -- the ROM ignores it
+Input       : unused -- ignored
 Output      : None
 ***********************************************************/
 void brom_reboot(kal_uint32 unused)
@@ -53,7 +53,7 @@ Description : Clear the reboot flag and control bit 8 (the opposite of
               brom_reboot).
 Input       : None
 Output      : None
-Assumptions : Not called in this ROM.
+Assumptions : Not called.
 ***********************************************************/
 void brom_rebootCancel(void)
 {

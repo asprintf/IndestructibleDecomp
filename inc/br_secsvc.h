@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Security services: the drivers behind the service table at 0xFFF0BBCC
+ *   Security services: the drivers behind the service table
  *   (handed to the next stage at hand-over block +0x8DC): signature
  *   verification (hash + public-key op), cipher jobs with an optional
  *   three-step key ladder, a plain hash job, image verification driven by
@@ -66,7 +66,7 @@ typedef kal_uint32 (*brom_sec_op_t)(struct brom_sec_handle_s *h, void *work, voi
 typedef kal_uint32 (*brom_sec_op5_t)(struct brom_sec_handle_s *h, void *work, void *arg, kal_uint8 *out,
                                      kal_uint8 *opt);
 
-/* Caller's handle (0x70005248 for the BROM's own calls). layout, names */
+/* Caller's handle (one fixed handle for the boot code's own calls). */
 typedef struct brom_sec_handle_s
 {
    kal_uint8  *out;                                   /* 0x00 buffer for the public-key result, or 0 */
@@ -76,7 +76,11 @@ typedef struct brom_sec_handle_s
                         kal_uint32 buf);              /* 0x0C */
 } brom_sec_handle_t;
 
-/* Algorithm descriptors, as in ROM at 0xFFF0BC34 / 0xFFF0BC1C / 0xFFF0BC44. */
+/* Service table and algorithm descriptors. */
+extern const kal_uint32 BROM_SECSVC_TABLE[];
+extern const kal_uint32 g_brom_sec_tab_a[];
+extern const kal_uint32 g_brom_sec_tab_b[];
+extern const kal_uint32 g_brom_sec_tab_c[];
 typedef struct
 {
    kal_uint32     digest_len;                         /* 0x00 */

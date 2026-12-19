@@ -19,12 +19,9 @@
 
 #include "br_sw_types.h"
 
-/* constants from the region-init literal pool */
-#define BROM_DATA_ROM_ADDR    (0xFFF0BF88)   /* initialised data, in ROM     */
-#define BROM_DATA_RAM_ADDR    (0x70003F60)   /* where it is copied (SRAM)    */
+/* region-init constants */
 #define BROM_DATA_SIZE        (0x130)
-#define BROM_BSS_ADDR         (0x70004090)   /* zeroed region                */
-#define BROM_BSS_SIZE         (0x6D4)        /* ends at 0x70004764           */
+#define BROM_BSS_SIZE         (0x6D4)        /* ends below the time-stamp block */
 
 extern void bl_regionInit(void);
 extern void bl_copyWords(const kal_uint32 *src, kal_uint32 *dst, kal_uint32 *end);

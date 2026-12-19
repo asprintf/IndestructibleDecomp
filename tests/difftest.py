@@ -599,7 +599,7 @@ def batch2(check, R, edge, only, regs, tables0):
         m = {RT: groups, RT + 0x100: rngs, 0x700044FC: U32(tab, cnt) + ranges(1), 0x70004080: U32(R.choice([0x80, 0xFF, 1]), 0x70004504, R.choice([0, 1, 2]))}
         check("rangeAll", "brom_rangeCheckAll", ROM_BASE + 0x8234, True, [a, l, R.choice([1, 2, 4, 8, 0x10, 0x20, 0x80, 0x100, 0x1FF])], m, 0)
         check("rangeAdd", "brom_rangeAddExtra", ROM_BASE + 0x8274, True, [R.getrandbits(32), R.getrandbits(32)], m, 0, cmp_ret=False)
-    check("rangeRomTable", "brom_rangeGetRomTable", ROM_BASE + 0x82B0, True, [0x700044FC, 0x70004500], {}, 0, cmp_ret=False)
+    check("rangeRomTable", "brom_rangeGetFixedTable", ROM_BASE + 0x82B0, True, [0x700044FC, 0x70004500], {}, 0, cmp_ret=False)
 
     # ---- boot retry
     def retry_mem():

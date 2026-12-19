@@ -554,7 +554,7 @@
 <rect class="f0 sep1" x="775.9" y="163.3" width="8.3" height="7.2"><title>FFF0812C brom_flashMapOn, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="775.9" y="170.5" width="8.3" height="7.2"><title>FFF08138 brom_flashMapOff, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="784.2" y="154.9" width="8.1" height="7.4"><title>FFF082C0 brom_jumpViaTable, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f0 sep1" x="792.3" y="154.9" width="6.7" height="7.4"><title>FFF082B0 brom_rangeGetRomTable, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="792.3" y="154.9" width="6.7" height="7.4"><title>FFF082B0 brom_rangeGetFixedTable, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="784.2" y="162.2" width="7.4" height="5.4"><title>FFF083C8 brom_protectionOff, 8 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="791.6" y="162.2" width="7.4" height="5.4"><title>FFF08768 brom_retryDisable, 8 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="784.2" y="167.6" width="7.9" height="5.0"><title>FFF089D4 bl_watchdogSwReset, 8 bytes, tested, byte-matched (ADS 1.2)</title></rect>

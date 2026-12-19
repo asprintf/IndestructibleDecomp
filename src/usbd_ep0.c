@@ -113,7 +113,7 @@ Description : Start an EP0 IN data stage.
 Input       : pXfer, pSetup, pData, nLen -- cut to wLength
 Output      : None
 Assumptions : The comparison with
-              wLength is signed, as in the ROM.
+              wLength is signed.
 ***********************************************************/
 void usbd_ep0Send(usbd_xfer_t *pXfer, const kal_uint8 *pSetup, const void *pData, kal_int32 nLen)
 {

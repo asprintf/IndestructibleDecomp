@@ -17,7 +17,7 @@
  *   (SEND_CERT), the authentication record (SEND_AUTH) and the challenge/response
  *   (0xE3) that unlock SLA; DA block checks; the image of command 0x88 (AGBD)
  *   and the EPP image.  Signatures are checked with brom_imgVerify (RSA over
- *   SHA-1, src/br_secsvc.c) with the handle at 0x70005248.
+ *   SHA-1, src/br_secsvc.c) with the boot code's own handle.
  *
  *============================================================================
  ****************************************************************************/
@@ -46,7 +46,6 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-#define BROM_SEC_ARG_BUF         (0x700060B8)   /* = BROM_SEC_OUTBUF; the ROM loads it directly */
 
 #define BROM_SF_OK(s)            ((s) < 0xFF)
 
@@ -66,22 +65,22 @@
  * Global variables
  *****************************************************************************/
 
-/* Security state of this object, one .bss area at 0x70004214 (the ROM reaches every field
-   from that base). addresses */
-kal_uint8        *g_brom_sec_param;           /* 0x70004214 */
-kal_uint32        g_brom_cert_img;            /* 0x70004218 */
-kal_uint32        g_brom_cert_len;            /* 0x7000421C */
-kal_uint8        *g_brom_sec_auth;            /* 0x70004220 */
-kal_uint32        g_brom_auth_img;            /* 0x70004224 */
-kal_uint32        g_brom_auth_len;            /* 0x70004228 */
-kal_uint32        g_brom_chal_idx;            /* 0x7000422C */
-kal_uint32        BROM_ME_SRC[4];             /* 0x70004230 */
-kal_uint8         g_brom_me_iv[16];           /* 0x70004240 */
-kal_uint8         g_brom_me_key[32];          /* 0x70004250 */
-kal_uint8         g_brom_me_efg[3][16];       /* 0x70004270 */
-kal_uint8         BROM_CHAL_BUF[64];          /* 0x700042A0 */
-kal_uint8         g_brom_chal_key[32];        /* 0x700042E0 */
-kal_uint8         g_brom_chal_efg[3][16];     /* 0x70004300 */
+/* Security state of this object, one .bss area (every field is reached
+   from that base). */
+kal_uint8        *g_brom_sec_param;
+kal_uint32        g_brom_cert_img;
+kal_uint32        g_brom_cert_len;
+kal_uint8        *g_brom_sec_auth;
+kal_uint32        g_brom_auth_img;
+kal_uint32        g_brom_auth_len;
+kal_uint32        g_brom_chal_idx;
+kal_uint32        BROM_ME_SRC[4];
+kal_uint8         g_brom_me_iv[16];
+kal_uint8         g_brom_me_key[32];
+kal_uint8         g_brom_me_efg[3][16];
+kal_uint8         BROM_CHAL_BUF[64];
+kal_uint8         g_brom_chal_key[32];
+kal_uint8         g_brom_chal_efg[3][16];
 
 /*****************************************************************************
  * Structure definitions
@@ -200,24 +199,24 @@ kal_uint32 brom_secSbcOff(void)
    return 0;
 }
 /**********************************************************
-Description : Entry of ROM table A picked by brom_scKeyIdxA().
+Description : Entry of key table A picked by brom_scKeyIdxA().
 Input       : None
-Output      : 0xFFF0B54C + 272 * index
+Output      : g_brom_sec_keytab_a + 272 * index
 Assumptions : Contents [unknown]
               (key material?).
 ***********************************************************/
 const kal_uint8 *brom_secKeyTabA(void)
 {
-   return (const kal_uint8 *)(BROM_SEC_KEYTAB_A + BROM_SEC_ENTRY_SIZE * brom_scKeyIdxA());
+   return g_brom_sec_keytab_a + BROM_SEC_ENTRY_SIZE * brom_scKeyIdxA();
 }
 /**********************************************************
-Description : Entry of ROM table B picked by brom_scKeyIdxB().
+Description : Entry of key table B picked by brom_scKeyIdxB().
 Input       : None
-Output      : 0xFFF0B98C + 272 * index
+Output      : g_brom_sec_keytab_b + 272 * index
 ***********************************************************/
 const kal_uint8 *brom_secKeyTabB(void)
 {
-   return (const kal_uint8 *)(BROM_SEC_KEYTAB_B + BROM_SEC_ENTRY_SIZE * brom_scKeyIdxB());
+   return g_brom_sec_keytab_b + BROM_SEC_ENTRY_SIZE * brom_scKeyIdxB();
 }
 /**********************************************************
 Description : Call brom_hashJob with an argument block {a, 0x20C, four
@@ -258,7 +257,7 @@ Description : Call brom_hwDecrypt with an argument block built from the
 Input       : a .. g
 Output      : its result
 Assumptions : The first word of the small
-              block at sp+4 is left unset, as in the ROM.  Purpose
+              block is left unset.  Purpose
               [unknown].
 ***********************************************************/
 kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
@@ -287,7 +286,7 @@ kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
    blk[7]     = 3;
    brom_secKeyLoad((const kal_uint32 *)d);
    r = brom_hwDecrypt((brom_sec_handle_t *)BROM_SEC_CTX_A, BROM_SEC_CTX_B2, (brom_hwc_req_t *)blk);
-   ((void (*)(kal_uint32))brom_secKeyClear)(r);   /* the ROM passes r (unused) */
+   ((void (*)(kal_uint32))brom_secKeyClear)(r);   /* r is passed on (unused) */
    return r;
 }
 /**********************************************************
@@ -299,12 +298,12 @@ void brom_secNull2(void)
 {
 }
 /**********************************************************
-Description : Sum of two SRAM addresses, 0x70002940 + 0x70002D40.
+Description : Sum of two SRAM addresses, BROM_SEC_SUM_A + BROM_SEC_SUM_B.
 Input       : None
 Output      : 0xE0005680
 Assumptions : brom_secBootInit passes the
-              result in r0 to brom_rcInit, which takes no argument.
- the start and end of a 1 KB area, added by mistake.
+              result to brom_rcInit, which takes no argument.
+              the start and end of a 1 KB area, added by mistake.
 ***********************************************************/
 kal_uint32 brom_secSramSum(void)
 {
@@ -322,10 +321,10 @@ typedef struct { kal_uint32 w[4]; } brom_me_id_t;
  *****************************************************************************/
 
 /**********************************************************
-Description : Derive the ME ID: decrypt the 16 bytes at 0x70004230 with
-              the engine (key 0x70004250, IV 0x70004240, three more
-              blocks at 0x70004270) into `id`.
-Input       : id -- 16 bytes out (0x70004548)
+Description : Derive the ME ID: decrypt BROM_ME_SRC with
+              the engine (key g_brom_me_key, IV g_brom_me_iv, three more
+              blocks) into `id`.
+Input       : id -- 16 bytes out
 Output      : brom_secWrapC's result, or 0x700C after a failure (the ID
               is then zeroed and the failure goes to the detail word)
 Assumptions : The source blocks are
@@ -372,7 +371,7 @@ void brom_randFill(kal_uint32 *buf, kal_uint32 n, kal_uint32 seed, kal_uint32 re
 }
 /**********************************************************
 Description : Security set-up of the boot prelude: fill the eight
-              buffers of the table at 0x70004020 from rand() (seed = the
+              buffers of the table from rand() (seed = the
               entry number), RC record, the public-key argument block,
               engine set-up and the ME ID.  A failure is logged.
 Input       : None
@@ -393,7 +392,7 @@ void brom_secBootInit(void)
    (void)brom_secSramSum();
    brom_rcInit();
    brom_secNull2();
-   (void)brom_secArgInit((brom_sec_arg_t *)BROM_SEC_CTX_A, BROM_SEC_ARG_BUF,
+   (void)brom_secArgInit((brom_sec_arg_t *)BROM_SEC_CTX_A, (kal_uint32)g_brom_sec_buf,
                          BROM_SEC_OUTBUF_LEN, (kal_uint32)bl_timeStampMark,
                          (kal_uint32)bl_timeStampSetInfo);
    brom_secEngineSetup();
@@ -722,7 +721,7 @@ Description : Make a challenge (command 0xE3): seed the generator from
 Input       : chal -- receives the slot; len -- receives 16
 Output      : the result of brom_secWrapC (or of the seed read)
 Assumptions : The random words are
-              stored in the order 0, 2, 1, 3, as in the ROM.
+              stored in the order 0, 2, 1, 3.
 ***********************************************************/
 kal_uint32 brom_authChallenge(kal_uint8 **chal, kal_uint32 *len)
 {
@@ -1051,7 +1050,7 @@ kal_uint32 brom_eppRangeCheck(kal_uint32 addr, kal_uint32 len, kal_uint32 arg, k
 Description : Check an EPP image (kind 7, signature type 2, length as
               announced, entry offset set; the signature with key table
               A only when configuration bit B9 is set) and call its code
-              with (arg, arg_len, EPP parameter block or 0, 0xFFF0BD94).
+              with (arg, arg_len, EPP parameter block or 0, BROM_EPP_ARG_TABLE).
               Afterwards (also after a failure) the image and the
               argument block are filled with 0x45.
 Input       : addr, len, arg, arg_len; out -- receives the code's result

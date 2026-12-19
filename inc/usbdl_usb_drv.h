@@ -10,8 +10,8 @@
  *
  * Description:
  * ------------
- *   USB device controller (registers at 0xA0900000) and the interrupt
- *   callback block in SRAM at 0x700040EC.
+ *   USB device controller (registers at USB_BASE) and the interrupt
+ *   callback block in SRAM.
  *
  *============================================================================
  ****************************************************************************/
@@ -20,7 +20,7 @@
 
 #include "br_sw_types.h"
 
-/* Controller registers, all 8 bits wide. offsets, names */
+/* Controller registers, all 8 bits wide. */
 #define USB_BASE                 (0xA0900000)
 #define USB_FADDR                (USB_BASE + 0x00)   /* function address        */
 #define USB_POWER                (USB_BASE + 0x01)
@@ -77,20 +77,20 @@
 
 typedef void (*usbhw_cb_t)(void);
 
-/* Interrupt state at 0x700040EC. offsets */
+/* Interrupt state. */
 typedef struct
 {
-   kal_uint8  suspended;                /* 0x700040EC                           */
-   usbhw_cb_t intr_cb[4];               /* 0x700040F0 by USBHW_CB_RESET .. _EP0 */
-   usbhw_cb_t tx_cb[3];                 /* 0x70004100 endpoints 1..3            */
-   usbhw_cb_t rx_cb[2];                 /* 0x7000410C endpoints 1..2            */
-   kal_uint8  tx_halt[3];               /* 0x70004114 endpoints 1..3            */
-   kal_uint8  rx_halt[2];               /* 0x70004117 endpoints 1..2            */
+   kal_uint8  suspended;
+   usbhw_cb_t intr_cb[4];               /* by USBHW_CB_RESET .. _EP0 */
+   usbhw_cb_t tx_cb[3];                 /* endpoints 1..3                       */
+   usbhw_cb_t rx_cb[2];                 /* endpoints 1..2                       */
+   kal_uint8  tx_halt[3];               /* endpoints 1..3                       */
+   kal_uint8  rx_halt[2];               /* endpoints 1..2                       */
    kal_uint8  reserved0[0x13];
-   kal_uint8  tx_latch;                 /* 0x7000412C INTRTX copy, bit 0 dropped */
+   kal_uint8  tx_latch;                 /* INTRTX copy, bit 0 dropped */
 } usbhw_state_t;
 
-extern usbhw_state_t g_UsbHw;                  /* 0x700040EC */
+extern usbhw_state_t g_UsbHw;
 
 #define g_usbhw_tx_latch         (g_UsbHw.tx_latch)
 #define g_usbhw_suspended        (g_UsbHw.suspended)
@@ -136,7 +136,7 @@ extern void       usbhw_clockOn(kal_uint32 unused);
 extern void       usbhw_phyHook(kal_uint32 on);
 extern kal_uint32 brom_waitA0710Idle(kal_uint32 us);
 
-/* Time helpers in ROM (ARM). */
+/* Time helpers (ARM code). */
 extern kal_uint32 bl_usToTicks(kal_uint32 us);
 extern void       bl_delayUs(kal_uint32 us);
 extern void       brom_ftabCall5(kal_uint32 arg);

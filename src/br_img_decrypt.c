@@ -42,7 +42,7 @@
 
 #define BROM_SF_HANDLE           ((brom_sec_handle_t *)BROM_SEC_CTX_A)
 
-#define BROM_BOOTCFG_ROMKEY      (2)        /* g_brom_bootcfg: images signed with the ROM key */
+#define BROM_BOOTCFG_BUILTIN_KEY      (2)        /* g_brom_bootcfg: images signed with the built-in key */
 
 #define BROM_TS_DECRYPT          (15)
 
@@ -50,11 +50,23 @@
  * Global variables
  *****************************************************************************/
 
-/* Key, IV and key-ladder words: placed at 0xFFF0B4EC (key and ladder are
+/* Key, IV and key-ladder words (key and ladder are
  * reached relative to IV at -0x20 and +0x10). */
-const kal_uint32 BROM_DEC_KEY[8];
-const kal_uint32 BROM_DEC_IV[4];
-const kal_uint32 BROM_DEC_LADDER[12];   /* 0xFFF0B51C: 3 x 16 bytes */
+const kal_uint32 BROM_DEC_KEY[8] =
+{
+   0x55CC837D, 0xD4008975, 0xC87405FF, 0x4DF47424,
+   0xFF7508FF, 0x45FCE84F, 0x0200008B, 0xD859895D
+};
+const kal_uint32 BROM_DEC_IV[4] =
+{
+   0x9ED40400, 0x00E884A1, 0xE3F083BD, 0x2F4E6D8A
+};
+const kal_uint32 BROM_DEC_LADDER[12] =   /* 3 x 16 bytes */
+{
+   0x2D44BB70, 0xA744D227, 0xD0A9864B, 0x83FFC244,
+   0x7EC8266B, 0x43E80FB2, 0x01A6348A, 0x2067F9A0,
+   0x54536405, 0xD546A6B1, 0x1CC3EC3A, 0xDE377A83
+};
 
 /*****************************************************************************
  * Code
@@ -70,8 +82,8 @@ Description : Section 2 of a boot-device image (bytes +8 "signed",
               configuration needs "encrypted", and without a section 2
               a boot image (kind 1) is refused when either is on.  The
               area (load address + list offset + offset, length) is
-              checked and, when encrypted, decrypted in place with the ROM
-              key 0xFFF0B4EC loaded.
+              checked and, when encrypted, decrypted in place with the built-in
+              key BROM_DEC_KEY loaded.
 Input       : idx -- record number (time-stamp info); fi -- FILE_INFO;
               s2 -- section 2 or NULL
 Output      : 0, 0x7008, 0x8101, 0x7000, 0x7001, brom_imgCheckArea's
@@ -96,7 +108,7 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
       off = 1;
    }
 
-   if (BROM_BOOTCFG_ROMKEY == g_brom_bootcfg)
+   if (BROM_BOOTCFG_BUILTIN_KEY == g_brom_bootcfg)
    {
       off = 1;
    }

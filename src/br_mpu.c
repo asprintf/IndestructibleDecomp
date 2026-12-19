@@ -87,8 +87,8 @@ Description : Enable or disable a region (bit 8 of its start register and
               bit `index` of the mask register).
 Input       : index (< 16, ignored otherwise), on
 Output      : None
-Assumptions : The original returns 1 << index
-              in r0 (or index when out of range); no caller uses it.
+Assumptions : The value 1 << index (or index when
+              out of range) is left as a result; no caller uses it.
 ***********************************************************/
 void brom_mpuEnableRegion(kal_uint32 index, kal_int32 on)
 {

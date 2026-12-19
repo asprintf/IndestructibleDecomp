@@ -73,8 +73,8 @@ Description : Look for a download host on the UART for 150 ms: it has to
               wrong byte is answered with byte + 1 and restarts the match.
 Input       : None
 Output      : 1 = host found, 0 = timeout
-Assumptions : Time stamp 0x13.  The ROM
-              keeps its own copy of the command (0xFFF0BDA0).  Same
+Assumptions : Time stamp 0x13.  It keeps
+              its own copy of the command.  Same
               protocol as the USB one (usbdl_waitStartCmd).
 ***********************************************************/
 kal_uint32 bl_uartWaitHost(void)

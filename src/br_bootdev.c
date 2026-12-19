@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Boot from a device.  The devices in the list (ROM 0xFFF0BE24: serial
+ *   Boot from a device.  The devices in the list (BROM_BDEV_LIST: serial
  *   NOR, SPI-NAND, SD) are tried in turn: a device allowed by the mask and
  *   the boot level is initialised and its header block read into the
  *   hand-over block (br_bl_param.h).  The boot layout then gives up to
@@ -51,16 +51,15 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-/* gcc: the value the ROM's stack slot holds where the ROM reads a variable
- * it may not have set (ADS 1.2 builds the same code as the ROM and needs
- * nothing): 0 on a fresh stack. */
+/* gcc: the value a variable that may be unset is read as here (0 on a fresh
+ * stack). */
 #if defined(__GNUC__)
-#define IMGV_AS_ROM(v, x)        ((v) = (x))
+#define IMGV_GCC_INIT(v, x)        ((v) = (x))
 #else
-#define IMGV_AS_ROM(v, x)
+#define IMGV_GCC_INIT(v, x)
 #endif /* __GNUC__ */
 
-/* Status codes. values, names */
+/* Status codes. */
 #define BROM_IMGV_SIG_TYPE       (0x100C)   /* FILE_INFO m_sig_type does not fit          */
 
 #define BROM_IMGV_NO_ENTRY       (0x101A)   /* boot image with FILE_INFO m_entry_off = 0 */
@@ -77,7 +76,7 @@
 
 #define BROM_IMGV_NO_SEC8        (0x810E)
 
-#define BROM_IMGV_KEY_MODE_ROM   (2)        /* g_brom_bootcfg: the ROM key, flag 8    */
+#define BROM_IMGV_KEY_MODE_BUILTIN   (2)        /* g_brom_bootcfg: built-in key, flag 8  */
 
 /*****************************************************************************
  * Code
@@ -187,7 +186,7 @@ kal_uint32 brom_imgCheckRange(kal_uint32 addr, kal_uint32 len)
 Description : Look up and load the image of one record: the driver
               fills in the load address and length, which must lie in
               range groups 0x1F and 0x20 and not overlap an image loaded
-              before; RC data (kind 10) goes to 0x70003640 and needs the
+              before; RC data (kind 10) goes to g_brom_e5_buf and needs the
               RC area unlocked.
 Input       : idx -- record number; rec; dev; cb -- load callback
 Output      : the driver's load status, or the first failure
@@ -269,8 +268,7 @@ kal_uint32 brom_bdevLoadRec(kal_uint32 idx, brom_bdev_rec_t *rec,
    brom_imgAddRange(rec);
    r = dev->load(idx, rec, cb);
    bl_timeStampSetInfo(ts, idx, len, addr);
-   /* FAKE MATCH: this check jumps to the next statement.  It gives the
-      ROM's dead `mov r0, r4` after the call. */
+   /* FAKE MATCH */
    if (r >= 0xFF)
    {
       goto loaded;
@@ -617,11 +615,11 @@ unmap:
 }
 /**********************************************************
 Description : Key for the signature check.  Without secure boot (SBC)
-              none; with it the ROM key when the boot configuration is 2
+              none; with it the built-in key when the boot configuration is 2
               (*mode = 2), else the key in section 3 (+8), which must pass
               brom_secWrapB.
 Input       : kind -- unused; sec3; key, mode -- outputs (mode only set
-              for the ROM key)
+              for the built-in key)
 Output      : 0, 0x8102 (no section 3) or the result of brom_secWrapB
 ***********************************************************/
 kal_uint32 brom_imgPickKey(kal_uint32 kind, const kal_uint8 *sec3,
@@ -634,9 +632,9 @@ kal_uint32 brom_imgPickKey(kal_uint32 kind, const kal_uint8 *sec3,
 
    if (0 != brom_secSbc())
    {
-      if (BROM_IMGV_KEY_MODE_ROM == g_brom_bootcfg)
+      if (BROM_IMGV_KEY_MODE_BUILTIN == g_brom_bootcfg)
       {
-         *mode = BROM_IMGV_KEY_MODE_ROM;
+         *mode = BROM_IMGV_KEY_MODE_BUILTIN;
          *key  = brom_secKeyTabA();
       }
       else if (0 == sec3)
@@ -767,7 +765,7 @@ done:
 /**********************************************************
 Description : Check the image of one record: sections, brom_imgDecryptCheck,
               signature type and key, then the signature (brom_imgVerify
-              with the BROM's handle; the clock is raised first for kind 3
+              with the boot code's handle; the clock is raised first for kind 3
               or secure boot).  For the boot partition the section
               pointers become the boot image records.
 Input       : idx -- record number; rec
@@ -776,7 +774,7 @@ Output      : 0 or the first failure; 0x7027 when the signature check
               boot image whose FILE_INFO m_entry_off is 0
 Assumptions : The record ends in state 4.
               Time stamp 0x16 + 2 * idx.  `mode` is read even when
-              brom_imgPickKey did not set it (ROM: a stack byte).
+              brom_imgPickKey did not set it (a stack byte).
 ***********************************************************/
 kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
@@ -792,7 +790,7 @@ kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
    kal_uint32 ts;
    kal_uint8  mode;
 
-   IMGV_AS_ROM(mode, 0);
+   IMGV_GCC_INIT(mode, 0);
 
    r = brom_imgSections(rec, &fi, &s2, &s7, &s8, &s3);
 
@@ -823,7 +821,7 @@ kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
       goto out;
    }
 
-   if (BROM_IMGV_KEY_MODE_ROM == mode)
+   if (BROM_IMGV_KEY_MODE_BUILTIN == mode)
    {
       req.flags |= 8;
    }
@@ -876,7 +874,7 @@ void brom_ftabCall0(void)
 }
 /**********************************************************
 Description : Check everything loaded: brom_patchRecCheck, then RC data (from
-              0x70003640 when the RC area is locked, else brom_rcRecCheck),
+              g_brom_e5_buf when the RC area is locked, else brom_rcRecCheck),
               a certificate marked valid in SRAM, every loaded record
               (brom_imgVerifyRec; a record already checked keeps its
               status), an AGBD image marked in SRAM; then brom_ftabCall7

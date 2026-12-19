@@ -31,7 +31,7 @@
 #define BROM_SECKEY              (0xA0110060)   /* 8 words */
 #define BROM_SECKEY_WORDS        (8)
 
-extern kal_uint8 g_brom_reboot_flag;           /* 0x700043B8 */
+extern kal_uint8 g_brom_reboot_flag;
 
 /* Size checks of the crypto engines. */
 #define BROM_SEC_ERR_ARG_LEN     (0x6021)
@@ -77,7 +77,7 @@ extern void       brom_secCtlBit6(void);
 extern kal_uint32 brom_secCtlBit16(void);
 extern kal_uint32 brom_secCtlBit8Get(void);
 extern void       brom_secSetSeed(void);
-extern void       brom_earlyInitHook(void);            /* 0xFFF064CC, ARM, empty */
+extern void       brom_earlyInitHook(void);            /* ARM, empty */
 extern void       brom_rebootWait(kal_uint32 unused);
 extern void       brom_reboot(kal_uint32 unused);
 extern void       brom_ftRebootCheck(const kal_uint8 *rec, const kal_uint8 *dev, const kal_uint8 *cfg);

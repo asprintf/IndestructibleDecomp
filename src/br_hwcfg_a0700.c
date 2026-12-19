@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Bit 5 of 0xA0700A00 and a constant.
+ *   Bit 5 of PMU_REG_A00 and a constant.
  *
  *============================================================================
  ****************************************************************************/
@@ -24,7 +24,7 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Bit 5 of the half-word at 0xA0700A00.
+Description : Bit 5 of the half-word at PMU_REG_A00.
 Input       : None
 Output      : 0 or 1
 Assumptions : Block unknown; used as

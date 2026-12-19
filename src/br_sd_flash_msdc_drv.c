@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   MSDC controller driver (0xA0270000): commands, data transfer, card
+ *   MSDC controller driver (MSDC_BASE): commands, data transfer, card
  *   registers, clock and bus set-up.
  *
  *============================================================================
@@ -30,7 +30,7 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-/* Pins and power of the card slot. addresses, names */
+/* Pins and power of the card slot. */
 #define MSDC_PDN_SET             (0xA001010C)   /* bit 4: controller clock off */
 
 #define MSDC_GPIO_PULL           (0xA0010234)   /* bit 0 */
@@ -89,12 +89,11 @@
 
 #define MSDC_R1_STATE_TRAN       (4)
 
-/* gcc: the value the ROM's register holds where the ROM reads a variable it
- * never set (ADS 1.2 builds the same code as the ROM and needs nothing). */
+/* gcc: the value a variable that is never set is read as here. */
 #if defined(__GNUC__)
-#define MSDC_AS_ROM(v, x)        ((v) = (x))
+#define MSDC_GCC_INIT(v, x)        ((v) = (x))
 #else
-#define MSDC_AS_ROM(v, x)
+#define MSDC_GCC_INIT(v, x)
 #endif /* __GNUC__ */
 
 /*****************************************************************************
@@ -368,7 +367,7 @@ kal_uint32 msdc_sendCmd(msdc_ctx_t *ctx, kal_uint32 cmd, kal_uint32 arg)
 }
 /**********************************************************
 Description : Write val into the field `mask` of a register.
-Input       : reg, val, mask (must not be 0: the ROM loops forever)
+Input       : reg, val, mask (must not be 0: it loops forever)
 Output      : None
 ***********************************************************/
 void msdc_setField(volatile kal_uint32 *reg, kal_uint32 val, kal_uint32 mask)
@@ -387,7 +386,7 @@ Description : CMD6 (switch function) and its 64-byte status.
 Input       : ctx, arg, buf (64 bytes)
 Output      : 0, MSDC_ERR_FIFO_GONE, MSDC_ERR_FIFO_WAIT, or a command /
               data / R1 status
-Assumptions : The ROM writes the block
+Assumptions : It writes the block
               length 64 into MSDC_CFG, not SDC_CFG, and never clears the
               counter of its FIFO wait (it starts at whatever its register
               held; 0 in the tests).
@@ -399,7 +398,7 @@ kal_uint32 msdc_switchFunc(msdc_ctx_t *ctx, kal_uint32 arg, kal_uint8 *buf)
    kal_uint32 w;
    kal_uint32 ret;
 
-   MSDC_AS_ROM(n, 0);
+   MSDC_GCC_INIT(n, 0);
    msdc_setField((volatile kal_uint32 *)MSDC_CFG, 64, 0xFFF);
    ret = msdc_sendCmd(ctx, MSDC_CMD6, arg);
    if (ret)
@@ -948,7 +947,7 @@ Description : Test the clock: SCR, block length 512, read blocks 6 .. 1.
 Input       : ctx
 Output      : MSDC_TEST_READ_OK (1) or MSDC_ERR_TEST_READ
 Assumptions : Never 0, so msdc_verifyClock
-              always tries twice.  Without MSDC_F_SD the ROM tests its
+              always tries twice.  Without MSDC_F_SD it tests its
               context pointer (never 0) as the SCR status: always
               MSDC_ERR_TEST_READ.
 ***********************************************************/
@@ -958,7 +957,7 @@ kal_uint32 msdc_testRead(msdc_ctx_t *ctx)
    kal_uint32 ret;
    kal_uint32 i;
 
-   MSDC_AS_ROM(ret, (kal_uint32)ctx);
+   MSDC_GCC_INIT(ret, (kal_uint32)ctx);
    if (ctx->flags & MSDC_F_SD)
    {
       ret = msdc_readScr(ctx, scr);
@@ -1166,8 +1165,8 @@ Description : Set the card clock: the divider that comes closest to `khz`
               from below.
 Input       : ctx, khz
 Output      : 0 or MSDC_ERR_CLOCK (no divider gives a clock)
-Assumptions : The ROM keeps the locals on
-              the stack (volatile); the clock source stays 0.
+Assumptions : The locals are volatile; the
+              clock source stays 0.
 ***********************************************************/
 kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
 {
@@ -1746,7 +1745,7 @@ kal_uint32 msdc_opCondFixed(msdc_ctx_t *ctx)
    return 0;
 }
 /**********************************************************
-Description : ACMD41 until the card is ready; bit 9 of 0xA01C0020 picks
+Description : ACMD41 until the card is ready; bit 9 of BROM_HWCFG_020 picks
               the loop.
 Input       : ctx
 Output      : as msdc_opCondHcs / msdc_opCondFixed

@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Serial NOR controller (0xA0140000): command sequences and ID read.
+ *   Serial NOR controller (SFNORC_BASE): command sequences and ID read.
  *
  *============================================================================
  ****************************************************************************/
@@ -139,7 +139,7 @@ Description : Send a command list: {mode (1 or 3), length, bytes} ... until
 Input       : list (may be 0)
 Output      : None
 Assumptions : Only reached through
-              0xFFF032EE, which nothing calls.
+              sfnor_sendListAlias, which nothing calls.
 ***********************************************************/
 void sfnor_sendList(const kal_uint8 *list)
 {
@@ -193,7 +193,7 @@ void sfnor_readId(kal_uint8 *id)
    sfnor_cmd(1, &cmd, id, 1, 3);
 }
 /**********************************************************
-Description : Bit 0 of 0xA0140018.  Not referenced.
+Description : Bit 0 of SFNORC_MISC_STA.  Not referenced.
 Input       : None
 Output      : 0 / 1
 ***********************************************************/
@@ -206,7 +206,7 @@ kal_uint32 sfnorc_miscBit0(void)
    return 0;
 }
 /**********************************************************
-Description : Bits 12-15 of 0xA0140018.  Not referenced.
+Description : Bits 12-15 of SFNORC_MISC_STA.  Not referenced.
 Input       : None
 Output      : the field
 ***********************************************************/

@@ -12,8 +12,8 @@
  * ------------
  *   Memory range checks.  Groups of [start, end) ranges, each group with a
  *   mask bit; a caller asks whether an address range overlaps any range of
- *   the groups selected by its mask.  The fixed groups are a ROM table
- *   (0xFFF0BC60, 7 groups); one extra range can be added at run time.
+ *   the groups selected by its mask.  The fixed groups are a constant table
+ *   (7 groups); one extra range can be added at run time.
  *   Called from the command handlers.
  *
  *============================================================================
@@ -36,6 +36,8 @@ typedef struct
    kal_uint32          count;
 } brom_range_group_t;
 
+extern const brom_range_group_t g_brom_range_groups[];   /* the 7 fixed groups */
+
 /* brom_rangeCheck results. */
 #define BROM_RANGE_FREE         (1)        /* no overlap                           */
 #define BROM_RANGE_PARTIAL      (2)        /* overlaps a range partly              */
@@ -43,21 +45,20 @@ typedef struct
 #define BROM_RANGE_ERR_EMPTY    (0x706A)   /* length 0                             */
 #define BROM_RANGE_ERR_WRAP     (0x706B)   /* address + length wraps around        */
 
-#define BROM_RANGE_ROM_TABLE    (0xFFF0BC60)
-#define BROM_RANGE_ROM_COUNT    (7)
+#define BROM_RANGE_FIXED_COUNT    (7)
 #define BROM_RANGE_EXTRA_MAX    (1)
 
 /* Fixed in SRAM. */
-extern const brom_range_group_t *g_brom_range_table; /* 0x700044FC */
-extern kal_uint32 g_brom_range_count;          /* 0x70004500 */
-extern brom_range_t g_brom_range_extra[];               /* 0x70004504: BROM_RANGE_EXTRA_MAX entries */
-extern brom_range_group_t g_brom_range_extra_grp; /* 0x70004080: .data: mask 0x80, count 0 */
+extern const brom_range_group_t *g_brom_range_table;
+extern kal_uint32 g_brom_range_count;
+extern brom_range_t g_brom_range_extra[];               /* BROM_RANGE_EXTRA_MAX entries */
+extern brom_range_group_t g_brom_range_extra_grp; /* .data: mask 0x80, count 0 */
 
 extern kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *ranges, kal_uint32 count);
 extern kal_uint32 brom_rangeCheckGroups(kal_uint32 addr, kal_uint32 len, const brom_range_group_t *groups,
                                         kal_uint32 count, kal_uint32 mask);
 extern kal_uint32 brom_rangeCheckAll(kal_uint32 addr, kal_uint32 len, kal_uint32 mask);
 extern void       brom_rangeAddExtra(kal_uint32 start, kal_uint32 len);
-extern void       brom_rangeGetRomTable(const brom_range_group_t **table_ptr, kal_uint32 *count_ptr);
+extern void       brom_rangeGetFixedTable(const brom_range_group_t **table_ptr, kal_uint32 *count_ptr);
 
 #endif /* __BR_RANGE_H__ */

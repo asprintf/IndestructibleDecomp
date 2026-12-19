@@ -11,7 +11,7 @@
  * Description:
  * ------------
  *   SHA-1 (with a SHA-0 switch) used through the hash descriptor at
- *   0xFFF0BC34 (src/br_sha1.c).
+ *   g_brom_sec_tab_a (src/br_sha1.c).
  *
  *============================================================================
  ****************************************************************************/
@@ -39,7 +39,7 @@ typedef struct
 } brom_sha1_ctx_t;
 
 /* Message schedule, shared scratch in SRAM. */
-extern kal_uint32 g_brom_sha1_w[];                      /* 0x700043BC: 80 words */
+extern kal_uint32 g_brom_sha1_w[];                      /* 80 words */
 
 extern kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in);
 extern kal_uint32 brom_sha1Nop(void);

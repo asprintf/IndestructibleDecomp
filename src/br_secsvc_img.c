@@ -10,8 +10,8 @@
  *
  * Description:
  * ------------
- *   Image verification and hardware cipher services (split from br_secsvc.c
- *   at the ROM object alignment boundary 0xFFF06C1A..0xFFF06C1B).
+ *   Image verification and hardware cipher services (the rest of the
+ *   services are in br_secsvc.c).
  *
  *============================================================================
  ****************************************************************************/
@@ -45,7 +45,7 @@
  * Global variables
  *****************************************************************************/
 
-/* The empty public-key descriptor used for hash-only signatures (0xFFF0BBAC). */
+/* The empty public-key descriptor used for hash-only signatures. */
 static const brom_pk_desc_t brom_noPk = { 0, 0, 0, 0, 0 };
 
 /*****************************************************************************
@@ -77,8 +77,7 @@ Description : Build an image verification request {img, flags, 0, no
               key}; brom_imgvReqInit1 with flags BROM_IMGV_PK.
 Input       : req, img, flags
 Output      : None
-Assumptions : Checks image signature and key.
-              (0xFFF06C40).  The callers fill in the key afterwards.
+Assumptions : Checks image signature and key..  The callers fill in the key afterwards.
 ***********************************************************/
 void brom_imgvReqInit(brom_imgv_req_t *req, const kal_uint8 *img, kal_uint32 flags)
 {
@@ -236,8 +235,7 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
    }
 
    status = brom_sigVerify(h, work_, &job, opt);
-   /* FAKE MATCH: the check and the jump after it both go to done.  It
-      gives the ROM's dead `mov r0, r4` after the call. */
+   /* FAKE MATCH */
    if (!BROM_SVC_DONE(status))
    {
       goto done;
@@ -299,8 +297,7 @@ kal_uint32 brom_hwCipher(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req, 
 Description : brom_hwCipher, decrypt / encrypt.
 Input       : h, work, req
 Output      : see brom_hwCipher
-Assumptions : Checks image certificate/signature.
-              (0xFFF06E54).  Service table entries 4 and 5.
+Assumptions : Checks image certificate/signature..  Service table entries 4 and 5.
 ***********************************************************/
 kal_uint32 brom_hwDecrypt(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req)
 {

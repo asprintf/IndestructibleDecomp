@@ -26,7 +26,7 @@
 Description : Read bit 16 of BROM_SECCTL.
 Input       : None
 Output      : the bit
-Assumptions : ARM code in the ROM.
+Assumptions : ARM code.
 ***********************************************************/
 kal_uint32 brom_secCtlBit16(void)
 {
@@ -36,7 +36,7 @@ kal_uint32 brom_secCtlBit16(void)
 Description : Read bit 8 of BROM_SECCTL.
 Input       : None
 Output      : the bit
-Assumptions : ARM code in the ROM; not called.
+Assumptions : ARM code; not called.
 ***********************************************************/
 kal_uint32 brom_secCtlBit8Get(void)
 {
@@ -46,7 +46,7 @@ kal_uint32 brom_secCtlBit8Get(void)
 Description : Set bit 8 of BROM_SECCTL (on != 0) or clear it.
 Input       : on
 Output      : None
-Assumptions : ARM code in the ROM.  Bit 8
+Assumptions : ARM code.  Bit 8
               precedes the reboot wait; meaning [unknown].
 ***********************************************************/
 void brom_secCtlBit8(kal_uint32 on)
@@ -67,7 +67,7 @@ void brom_secCtlBit8(kal_uint32 on)
 Description : Set bit 9 of BROM_SECCTL.
 Input       : None
 Output      : None
-Assumptions : ARM code in the ROM.  Meaning
+Assumptions : ARM code.  Meaning
               [unknown].
 ***********************************************************/
 void brom_secCtlBit9(void)

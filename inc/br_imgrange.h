@@ -30,7 +30,7 @@
 /* The image ranges the memory commands may access: g_brom_bdev_state.img
  * (br_bootdev.h). */
 
-extern kal_uint8 g_brom_img_scrubbed;          /* 0x70004670 */
+extern kal_uint8 g_brom_img_scrubbed;
 
 extern void       brom_imgAddRange(const brom_bdev_rec_t *rec);
 extern kal_uint32 brom_imgCheckRange(kal_uint32 addr, kal_uint32 len);

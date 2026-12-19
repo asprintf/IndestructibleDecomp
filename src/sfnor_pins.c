@@ -28,7 +28,7 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-/* Pin set-up. addresses, names */
+/* Pin set-up. */
 #define GPIO_DIR1                (0xA0010230)
 
 #define GPIO_DOUT1               (0xA0010308)
@@ -51,8 +51,7 @@
 
 #define SFNOR_MODE_B_SET         (0x1)
 
-/* Plain (non-volatile) GPIO reads: the ROM's code schedules and hoists these loads,
-   which ADS does only for non-volatile accesses. */
+/* Plain (non-volatile) GPIO reads. */
 #define GPIO_Read16(addr)        (*(kal_uint16 *)(addr))
 #define GPIO_Read32(addr)        (*(kal_uint32 *)(addr))
 
@@ -87,7 +86,7 @@ void sfnor_mapOff(void)
 }
 /**********************************************************
 Description : Save the pin registers and select the flash pins (mode 1),
-              set the direction bit 0 and bit 11 of 0xA0010328.
+              set the direction bit 0 and bit 11 of GPIO_DOUT1_CLR.
 Input       : None
 Output      : None
 Assumptions : Both branches of the bit 11

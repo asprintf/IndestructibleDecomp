@@ -10,8 +10,7 @@
  *
  * Description:
  * ------------
- *   Empty prelude callback (split from br_handoff.c at the ROM's object
- *   alignment boundary 0xFFF0AA22..0xFFF0AA23).
+ *   Empty prelude callback of the hand-over code (br_handoff.c).
  *
  *============================================================================
  ****************************************************************************/

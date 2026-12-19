@@ -38,7 +38,7 @@
 
 /**********************************************************
 Description : Store the active boot device context in the hand-over block
-              (+0x8D4, 0x70002914).
+              (slot 5 of its tables, g_brom_bdev_slot).
 Input       : ctx
 Output      : None
 Assumptions : The SPI-NAND driver passes
@@ -53,10 +53,10 @@ void brom_bdevSetCtx(void *ctx)
  * Global variables
  *****************************************************************************/
 
-/* Hand-over slot of the active boot device context (0x70002914, set by
- * brom_bdevSetCtx).  The ROM keeps its address in this constant (0xFFF0BE58),
- * which the device drivers load by name. */
-void **const g_brom_bdev_slot = (void **)0x70002914;
+/* Hand-over slot of the active boot device context (set by
+ * brom_bdevSetCtx).  Its address is kept in this constant,
+ * which the device drivers use. */
+void **const g_brom_bdev_slot = (void **)&g_brom_bl_param.tables[5];
 
 /*****************************************************************************
  * Forward declarations
@@ -71,18 +71,18 @@ extern const kal_uint32 BROM_BDEV_OPS_LIST[];
  *****************************************************************************/
 
 /**********************************************************
-Description : Put the addresses of three ROM tables into the hand-over
+Description : Put the addresses of three constant tables into the hand-over
               block, and the index of the boot device's entry.
 Input       : None
 Output      : None
-Assumptions : Block +0x8DC = 0xFFF0BBCC,
-              +0x8E0 = 0xFFF0BD94, +0x8F0 = 0xFFF0BE34 (pairs, ended by
+Assumptions : The block gets BROM_SECSVC_TABLE,
+              BROM_EPP_ARG_TABLE and BROM_BDEV_OPS_PAIRS (pairs, ended by
               a first word of 10).  For the pair whose first word is the
-              first byte of *0x700064D4, +0x8EC gets the index of its
-              second word in the list at 0xFFF0BE4C (0-terminated).
+              first byte of g_brom_bdev_state, the block gets the index of its
+              second word in the list (0-terminated).
               The pairs map a boot device type to its operations table:
-              8 (SPI-NAND) -> 0xFFF0B440 (src/br_sd_flash_spi_nand.c), 9 -> 0xFFF0B460
-              (SD, g_msdc_ops in src/br_sd_flash_msdc.c); 0xFFF0BE4C lists the two tables.
+              8 (SPI-NAND) -> g_snand_ops (src/br_sd_flash_spi_nand.c), 9 -> g_msdc_ops
+              (SD, src/br_sd_flash_msdc.c); BROM_BDEV_OPS_LIST lists the two tables.
 ***********************************************************/
 void brom_handoffTables(void)
 {

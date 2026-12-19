@@ -49,7 +49,7 @@ Description : Boot mode bits from the loaded images: 0x8000 when
               alone keeps the UART check.  Logged as error 7.
 Input       : None
 Output      : 1 = skip the host checks
-Assumptions : The ROM also ORs in a
+Assumptions : It also ORs in a
               variable that is always 0 (`more`).
 ***********************************************************/
 kal_uint32 brom_bootModeFromImage(void)

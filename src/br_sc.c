@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Read-only security configuration bits (0xA01C0060, 0xA01C0130).
+ *   Read-only security configuration bits (BROM_SECCFG_A, BROM_SECCFG_B).
  *
  *============================================================================
  ****************************************************************************/

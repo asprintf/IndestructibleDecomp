@@ -44,9 +44,9 @@ typedef struct
    U16 m_size;            /* section length */
    U16 m_type;            /* 0 for FILE_INFO */
    char m_name[12];       /* "FILE_INFO" */
-   U32 m_reserved14;      /* not used by the ROM */
+   U32 m_reserved14;      /* not used */
    U16 m_file_kind;       /* compared with the partition kind */
-   U8  m_reserved1A;      /* not used by the ROM */
+   U8  m_reserved1A;      /* not used */
    U8  m_sig_type;        /* BROM_IMG_SIG_* */
    U32 m_load_addr;       /* load address of the image */
    U32 m_file_len;        /* total length including the signature */
@@ -148,7 +148,6 @@ typedef struct
 #define BROM_IMG_ERR_AREA_FULL   (0x7007)
 
 /* EPP parameter block in the hand-over block. */
-#define BROM_EPP_PARAM_ADDR      (0x70002648)
 
 extern U32 brom_imgFindSection(const U8 *img, U32 unused, U32 type,
                                const U8 **out, U32 index);
@@ -164,6 +163,6 @@ extern U32 brom_imgCheckAgbd(const U8 *img, const U8 *sec);
 extern U32 brom_isEppParam(const U8 *p);
 extern U32 brom_eppParamPresent(const U8 **out);
 
-/* ARM C library in ROM */
+/* ARM C library */
 
 #endif /* __BR_GFH_H__ */

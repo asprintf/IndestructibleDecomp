@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   RSA engine behind the descriptor at 0xFFF0BC1C ({0x100, start, nop,
+ *   RSA engine behind the descriptor ({0x100, start, nop,
  *   unsupported, run}).  Numbers are arrays of 16-bit limbs, most
  *   significant first.  x^e mod N is computed right to left with
  *   Montgomery multiplication (R = 2^(16 n)); x is brought into Montgomery
@@ -120,7 +120,7 @@ kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_
    c->exp.d   = exp;
    c->out.len = (kal_int32)(arg->out_len >> 1);
    c->out.d   = (kal_uint16 *)arg->out;
-   if (arg && arg)   /* FAKE MATCH: these uses keep arg in r5 (ctx r4, key r6), as in the ROM */
+   if (arg && arg)   /* FAKE MATCH */
    {
    }
    if (arg && arg)

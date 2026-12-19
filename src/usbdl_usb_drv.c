@@ -33,7 +33,7 @@ typedef void (*usbhw_power_fn)(kal_uint32 on);
  *****************************************************************************/
 
 /**********************************************************
-Description : Parameter check hook (empty in the ROM).
+Description : Parameter check hook (empty).
 Input       : ep, dir, line -- what was checked and where
 Output      : None
 Assumptions : Probably an assert that was
@@ -162,7 +162,7 @@ Description : Power the USB block up or down.
 Input       : on -- 0 = down, otherwise up
 Output      : None
 Assumptions : Entry 6 of the function
-              table at 0x70004060 (called via usbhw_powerViaTable).
+              table (called via usbhw_powerViaTable).
 ***********************************************************/
 void usbhw_power(kal_uint32 on)
 {
@@ -232,7 +232,7 @@ Description : Disable all endpoint interrupts, enable the bus events
 Input       : None
 Output      : None
 Assumptions : INTRUSBE is written 0
-              and then 7, as in the ROM.
+              and then 7.
 ***********************************************************/
 void usbhw_resetIntrEnables(void)
 {
@@ -353,7 +353,7 @@ Output      : None
 Assumptions : the target of
               usbhw_readFifo's tail call.  Hangs when count != 0
               and buf is NULL.  The count is truncated to 16 bits after
-              the first byte, as in the ROM.
+              the first byte.
 ***********************************************************/
 void usbhw_readFifoEx(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf, kal_uint32 mode)
 {
@@ -417,7 +417,7 @@ void usbhw_writeFifo(kal_uint32 ep, kal_uint32 count, const kal_uint8 *buf)
 /**********************************************************
 Description : Set or clear the halt (stall) state of an endpoint.
 Input       : ep, dir -- 1 = RX, otherwise TX; set -- 1 sets;
-              unused -- usbd_feature passes 0 (r3 = 0 in the ROM call)
+              unused -- usbd_feature passes 0
 Output      : None
 ***********************************************************/
 void usbhw_setHalt(kal_uint8 ep, kal_uint32 dir, kal_uint32 set, kal_uint32 unused)
@@ -628,8 +628,8 @@ Input       : None
 Output      : None
 Assumptions : Status registers are read
               once, in the order INTRUSB, INTRTX, INTRRX.  Only EP0, TX 1
-              and RX 1 are served.  The ROM returns a leftover value that
-              no caller uses.
+              and RX 1 are served.  The return value is
+              not used by any caller.
 ***********************************************************/
 void usbhw_isr(void)
 {

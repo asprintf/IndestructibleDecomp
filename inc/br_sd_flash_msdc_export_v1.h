@@ -11,9 +11,9 @@
  * Description:
  * ------------
  *   SD boot device (descriptor type 9) on the memory card controller at
- *   0xA0270000: the card context, the read request, the controller
+ *   MSDC_BASE: the card context, the read request, the controller
  *   registers, and the operations table handed to the next stage
- *   (0xFFF0B460: card init, read, card off, clock tuning, pins on, pins off).
+ *   (g_msdc_ops: card init, read, card off, clock tuning, pins on, pins off).
  *
  *   The card is brought up in 1-bit mode at 240 kHz: CMD0, CMD8, CMD55 +
  *   ACMD41 until the card is ready, CMD2 (CID), CMD3 (RCA), CMD9 (CSD), CMD7,
@@ -31,7 +31,7 @@
 /* Wait callback (bl_delayMs in the BROM). */
 typedef void (*msdc_delay_t)(kal_uint32 ms);
 
-/* Read request (0x70004098 in the BROM). */
+/* Read request. */
 typedef struct
 {
    kal_uint32  addr;          /* byte address on the card      */
@@ -40,96 +40,96 @@ typedef struct
    kal_uint32  retry;         /* 1: second attempt (slow clock) */
 } msdc_req_t;
 
-/* ADS 1.2 aligns a 64-bit field to 4 bytes; gcc (EABI) to 8 unless told. */
+/* The ARM compiler aligns a 64-bit field to 4 bytes; gcc (EABI) to 8 unless told. */
 #if defined(__GNUC__)
 #define MSDC_ALIGN4              __attribute__((packed, aligned(4)))
 #else
 #define MSDC_ALIGN4
 #endif /* __GNUC__ */
 
-/* Card context, 0x308 bytes (0x70004C38 in the BROM). layout, names */
+/* Card context, 0x308 bytes. */
 typedef struct
 {
    kal_uint32   reserved0;
-   kal_uint8    err;                /* 0x004 status of the last init / read   */
-   kal_uint32   src_clk;            /* 0x008 controller clock, kHz            */
-   kal_uint32   clk;                /* 0x00C card clock, kHz                  */
+   kal_uint8    err;                /* status of the last init / read         */
+   kal_uint32   src_clk;            /* controller clock, kHz                  */
+   kal_uint32   clk;                /* card clock, kHz                        */
    kal_uint32   reserved1;
-   kal_uint32   clk_tab[4];         /* 0x014 clock sources for the tuning     */
-   kal_uint8    cd_level;           /* 0x024 card-detect level (2)            */
-   kal_uint32   ps;                 /* 0x028 copy of MSDC_PS                  */
-   kal_uint8    present;            /* 0x02C card detected                    */
-   kal_uint32   blklen;             /* 0x030 */
-   kal_uint16   rca;                /* 0x034 */
-   kal_uint8    bus_width;          /* 0x036 1 or 4                           */
-   kal_uint8    cd_pullup;          /* 0x037 cleared by ACMD42                */
-   kal_uint16   cmd_sta;            /* 0x038 last MSDC_CMDSTA                 */
-   kal_uint16   dat_sta;            /* 0x03A last MSDC_DATSTA                 */
-   kal_uint8    sd_ver;             /* 0x03C CMD8: 0 no answer, 1 bad, 2 ok   */
-   kal_uint8    init_timeout;       /* 0x03D ACMD41 never ready               */
-   kal_uint8    timeout;            /* 0x03E a wait loop ran out              */
+   kal_uint32   clk_tab[4];         /* clock sources for the tuning           */
+   kal_uint8    cd_level;           /* card-detect level (2)                  */
+   kal_uint32   ps;                 /* copy of MSDC_PS                        */
+   kal_uint8    present;            /* card detected                          */
+   kal_uint32   blklen;
+   kal_uint16   rca;
+   kal_uint8    bus_width;          /* 1 or 4                                 */
+   kal_uint8    cd_pullup;          /* cleared by ACMD42                      */
+   kal_uint16   cmd_sta;            /* last MSDC_CMDSTA                       */
+   kal_uint16   dat_sta;            /* last MSDC_DATSTA                       */
+   kal_uint8    sd_ver;             /* CMD8: 0 no answer, 1 bad, 2 ok         */
+   kal_uint8    init_timeout;       /* ACMD41 never ready                     */
+   kal_uint8    timeout;            /* a wait loop ran out                    */
    kal_uint8    unk_03f;
-   kal_uint32   ocr;                /* 0x040 */
-   kal_uint32   flags;              /* 0x044 MSDC_F_*                         */
-   volatile kal_uint8 type;        /* 0x048 MSDC_TYPE_*; volatile: msdc_parseCsd reads it in the far-field form ADS gives volatile accesses */
-   kal_uint8    state;              /* 0x049 0 idle, 1 ready, 2 ident, 3 stby */
+   kal_uint32   ocr;
+   kal_uint32   flags;              /* MSDC_F_*                               */
+   volatile kal_uint8 type;        /* MSDC_TYPE_* */
+   kal_uint8    state;              /* 0 idle, 1 ready, 2 ident, 3 stby */
    kal_uint8    reserved2[2];
-   kal_uint8    taac;               /* 0x04C CSD fields from here             */
-   kal_uint8    nsac;               /* 0x04D */
-   kal_uint8    tran_speed;         /* 0x04E */
-   kal_uint16   ccc;                /* 0x050 */
-   kal_uint32   write_bl_len;       /* 0x054 bytes                            */
-   kal_uint32   read_bl_len;        /* 0x058 bytes                            */
+   kal_uint8    taac;               /* CSD fields from here                   */
+   kal_uint8    nsac;
+   kal_uint8    tran_speed;
+   kal_uint16   ccc;
+   kal_uint32   write_bl_len;       /* bytes                                  */
+   kal_uint32   read_bl_len;        /* bytes                                  */
    kal_uint32   reserved3;
-   kal_uint32   max_blklen;         /* 0x060 (never set here)                 */
-   kal_uint8    write_blk_misalign; /* 0x064 */
-   kal_uint8    read_blk_misalign;  /* 0x065 */
-   kal_uint8    write_bl_partial;   /* 0x066 */
-   kal_uint8    read_bl_partial;    /* 0x067 */
+   kal_uint32   max_blklen;         /* (never set here)                       */
+   kal_uint8    write_blk_misalign;
+   kal_uint8    read_blk_misalign;
+   kal_uint8    write_bl_partial;
+   kal_uint8    read_bl_partial;
    kal_uint8    reserved4[12];
-   kal_uint32   erase_blk_en;       /* 0x074 */
-   kal_uint32   sector_size;        /* 0x078 */
-   kal_uint32   wp_grp_size;        /* 0x07C */
-   kal_uint32   wp_grp_enable;      /* 0x080 */
-   kal_uint64   capacity MSDC_ALIGN4;  /* 0x084 bytes                         */
+   kal_uint32   erase_blk_en;
+   kal_uint32   sector_size;
+   kal_uint32   wp_grp_size;
+   kal_uint32   wp_grp_enable;
+   kal_uint64   capacity MSDC_ALIGN4;  /* bytes                               */
    kal_uint32   reserved5;
-   kal_uint8    dsr_imp;            /* 0x090 */
-   kal_uint8    csd_struct;         /* 0x091 */
-   kal_uint8   *ext_csd;            /* 0x094 (never set here)                 */
-   kal_uint8    cid_mid;            /* 0x098 CID fields from here             */
-   kal_uint16   cid_oid;            /* 0x09A */
-   kal_uint8    cid_pnm[5];         /* 0x09C */
+   kal_uint8    dsr_imp;
+   kal_uint8    csd_struct;
+   kal_uint8   *ext_csd;            /* (never set here)                       */
+   kal_uint8    cid_mid;            /* CID fields from here                   */
+   kal_uint16   cid_oid;
+   kal_uint8    cid_pnm[5];
    kal_uint8    reserved6;
-   kal_uint8    cid_prv;            /* 0x0A2 */
-   kal_uint32   cid_psn;            /* 0x0A4 */
-   kal_uint16   cid_year;           /* 0x0A8 */
-   kal_uint8    cid_month;          /* 0x0AA */
+   kal_uint8    cid_prv;
+   kal_uint32   cid_psn;
+   kal_uint16   cid_year;
+   kal_uint8    cid_month;
    kal_uint8    reserved7;
-   kal_uint8    scr_erase_state;    /* 0x0AC SCR fields from here             */
-   kal_uint8    scr_security;       /* 0x0AD */
-   kal_uint8    scr_bus_widths;     /* 0x0AE bit 2: 4-bit bus                 */
-   kal_uint8    scr_spec;           /* 0x0AF */
+   kal_uint8    scr_erase_state;    /* SCR fields from here                   */
+   kal_uint8    scr_security;
+   kal_uint8    scr_bus_widths;     /* bit 2: 4-bit bus                       */
+   kal_uint8    scr_spec;
    kal_uint8    reserved8;
-   kal_uint8    one_bit;            /* 0x0B1 keep the 1-bit bus               */
-   kal_uint8    ready;              /* 0x0B2 card initialised                 */
-   kal_uint32   blocks;             /* 0x0B4 C_SIZE + 1 (times the multiplier) */
-   kal_uint8    hw_on;              /* 0x0B8 controller initialised           */
-   kal_uint32   init_ms;            /* 0x0BC */
-   kal_uint32   read_ms;            /* 0x0C0 */
+   kal_uint8    one_bit;            /* keep the 1-bit bus                     */
+   kal_uint8    ready;              /* card initialised                       */
+   kal_uint32   blocks;             /* C_SIZE + 1 (times the multiplier) */
+   kal_uint8    hw_on;              /* controller initialised                 */
+   kal_uint32   init_ms;
+   kal_uint32   read_ms;
    kal_uint32   reserved9;
-   msdc_delay_t delay;              /* 0x0C8 */
-   kal_uint8   *buf;                /* 0x0CC one sector for unaligned reads   */
-   kal_uint32   buf_len;            /* 0x0D0 */
-   kal_uint32   tune_src;           /* 0x0D4 loop variables of the tuning     */
-   kal_uint32   tune_div;           /* 0x0D8 */
-   kal_uint32   tune_clk;           /* 0x0DC */
-   kal_uint32   max_clk;            /* 0x0E0 kHz                              */
-   kal_uint8    data[512];          /* 0x0E4 switch status / test reads       */
+   msdc_delay_t delay;
+   kal_uint8   *buf;                /* one sector for unaligned reads         */
+   kal_uint32   buf_len;
+   kal_uint32   tune_src;           /* loop variables of the tuning           */
+   kal_uint32   tune_div;
+   kal_uint32   tune_clk;
+   kal_uint32   max_clk;            /* kHz                                    */
+   kal_uint8    data[512];          /* switch status / test reads             */
    kal_uint8    reserved10[16];
-   kal_uint32   saved_mode_a;       /* 0x2F4 GPIO mode 0xA0020C80             */
-   kal_uint32   saved_mode_b;       /* 0x2F8 GPIO mode 0xA0020C90             */
-   kal_uint32   saved_pull;         /* 0x2FC 0xA0010234                       */
-   kal_uint32   saved_power;        /* 0x300 bit 10 of 0xA0010308             */
+   kal_uint32   saved_mode_a;       /* GPIO mode GPIO_MODE_A                   */
+   kal_uint32   saved_mode_b;       /* GPIO mode GPIO_MODE_B                   */
+   kal_uint32   saved_pull;         /* MSDC_GPIO_PULL                             */
+   kal_uint32   saved_power;        /* bit 10 of GPIO_DOUT1                   */
    kal_uint32   reserved11;
 } msdc_ctx_t;
 
@@ -141,12 +141,12 @@ typedef struct
 #define MSDC_F_SD                (0x20)     /* ACMD41 answered                    */
 #define MSDC_F_26M               (0x8000)
 
-/* Card types. values, names */
+/* Card types. */
 #define MSDC_TYPE_SD1            (1)
 #define MSDC_TYPE_SD2            (5)
 #define MSDC_TYPE_SDHC           (6)
 
-/* Operations table handed to the next stage (ROM 0xFFF0B460). */
+/* Operations table handed to the next stage. */
 typedef struct
 {
    kal_uint32 (*card_init)(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms, msdc_req_t *req);
@@ -157,16 +157,16 @@ typedef struct
    void       (*pins_off)(msdc_ctx_t *ctx);
 } msdc_ops_t;
 
-extern msdc_ctx_t g_msdc_ctx;                 /* 0x70004C38: driver context */
+extern msdc_ctx_t g_msdc_ctx;                 /* driver context */
 #define MSDC_CTX_ADDR            ((kal_uint32)&g_msdc_ctx)
-extern msdc_req_t g_msdc_req;                 /* 0x70004098: read request */
+extern msdc_req_t g_msdc_req;                 /* read request */
 #define MSDC_REQ_ADDR            (&g_msdc_req)
-#define MSDC_BUF_ADDR            (0x70004A38)
-extern kal_uint8 g_msdc_retry;                 /* 0x70004094: 1: retry slowly */
-extern kal_uint32 g_msdc_level;                /* 0x70004668: boot level */
+extern kal_uint8 g_msdc_buf[];
+extern kal_uint8 g_msdc_retry;                 /* 1: retry slowly */
+extern kal_uint32 g_msdc_level;                /* boot level */
 #define MSDC_LEVEL_SHIFT         (19)       /* each level 512 KB further on the card */
 
-/* Controller registers. addresses, names */
+/* Controller registers. */
 #define MSDC_BASE                (0xA0270000)
 #define MSDC_CFG                 (MSDC_BASE + 0x00)   /* bit 0 on, 1 FIFO reset, 3-4 clock source, 7 card
                                                          clock out, 8-15 divider, 21, 24-27         */

@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Key registers and seed words of the engine at 0xA0110000; control bits 4
+ *   Key registers and seed words of the engine at BROM_SECCTL; control bits 4
  *   and 6.
  *
  *============================================================================
@@ -100,7 +100,7 @@ void brom_secCtlBit6(void)
    DRV_SetBits32(BROM_SECCTL, 0x40);
 }
 /**********************************************************
-Description : Write three constant words to 0xA0110080 .. 0xA0110088.
+Description : Write three constant words to BROM_SECSEED and the next two words.
 Input       : None
 Output      : None
 Assumptions : Called by

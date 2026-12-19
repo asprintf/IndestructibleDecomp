@@ -10,8 +10,8 @@
  *
  * Description:
  * ------------
- *   Readers of two configuration registers: 0xA01C0120 (bits 7 and 8) and
- *   the 4-bit boot configuration field at 0xA0110000.  What sets these bits
+ *   Readers of two configuration registers: BROM_HWCFG_120 (bits 7 and 8) and
+ *   the 4-bit boot configuration field in BROM_BOOTCFG.  What sets these bits
  *   (fuses, pins, ...) is not known.
  *
  *============================================================================
@@ -48,7 +48,7 @@ extern kal_uint32 brom_a0700Bit5Set(void);
 extern kal_uint32 brom_one(void);
 extern kal_uint32 brom_a0700NotOne(void);
 
-/* ARM time conversions in the ROM,. names */
+/* ARM time conversions. */
 /* Time conversions and busy waits: src/br_timer.c */
 extern kal_uint32 bl_usToTicks(kal_uint32 us);
 extern kal_uint32 bl_ticksToMs(kal_uint32 ticks);

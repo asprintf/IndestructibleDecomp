@@ -13,8 +13,9 @@ ROM-image addresses) are defined at their addresses too, so the compiler loads e
 the way the ROM does instead of folding nearby constant addresses into one base.
 A data object a C file defines (no `extern`: the object that owned it in the ROM, whose code
 reaches it from its data-area base) is left out of the symdefs file: the ADS build places that
-file's data area at the address instead (tools/build.py).  The GNU file keeps it, and gcc
-(-fcommon) merges the C definition into the absolute symbol.
+file's data area at the address instead (tools/build.py).  ROM constant objects defined in C
+are left out of the GNU file too, so the definition does not collide with an absolute symbol;
+SRAM definitions still merge with their absolute symbol through gcc -fcommon.
 """
 import csv, glob, re, sys
 from pathlib import Path
@@ -74,10 +75,10 @@ def main():
             out += [".globl %s" % n, ".type %s, %%function" % n, ".set %s, 0x%08X" % (n, a | 1)]
         else:
             out += [".arm", ".globl %s" % n, ".type %s, %%function" % n, ".set %s, 0x%08X" % (n, a)]
-    c_defined = c_data_defs() if SYMDEFS else {}
+    c_defined = c_data_defs()
     for r in csv.DictReader(open(ROOT / "decomp/data_syms.tsv"), delimiter="\t"):
         a = int(r["addr"], 16)
-        if r["name"] in c_defined: continue
+        if r["name"] in c_defined and (SYMDEFS or a >= 0xFFF00000): continue
         if SYMDEFS:
             out.append("0x%08X D %s" % (a, r["name"]))
         else:

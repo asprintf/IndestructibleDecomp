@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Block cipher engine at 0xA01100BC behind the descriptor at 0xFFF0BC44
+ *   Block cipher engine at BROM_DES_MODE behind the descriptor
  *   ({8, start, cleanup, encrypt, decrypt}).  8-byte blocks go through two
  *   input and two output registers; the three keys are 7-byte parts (key
  *   lengths 7, 14, 21) widened to 8 bytes.  Triple DES is a.  The
@@ -79,8 +79,8 @@ Description : Widen a 7-byte key part to 8 bytes: the 7 bytes and a
 Input       : part, out (8 bytes)
 Output      : None
 Assumptions : 8 bytes are copied first
-              (one past the part).  brom_secZero2() is always 0 in this
-              ROM.
+              (one past the part).  brom_secZero2() is always 0
+              here.
 ***********************************************************/
 void brom_desKeyPart(const kal_uint8 *part, kal_uint8 *out)
 {
@@ -293,7 +293,7 @@ Description : Clean up after a crypto operation, as the flags at +16 of
 Input       : a -- unused; ctx -- 48-byte area; cfg
 Output      : 0
 Assumptions : 0x10: write 2 to
-              0xA01100C0; 0x20: brom_desSetKeys(0) and clear both halves of
+              SEJ_CTRL_C0; 0x20: brom_desSetKeys(0) and clear both halves of
               ctx; flag 0x40 clear: brom_secEngineKick(0) and clear ctx.
 ***********************************************************/
 kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)

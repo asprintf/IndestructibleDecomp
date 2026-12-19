@@ -37,7 +37,7 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Empty function (ARM in the ROM); bl_timerInit calls it with 1.
+Description : Empty function (ARM code); bl_timerInit calls it with 1.
 Input       : arg -- ignored
 Output      : None
 ***********************************************************/
@@ -75,8 +75,8 @@ void bl_timerStop(void)
 Description : Reset the counter and restart it when `enable` is set.
 Input       : enable -- reset code calls this with 1
 Output      : None
-Assumptions : The original first calls the
-              empty bl_timerInitHook with r0 = 1; kept here.
+Assumptions : It first calls the empty
+              bl_timerInitHook with 1.
 ***********************************************************/
 void bl_timerInit(kal_int32 enable)
 {
@@ -92,7 +92,7 @@ void bl_timerInit(kal_int32 enable)
 Description : Read the free-running counter.
 Input       : None
 Output      : counter value
-Assumptions : Reads 0xA00C002C.
+Assumptions : Reads BROM_TIMER_COUNT.
 ***********************************************************/
 kal_uint32 bl_getTick(void)
 {
@@ -102,9 +102,8 @@ kal_uint32 bl_getTick(void)
 Description : TRUE once at least `duration` ticks passed since `start`.
 Input       : start -- earlier timestamp, duration -- ticks
 Output      : KAL_TRUE if duration <= elapsed
-Assumptions : args in r0/r1.
-              If the counter wrapped (start > now) the original computes
-              now - (start + 1), not now - start; reproduced as-is.
+Assumptions : If the counter wrapped (start > now) the
+              elapsed time is now - (start + 1), not now - start.
 ***********************************************************/
 kal_bool bl_isTimeout(kal_uint32 start, kal_uint32 duration)
 {
@@ -131,7 +130,7 @@ kal_bool bl_isTimeout(kal_uint32 start, kal_uint32 duration)
 Description : Counter ticks to microseconds, rounded up.
 Input       : ticks
 Output      : (ticks + 25) / 26
-Assumptions : ARM code in the ROM.
+Assumptions : ARM code.
 ***********************************************************/
 kal_uint32 bl_ticksToUs(kal_uint32 ticks)
 {
@@ -143,8 +142,7 @@ Input       : us
 Output      : 26 * us + (42 * us + 999) / 1000, or 0x9D49518 when
               us >= 0x9D49518
 Assumptions : ARM code.  Like
-              bl_msToTicks, large inputs return the limit itself (the
-              original returns the register holding the comparison).
+              bl_msToTicks, large inputs return the limit itself.
 ***********************************************************/
 kal_uint32 bl_usToTicks(kal_uint32 us)
 {
@@ -170,8 +168,8 @@ Description : Convert milliseconds to counter ticks.
 Input       : ms
 Output      : ticks (~26041.67 per ms, rounded), or MS_SATURATE_LIMIT
 Assumptions : QUIRK: for
-              ms >= 0x2843E the original returns 0x2843E itself, i.e. the
-              millisecond limit and not a tick count; reproduced as-is.
+              ms >= 0x2843E it returns 0x2843E itself, i.e. the
+              millisecond limit and not a tick count.
 ***********************************************************/
 kal_uint32 bl_msToTicks(kal_uint32 ms)
 {

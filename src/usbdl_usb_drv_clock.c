@@ -48,7 +48,7 @@ void usbhw_clockOn(kal_uint32 unused)
    DRV_WriteReg16(USB_PDN_CLR, 4);
 }
 /**********************************************************
-Description : PHY hook (empty in the ROM).
+Description : PHY hook (empty).
 Input       : on
 Output      : None
 ***********************************************************/

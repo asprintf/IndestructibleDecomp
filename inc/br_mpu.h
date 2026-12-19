@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Memory-region protection controller (0xA0530000 / 0xA0540000).
+ *   Memory-region protection controller (BROM_MPU_CTRL and the region registers BROM_MPU_REGION_START).
  *   The name "MPU" is a; what the regions protect is not known.
  *
  *============================================================================
@@ -29,8 +29,8 @@
 #define BROM_MPU_CTRL_FIELD     (0x300)    /* bits 8-9 set by brom_mpuInit        */
 #define BROM_MPU_REGION_ON      (0x100)    /* bit 8 of a region start register    */
 
-/* Region description copied from ROM into SRAM at reset: two tables of
- * eight 12-byte entries at 0x70003F60 and 0x70003FC0; a table ends at the
+/* Region description copied into SRAM at reset: two tables of
+ * eight 12-byte entries (g_brom_mpu_table_a, g_brom_mpu_table_b); a table ends at the
  * first entry whose start is 0xFFFFFFFF. */
 typedef struct
 {
@@ -40,15 +40,14 @@ typedef struct
    kal_uint8  pad[3];
 } brom_region_t;
 
-/* Initialised data: bl_regionInit copies the tables from ROM 0xFFF0BF88 at
+/* Initialised data: bl_regionInit copies the tables from the initialised data image at
  * reset. */
-extern brom_region_t g_brom_mpu_table_a[BROM_MPU_TABLE_ENTRIES];   /* 0x70003F60 */
-extern brom_region_t g_brom_mpu_table_b[BROM_MPU_TABLE_ENTRIES];   /* 0x70003FC0 */
+extern brom_region_t g_brom_mpu_table_a[BROM_MPU_TABLE_ENTRIES];
+extern brom_region_t g_brom_mpu_table_b[BROM_MPU_TABLE_ENTRIES];
 
 /* Set once the region start/end registers have been programmed (first byte
  * of .bss). */
-#define BROM_MPU_PROGRAMMED_ADDR (0x70004090)
-extern kal_uint8 g_brom_mpu_programmed;        /* BROM_MPU_PROGRAMMED_ADDR */
+extern kal_uint8 g_brom_mpu_programmed;
 
 extern kal_bool   brom_mpuIsEnabled(void);
 extern void       brom_mpuSetMode3(void);

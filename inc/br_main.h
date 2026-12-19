@@ -23,7 +23,7 @@ extern kal_bool brom_mpuCheck(void);
 extern void     brom_haltIfMpuEnabled(void);
 extern void     brom_main(void);
 
-/* External ROM symbols*/
+/* External symbols */
 /* brom_selectTransport: see br_io.h */
 
 #endif /* __BR_MAIN_H__ */

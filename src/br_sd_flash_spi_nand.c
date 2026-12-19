@@ -11,8 +11,8 @@
  * Description:
  * ------------
  *   SPI-NAND boot device (descriptor type 8).  The flash hangs on the serial
- *   flash controller at 0xA0240000: a command is written to its GPRAM
- *   (0xA0240800, command byte first), the controller sends OUTL bytes and
+ *   flash controller at SNANDC_BASE: a command is written to its GPRAM
+ *   (SNANDC_GPRAM, command byte first), the controller sends OUTL bytes and
  *   receives INL bytes behind them.
  *
  *============================================================================
@@ -109,7 +109,7 @@ Description : Descriptor header read: probe, then the device record (512
               bytes, record first), the boot layout from the next page, the
               remap table (device type 10) and one more sector.
 Input       : blk (header block, see br_header_block.h), cb (may be 0)
-Output      : 0 or SNAND_ERR_*; the last read status goes to 0x70004540
+Output      : 0 or SNAND_ERR_*; the last read status goes to g_brom_bdev_detail
 ***********************************************************/
 kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
 {
@@ -264,7 +264,7 @@ Description : Descriptor image lookup: read the image header from the
               partition's first good page, check it, and take the load
               address and length.
 Input       : idx, rec
-Output      : status (< 0xFF ok); the read status goes to 0x70004540
+Output      : status (< 0xFF ok); the read status goes to g_brom_bdev_detail
 ***********************************************************/
 kal_uint32 snand_findImage(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
@@ -316,7 +316,7 @@ out:
 Description : Descriptor load: read the image into its load address,
               moving to the next good block whenever a bad one is met.
 Input       : idx, rec, cb (may be 0)
-Output      : status (< 0xFF ok); the read status goes to 0x70004540
+Output      : status (< 0xFF ok); the read status goes to g_brom_bdev_detail
 ***********************************************************/
 kal_uint32 snand_load(kal_uint32 idx, brom_bdev_rec_t *rec, brom_bdev_cb_t cb)
 {

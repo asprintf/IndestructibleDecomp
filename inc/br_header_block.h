@@ -57,21 +57,20 @@ typedef struct
    brom_brlyt_entry_t entry[BROM_BRLYT_ENTRIES];
 } brom_brlyt_t;
 
-/* Partition kinds (brom_brlyt_entry_t.kind) the boot logic treats specially.
- * values, names */
+/* Partition kinds (brom_brlyt_entry_t.kind) the boot logic treats specially. */
 #define BROM_PART_BOOT           (1)     /* the image to boot; one only                 */
 #define BROM_PART_KIND3          (3)     /* needs no section 3; FILE_INFO +0x1B must be 2 */
 #define BROM_PART_KIND9          (9)     /* one only; not counted as a boot image       */
-#define BROM_PART_RC             (10)    /* loaded to 0x70003640 and checked as RC data  */
+#define BROM_PART_RC             (10)    /* loaded to g_brom_e5_buf, checked as RC data  */
 
-/* Record states (brom_bdev_rec_t.state). values, names */
+/* Record states (brom_bdev_rec_t.state). */
 #define BROM_REC_FREE            (0)
 #define BROM_REC_LISTED          (1)     /* used entry in the layout (brom_bdevScanLayout) */
 #define BROM_REC_FAILED          (2)     /* lookup or load failed (brom_bdevLoadRec)       */
 #define BROM_REC_LOADED          (3)
 #define BROM_REC_CHECKED         (4)     /* signature checked (brom_imgVerifyRec)          */
 
-/* Image record (8 x 20 bytes at 0x70002848). */
+/* Image record (8 x 20 bytes). */
 typedef struct
 {
    kal_uint32                load_addr;

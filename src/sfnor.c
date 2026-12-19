@@ -15,7 +15,7 @@
  *   then the boot layout "BRLYT" from the offset the header gives and, if
  *   the layout is long enough, one more sector from three times that
  *   offset.  Images are copied straight from their partition offset.  The
- *   controller at 0xA0140000 sends READ ID and reports idle; a command
+ *   controller at SFNORC_BASE sends READ ID and reports idle; a command
  *   list sender and two status readers are linked but not used.
  *
  *============================================================================
@@ -47,7 +47,7 @@ kal_uint32 sfnor_init(void)
 /**********************************************************
 Description : Descriptor deinit: wait for idle, restore the pins.
 Input       : None
-Output      : 0, or SFNOR_ERR_DEINIT (wait status in 0x70004540)
+Output      : 0, or SFNOR_ERR_DEINIT (wait status in g_brom_bdev_detail)
 ***********************************************************/
 kal_uint32 sfnor_deinit(void)
 {

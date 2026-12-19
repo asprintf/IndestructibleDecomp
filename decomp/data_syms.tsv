@@ -85,19 +85,23 @@ addr	name	what
 70004674	g_brom_bdevsel	
 70004678	g_brom_bdev_list	g_brom_bdevsel.list (br_bootdev.c)
 7000467C	g_brom_boot_mode	bit 0: skip UART, bit 1: skip USB
+70004680	g_brom_rand_state	rand()/srand() state (library .bss)
 70004764	g_ts_ctrl	
 7000477C	g_snand_dev	SPI-NAND device context (snand_dev_t, 0x2BC bytes)
+70004A38	g_msdc_buf	one sector for unaligned SD reads
 70004C38	g_msdc_ctx	SD/eMMC driver context, 0x308 bytes
+70004F40	g_usbdl_evt_sig	event log signature "USBD" "LDBG"
 70004F4C	g_UsbDev	
 70005140	g_usbd_tx	USB bulk IN buffer: count, 64 bytes
 70005184	g_usbd_rx	USB bulk OUT buffer: count, 64 bytes
 700051C8	g_brom_cert_ok0	magic word
-700051CC	g_brom_cert_ok1	magic word
 700051C8	g_brom_sec_ok	the five words below as one struct (br_secflow.c)
+700051CC	g_brom_cert_ok1	magic word
 700051D0	g_brom_agbd_ok0	magic word
 700051D4	g_brom_agbd_ok1	magic word
 700051D8	g_brom_agbd_img	image for brom_agbdRun
 700051DC	g_brom_rc	
+700060B8	g_brom_sec_buf	public-key result buffer
 700061B8	g_brom_retry	
 700061CC	g_brom_log_buf	
 700064CC	g_brom_uart1_sig	"UART" "1_EN": keep log
@@ -112,13 +116,23 @@ FFF0B34C	BROM_SIG_FPE_UNDERFLOW
 FFF0B358	BROM_SIG_FPE_INEXACT	
 FFF0B368	BROM_SIG_HEAP_BAD	
 FFF0B380	BROM_SIG_UNKNOWN	
+FFF0B440	g_snand_ops	SPI-NAND operations table
+FFF0B460	g_msdc_ops	SD operations table
 FFF0B478	USBDL_START_CMD	start handshake A0 0A 50 05
+FFF0B47C	g_usbdl_info_fns	two device-info getter pointers
+FFF0B484	g_usbdl_dev_info	vendor id, string table
+FFF0B4BC	usb_str_0	language string descriptor
+FFF0B4BE	usb_str_1	manufacturer string descriptor
+FFF0B4C0	usb_str_comm	"comm_if" string descriptor
+FFF0B4D0	usb_str_data	"data_if" string descriptor
 FFF0B4E0	USBD_LANGID_DESC	04 03 09 04
 FFF0B4E4	BROM_SEC_OUTBUF	
 FFF0B4E8	g_brom_func_table	ROM word: address of the function table 0x70004060
 FFF0B4EC	BROM_DEC_KEY	8 words  [dump]; defined in br_img_decrypt.c
 FFF0B50C	BROM_DEC_IV	defined in br_img_decrypt.c
 FFF0B51C	BROM_DEC_LADDER	3 x 16 bytes; defined in br_img_decrypt.c
+FFF0B54C	g_brom_sec_keytab_a	key table A, entries of 272 bytes
+FFF0B98C	g_brom_sec_keytab_b	key table B, entries of 272 bytes
 FFF0BBC0	BROM_SEC_CTX_A	0x70005248
 FFF0BBC4	BROM_SEC_CTX_B2	0x70005258
 FFF0BBC8	BROM_SEC_CTX_B	0x70005258
@@ -127,9 +141,24 @@ FFF0BC1C	g_brom_sec_tab_b	security table B
 FFF0BC30	g_brom_rsa_one	the constant 1 as one limb (brom_rsaModExp)
 FFF0BC34	g_brom_sec_tab_a	security table A
 FFF0BC44	g_brom_sec_tab_c	security table C
-FFF0BD94	BROM_EPP_ARG_TABLE	
+FFF0BC58	g_brom_stack_top	stack top (g_brom_mpu_table_a)
+FFF0BC5C	g_brom_stack_base	stack base (g_brom_e5_buf_end)
+FFF0BC60	g_brom_range_groups	fixed range groups (7)
+FFF0BCB4	range_tab_a	fixed ranges: RAM
+FFF0BCE4	range_tab_c	fixed ranges: buffers
+FFF0BCFC	range_tab_b	fixed ranges: memory map
+FFF0BD24	range_tab_e	fixed ranges: reserved block
+FFF0BD2C	range_tab_d	fixed ranges: top of RAM
+FFF0BD34	epp_uart_tbl	EPP UART/timer callbacks (12 pointers)
+FFF0BD64	epp_misc_tbl	EPP transport callbacks (12 pointers)
+FFF0BD94	BROM_EPP_ARG_TABLE	pointers to the two EPP callback tables
+FFF0BD9C	g_brom_cmd88_magic	command 0x88 magic word
 FFF0BDA4	BROM_BDEV_TABLE	
 FFF0BE24	BROM_BDEV_LIST	
 FFF0BE34	BROM_BDEV_OPS_PAIRS	device type -> operations table, ended by 10
 FFF0BE4C	BROM_BDEV_OPS_LIST	operations tables, 0-terminated
 FFF0BE5C	BROM_SIG_MSG	13 x 23 bytes, signals 1..13
+FFF0BF88	g_brom_init_data	initialised data image (0x130 bytes)
+FFF0C0B8	g_brom_pad_ff	0xFF padding (0x744 bytes)
+FFF0C7FC	g_brom_marker	ROM end marker
+FFF0C800	g_brom_tail_fill	repeated fill pointer (0x3800 bytes)

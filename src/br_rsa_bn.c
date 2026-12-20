@@ -662,7 +662,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
          brom_rsaSetMod(eng, &mod, job->n0inv);
          if (0 != job->mode)
          {
-            q = BROM_SDIV(blk, job->in_len + blk - 1);
+            q = BROM_SDIV(job->in_len + blk - 1, blk);
             if (n * q > out->len)
             {
                ret = BROM_RSA_EXP_OUT_SMALL;
@@ -699,7 +699,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
          }
          else
          {
-            q = BROM_SDIV(n, job->in_len);
+            q = BROM_SDIV(job->in_len, n);
             if (0 != (job->in_len % n))
             {
                ret = BROM_RSA_EXP_BAD_ARG;

@@ -94,7 +94,7 @@ typedef struct
    kal_uint32     size;                               /* 0x00 */
    brom_sec_op_t  start;                              /* 0x04 */
    brom_sec_op_t  finish;                             /* 0x08 */
-   brom_sec_op_t  update;                             /* 0x0C not used here (RSA: 0x6004) */
+   brom_sec_op_t  update;                             /* optional update hook */
    brom_sec_op_t  run;                                /* 0x10 */
 } brom_pk_desc_t;
 

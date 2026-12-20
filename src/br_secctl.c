@@ -46,8 +46,7 @@ kal_uint32 brom_secCtlBit8Get(void)
 Description : Set bit 8 of BROM_SECCTL (on != 0) or clear it.
 Input       : on
 Output      : None
-Assumptions : ARM code.  Bit 8
-              precedes the reboot wait; meaning [unknown].
+Assumptions : ARM code. Bit 8 precedes the reboot wait.
 ***********************************************************/
 void brom_secCtlBit8(kal_uint32 on)
 {
@@ -67,8 +66,7 @@ void brom_secCtlBit8(kal_uint32 on)
 Description : Set bit 9 of BROM_SECCTL.
 Input       : None
 Output      : None
-Assumptions : ARM code.  Meaning
-              [unknown].
+Assumptions : ARM code.
 ***********************************************************/
 void brom_secCtlBit9(void)
 {

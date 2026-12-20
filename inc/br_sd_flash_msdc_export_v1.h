@@ -40,7 +40,7 @@ typedef struct
    kal_uint32  retry;         /* 1: second attempt (slow clock) */
 } msdc_req_t;
 
-/* The ARM compiler aligns a 64-bit field to 4 bytes; gcc (EABI) to 8 unless told. */
+/* Match 4-byte struct alignment for 64-bit fields. */
 #if defined(__GNUC__)
 #define MSDC_ALIGN4              __attribute__((packed, aligned(4)))
 #else

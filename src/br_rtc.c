@@ -2,7 +2,7 @@
  *
  * Filename:
  * ---------
- *   br_a0710.c
+ *   br_rtc.c
  *
  * Project:
  * --------
@@ -80,7 +80,7 @@ kal_uint32 brom_rtcWriteTrigger(kal_uint32 n)
 
    if (0 == brom_rtcWaitBusy(timeout))
    {
-      status = BROM_SEC_ERR_A0710_TIMEOUT;
+      status = BROM_SEC_ERR_RTC_TIMEOUT;
    }
 
    return status;
@@ -97,7 +97,7 @@ kal_uint32 brom_rtcWaitIdle(void)
 
    if (0 == brom_rtcWaitBusy(840))
    {
-      status = BROM_SEC_ERR_A0710_WAIT;
+      status = BROM_SEC_ERR_RTC_WAIT;
    }
 
    return status;
@@ -115,7 +115,7 @@ kal_uint32 brom_rtcUnlock(void)
 
    if (brom_rtcWriteTrigger(1) >= 0xFF)
    {
-      return BROM_SEC_ERR_A0710_UNLOCK1;
+      return BROM_SEC_ERR_RTC_UNLOCK1;
    }
 
    DRV_WriteReg16(RTC_PROT, RTC_PROTECT2);
@@ -123,7 +123,7 @@ kal_uint32 brom_rtcUnlock(void)
 
    if (r >= 0xFF)
    {
-      return BROM_SEC_ERR_A0710_UNLOCK2;
+      return BROM_SEC_ERR_RTC_UNLOCK2;
    }
 
    return r;
@@ -144,7 +144,7 @@ kal_uint32 brom_rtcLock(void)
 
       if (r >= 0xFF)
       {
-         return BROM_SEC_ERR_A0710_LOCK;
+         return BROM_SEC_ERR_RTC_LOCK;
       }
    }
 

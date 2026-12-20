@@ -11,7 +11,7 @@
  * Description:
  * ------------
  *   Security-side glue: configuration checks behind GET_TARGET_CONFIG and
- *   the download commands, the BROM_A0710_BASE block helpers, and thin wrappers
+ *   the download commands, the RTC block helpers, and thin wrappers
  *   around the crypto code.
  *
  *============================================================================
@@ -68,11 +68,11 @@ extern brom_seed_buf_t g_brom_seed_tab[];
 
 /* Status codes. */
 #define BROM_SEC_ERR_ME_ID          (0x700C)
-#define BROM_SEC_ERR_A0710_UNLOCK1  (0x7036)
-#define BROM_SEC_ERR_A0710_UNLOCK2  (0x7037)
-#define BROM_SEC_ERR_A0710_LOCK     (0x7038)
-#define BROM_SEC_ERR_A0710_TIMEOUT  (0x7039)
-#define BROM_SEC_ERR_A0710_WAIT     (0x7035)
+#define BROM_SEC_ERR_RTC_UNLOCK1    (0x7036)
+#define BROM_SEC_ERR_RTC_UNLOCK2    (0x7037)
+#define BROM_SEC_ERR_RTC_LOCK       (0x7038)
+#define BROM_SEC_ERR_RTC_TIMEOUT    (0x7039)
+#define BROM_SEC_ERR_RTC_WAIT       (0x7035)
 
 extern kal_uint32 brom_rtcWriteTrigger(kal_uint32 n);
 extern kal_uint32 brom_rtcWaitIdle(void);

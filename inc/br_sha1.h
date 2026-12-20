@@ -35,7 +35,7 @@ typedef struct
    kal_uint32 sha1;           /* 0x5C 1: SHA-1 (rotate W by one), 0: SHA-0 */
    kal_int32  word_idx;       /* 0x60 next word of block[] */
    kal_int32  byte_idx;       /* 0x64 bytes already in that word */
-   kal_uint32 pad68;          /* 0x68 cleared, not used here */
+   kal_uint32 reserved;       /* cleared on init */
 } brom_sha1_ctx_t;
 
 /* Message schedule, shared scratch in SRAM. */

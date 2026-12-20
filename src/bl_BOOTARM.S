@@ -80,10 +80,10 @@ brom_reset:
         sub     r1, r3, #8
         mov     sp, r1
         mov     r0, #1
-        bl      bl_timerInit                @ 0xFFF0AACC
-        bl      bl_regionInit               @ 0xFFF0B3AC
-        bl      brom_earlyInitHook           @ 0xFFF064CC
-        blx     brom_main                   @ 0xFFF08148, Thumb; does not return in practice
+        bl      bl_timerInit
+        bl      bl_regionInit
+        bl      brom_earlyInitHook
+        blx     brom_main                   @ Thumb; does not return in practice
                                             @ (it ends in loops/jumps); the code below is
                                             @ only reached if it ever does
         .globl  brom_reset_tail
@@ -110,8 +110,8 @@ brom_reset_tail:
         bx      lr                          @ lr = r0 returned by brom_main
 
 /* literal pool: addresses of ROM cells. */
-brom_pool_unused: .word 0xFFF0BC5C          @ cell holds 0x70003A60
-brom_pool_stack:  .word 0xFFF0BC58          @ cell holds 0x70003F60 (stack top)
-brom_pool_marker: .word 0xFFF00038          @ the 0xBBBBBBBB marker above
+brom_pool_unused: .word 0xFFF0BC5C
+brom_pool_stack:  .word 0xFFF0BC58          @ stack top
+brom_pool_marker: .word 0xFFF00038          @ 0xBBBBBBBB marker above
         .globl  brom_boot_end
 brom_boot_end:

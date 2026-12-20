@@ -19,9 +19,8 @@
         .arm
         .section .text.regioninit, "ax"
 
-/* void bl_regionInit(void)                                    0xFFF0B3AC
- * copy .data (0x130 bytes ROM 0xFFF0BF88 -> SRAM 0x70003F60), then zero
- * 0x70004090 .. 0x70004764.  Preserves r0-r4 (pushes them). */
+/* void bl_regionInit(void)
+ * Copy .data into SRAM and zero .bss. Preserves r0-r4. */
         .globl  bl_regionInit
         .type   bl_regionInit, %function
 bl_regionInit:
@@ -40,7 +39,7 @@ bl_regionInit:
         pop     {r0, r1, r2, r3, r4, lr}
         bx      lr
 
-/* void bl_copyWords(const u32 *src, u32 *dst, u32 *end)       0xFFF0B3E4
+/* void bl_copyWords(const u32 *src, u32 *dst, u32 *end)
  * while (dst < end) *dst++ = *src++;   (unsigned compare) */
         .globl  bl_copyWords
         .type   bl_copyWords, %function
@@ -51,7 +50,7 @@ bl_copyWords:
         bcc     bl_copyWords
         bx      lr
 
-/* void bl_zeroWords(u32 *start, u32 *end)                     0xFFF0B3F8
+/* void bl_zeroWords(u32 *start, u32 *end)
  * while (start < end) *start++ = 0; */
         .globl  bl_zeroWords
         .type   bl_zeroWords, %function

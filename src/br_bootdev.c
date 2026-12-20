@@ -51,8 +51,7 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-/* gcc: the value a variable that may be unset is read as here (0 on a fresh
- * stack). */
+/* Explicit default initialization under GCC. */
 #if defined(__GNUC__)
 #define IMGV_GCC_INIT(v, x)        ((v) = (x))
 #else

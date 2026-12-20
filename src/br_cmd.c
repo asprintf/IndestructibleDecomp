@@ -958,8 +958,7 @@ kal_uint32 brom_cmdE3(void)
 Description : Command 0xE4: send a 4-byte value from brom_counterInit.
 Input       : None
 Output      : status (also sent)
-Assumptions : Sends status, length 4,
-              the value.  [unknown] meaning.
+Assumptions : Sends status, length 4, and the value.
 ***********************************************************/
 kal_uint32 brom_cmdE4(void)
 {
@@ -987,7 +986,6 @@ Description : Command 0xE5: receive a block (once, at most 0x420 bytes)
               to g_brom_e5_buf and have brom_rcLoad check it.
 Input       : None
 Output      : status (also sent)
-Assumptions : [unknown] meaning.
 ***********************************************************/
 kal_uint32 brom_cmdE5(void)
 {

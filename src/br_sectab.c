@@ -74,7 +74,6 @@ kal_uint32 brom_secNeedAll(kal_uint32 *need)
 Description : Constant table accessors.
 Input       : None
 Output      : table address or its first word
-              Contents [unknown].
 ***********************************************************/
 const kal_uint32 *brom_secTabA(void)  { return BROM_SEC_TAB_A; }
 kal_uint32 brom_secTabAWord(void)     { return BROM_SEC_TAB_A[0]; }

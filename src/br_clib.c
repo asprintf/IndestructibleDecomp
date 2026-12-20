@@ -10,10 +10,9 @@
  *
  * Description:
  * ------------
- *   The C library routines of the boot code, written from their behaviour
- *   for the gcc build.  The ARM build links the ARM C library itself
- *   (tools/match_lib.py checks it), so nothing of that library is copied
- *   here.
+ *   The C library routines used by the boot code.  The ARM build links the
+ *   ARM C library directly; this file provides equivalent C implementations
+ *   for host/gcc builds.
  *
  *   Behaviour of the library routines:
  *   - the memory routines return the END of the destination (dst + n), not
@@ -36,7 +35,6 @@
 #include "br_clib.h"
 
 #if defined(__GNUC__)
-/* keep gcc from turning the copy and fill loops into calls to memcpy/memset */
 #pragma GCC optimize ("no-tree-loop-distribute-patterns")
 #endif /* __GNUC__ */
 
@@ -261,7 +259,7 @@ void *_memset_w(void *dst, kal_uint32 n, kal_uint32 fill)
 Description : Clear n bytes from a word-aligned dst.
 Input       : dst (word aligned), n
 Output      : dst + n
-Assumptions : really __rt_memclr_w.
+Assumptions : Word-aligned memory clear helper.
 ***********************************************************/
 void *__rt_memclr_w(void *dst, kal_uint32 n)
 {
@@ -372,10 +370,10 @@ void *__rt_memcpy_w(void *dst, const void *src, kal_uint32 n)
 }
 
 /**********************************************************
-Description : memset as the compiler calls it (result not used).
+Description : Memory fill entry point (result not used).
 Input       : dst, c, n
 Output      : dst + n
-Assumptions : really __rt_memset.
+Assumptions : Memory fill entry point.
 ***********************************************************/
 void *__rt_memset(void *dst, kal_int32 c, kal_uint32 n)
 {
@@ -387,8 +385,7 @@ Description : Signed divide, rounding toward zero.
 Input       : divisor, dividend
 Output      : quotient (low word) and remainder (high word, sign of the
               dividend)
-Assumptions : really __rt_sdiv.  Works on the
-              magnitudes, so INT_MIN / -1 gives 0x80000000.
+Assumptions : Works on the magnitudes, so INT_MIN / -1 gives 0x80000000.
 ***********************************************************/
 brom_divres_t __rt_sdiv(kal_int32 divisor, kal_int32 dividend)
 {
@@ -421,7 +418,6 @@ brom_divres_t __rt_sdiv(kal_int32 divisor, kal_int32 dividend)
 Description : Unsigned divide.
 Input       : divisor, dividend
 Output      : quotient (low word) and remainder (high word)
-Assumptions : really __rt_udiv.
 ***********************************************************/
 brom_divres_t __rt_udiv(kal_uint32 divisor, kal_uint32 dividend)
 {
@@ -505,7 +501,7 @@ static kal_uint32 brom_armLsr(kal_uint32 v, kal_uint32 n)
 }
 
 /**********************************************************
-Description : 64-bit helpers of the compiler: products and a left shift.
+Description : 64-bit integer helpers: products and a left shift.
               The products keep the low 64 bits.
 Input       : _ll_mul: a, b; _ll_mullu: a (64 bit), b (32 bit);
               _ll_muluu: a, b (32 bit); _ll_shift_l: a, n

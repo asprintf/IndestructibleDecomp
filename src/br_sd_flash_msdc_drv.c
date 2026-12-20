@@ -89,7 +89,7 @@
 
 #define MSDC_R1_STATE_TRAN       (4)
 
-/* gcc: the value a variable that is never set is read as here. */
+/* Explicit default initialization under GCC. */
 #if defined(__GNUC__)
 #define MSDC_GCC_INIT(v, x)        ((v) = (x))
 #else

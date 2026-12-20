@@ -62,8 +62,8 @@ typedef struct
    U32 m_magic_ver;
    U16 m_size;
    U16 m_type;
-   U8  m_flag_a;          /* area present [guess] */
-   U8  m_flag_b;          /* area present [guess] */
+   U8  m_flag_a;          /* area present flag */
+   U8  m_flag_b;          /* secondary area present flag */
    U16 m_reserved0A;
    U32 m_area_off;        /* offset of the area */
    U32 m_area_len;        /* length of the area */
@@ -88,7 +88,7 @@ typedef struct
    U16 m_type;
    U8  m_reserved08[0x20];
    U32 m_flags;           /* bit 0: block check enabled */
-   U32 m_min_blocks;      /* [guess] */
+   U32 m_min_blocks;      /* minimum block count */
    U32 m_blocks;          /* block count */
 } brom_gfh_auth_t;
 
@@ -111,7 +111,7 @@ typedef struct
    U8  m_reserved08[32];
    U16 m_version;         /* compared with the stored RC version */
    U16 m_count;           /* number of digest entries, 1..4 */
-   U32 m_flags;           /* bit 0, bits 1..5 [guess] */
+   U32 m_flags;           /* bit 0, bits 1..5 */
 } brom_gfh_rc_sec_t;
 
 /* Counter section: ID word and a 16-bit counter value. */

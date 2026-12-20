@@ -83,7 +83,6 @@ void brom_secKeyClear(void)
 Description : Set bit 4 of the control word BROM_SECCTL.
 Input       : None
 Output      : None
-Assumptions : Meaning [unknown].
 ***********************************************************/
 void brom_secCtlBit4(void)
 {
@@ -93,7 +92,6 @@ void brom_secCtlBit4(void)
 Description : Set bit 6 of BROM_SECCTL.
 Input       : None
 Output      : None
-Assumptions : Meaning [unknown].
 ***********************************************************/
 void brom_secCtlBit6(void)
 {

@@ -202,8 +202,6 @@ kal_uint32 brom_secSbcOff(void)
 Description : Entry of key table A picked by brom_scKeyIdxA().
 Input       : None
 Output      : g_brom_sec_keytab_a + 272 * index
-Assumptions : Contents [unknown]
-              (key material?).
 ***********************************************************/
 const kal_uint8 *brom_secKeyTabA(void)
 {
@@ -223,7 +221,6 @@ Description : Call brom_hashJob with an argument block {a, 0x20C, four
               words from brom_secTabA()}.
 Input       : a, b
 Output      : its result
-Assumptions : Purpose [unknown].
 ***********************************************************/
 kal_uint32 brom_secWrapA(kal_uint32 a, kal_uint32 b)
 {
@@ -256,9 +253,7 @@ Description : Call brom_hwDecrypt with an argument block built from the
               seven arguments, with the 8 words of `d` loaded around it.
 Input       : a .. g
 Output      : its result
-Assumptions : The first word of the small
-              block is left unset.  Purpose
-              [unknown].
+Assumptions : The first word of the small block is left unset.
 ***********************************************************/
 kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
                          kal_uint32 e, kal_uint32 f, kal_uint32 g)

@@ -10,9 +10,7 @@
  *
  * Description:
  * ------------
- *   C library routines used by the boot code, under the ARM C library's
- *   names.  src/br_clib.c gives the same behaviour in plain C for the gcc
- *   build.
+ *   C library routines used by the boot code.
  *
  *============================================================================
  ****************************************************************************/
@@ -29,7 +27,7 @@ typedef unsigned long long brom_divres_t;
 #define BROM_DIV_REM(r)           ((kal_uint32)((r) >> 32))
 /* A plain quotient: `/` compiles into the same library call. */
 #define BROM_UDIV(n, divisor)     ((kal_uint32)(n) / (kal_uint32)(divisor))
-#define BROM_SDIV(divisor, n)     ((kal_int32)(n) / (kal_int32)(divisor))
+#define BROM_SDIV(n, divisor)     ((kal_int32)(n) / (kal_int32)(divisor))
 
 /* State of rand()/srand() (the library object's .bss). */
 #define BROM_RAND_TAB_LEN         (55)
@@ -59,8 +57,6 @@ extern brom_divres_t __rt_udiv(kal_uint32 divisor, kal_uint32 dividend);
 extern kal_int32     strcmp(const kal_char *a, const kal_char *b);
 extern void          __rt_div0(void);
 
-/* memset: a small constant-size memset may be expanded into stores; otherwise
-   the library routine is called. */
 #if defined(__GNUC__)
 #define memset(d, c, n)           __rt_memset((d), (c), (n))
 #define memcpy(d, s, n)           __rt_memcpy((d), (s), (n))

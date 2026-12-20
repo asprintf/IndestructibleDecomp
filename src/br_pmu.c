@@ -2,7 +2,7 @@
  *
  * Filename:
  * ---------
- *   br_hwcfg_a0700_wrap.c
+ *   br_pmu.c
  *
  * Project:
  * --------
@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   0/1 wrappers for the PMU CHR_CON0 helpers (br_hwcfg_a0700.c).
+ *   PMU charger-detect status (CHR_CON0 RGS_CHRDET) and a constant helper.
  *
  *============================================================================
  ****************************************************************************/
@@ -24,22 +24,26 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Wrapper of brom_pmuChrDet, normalised to 0/1.
+Description : RGS_CHRDET (bit 5) of PMU CHR_CON0.
 Input       : None
 Output      : 0 or 1
+Assumptions : Used as the "cable" detection source for USB download.
 ***********************************************************/
-kal_uint32 brom_pmuIsChrDet(void)
+kal_uint32 brom_pmuChrDet(void)
 {
-   return (0 != brom_pmuChrDet()) ? 1 : 0;
+   if (0 != (DRV_Reg16(PMU_CHR_CON0) & 0x20))
+   {
+      return 1;
+   }
+
+   return 0;
 }
 /**********************************************************
-Description : 1 when brom_one() returns 0, i.e. always 0.
+Description : Constant 1.
 Input       : None
-Output      : 0
-Assumptions : Probably a stubbed-out
-              check; usbdl_detect gives up when it returns non-zero.
+Output      : 1
 ***********************************************************/
-kal_uint32 brom_pmuNotOne(void)
+kal_uint32 brom_one(void)
 {
-   return (0 == brom_one()) ? 1 : 0;
+   return 1;
 }

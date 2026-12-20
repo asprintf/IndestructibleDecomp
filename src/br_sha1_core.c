@@ -28,8 +28,7 @@
 Description : Standard SHA-1 initial value, empty block, SHA-1 mode.
 Input       : ctx
 Output      : None
-Assumptions : len, indices and block[]
-              are cleared; pad68 is left alone.
+Assumptions : len, indices and block[] are cleared; reserved is left alone.
 ***********************************************************/
 void brom_sha1Init(brom_sha1_ctx_t *ctx)
 {

@@ -117,7 +117,7 @@ extern brom_sec_ok_t g_brom_sec_ok;
 extern kal_uint8 *const BROM_SEC_OUTBUF;          /* points to g_brom_sec_buf */
 extern kal_uint8 g_brom_sec_buf[];
 #define BROM_SEC_OUTBUF_LEN      (256)
-/* Passed to the EPP code as its fourth argument. address, contents [unknown] */
+/* Passed to the EPP code as its fourth argument. */
 extern const kal_uint32 BROM_EPP_ARG_TABLE[];
 #define BROM_RANGE_MASK_LOAD     (0x19F)
 

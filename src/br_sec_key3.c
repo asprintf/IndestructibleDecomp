@@ -37,8 +37,7 @@ Description : Split a key of 7, 14 or 21 bytes into three 7-byte parts
               (a short key is repeated).
 Input       : key, len, out -- receives three pointers
 Output      : None
-Assumptions : Any other length is
-              treated like 7.  [guess: triple-DES style key parts]
+Assumptions : Any other length is treated like 7.
 ***********************************************************/
 void brom_keyParts(const kal_uint8 *key, kal_uint32 len, const kal_uint8 **out)
 {

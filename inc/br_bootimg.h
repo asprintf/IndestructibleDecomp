@@ -22,7 +22,7 @@
 
 #include "br_sw_types.h"
 
-/* Record in the loaded image; byte offsets used so far. */
+/* Record in the loaded image; field byte offsets. */
 #define BROM_REC_FLAGS          (0x08)   /* type 7: bit 0 = quiet hand-over          */
 #define BROM_REC_LOAD_ADDR      (0x1C)   /* type 0: load address                     */
 #define BROM_REC_ENTRY_OFFSET   (0x30)   /* type 0: entry = load address + this      */

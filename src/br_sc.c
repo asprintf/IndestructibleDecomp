@@ -62,8 +62,6 @@ kal_uint32 brom_scKeyIdxB(void)  { return (DRV_Reg32(BROM_SECCFG_B) >> 7) & 1; }
 Description : Constant 1.
 Input       : None
 Output      : 1
-Assumptions : Probably a compile-time
-              switch turned into a function.
 ***********************************************************/
 kal_uint32 brom_scOne(void)
 {

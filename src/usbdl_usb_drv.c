@@ -36,8 +36,7 @@ typedef void (*usbhw_power_fn)(kal_uint32 on);
 Description : Parameter check hook (empty).
 Input       : ep, dir, line -- what was checked and where
 Output      : None
-Assumptions : Probably an assert that was
-              compiled out; the callers still pass the arguments.
+Assumptions : Debug assert hook (no-op in release build).
 ***********************************************************/
 void usbhw_assert(kal_uint32 ep, kal_uint32 dir, kal_uint32 line)
 {
@@ -143,8 +142,7 @@ kal_uint8 usbhw_isHalted(kal_uint32 ep, kal_uint32 dir)
 Description : Switch bit 0 of the PHY control register.
 Input       : on -- 1 sets the bit, anything else clears it
 Output      : None
-Assumptions : Probably the D+ pull-up
-              (set last when the device is ready).
+Assumptions : Controls the D+ pull-up (set last when the device is ready).
 ***********************************************************/
 void usbhw_setPullup(kal_uint32 on)
 {

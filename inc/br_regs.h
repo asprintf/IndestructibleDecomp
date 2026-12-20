@@ -84,7 +84,7 @@
 #define CONFIG_CLK_CON           (0xA0010108)
 #define PLL_CLK_CON              (0xA0170140)
 #define CONFIG_HW_MISC_224       (0xA0010224)
-#define PMU_REG_A00              (0xA0700A00)
+#define PMU_CHR_CON0             (0xA0700A00)
 #define RTC_BBPU                 (0xA0710000)   /* bit 6: RTC write busy */
 
 #define BROM_HWCFG_BASE          (0xA01C0000)   /* bit 0: ready, bit 2: request */

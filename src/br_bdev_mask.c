@@ -35,25 +35,25 @@ Description : Device mask from the configuration bits: serial NOR,
               SPI-NAND and SD (types 1, 8, 9), minus those disabled.
 Input       : None
 Output      : the mask
-Assumptions : brom_hwCfgBit5 drops the
-              NOR, brom_hwCfg20Bit8 the SD, brom_hwCfg20Bit6 the
+Assumptions : brom_efuseDisNorBoot drops the
+              NOR, brom_efuseDisSdBoot the SD, brom_efuseDisSpiNandBoot the
               SPI-NAND.
 ***********************************************************/
 kal_uint32 brom_bdevMask(void)
 {
    kal_uint32 mask = BROM_BDEV_MASK_DEFAULT;
 
-   if (0 != brom_hwCfgBit5())
+   if (0 != brom_efuseDisNorBoot())
    {
       mask -= 1 << 1;
    }
 
-   if (0 != brom_hwCfg20Bit8())
+   if (0 != brom_efuseDisSdBoot())
    {
       mask &= ~(1 << 9);
    }
 
-   if (0 != brom_hwCfg20Bit6())
+   if (0 != brom_efuseDisSpiNandBoot())
    {
       mask &= ~(1 << 8);
    }

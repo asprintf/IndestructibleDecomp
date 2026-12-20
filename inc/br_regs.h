@@ -78,7 +78,7 @@
 
 /* eFuse configuration block (BROM_HWCFG_BASE) and security engine (BROM_SECCTL).
  * BROM_HWCFG_120 bit 7: protection wrappers do nothing when set;
- *            bit 8: read by brom_hwCfgBit8.
+ *            bit 8: read by brom_efuseDisBootLevel.
  * BROM_BOOTCFG bits 0-3: boot configuration field. */
 /* Clock registers used by the function-table entries (src/br_ftab.c). */
 #define CONFIG_CLK_CON           (0xA0010108)

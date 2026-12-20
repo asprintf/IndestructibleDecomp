@@ -6,9 +6,9 @@ FFF0014E	brom_mpuStart	void brom_mpuStart(void)	dump: unless 0xA01C0120 bit7: pr
 FFF00172	brom_mpuStop	void brom_mpuStop(void)	dump: unless bit7: disable regions
 FFF00186	brom_mpuIsActive	int brom_mpuIsActive(void)	dump: 0 if bit7 else brom_mpuCheck
 FFF0019A	brom_mpuRestartOpenAddr0	void brom_mpuRestartOpenAddr0(void)	dump: stop, clear enable of table-B entry with start 0, start
-FFF001B2	brom_mpuModeBIfOn_1B2	void brom_mpuModeBIfOn_1B2(void)	dump: mode 0x13 if on
-FFF001CA	brom_mpuModeBAIfOn	void brom_mpuModeBAIfOn(void)	dump: mode 0x13 then 3 if on
-FFF001E2	brom_mpuModeBIfOn_1E2	void brom_mpuModeBIfOn_1E2(void)	dump: mode 0x13 if on (copy)
+FFF001B2	brom_cacheCleanIfOnA	void brom_cacheCleanIfOnA(void)	dump: mode 0x13 if on
+FFF001CA	brom_cacheCleanInvIfOn	void brom_cacheCleanInvIfOn(void)	dump: mode 0x13 then 3 if on
+FFF001E2	brom_cacheCleanIfOnB	void brom_cacheCleanIfOnB(void)	dump: mode 0x13 if on (copy)
 FFF00200	brom_mpuProgramRegions	void brom_mpuProgramRegions(void)	dump: only caller of brom_mpuSetRegion; tables A/B -> regions 0-7/8-15
 FFF00242	brom_mpuHookBefore	void brom_mpuHookBefore(void)	dump: empty
 FFF00244	brom_mpuHookAfter	void brom_mpuHookAfter(void)	dump: empty
@@ -16,11 +16,11 @@ FFF00246	brom_mpuUnprotectAddr0	void brom_mpuUnprotectAddr0(void)	dump: clears e
 FFF00266	brom_mpuCheck	int brom_mpuCheck(void)	dump: wrapper of brom_mpuIsEnabled
 FFF0026E	brom_mpuSetupRegions	int brom_mpuSetupRegions(void)	guess: walks two 8-entry tables at 0x70003F60/0x70003FC0 (12-byte entries, end at start==-1) and enables regions
 FFF002C4	brom_mpuDisableRegions	void brom_mpuDisableRegions(void)	dump: reset(1), disable table-enabled regions, init(0)
-FFF0031A	brom_mpuModeB_31A	void brom_mpuModeB_31A(void)	dump: mode 0x13
-FFF00322	brom_mpuModeBA	void brom_mpuModeBA(void)	dump: mode 0x13 then 3
-FFF0032E	brom_mpuModeB_32E	void brom_mpuModeB_32E(void)	dump: mode 0x13 (copy)
-FFF00340	brom_mpuSetMode3	int brom_mpuSetMode3(void)	dump: writes 3 to 0xA0530004
-FFF00348	brom_mpuSetMode13	int brom_mpuSetMode13(void)	dump: writes 0x13 to 0xA0530004
+FFF0031A	brom_cacheCleanAllOpA	void brom_cacheCleanAllOpA(void)	dump: mode 0x13
+FFF00322	brom_cacheCleanInvAll	void brom_cacheCleanInvAll(void)	dump: mode 0x13 then 3
+FFF0032E	brom_cacheCleanAllOpB	void brom_cacheCleanAllOpB(void)	dump: mode 0x13 (copy)
+FFF00340	brom_cacheInvAll	int brom_cacheInvAll(void)	dump: writes 3 to 0xA0530004
+FFF00348	brom_cacheCleanAll	int brom_cacheCleanAll(void)	dump: writes 0x13 to 0xA0530004
 FFF00350	brom_mpuClearStatus	int brom_mpuClearStatus(void)	dump: zeroes 0xA0530008..0xA0530024
 FFF00366	brom_mpuSetRegion	int __fastcall brom_mpuSetRegion(unsigned int i, unsigned int start, int size)	dump: sets 4KB-aligned start/end of region i (<16) at 0xA0540000/0xA0540040
 FFF0039E	brom_mpuEnableRegion	unsigned int __fastcall brom_mpuEnableRegion(unsigned int i, int on)	dump: sets/clears bit 8 of region i and bit i of 0xA053002C
@@ -284,11 +284,11 @@ FFF04DA0	usbacm_vcomEnable	void usbacm_vcomEnable(void)	dump: Enable the second 
 FFF04DD2	usbacm_vcomHook	void usbacm_vcomHook(void)	dump: Unused hook of the second bulk interface (empty).
 FFF04DD4	usbacm_clearPtrs	void usbacm_clearPtrs(void)	dump: Forget the selected endpoints.
 FFF04DE4	usbacm_clearPtrs2	void usbacm_clearPtrs2(void)	dump: Same as usbacm_clearPtrs (second copy in the ROM).
-FFF04DF8	brom_waitA0710Idle	unsigned int brom_waitA0710Idle(unsigned int us)	dump: Wait until bit 6 of the half-word at 0xA0710000 clears.
-FFF04E24	brom_a0710Start	unsigned int __fastcall brom_a0710Start(unsigned int n)	dump: 0xA0710074 = 1, wait 30n+90, 0x7039
-FFF04E44	brom_a0710WaitLong	unsigned int brom_a0710WaitLong(void)	dump: wait 840, 0x7035
-FFF04E5C	brom_a0710Unlock	unsigned int brom_a0710Unlock(void)	dump: keys 0x586A/0x9136 to 0xA0710068
-FFF04E8A	brom_a0710Lock	unsigned int brom_a0710Lock(void)	dump: 0xA0710068 = 0 when unlocked, 0x7038
+FFF04DF8	brom_rtcWaitBusy	unsigned int brom_rtcWaitBusy(unsigned int us)	dump: Wait until bit 6 of the half-word at 0xA0710000 clears.
+FFF04E24	brom_rtcWriteTrigger	unsigned int __fastcall brom_rtcWriteTrigger(unsigned int n)	dump: 0xA0710074 = 1, wait 30n+90, 0x7039
+FFF04E44	brom_rtcWaitIdle	unsigned int brom_rtcWaitIdle(void)	dump: wait 840, 0x7035
+FFF04E5C	brom_rtcUnlock	unsigned int brom_rtcUnlock(void)	dump: keys 0x586A/0x9136 to 0xA0710068
+FFF04E8A	brom_rtcLock	unsigned int brom_rtcLock(void)	dump: 0xA0710068 = 0 when unlocked, 0x7038
 FFF04EBC	brom_secEngineSetup	void brom_secEngineSetup(void)	dump: seed registers for boot configurations 1/3, then 0xA0110000 bit 6
 FFF04ED4	brom_secSbc	unsigned int brom_secSbc(void)	dump: GET_TARGET_CONFIG bit 0
 FFF04EEC	brom_secSla	unsigned int brom_secSla(void)	dump: GET_TARGET_CONFIG bit 1
@@ -355,9 +355,9 @@ FFF06490	brom_rebootWait	void brom_rebootWait(void)	dump: control bit 8 then wai
 FFF064C0	brom_secCtlBit8Off	void brom_secCtlBit8Off(void)	dump: brom_secCtlBit8(0)
 FFF064C8	brom_secCtlBit9b	void brom_secCtlBit9b(void)	dump: branch to brom_secCtlBit9
 FFF064CC	brom_earlyInitHook	void brom_earlyInitHook(void)	dump: empty function
-FFF064D4	brom_a0700Bit5Set	unsigned int brom_a0700Bit5Set(void)	dump: Wrapper of brom_a0700Bit5, normalised to 0/1.
-FFF064E6	brom_a0700NotOne	unsigned int brom_a0700NotOne(void)	dump: 1 when brom_one() returns 0, i.e. always 0.
-FFF064F8	brom_a0700Bit5	unsigned int brom_a0700Bit5(void)	dump: Bit 5 of the half-word at 0xA0700A00.
+FFF064D4	brom_pmuIsChrDet	unsigned int brom_pmuIsChrDet(void)	dump: Wrapper of brom_pmuChrDet, normalised to 0/1.
+FFF064E6	brom_pmuNotOne	unsigned int brom_pmuNotOne(void)	dump: 1 when brom_one() returns 0, i.e. always 0.
+FFF064F8	brom_pmuChrDet	unsigned int brom_pmuChrDet(void)	dump: Bit 5 of the half-word at 0xA0700A00.
 FFF06508	brom_one	unsigned int brom_one(void)	dump: Constant 1.
 FFF06510	brom_secNull	void brom_secNull(void)	dump: bx lr
 FFF06512	brom_secKeyLoad	void __fastcall brom_secKeyLoad(const unsigned int *key)	dump: 8 words to 0xA0110060
@@ -375,7 +375,7 @@ FFF065EE	brom_scSbc	unsigned int brom_scSbc(void)	dump: bit 1 of 0xA01C0060
 FFF065F8	brom_scDaa	unsigned int brom_scDaa(void)	dump: bit 2 of 0xA01C0060
 FFF06602	brom_scSla	unsigned int brom_scSla(void)	dump: bit 3 of 0xA01C0060
 FFF0660C	brom_scBit8	kal_uint32 brom_scBit8(void)	dump: 0xA01C0060 bit 8
-FFF06616	brom_hwCfg130Bit10	unsigned int brom_hwCfg130Bit10(void)	dump: bit10 of 0xA01C0130
+FFF06616	brom_efuseAllowBadBootCfg	unsigned int brom_efuseAllowBadBootCfg(void)	dump: bit10 of 0xA01C0130
 FFF06622	brom_scKeyIdxA	unsigned int brom_scKeyIdxA(void)	dump: bits 0-1 of 0xA01C0130
 FFF0662E	brom_scKeyIdxB	unsigned int brom_scKeyIdxB(void)	dump: bit 7 of 0xA01C0130
 FFF0663A	brom_scOne	unsigned int brom_scOne(void)	dump: returns 1
@@ -595,20 +595,20 @@ FFF0A86E	brom_bdevMaskHook	void brom_bdevMaskHook(void)	dump: empty
 FFF0A878	brom_bootModeFromImage	kal_uint32 brom_bootModeFromImage(void)	dump: skip-host bits from the loaded image
 FFF0A904	brom_bdevMask	kal_uint32 brom_bdevMask(void)	dump: 0x302 minus disabled devices
 FFF0A932	brom_bdevList	const brom_bdev_sel_t *brom_bdevList(void)	dump: ROM device list 0xFFF0BE24
-FFF0A940	brom_hwCfgRequest	void brom_hwCfgRequest(void)	dump: 0xA01C0000 |= 4
-FFF0A94C	brom_hwCfgReady	unsigned int brom_hwCfgReady(void)	dump: bit0 of 0xA01C0000
-FFF0A956	brom_hwCfgBit5	unsigned int brom_hwCfgBit5(void)	dump: bit5 of 0xA01C0020
-FFF0A960	brom_hwCfg20Bit8	kal_uint32 brom_hwCfg20Bit8(void)	dump: bit 8 of 0xA01C0020 (no SD boot)
-FFF0A96A	brom_hwCfgBit9	kal_uint32 brom_hwCfgBit9(void)	dump: Bit 9 of 0xA01C0020. The SD boot device picks its ACMD41 loop with it (src/br_sd_flash_msdc.c, msdc_opCond)
-FFF0A974	brom_hwCfg20Bit6	kal_uint32 brom_hwCfg20Bit6(void)	dump: bit 6 of 0xA01C0020 (no SPI-NAND boot)
-FFF0A97E	brom_hwCfg120Bit0	kal_uint32 brom_hwCfg120Bit0(void)	dump: bit 0 of 0xA01C0120; no caller
-FFF0A988	brom_hwCfg20Bit2Clear	unsigned int brom_hwCfg20Bit2Clear(void)	dump: 1 when bit 2 of 0xA01C0020 is clear.
-FFF0A99A	brom_hwCfg20Bit3	unsigned int brom_hwCfg20Bit3(void)	dump: Bit 3 of 0xA01C0020.
-FFF0A9A4	brom_hwCfg30Lo16	unsigned int brom_hwCfg30Lo16(void)	dump: Low half-word of 0xA01C0030.
-FFF0A9AE	brom_hwCfg38Lo16	unsigned int brom_hwCfg38Lo16(void)	dump: Low half-word of 0xA01C0038.
-FFF0A9B8	brom_hwCfgRead140	void brom_hwCfgRead140(kal_uint32 *out)	dump: two words of 0xA01C0140; no caller
-FFF0A9D0	brom_hwCfgBit7	unsigned int brom_hwCfgBit7(void)	dump: bit 7 of 0xA01C0120; protection off switch
-FFF0A9DA	brom_hwCfgBit8	unsigned int brom_hwCfgBit8(void)	dump: bit 8 of 0xA01C0120
+FFF0A940	brom_efuseReqLoad	void brom_efuseReqLoad(void)	dump: 0xA01C0000 |= 4
+FFF0A94C	brom_efuseIsReady	unsigned int brom_efuseIsReady(void)	dump: bit0 of 0xA01C0000
+FFF0A956	brom_efuseDisNorBoot	unsigned int brom_efuseDisNorBoot(void)	dump: bit5 of 0xA01C0020
+FFF0A960	brom_efuseDisSdBoot	kal_uint32 brom_efuseDisSdBoot(void)	dump: bit 8 of 0xA01C0020 (no SD boot)
+FFF0A96A	brom_efuseSdOpCondMode	kal_uint32 brom_efuseSdOpCondMode(void)	dump: Bit 9 of 0xA01C0020. The SD boot device picks its ACMD41 loop with it (src/br_sd_flash_msdc.c, msdc_opCond)
+FFF0A974	brom_efuseDisSpiNandBoot	kal_uint32 brom_efuseDisSpiNandBoot(void)	dump: bit 6 of 0xA01C0020 (no SPI-NAND boot)
+FFF0A97E	brom_efuse120Bit0	kal_uint32 brom_efuse120Bit0(void)	dump: bit 0 of 0xA01C0120; no caller
+FFF0A988	brom_efuseNoUsbdlCable	unsigned int brom_efuseNoUsbdlCable(void)	dump: 1 when bit 2 of 0xA01C0020 is clear.
+FFF0A99A	brom_efuseComModeInv	unsigned int brom_efuseComModeInv(void)	dump: Bit 3 of 0xA01C0020.
+FFF0A9A4	brom_efuseGetUsbPid	unsigned int brom_efuseGetUsbPid(void)	dump: Low half-word of 0xA01C0030.
+FFF0A9AE	brom_efuseGetUsbVid	unsigned int brom_efuseGetUsbVid(void)	dump: Low half-word of 0xA01C0038.
+FFF0A9B8	brom_efuseRead140	void brom_efuseRead140(kal_uint32 *out)	dump: two words of 0xA01C0140; no caller
+FFF0A9D0	brom_efuseDisCache	unsigned int brom_efuseDisCache(void)	dump: bit 7 of 0xA01C0120; protection off switch
+FFF0A9DA	brom_efuseDisBootLevel	unsigned int brom_efuseDisBootLevel(void)	dump: bit 8 of 0xA01C0120
 FFF0A9EC	brom_getBootCfg	unsigned int __fastcall brom_getBootCfg(unsigned int *raw)	dump: 0xA0110000 bits0-3: 1/2/3 -> same, 7 -> 4, else 0xFF
 FFF0AA20	brom_secBootHook	void brom_secBootHook(void)	dump: empty
 FFF0AA24	brom_bdevSetCtx	void brom_bdevSetCtx(void *ctx)	dump: device context -> 0x70002914

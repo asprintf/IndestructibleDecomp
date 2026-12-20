@@ -127,7 +127,7 @@ extern const kal_uint32 BROM_EPP_ARG_TABLE[];
 #define BROM_CTR_ID_HI           (0xA0710210)
 #define BROM_CTR_ID_LO           (0xA0710214)
 #define BROM_CTR_VALUE           (0xA0710218)
-#define BROM_CTR_START_VALUE     (2)            /* brom_a0710Start arguments */
+#define BROM_CTR_START_VALUE     (2)            /* brom_rtcWriteTrigger arguments */
 #define BROM_CTR_START_ID        (1)
 #define BROM_HWSEED_A            (0xA0710014)
 #define BROM_HWSEED_B            (0xA0710018)

@@ -193,17 +193,17 @@ kal_uint32 brom_waitHwReady(kal_uint32 us)
    period     = bl_usToTicks(100);
    last_retry = bl_getTick();
 
-   while ((0 == brom_hwCfgReady()) && (KAL_FALSE == bl_isTimeout(start, limit)))
+   while ((0 == brom_efuseIsReady()) && (KAL_FALSE == bl_isTimeout(start, limit)))
    {
       if (KAL_FALSE != bl_isTimeout(last_retry, period))
       {
-         brom_hwCfgRequest();
+         brom_efuseReqLoad();
          brom_logError(BROM_ERR_READY_POLL, DRV_Reg32(BROM_HWCFG_BASE) & 0xFFFF);
          last_retry = bl_getTick();
       }
    }
 
-   if (0 == brom_hwCfgReady())
+   if (0 == brom_efuseIsReady())
    {
       return 0;
    }

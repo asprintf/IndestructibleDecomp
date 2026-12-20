@@ -204,7 +204,7 @@ void usbdl_initState(void)
 	{
 		g_UsbDlState.mode = (kal_uint8)(param->mode | 2);
 	}
-	else if (0 != brom_hwCfg20Bit2Clear())
+	else if (0 != brom_efuseNoUsbdlCable())
 	{
 		g_UsbDlState.mode &= ~4;
 	}
@@ -256,7 +256,7 @@ void usbdl_initState(void)
 /* detection source "cable" (mode bit 2) */
 kal_uint32 usbdl_cableIn(void)
 {
-	return brom_a0700Bit5Set();
+	return brom_pmuIsChrDet();
 }
 
 /* detection source for mode bit 1: RGU RETN_FLAG (RGU_RETN_FLAG) BY_FLAG_EN set, TYPE_MASK clear */
@@ -294,7 +294,7 @@ kal_uint32 usbdl_detect(void)
 	{
 		g_UsbDlState.timeout_sel = g_UsbDlState.timeout_cc;
 
-		if ((0 == usbdl_cableIn()) || (0 != brom_a0700NotOne()))
+		if ((0 == usbdl_cableIn()) || (0 != brom_pmuNotOne()))
 		{
 			goto down;
 		}
@@ -394,7 +394,7 @@ kal_uint32 usbdl_comModePin(void)
 {
 	kal_uint32 v = (DRV_Reg16(CONFIG_HW_MISC_224) >> 6) & 1;
 
-	if (0 != brom_hwCfg20Bit3())
+	if (0 != brom_efuseComModeInv())
 	{
 		v = (0 == v) ? 1 : 0;
 	}
@@ -439,8 +439,8 @@ kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid)
 	}
 	else
 	{
-		a = brom_hwCfg38Lo16();
-		b = brom_hwCfg30Lo16();
+		a = brom_efuseGetUsbVid();
+		b = brom_efuseGetUsbPid();
 
 		if ((0 == a) || (0 == b))
 		{

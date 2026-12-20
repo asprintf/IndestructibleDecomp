@@ -87,7 +87,7 @@ extern kal_int32  usbdl_waitStartCmd(void);
 extern void       bl_timeStampConvert(void);
 extern kal_uint32 usbdl_comModePin(void);
 extern kal_uint32 usbdl_detect(void);
-extern kal_uint32 brom_a0710WaitLong(void);
+extern kal_uint32 brom_rtcWaitIdle(void);
 extern void       brom_secBootInit(void);
 extern void       brom_secBootHook(void);
 extern void       brom_handoffTables(void);

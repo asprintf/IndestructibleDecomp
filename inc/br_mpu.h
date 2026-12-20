@@ -50,8 +50,8 @@ extern brom_region_t g_brom_mpu_table_b[BROM_MPU_TABLE_ENTRIES];
 extern kal_uint8 g_brom_mpu_programmed;
 
 extern kal_bool   brom_mpuIsEnabled(void);
-extern void       brom_mpuSetMode3(void);
-extern void       brom_mpuSetMode13(void);
+extern void       brom_cacheInvAll(void);
+extern void       brom_cacheCleanAll(void);
 extern void       brom_mpuClearStatus(void);
 extern kal_int32  brom_mpuSetRegion(kal_uint32 index, kal_uint32 start, kal_uint32 size);
 extern void       brom_mpuEnableRegion(kal_uint32 index, kal_int32 on);
@@ -61,21 +61,21 @@ extern kal_uint32 brom_mpuEnable(void);
 extern void       brom_mpuReset(kal_int32 mode);
 extern kal_uint32 brom_mpuSetupRegions(void);
 
-/* Wrappers; all except the mode helpers are skipped when brom_hwCfgBit7() != 0. */
+/* Wrappers; all except the mode helpers are skipped when brom_efuseDisCache() != 0. */
 extern void       brom_mpuStart(void);
 extern void       brom_mpuStop(void);
 extern kal_bool   brom_mpuIsActive(void);
 extern void       brom_mpuRestartOpenAddr0(void);
-extern void       brom_mpuModeBIfOn_1B2(void);
-extern void       brom_mpuModeBAIfOn(void);
-extern void       brom_mpuModeBIfOn_1E2(void);
+extern void       brom_cacheCleanIfOnA(void);
+extern void       brom_cacheCleanInvIfOn(void);
+extern void       brom_cacheCleanIfOnB(void);
 extern void       brom_mpuProgramRegions(void);
 extern void       brom_mpuHookBefore(void);
 extern void       brom_mpuHookAfter(void);
 extern void       brom_mpuUnprotectAddr0(void);
 extern void       brom_mpuDisableRegions(void);
-extern void       brom_mpuModeB_31A(void);
-extern void       brom_mpuModeBA(void);
-extern void       brom_mpuModeB_32E(void);
+extern void       brom_cacheCleanAllOpA(void);
+extern void       brom_cacheCleanInvAll(void);
+extern void       brom_cacheCleanAllOpB(void);
 
 #endif /* __BR_MPU_H__ */

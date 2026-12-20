@@ -74,10 +74,10 @@ extern brom_seed_buf_t g_brom_seed_tab[];
 #define BROM_SEC_ERR_A0710_TIMEOUT  (0x7039)
 #define BROM_SEC_ERR_A0710_WAIT     (0x7035)
 
-extern kal_uint32 brom_a0710Start(kal_uint32 n);
-extern kal_uint32 brom_a0710WaitLong(void);
-extern kal_uint32 brom_a0710Unlock(void);
-extern kal_uint32 brom_a0710Lock(void);
+extern kal_uint32 brom_rtcWriteTrigger(kal_uint32 n);
+extern kal_uint32 brom_rtcWaitIdle(void);
+extern kal_uint32 brom_rtcUnlock(void);
+extern kal_uint32 brom_rtcLock(void);
 extern void       brom_secEngineSetup(void);
 extern kal_uint32 brom_secSbc(void);
 extern kal_uint32 brom_secSla(void);

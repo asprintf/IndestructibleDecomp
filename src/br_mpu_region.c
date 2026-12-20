@@ -173,30 +173,30 @@ void brom_mpuDisableRegions(void)
    brom_mpuInit(0);
 }
 /**********************************************************
-Description : Write mode 0x13 (first of two identical copies).
+Description : Clean all L1 cache lines (first of two identical copies).
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_mpuModeB_31A(void)
+void brom_cacheCleanAllOpA(void)
 {
-   brom_mpuSetMode13();
+   brom_cacheCleanAll();
 }
 /**********************************************************
-Description : Write mode 0x13, then mode 3.
+Description : Clean and invalidate all L1 cache lines.
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_mpuModeBA(void)
+void brom_cacheCleanInvAll(void)
 {
-   brom_mpuSetMode13();
-   brom_mpuSetMode3();
+   brom_cacheCleanAll();
+   brom_cacheInvAll();
 }
 /**********************************************************
-Description : Write mode 0x13 (second of two identical copies).
+Description : Clean all L1 cache lines (second of two identical copies).
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_mpuModeB_32E(void)
+void brom_cacheCleanAllOpB(void)
 {
-   brom_mpuSetMode13();
+   brom_cacheCleanAll();
 }

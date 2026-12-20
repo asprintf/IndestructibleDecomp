@@ -134,7 +134,7 @@ extern void       usbhw_isr(void);
 extern void       usbhw_clockOff(kal_uint32 unused);
 extern void       usbhw_clockOn(kal_uint32 unused);
 extern void       usbhw_phyHook(kal_uint32 on);
-extern kal_uint32 brom_waitA0710Idle(kal_uint32 us);
+extern kal_uint32 brom_rtcWaitBusy(kal_uint32 us);
 
 /* Time helpers (ARM code). */
 extern kal_uint32 bl_usToTicks(kal_uint32 us);

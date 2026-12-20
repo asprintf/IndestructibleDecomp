@@ -57,7 +57,7 @@ kal_uint32 brom_counterId(void)
    return (DRV_Reg16(BROM_CTR_ID_HI) << 16) | DRV_Reg16(BROM_CTR_ID_LO);
 }
 /**********************************************************
-Description : Write the id, start the block (brom_a0710Start with 2) and
+Description : Write the id, start the block (brom_rtcWriteTrigger with 2) and
               read it back.
 Input       : id
 Output      : 0, or BROM_CTR_ERR_ID_START / _ID_READ
@@ -73,7 +73,7 @@ kal_uint32 brom_counterSetId(kal_uint32 id)
 
    DRV_WriteReg16(BROM_CTR_ID_HI, hi);
    DRV_WriteReg16(BROM_CTR_ID_LO, lo);
-   status = brom_a0710Start(BROM_CTR_START_VALUE);
+   status = brom_rtcWriteTrigger(BROM_CTR_START_VALUE);
    if (!BROM_SF_OK(status))
    {
       r = BROM_CTR_ERR_ID_START;
@@ -92,7 +92,7 @@ kal_uint32 brom_counterSetId(kal_uint32 id)
 }
 /**********************************************************
 Description : Read the 16-bit counter value, or write the value, start the
-              block (brom_a0710Start with 1) and read it back.
+              block (brom_rtcWriteTrigger with 1) and read it back.
 Input       : None / value
 Output      : the value / 0, or BROM_CTR_ERR_VAL_START / _VAL_READ
               The start result goes to the status detail word when that is
@@ -109,7 +109,7 @@ kal_uint32 brom_counterSet(kal_uint32 value)
    kal_uint32 status;
 
    DRV_WriteReg16(BROM_CTR_VALUE, value);
-   status = brom_a0710Start(BROM_CTR_START_ID);
+   status = brom_rtcWriteTrigger(BROM_CTR_START_ID);
    if (!BROM_SF_OK(status))
    {
       r = BROM_CTR_ERR_VAL_START;
@@ -181,7 +181,7 @@ kal_uint32 brom_counterInit(kal_uint32 *value)
          *value += k[i];
       }
 
-      status = brom_a0710Unlock();
+      status = brom_rtcUnlock();
       if (!BROM_SF_OK(status))
       {
          r = BROM_CTR_ERR_UNLOCK;
@@ -200,7 +200,7 @@ kal_uint32 brom_counterInit(kal_uint32 *value)
          }
 
 lock:
-         status = brom_a0710Lock();
+         status = brom_rtcLock();
          if (!BROM_SF_OK(status) && (0 == r))
          {
             r = BROM_CTR_ERR_LOCK;
@@ -261,7 +261,7 @@ kal_uint32 brom_counterCheck(const kal_uint8 *sec)
          else
          {
             v--;
-            status = brom_a0710Unlock();
+            status = brom_rtcUnlock();
             if (!BROM_SF_OK(status))
             {
                r = BROM_CTR_ERR_UNLOCK;
@@ -275,7 +275,7 @@ kal_uint32 brom_counterCheck(const kal_uint8 *sec)
                   goto lock;
                }
 lock:
-               status = brom_a0710Lock();
+               status = brom_rtcLock();
                if (!BROM_SF_OK(status) && (0 == r))
                {
                   r = BROM_CTR_ERR_LOCK;

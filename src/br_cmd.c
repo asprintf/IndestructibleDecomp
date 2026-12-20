@@ -646,7 +646,7 @@ void brom_cmdSendDa(void)
    g_brom_status = brom_imgScrub();
    brom_sendWord16((kal_uint16)status, 1);
    brom_ioReadBuf((kal_uint8 *)addr, len, 1);
-   brom_mpuModeBIfOn_1E2();
+   brom_cacheCleanIfOnB();
 
    if (0 != brom_secDaa())
    {
@@ -803,7 +803,7 @@ void brom_cmd88(void)
    {
       brom_sendWord16((kal_uint16)status, 1);
       brom_ioReadBuf((kal_uint8 *)addr, len, 1);
-      brom_mpuModeBIfOn_1E2();
+      brom_cacheCleanIfOnB();
       status = brom_agbdRun(addr);
 
       if (status < 0xFF)
@@ -1089,7 +1089,7 @@ kal_uint32 brom_cmdSendEpp(void)
          g_brom_status = brom_imgScrub();
          brom_sendWord16((kal_uint16)status, 1);
          brom_ioReadBuf((kal_uint8 *)addr, len, 1);
-         brom_mpuModeBIfOn_1E2();
+         brom_cacheCleanIfOnB();
          g_brom_io_drain();
          status = brom_eppRun(addr, len, arg, arg_len, &out);
 
@@ -1182,7 +1182,7 @@ Output      : None
 Assumptions : Unknown command bytes are
               echoed and otherwise ignored (0xDE and 0xDF included).
               After the commands that can change the security state the
-              protection is re-armed (brom_mpuModeBIfOn_1B2).
+              protection is re-armed (brom_cacheCleanIfOnA).
 ***********************************************************/
 void brom_commandLoop(void)
 {
@@ -1216,23 +1216,23 @@ void brom_commandLoop(void)
          case BROM_CMD_GET_ME_ID:         brom_cmdGetMeId();          break;
          case BROM_CMD_SEND_CERT:
             brom_cmdSendCert();
-            brom_mpuModeBIfOn_1B2();
+            brom_cacheCleanIfOnA();
             break;
          case BROM_CMD_UNK_88:
             brom_cmd88();
-            brom_mpuModeBIfOn_1B2();
+            brom_cacheCleanIfOnA();
             break;
          case BROM_CMD_UNK_DA:
             brom_cmdResvBuf();
-            brom_mpuModeBIfOn_1B2();
+            brom_cacheCleanIfOnA();
             break;
          case BROM_CMD_UNK_E5:
             brom_cmdE5();
-            brom_mpuModeBIfOn_1B2();
+            brom_cacheCleanIfOnA();
             break;
          case BROM_CMD_UART1_LOG_EN:
             brom_cmdUart1LogEn();
-            brom_mpuModeBIfOn_1B2();
+            brom_cacheCleanIfOnA();
             break;
          case BROM_CMD_SET_BAUD:          brom_cmdSetBaud();          break;
          case BROM_CMD_GET_BROM_LOG:      brom_cmdGetBromLog();       break;

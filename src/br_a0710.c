@@ -10,7 +10,8 @@
  *
  * Description:
  * ------------
- *   Lock, unlock and busy wait of the engine block at BROM_A0710_BASE.
+ *   Lock, unlock and write trigger of the RTC block (RTC_BBPU / RTC_PROT /
+ *   RTC_WRTGR).
  *
  *============================================================================
  ****************************************************************************/
@@ -33,33 +34,29 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-#define BROM_A0710_BASE          (0xA0710000)
-
-#define BROM_A0710_KEY           (BROM_A0710_BASE + 0x68)   /* half-word */
-
-#define BROM_A0710_START         (BROM_A0710_BASE + 0x74)   /* half-word */
-
-#define BROM_A0710_UNLOCK1       (0x586A)
-
-#define BROM_A0710_UNLOCK2       (0x9136)
+#define RTC_BASE                 (0xA0710000)
+#define RTC_PROT                 (RTC_BASE + 0x68)          /* half-word */
+#define RTC_WRTGR                (RTC_BASE + 0x74)          /* half-word */
+#define RTC_PROTECT1             (0x586A)
+#define RTC_PROTECT2             (0x9136)
+#define RTC_BBPU_CBUSY           (0x0040)
+#define RTC_WRTGR_WRTGR          (0x0001)
 
 /*****************************************************************************
  * Code
  *****************************************************************************/
 
 /**********************************************************
-Description : Wait until bit 6 of the half-word at BROM_A0710_BASE clears.
+Description : Wait until RTC_BBPU_CBUSY (bit 6 of RTC_BBPU) clears.
 Input       : us -- time-out in microseconds
 Output      : 1 when clear, 0 on time-out
-Assumptions : Called from brom_a0710Start
-              (outside the USB code); the block is unknown.
 ***********************************************************/
-kal_uint32 brom_waitA0710Idle(kal_uint32 us)
+kal_uint32 brom_rtcWaitBusy(kal_uint32 us)
 {
    kal_uint32 ticks = bl_usToTicks(us);
    kal_uint32 start = bl_getTick();
 
-   while (0 != (DRV_Reg16(RTC_BBPU) & 0x40))
+   while (0 != (DRV_Reg16(RTC_BBPU) & RTC_BBPU_CBUSY))
    {
       if (bl_isTimeout(start, ticks))
       {
@@ -70,21 +67,18 @@ kal_uint32 brom_waitA0710Idle(kal_uint32 us)
    return 1;
 }
 /**********************************************************
-Description : Start an operation of the BROM_A0710_BASE block and wait for
-              it to finish.
+Description : Trigger an RTC register write and wait for CBUSY to clear.
 Input       : n -- the time-out is 30 * n + 90 microseconds
 Output      : 0, or 0x7039 on time-out
-Assumptions : What the block is, is
-              unknown.
 ***********************************************************/
-kal_uint32 brom_a0710Start(kal_uint32 n)
+kal_uint32 brom_rtcWriteTrigger(kal_uint32 n)
 {
    kal_uint32 status = 0;
    kal_uint32 timeout = 30 * n + 90;
 
-   DRV_WriteReg16(BROM_A0710_START, 1);
+   DRV_WriteReg16(RTC_WRTGR, RTC_WRTGR_WRTGR);
 
-   if (0 == brom_waitA0710Idle(timeout))
+   if (0 == brom_rtcWaitBusy(timeout))
    {
       status = BROM_SEC_ERR_A0710_TIMEOUT;
    }
@@ -92,16 +86,16 @@ kal_uint32 brom_a0710Start(kal_uint32 n)
    return status;
 }
 /**********************************************************
-Description : Wait up to 840 us for the BROM_A0710_BASE block.
+Description : Wait up to 840 us for RTC_BBPU_CBUSY to clear.
 Input       : None
 Output      : 0, or 0x7035 on time-out
 Assumptions : Called by brom_bootMain.
 ***********************************************************/
-kal_uint32 brom_a0710WaitLong(void)
+kal_uint32 brom_rtcWaitIdle(void)
 {
    kal_uint32 status = 0;
 
-   if (0 == brom_waitA0710Idle(840))
+   if (0 == brom_rtcWaitBusy(840))
    {
       status = BROM_SEC_ERR_A0710_WAIT;
    }
@@ -109,23 +103,23 @@ kal_uint32 brom_a0710WaitLong(void)
    return status;
 }
 /**********************************************************
-Description : Write the two unlock keys, each followed by a start.
+Description : Write the two RTC_PROT unlock keys, triggering after each.
 Input       : None
 Output      : 0, 0x7036 or 0x7037
 ***********************************************************/
-kal_uint32 brom_a0710Unlock(void)
+kal_uint32 brom_rtcUnlock(void)
 {
    kal_uint32 r;
 
-   DRV_WriteReg16(BROM_A0710_KEY, BROM_A0710_UNLOCK1);
+   DRV_WriteReg16(RTC_PROT, RTC_PROTECT1);
 
-   if (brom_a0710Start(1) >= 0xFF)
+   if (brom_rtcWriteTrigger(1) >= 0xFF)
    {
       return BROM_SEC_ERR_A0710_UNLOCK1;
    }
 
-   DRV_WriteReg16(BROM_A0710_KEY, BROM_A0710_UNLOCK2);
-   r = brom_a0710Start(1);
+   DRV_WriteReg16(RTC_PROT, RTC_PROTECT2);
+   r = brom_rtcWriteTrigger(1);
 
    if (r >= 0xFF)
    {
@@ -135,18 +129,18 @@ kal_uint32 brom_a0710Unlock(void)
    return r;
 }
 /**********************************************************
-Description : Clear the key register again if it holds the second key.
+Description : Clear RTC_PROT if it holds the second unlock key.
 Input       : None
 Output      : 0, or 0x7038
 ***********************************************************/
-kal_uint32 brom_a0710Lock(void)
+kal_uint32 brom_rtcLock(void)
 {
    kal_uint32 r = 0;
 
-   if (BROM_A0710_UNLOCK2 == DRV_Reg16(BROM_A0710_KEY))
+   if (RTC_PROTECT2 == DRV_Reg16(RTC_PROT))
    {
-      DRV_WriteReg16(BROM_A0710_KEY, 0);
-      r = brom_a0710Start(1);
+      DRV_WriteReg16(RTC_PROT, 0);
+      r = brom_rtcWriteTrigger(1);
 
       if (r >= 0xFF)
       {

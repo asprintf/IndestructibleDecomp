@@ -24,20 +24,20 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Write mode 3 to the mode register.
+Description : Invalidate all L1 cache lines (CACHE_OP = 0x03).
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_mpuSetMode3(void)
+void brom_cacheInvAll(void)
 {
    DRV_WriteReg32(BROM_MPU_MODE, BROM_MPU_MODE_A);
 }
 /**********************************************************
-Description : Write mode 0x13 to the mode register.
+Description : Clean all L1 cache lines (CACHE_OP = 0x13).
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_mpuSetMode13(void)
+void brom_cacheCleanAll(void)
 {
    DRV_WriteReg32(BROM_MPU_MODE, BROM_MPU_MODE_B);
 }
@@ -148,7 +148,7 @@ void brom_mpuInit(kal_uint32 flags)
 
    if (0 != flags)
    {
-      brom_mpuSetMode3();
+      brom_cacheInvAll();
    }
 }
 /**********************************************************
@@ -197,7 +197,7 @@ void brom_mpuReset(kal_int32 mode)
 {
    if (1 == mode)
    {
-      brom_mpuSetMode13();
+      brom_cacheCleanAll();
    }
 
    DRV_WriteReg32(BROM_MPU_CTRL, DRV_Reg32(BROM_MPU_CTRL) & ~BROM_MPU_CTRL_ENABLE);
@@ -205,6 +205,6 @@ void brom_mpuReset(kal_int32 mode)
 
    if ((0 == mode) || (1 == mode))
    {
-      brom_mpuSetMode3();
+      brom_cacheInvAll();
    }
 }

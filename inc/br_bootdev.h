@@ -39,7 +39,7 @@ extern const brom_bdev_sel_t BROM_BDEV_LIST[];
 #define BROM_BDEV_MASK_DEFAULT   (0x302)    /* types 1, 8, 9 */
 
 /* Boot level: a device is tried only when its min_level is
- * not below the level (unless brom_hwCfgBit8); each retry raises it, up to
+ * not below the level (unless brom_efuseDisBootLevel); each retry raises it, up to
  * max_level. */
 typedef struct
 {

@@ -10,7 +10,7 @@
  *
  * Description:
  * ------------
- *   Bit 5 of PMU_REG_A00 and a constant.
+ *   PMU charger-detect status (CHR_CON0 RGS_CHRDET) and a constant helper.
  *
  *============================================================================
  ****************************************************************************/
@@ -24,13 +24,12 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Bit 5 of the half-word at PMU_REG_A00.
+Description : RGS_CHRDET (bit 5) of PMU CHR_CON0.
 Input       : None
 Output      : 0 or 1
-Assumptions : Block unknown; used as
-              the "cable" detection source of USB download.
+Assumptions : Used as the "cable" detection source for USB download.
 ***********************************************************/
-kal_uint32 brom_a0700Bit5(void)
+kal_uint32 brom_pmuChrDet(void)
 {
    if (0 != (DRV_Reg16(PMU_REG_A00) & 0x20))
    {

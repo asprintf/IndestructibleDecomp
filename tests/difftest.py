@@ -399,8 +399,8 @@ def shard(me, jobs):
         return {0x70003F60: tab(n_a), 0x70003FC0: tab(n_b)}
     for _ in range(40):
         check("mpuIsEnabled", "brom_mpuIsEnabled", ROM_BASE + 0x422, True, [], regs(), 0)
-        check("mpuSetMode3", "brom_mpuSetMode3", ROM_BASE + 0x340, True, [], regs(), 0, cmp_ret=False)
-        check("mpuSetMode13", "brom_mpuSetMode13", ROM_BASE + 0x348, True, [], regs(), 0, cmp_ret=False)
+        check("mpuSetMode3", "brom_cacheInvAll", ROM_BASE + 0x340, True, [], regs(), 0, cmp_ret=False)
+        check("mpuSetMode13", "brom_cacheCleanAll", ROM_BASE + 0x348, True, [], regs(), 0, cmp_ret=False)
         check("mpuClearStatus", "brom_mpuClearStatus", ROM_BASE + 0x350, True, [], regs(), 0, cmp_ret=False)
         check("mpuClearRegions", "brom_mpuClearRegions", ROM_BASE + 0x3CC, True, [], regs(), 0, cmp_ret=False)
         check("mpuEnable", "brom_mpuEnable", ROM_BASE + 0x432, True, [], regs(R.choice([True, False])), 0)
@@ -426,8 +426,8 @@ def shard(me, jobs):
     CFG, BOOTCFG = 0xA01C0120, 0xA0110000
     cfgv = edge + [0x80, 0x100, 0x180, 0x7F, 0xFFFFFE7F] + [R.getrandbits(32) for _ in range(30)]
     for v in cfgv:
-        check("hwCfgBit7", "brom_hwCfgBit7", ROM_BASE + 0xA9D0, True, [], {CFG: struct.pack("<I", v)}, 0)
-        check("hwCfgBit8", "brom_hwCfgBit8", ROM_BASE + 0xA9DA, True, [], {CFG: struct.pack("<I", v)}, 0)
+        check("hwCfgBit7", "brom_efuseDisCache", ROM_BASE + 0xA9D0, True, [], {CFG: struct.pack("<I", v)}, 0)
+        check("hwCfgBit8", "brom_efuseDisBootLevel", ROM_BASE + 0xA9DA, True, [], {CFG: struct.pack("<I", v)}, 0)
     for v in list(range(32)) + [0xFFFFFFF7, 0x12345671] + [R.getrandbits(32) for _ in range(30)]:
         check("getBootCfg", "brom_getBootCfg", ROM_BASE + 0xA9EC, True, [0x70004800], {BOOTCFG: struct.pack("<I", v), 0x70004800: b"\xAA" * 8}, 0)
     # ---- protection wrappers (real callees on both sides)
@@ -441,12 +441,12 @@ def shard(me, jobs):
         return {0x70003F60: tab(n_a), 0x70003FC0: tab(n_b)}
     wrappers = [("mpuStart", "brom_mpuStart", ROM_BASE + 0x14E, False), ("mpuStop", "brom_mpuStop", ROM_BASE + 0x172, False),
                 ("mpuIsActive", "brom_mpuIsActive", ROM_BASE + 0x186, True), ("mpuRestart", "brom_mpuRestartOpenAddr0", ROM_BASE + 0x19A, False),
-                ("mpuModeB1B2", "brom_mpuModeBIfOn_1B2", ROM_BASE + 0x1B2, False), ("mpuModeBA1CA", "brom_mpuModeBAIfOn", ROM_BASE + 0x1CA, False),
-                ("mpuModeB1E2", "brom_mpuModeBIfOn_1E2", ROM_BASE + 0x1E2, False), ("mpuProgram", "brom_mpuProgramRegions", ROM_BASE + 0x200, False),
+                ("mpuModeB1B2", "brom_cacheCleanIfOnA", ROM_BASE + 0x1B2, False), ("mpuModeBA1CA", "brom_cacheCleanInvIfOn", ROM_BASE + 0x1CA, False),
+                ("mpuModeB1E2", "brom_cacheCleanIfOnB", ROM_BASE + 0x1E2, False), ("mpuProgram", "brom_mpuProgramRegions", ROM_BASE + 0x200, False),
                 ("mpuHook", "brom_mpuHookBefore", ROM_BASE + 0x242, False), ("mpuHook", "brom_mpuHookAfter", ROM_BASE + 0x244, False),
                 ("mpuUnprotect0", "brom_mpuUnprotectAddr0", ROM_BASE + 0x246, False), ("mpuDisable", "brom_mpuDisableRegions", ROM_BASE + 0x2C4, False),
-                ("mpuMode31A", "brom_mpuModeB_31A", ROM_BASE + 0x31A, False), ("mpuMode322", "brom_mpuModeBA", ROM_BASE + 0x322, False),
-                ("mpuMode32E", "brom_mpuModeB_32E", ROM_BASE + 0x32E, False)]
+                ("mpuMode31A", "brom_cacheCleanAllOpA", ROM_BASE + 0x31A, False), ("mpuMode322", "brom_cacheCleanInvAll", ROM_BASE + 0x322, False),
+                ("mpuMode32E", "brom_cacheCleanAllOpB", ROM_BASE + 0x32E, False)]
     for _ in range(120):
         m = regs(R.choice([True, False])); m.update(tables0(R.randrange(0, 10), R.randrange(0, 10)))
         m[CFG] = struct.pack("<I", R.choice([0, 0, 0x80, R.getrandbits(32)]))
@@ -541,10 +541,10 @@ def batch2(check, R, edge, only, regs, tables0):
         return {CFG0: bytes(blk), 0xA0110000: U32(R.choice([1, 2, 3, 7, 0, 5, R.getrandbits(32)]))}
     for _ in range(40):
         m = cfg_mem()
-        check("hwCfgRequest", "brom_hwCfgRequest", ROM_BASE + 0xA940, True, [], m, 0, cmp_ret=False)
-        check("hwCfgReady", "brom_hwCfgReady", ROM_BASE + 0xA94C, True, [], m, 0)
-        check("hwCfgBit5", "brom_hwCfgBit5", ROM_BASE + 0xA956, True, [], m, 0)
-        check("hwCfg130", "brom_hwCfg130Bit10", ROM_BASE + 0x6616, True, [], m, 0)
+        check("hwCfgRequest", "brom_efuseReqLoad", ROM_BASE + 0xA940, True, [], m, 0, cmp_ret=False)
+        check("hwCfgReady", "brom_efuseIsReady", ROM_BASE + 0xA94C, True, [], m, 0)
+        check("hwCfgBit5", "brom_efuseDisNorBoot", ROM_BASE + 0xA956, True, [], m, 0)
+        check("hwCfg130", "brom_efuseAllowBadBootCfg", ROM_BASE + 0x6616, True, [], m, 0)
     for _ in range(60):
         ready = R.choice([0, 1]); ms = R.choice([0, 1, 50, 150, 333, 1000]); step = R.choice([26 * 3, 26 * 7, 26 * 17, 1234])   # us-scale
         m = cfg_mem(ready); m.update(log_mem(used=R.randrange(0x200)))
@@ -1036,7 +1036,7 @@ def batch4(check, R, edge, only, s):
         check("usbhwEmpty", "usbhw_phyHook", ROM_BASE + 0x4382, True, [pick([0, 1])], m, 0, cmp_ret=False)
         check("usbhwClock", "usbhw_clockOff", ROM_BASE + 0x4370, True, [0], m, 0, cmp_ret=False)
         check("usbhwClock", "usbhw_clockOn", ROM_BASE + 0x4378, True, [0], m, 0, cmp_ret=False)
-        check("waitA0710", "brom_waitA0710Idle", ROM_BASE + 0x4DF8, True, [pick([0, 1, 50, 1000, 0xFFFFFFFF])], m, R.getrandbits(32),
+        check("waitA0710", "brom_rtcWaitBusy", ROM_BASE + 0x4DF8, True, [pick([0, 1, 50, 1000, 0xFFFFFFFF])], m, R.getrandbits(32),
               tick=pick([1, 30, 3000]), budget=40000)
     for cnt in [0, 1, 2, 7, 8, 64, 0x10000, 0x10002, 0x20001]:
         for ep in (0, 1, 2):
@@ -1219,9 +1219,9 @@ def batch4(check, R, edge, only, s):
         check("ftab", "brom_ftabCall5", ROM_BASE + 0x04B8, True, [R.getrandbits(32)], m, 0, cmp_ret=False, hooks=H())
         check("ftabReinit", "brom_uartReinit", ROM_BASE + 0x0488, True, [pick([0, 1])], m, R.getrandbits(32),
               hooks=H({ROM_BASE + 0x996A: ("setBaud", only(2, lambda box, args: 0))}), tick=pick([26, 26042]), budget=100000)
-        for a_, nm in ((ROM_BASE + 0xA988, "brom_hwCfg20Bit2Clear"), (ROM_BASE + 0xA99A, "brom_hwCfg20Bit3"), (ROM_BASE + 0xA9A4, "brom_hwCfg30Lo16"),
-                       (ROM_BASE + 0xA9AE, "brom_hwCfg38Lo16"), (ROM_BASE + 0x64F8, "brom_a0700Bit5"), (ROM_BASE + 0x64D4, "brom_a0700Bit5Set"),
-                       (ROM_BASE + 0x6508, "brom_one"), (ROM_BASE + 0x64E6, "brom_a0700NotOne")):
+        for a_, nm in ((ROM_BASE + 0xA988, "brom_efuseNoUsbdlCable"), (ROM_BASE + 0xA99A, "brom_efuseComModeInv"), (ROM_BASE + 0xA9A4, "brom_efuseGetUsbPid"),
+                       (ROM_BASE + 0xA9AE, "brom_efuseGetUsbVid"), (ROM_BASE + 0x64F8, "brom_pmuChrDet"), (ROM_BASE + 0x64D4, "brom_pmuIsChrDet"),
+                       (ROM_BASE + 0x6508, "brom_one"), (ROM_BASE + 0x64E6, "brom_pmuNotOne")):
             check("hwcfgUsb", nm, a_, True, [], m, 0)
     for v in edge + [25, 26, 27, 0x9D49517, 0x9D49518, 0x9D49519, 1000, 2000] + [R.getrandbits(32) for _ in range(150)] + [R.getrandbits(20) for _ in range(150)]:
         check("timeConv", "bl_ticksToUs", ROM_BASE + 0xAB40, False, [v], {}, 0)
@@ -1327,11 +1327,11 @@ def batch5(check, R, edge, only, s):
     for _ in range(40):
         V["wi"] = [pick([0, 1, 1, 2]) for _ in range(3)]
         n = pick([0, 1, 2, 5, 0xFFFFFFFF, R.getrandbits(32)])
-        check("a0710Start", "brom_a0710Start", ROM_BASE + 0x4E24, th(0x4E24), [n], {0xA0710068: rb(16)}, 0, hooks=wi)
-        check("a0710WaitLong", "brom_a0710WaitLong", ROM_BASE + 0x4E44, th(0x4E44), [], {}, 0, hooks=wi)
-        check("a0710Unlock", "brom_a0710Unlock", ROM_BASE + 0x4E5C, th(0x4E5C), [], {0xA0710068: rb(16)}, 0, hooks=wi)
+        check("a0710Start", "brom_rtcWriteTrigger", ROM_BASE + 0x4E24, th(0x4E24), [n], {0xA0710068: rb(16)}, 0, hooks=wi)
+        check("a0710WaitLong", "brom_rtcWaitIdle", ROM_BASE + 0x4E44, th(0x4E44), [], {}, 0, hooks=wi)
+        check("a0710Unlock", "brom_rtcUnlock", ROM_BASE + 0x4E5C, th(0x4E5C), [], {0xA0710068: rb(16)}, 0, hooks=wi)
         key = pick([0x9136, 0x9136, 0, 0x586A, 0x19136 & 0xFFFF, R.getrandbits(16)])
-        check("a0710Lock", "brom_a0710Lock", ROM_BASE + 0x4E8A, th(0x4E8A), [], {0xA0710068: U16(key) + rb(14)}, 0, hooks=wi)
+        check("a0710Lock", "brom_rtcLock", ROM_BASE + 0x4E8A, th(0x4E8A), [], {0xA0710068: U16(key) + rb(14)}, 0, hooks=wi)
     for _ in range(150):
         m = secmem()
         check("secSbc", "brom_secSbc", ROM_BASE + 0x4ED4, th(0x4ED4), [], m, 0)
@@ -2170,7 +2170,7 @@ def batch8(check, R, edge, s):
             if STK(args[0]): args[0] = 0
             args[1:] = [0, 0]; return V[name]
         return f
-    def a0710(name, n):                   # brom_a0710Start(which) / Unlock() / Lock(): may change a counter register
+    def a0710(name, n):                   # brom_rtcWriteTrigger(which) / Unlock() / Lock(): may change a counter register
         def f(box, args):
             k = sum(1 for e in box.log if e[0] == name)     # V key == log name, as nxt() counts by it
             if V["poke"] and V["poke"][0] == (name, k): box.uc.mem_write(V["poke"][1], V["poke"][2])
@@ -2927,7 +2927,7 @@ def batch10(check, R, edge, s):
         check("msPins", "msdc_pinsOn", ROM_BASE + 0x1C18, True, [MS_CTX], m, 0, cmp_ret=False)
         check("msPins", "msdc_pinsOff", ROM_BASE + 0x1C66, True, [MS_CTX], m, 0, cmp_ret=False)
         check("msPins", "msdc_hwInit", ROM_BASE + 0x253E, True, [MS_CTX], m, 0, cmp_ret=False)
-        check("msPins", "brom_hwCfgBit9", ROM_BASE + 0xA96A, True, [], m, 0)
+        check("msPins", "brom_efuseSdOpCondMode", ROM_BASE + 0xA96A, True, [], m, 0)
         src = struct.unpack_from("<I", m[MS_CTX], 8)[0]           # src // 0x3FC: only the last divider (0xFF) fits
         check("msClock", "msdc_setClock", ROM_BASE + 0x25D0, True, [MS_CTX, pick([240, 7500, 15000, 25000, 0, 1, 13000, R.getrandbits(17), src // 0x3FC])], m, 0, budget=200000)
         check("msClock", "msdc_resetFifo", ROM_BASE + 0x215C, True, [MS_CTX], m, 0, cmp_ret=False, hooks=HD)
@@ -3090,10 +3090,10 @@ def batch11(check, R, edge, s):
     # ---- small helpers: configuration bits, UART host check
     for _ in range(40):
         m = regs()
-        check("bdevMask", "brom_hwCfg20Bit8", ROM_BASE + 0xA960, True, [], m, 0)
-        check("bdevMask", "brom_hwCfg20Bit6", ROM_BASE + 0xA974, True, [], m, 0)
-        check("bdevMask", "brom_hwCfg120Bit0", ROM_BASE + 0xA97E, True, [], m, 0)
-        check("bdevMask", "brom_hwCfgRead140", ROM_BASE + 0xA9B8, True, [0x70007000], m, 0, cmp_ret=False)
+        check("bdevMask", "brom_efuseDisSdBoot", ROM_BASE + 0xA960, True, [], m, 0)
+        check("bdevMask", "brom_efuseDisSpiNandBoot", ROM_BASE + 0xA974, True, [], m, 0)
+        check("bdevMask", "brom_efuse120Bit0", ROM_BASE + 0xA97E, True, [], m, 0)
+        check("bdevMask", "brom_efuseRead140", ROM_BASE + 0xA9B8, True, [0x70007000], m, 0, cmp_ret=False)
         check("bdevMask", "brom_bdevMask", ROM_BASE + 0xA904, True, [], m, 0)
         check("bdevMask", "brom_bdevList", ROM_BASE + 0xA932, True, [], m, 0)
         m[SEL] = rb(8)

@@ -392,13 +392,13 @@ void brom_bootPrelude(void)
          brom_bootFail(1);
       }
 
-      if ((0 == brom_hwCfg130Bit10()) && (BROM_BOOTCFG_INVALID == g_brom_bootcfg))
+      if ((0 == brom_efuseAllowBadBootCfg()) && (BROM_BOOTCFG_INVALID == g_brom_bootcfg))
       {
          brom_bootFail(1);
       }
    }
 
-   v = brom_a0710WaitLong();
+   v = brom_rtcWaitIdle();
    if (v >= 0xFF)
    {
       brom_logError((kal_uint16)v, 0);

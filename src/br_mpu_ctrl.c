@@ -52,7 +52,7 @@ Assumptions : Last step of the boot prelude.
 ***********************************************************/
 void brom_mpuStart(void)
 {
-   if (0 != brom_hwCfgBit7())
+   if (0 != brom_efuseDisCache())
    {
       return;
    }
@@ -73,7 +73,7 @@ Output      : None
 ***********************************************************/
 void brom_mpuStop(void)
 {
-   if (0 != brom_hwCfgBit7())
+   if (0 != brom_efuseDisCache())
    {
       return;
    }
@@ -89,7 +89,7 @@ Output      : KAL_FALSE when switched off by configuration, else
 ***********************************************************/
 kal_bool brom_mpuIsActive(void)
 {
-   if (0 == brom_hwCfgBit7())
+   if (0 == brom_efuseDisCache())
    {
       return brom_mpuCheck();
    }
@@ -105,7 +105,7 @@ Assumptions : Called from the command loop
 ***********************************************************/
 void brom_mpuRestartOpenAddr0(void)
 {
-   if (0 != brom_hwCfgBit7())
+   if (0 != brom_efuseDisCache())
    {
       return;
    }
@@ -115,38 +115,38 @@ void brom_mpuRestartOpenAddr0(void)
    brom_mpuStart();
 }
 /**********************************************************
-Description : Mode 0x13 when the protection is on.
+Description : Clean all L1 cache lines when cache/MPU is enabled.
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_mpuModeBIfOn_1B2(void)
+void brom_cacheCleanIfOnA(void)
 {
-   if ((0 == brom_hwCfgBit7()) && (KAL_FALSE != brom_mpuCheck()))
+   if ((0 == brom_efuseDisCache()) && (KAL_FALSE != brom_mpuCheck()))
    {
-      brom_mpuModeB_31A();
+      brom_cacheCleanAllOpA();
    }
 }
 /**********************************************************
-Description : Mode 0x13 then 3 when the protection is on.
+Description : Clean and invalidate all L1 cache lines when cache/MPU is enabled.
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_mpuModeBAIfOn(void)
+void brom_cacheCleanInvIfOn(void)
 {
-   if ((0 == brom_hwCfgBit7()) && (KAL_FALSE != brom_mpuCheck()))
+   if ((0 == brom_efuseDisCache()) && (KAL_FALSE != brom_mpuCheck()))
    {
-      brom_mpuModeBA();
+      brom_cacheCleanInvAll();
    }
 }
 /**********************************************************
-Description : Mode 0x13 when the protection is on (second copy).
+Description : Clean all L1 cache lines when cache/MPU is enabled (second copy).
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_mpuModeBIfOn_1E2(void)
+void brom_cacheCleanIfOnB(void)
 {
-   if ((0 == brom_hwCfgBit7()) && (KAL_FALSE != brom_mpuCheck()))
+   if ((0 == brom_efuseDisCache()) && (KAL_FALSE != brom_mpuCheck()))
    {
-      brom_mpuModeB_32E();
+      brom_cacheCleanAllOpB();
    }
 }

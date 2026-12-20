@@ -1752,7 +1752,7 @@ Output      : as msdc_opCondHcs / msdc_opCondFixed
 ***********************************************************/
 kal_uint32 msdc_opCond(msdc_ctx_t *ctx)
 {
-   if (0 == brom_hwCfgBit9())
+   if (0 == brom_efuseSdOpCondMode())
    {
       return msdc_opCondFixed(ctx);
    }

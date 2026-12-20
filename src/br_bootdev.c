@@ -455,7 +455,7 @@ kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
             continue;
          }
 
-         if ((0 == brom_hwCfgBit8()) && (d->min_level < g_brom_bootlevel.level))
+         if ((0 == brom_efuseDisBootLevel()) && (d->min_level < g_brom_bootlevel.level))
          {
             r = BROM_BDEV_LEVEL;
             continue;
@@ -471,8 +471,8 @@ kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
 
          if (0 != d->map)
          {
-            brom_mpuModeBAIfOn();
-            brom_mpuModeBIfOn_1E2();
+            brom_cacheCleanInvIfOn();
+            brom_cacheCleanIfOnB();
             d->map(0);
          }
 
@@ -497,8 +497,8 @@ done:
 
          if (0 != d->map)
          {
-            brom_mpuModeBAIfOn();
-            brom_mpuModeBIfOn_1E2();
+            brom_cacheCleanInvIfOn();
+            brom_cacheCleanIfOnB();
             d->map(1);
          }
 
@@ -595,8 +595,8 @@ kal_uint32 brom_bdevLoadAll(void)
 unmap:
          if (0 != dev->map)
          {
-            brom_mpuModeBAIfOn();
-            brom_mpuModeBIfOn_1E2();
+            brom_cacheCleanInvIfOn();
+            brom_cacheCleanIfOnB();
             dev->map(1);
          }
 
@@ -989,7 +989,7 @@ kal_uint32 brom_imgVerifyAll(void)
 }
 /**********************************************************
 Description : Whether to load again at the next boot level: not when
-              brom_hwCfgBit8 is set or the level is past max_level
+              brom_efuseDisBootLevel is set or the level is past max_level
               (logged as 0x102C); else the level is raised and the answer
               is yes when the kind-9 record or the boot entry failed.
 Input       : None
@@ -999,7 +999,7 @@ kal_bool brom_bootNextLevel(void)
 {
    kal_uint32 entry;
 
-   if (0 == brom_hwCfgBit8())
+   if (0 == brom_efuseDisBootLevel())
    {
       if (g_brom_bootlevel.max_level >= g_brom_bootlevel.level)
       {
@@ -1041,7 +1041,7 @@ kal_uint32 brom_bootLoadImage(void)
    for (;;)
    {
       load = brom_bdevLoadAll();
-      brom_mpuModeBIfOn_1B2();
+      brom_cacheCleanIfOnA();
       check = brom_imgVerifyAll();
 
       if ((load < 0xFF) && (check < 0xFF))

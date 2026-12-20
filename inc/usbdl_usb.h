@@ -127,11 +127,11 @@ extern kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count, kal_in
 
 /* Outside the USB code. */
 extern kal_uint32 brom_uartReinit(kal_uint32 arg);
-extern kal_uint32 brom_hwCfg20Bit2Clear(void);
-extern kal_uint32 brom_hwCfg20Bit3(void);
-extern kal_uint32 brom_hwCfg30Lo16(void);
-extern kal_uint32 brom_hwCfg38Lo16(void);
-extern kal_uint32 brom_a0700Bit5Set(void);
-extern kal_uint32 brom_a0700NotOne(void);
+extern kal_uint32 brom_efuseNoUsbdlCable(void);
+extern kal_uint32 brom_efuseComModeInv(void);
+extern kal_uint32 brom_efuseGetUsbPid(void);
+extern kal_uint32 brom_efuseGetUsbVid(void);
+extern kal_uint32 brom_pmuIsChrDet(void);
+extern kal_uint32 brom_pmuNotOne(void);
 
 #endif /* __USBDL_USB_H__ */

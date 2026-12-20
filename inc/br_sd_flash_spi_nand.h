@@ -58,8 +58,8 @@ typedef struct
    kal_uint32   bmt_count;          /* remap entries (0: none)               */
    kal_uint32  *bmt;                /* block -> physical block               */
    kal_uint32   bmt_unit;           /* pages per block                       */
-   kal_uint8    unk_00c;
-   kal_uint8    unk_00d;            /* cleared after the probe               */
+   kal_uint8    init_flag;
+   kal_uint8    wait_mode;            /* cleared after the probe               */
    kal_uint8    reserved0[2];
    kal_uint8    spare[28];          /* spare bytes of the last read          */
    kal_uint8    page[512];          /* one sector                            */

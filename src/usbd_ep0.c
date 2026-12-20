@@ -150,7 +150,7 @@ void usbd_resetEps(void)
       wMaxp = (kal_uint16)(bHi << 8);
       wMaxp |= g_UsbDev.ep_in[i].desc[4];
       usbhw_cfgTxEp(g_UsbDev.ep_in[i].desc[2] & ~0x80, wMaxp, 1);
-      g_UsbDev.ep_in[i].word_1c = 0xFFFFFFFF;
+      g_UsbDev.ep_in[i].ep_state = 0xFFFFFFFF;
    }
 
    for (i = 0; i < g_UsbDev.n_out; i = (kal_uint8)(i + 1))
@@ -159,8 +159,8 @@ void usbd_resetEps(void)
       wMaxp = (kal_uint16)(bHi << 8);
       wMaxp |= g_UsbDev.ep_out[i].desc[4];
       usbhw_cfgRxEp(g_UsbDev.ep_out[i].desc[2] & ~0x80, wMaxp, 1);
-      g_UsbDev.ep_out[i].word_1c = 0;
-      g_UsbDev.ep_out[i].word_20 = 0;
+      g_UsbDev.ep_out[i].ep_state = 0;
+      g_UsbDev.ep_out[i].out_state = 0;
    }
 
    for (i = 0; i < g_UsbDev.n_intr; i = (kal_uint8)(i + 1))
@@ -169,7 +169,7 @@ void usbd_resetEps(void)
       wMaxp = (kal_uint16)(bHi << 8);
       wMaxp |= g_UsbDev.ep_intr[i].desc[4];
       usbhw_cfgTxEp(g_UsbDev.ep_intr[i].desc[2] & ~0x80, wMaxp, 2);
-      g_UsbDev.ep_intr[i].word_1c = 0xFFFFFFFF;
+      g_UsbDev.ep_intr[i].ep_state = 0xFFFFFFFF;
    }
 
    g_UsbDev.self_powered  = 0;

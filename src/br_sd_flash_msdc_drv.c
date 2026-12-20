@@ -1602,7 +1602,7 @@ kal_uint32 msdc_opCondHcs(msdc_ctx_t *ctx)
    {
       return MSDC_ERR_NOT_READY;
    }
-   ctx->unk_03f = 0;
+   ctx->err_flag = 0;
    ctx->ocr = ocr;
    ctx->flags |= MSDC_F_SD;
    if (ocr & MSDC_OCR_HCS)
@@ -1725,7 +1725,7 @@ kal_uint32 msdc_opCondFixed(msdc_ctx_t *ctx)
    {
       return MSDC_ERR_NOT_READY;
    }
-   ctx->unk_03f = 0;
+   ctx->err_flag = 0;
    ctx->ocr = ocr;
    ctx->flags |= MSDC_F_SD;
    if (ocr & MSDC_OCR_HCS)
@@ -1840,7 +1840,7 @@ kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)
    DRV_WriteReg32(SDC_CFG, DRV_Reg32(SDC_CFG) & ~(MSDC_SDC_4BIT));
    ctx->blklen    = BROM_BDEV_SECTOR;
    ctx->rca       = 0;
-   ctx->unk_03f   = 0;
+   ctx->err_flag   = 0;
    ctx->state     = 0;
    ctx->bus_width = 1;
    ctx->cd_pullup = 1;

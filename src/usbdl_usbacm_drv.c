@@ -195,7 +195,7 @@ void usbacm_commInit(const kal_char *name)
    ep->desc[5]  = 0;
    ep->desc[6]  = 1;
    ep->ep_num   = epnum;
-   ep->word_1c  = 0xFFFFFFFF;
+   ep->ep_state  = 0xFFFFFFFF;
 }
 /**********************************************************
 Description : Enable the communication interface.
@@ -322,7 +322,7 @@ void usbacm_dataInit(const kal_char *name)
    in->desc[5] = 0;
    in->desc[6] = 0;
    in->ep_num  = in_num;
-   in->word_1c = 0xFFFFFFFF;
+   in->ep_state = 0xFFFFFFFF;
 
    out->desc[0] = 7;
    out->desc[1] = 5;
@@ -430,7 +430,7 @@ void usbacm_vcomInit(const kal_char *name)
    in->desc[5] = 0;
    in->desc[6] = 0;
    in->ep_num  = in_num;
-   in->word_1c = 0xFFFFFFFF;
+   in->ep_state = 0xFFFFFFFF;
 
    out = g_UsbAcm.vcom_out;
    out->desc[0] = 7;

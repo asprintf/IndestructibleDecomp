@@ -256,7 +256,7 @@ kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
    {
       snand_setGeometry(&g_snand_geom[idx], &spare);
       r = snand_voteInfo(page, idx, buf);
-      snand_waitReady(dev->unk_00d);
+      snand_waitReady(dev->wait_mode);
       if (r >= 0)
       {
          break;
@@ -327,6 +327,6 @@ kal_uint32 snand_probe(kal_uint32 *first_page, kal_uint8 *buf)
       }
    }
 out:
-   dev->unk_00d = 0;
+   dev->wait_mode = 0;
    return status;
 }

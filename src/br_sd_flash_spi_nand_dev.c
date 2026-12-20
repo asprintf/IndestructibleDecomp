@@ -31,6 +31,6 @@ void snand_devInit(snand_dev_t *dev)
    dev->bmt_unit  = 0;
    dev->bmt_count = 0;
    dev->bmt       = 0;
-   dev->unk_00c   = 0;
-   dev->unk_00d   = 0;
+   dev->init_flag   = 0;
+   dev->wait_mode   = 0;
 }

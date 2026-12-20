@@ -211,13 +211,13 @@ void usbdl_initState(void)
 
 	g_UsbDlState.log_period      = bl_msToTicks(60000);
 	g_UsbDlState.timeout_enabled = 1;
-	g_UsbDlState.timeout_c4      = 40000;
-	g_UsbDlState.timeout_c8      = 40000;
-	g_UsbDlState.timeout_cc      = 40000;
+	g_UsbDlState.boot_timeout      = 40000;
+	g_UsbDlState.wdt_timeout      = 40000;
+	g_UsbDlState.cable_timeout      = 40000;
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_C4)))
 	{
-		g_UsbDlState.timeout_c4 = param->timeout_c4;
+		g_UsbDlState.boot_timeout = param->boot_timeout;
 	}
 
 	secs = DRV_Reg32(RGU_RETN_DAT0) & 0xFF;
@@ -226,26 +226,26 @@ void usbdl_initState(void)
 	{
 		if (secs >= 0xFF)
 		{
-			g_UsbDlState.timeout_c8 = 0xFFFFFFFF;
+			g_UsbDlState.wdt_timeout = 0xFFFFFFFF;
 		}
 		else
 		{
-			g_UsbDlState.timeout_c8 = secs * 1000;
+			g_UsbDlState.wdt_timeout = secs * 1000;
 		}
 	}
 	else if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_C8)))
 	{
-		g_UsbDlState.timeout_c8 = param->timeout_c8;
+		g_UsbDlState.wdt_timeout = param->wdt_timeout;
 	}
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_TIMEOUT_CC)))
 	{
-		g_UsbDlState.timeout_cc = param->timeout_cc;
+		g_UsbDlState.cable_timeout = param->cable_timeout;
 	}
 
 	if (3 == g_brom_bootcfg)
 	{
-		g_UsbDlState.flag_b8 = 1;
+		g_UsbDlState.force_dl = 1;
 	}
 
 	g_UsbDlState.param      = param;
@@ -280,19 +280,19 @@ kal_uint32 usbdl_detect(void)
 
 	usbdl_initState();
 
-	if ((0 != (g_UsbDlState.mode & 1)) && (0 != g_UsbDlState.flag_b8))
+	if ((0 != (g_UsbDlState.mode & 1)) && (0 != g_UsbDlState.force_dl))
 	{
 		usbdl_linkUp();
-		g_UsbDlState.timeout_sel = g_UsbDlState.timeout_c4;
+		g_UsbDlState.timeout_sel = g_UsbDlState.boot_timeout;
 	}
 	else if ((0 != (g_UsbDlState.mode & 2)) && (0 != usbdl_wdtFlag()))
 	{
 		usbdl_linkUp();
-		g_UsbDlState.timeout_sel = g_UsbDlState.timeout_c8;
+		g_UsbDlState.timeout_sel = g_UsbDlState.wdt_timeout;
 	}
 	else if (0 != (g_UsbDlState.mode & 4))
 	{
-		g_UsbDlState.timeout_sel = g_UsbDlState.timeout_cc;
+		g_UsbDlState.timeout_sel = g_UsbDlState.cable_timeout;
 
 		if ((0 == usbdl_cableIn()) || (0 != brom_pmuNotOne()))
 		{
@@ -410,7 +410,7 @@ kal_uint8 usbdl_getComMode(void)
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_FLAG81)))
 	{
-		mode = param->byte_51;
+		mode = param->com_mode;
 	}
 	else if (0 != usbdl_comModePin())
 	{
@@ -434,8 +434,8 @@ kal_uint32 usbdl_getDeviceIds(kal_uint16 *vid, kal_uint16 *pid)
 
 	if ((0 != param) && (0 != (param->flags & USBDL_PARAM_F_IDS)))
 	{
-		a = param->id_60;
-		b = param->id_62;
+		a = param->vid;
+		b = param->pid;
 	}
 	else
 	{

@@ -68,7 +68,7 @@ typedef struct
    kal_uint8    sd_ver;             /* CMD8: 0 no answer, 1 bad, 2 ok         */
    kal_uint8    init_timeout;       /* ACMD41 never ready                     */
    kal_uint8    timeout;            /* a wait loop ran out                    */
-   kal_uint8    unk_03f;
+   kal_uint8    err_flag;
    kal_uint32   ocr;
    kal_uint32   flags;              /* MSDC_F_*                               */
    volatile kal_uint8 type;        /* MSDC_TYPE_* */

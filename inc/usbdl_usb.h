@@ -40,16 +40,16 @@ typedef struct
 {
    kal_uint32 reserved0[2];
    kal_uint32 flags;
-   kal_uint32 timeout_cc;
+   kal_uint32 cable_timeout;
    usbdl_msg_t msg;                 /* replacement log text           */
    kal_uint8  reserved1;
-   kal_uint8  byte_51;
+   kal_uint8  com_mode;
    kal_uint8  mode;
    kal_uint8  reserved2[5];
-   kal_uint32 timeout_c4;
-   kal_uint32 timeout_c8;
-   kal_uint16 id_60;                /* first device id                */
-   kal_uint16 id_62;                /* second device id               */
+   kal_uint32 boot_timeout;
+   kal_uint32 wdt_timeout;
+   kal_uint16 vid;                  /* USB vendor id                  */
+   kal_uint16 pid;                  /* USB product id                 */
 } usbdl_param_t;
 
 /* Download state block; field meanings are inferred from use only. */
@@ -59,13 +59,13 @@ typedef struct
    kal_uint8  status;               /* 0..2, return of init */
    kal_uint8  link_ok;
    kal_uint8  session_active;
-   kal_uint8  flag_b8;
+   kal_uint8  force_dl;
    kal_uint8  timeout_enabled;      /* 0 => wait forever             */
    kal_uint32 log_stamp;            /* time of last reminder             */
    kal_uint32 log_period;           /* ticks between reminders             */
-   kal_uint32 timeout_c4;           /* ticks             */
-   kal_uint32 timeout_c8;           /* ticks, -1 = none             */
-   kal_uint32 timeout_cc;           /* ticks             */
+   kal_uint32 boot_timeout;           /* ticks             */
+   kal_uint32 wdt_timeout;           /* ticks, -1 = none             */
+   kal_uint32 cable_timeout;           /* ticks             */
    kal_uint32 wait_start;           /* timestamp             */
    kal_uint32 wait_duration;        /* ticks             */
    kal_uint32 timeout_sel;          /* selected timeout (ms)             */

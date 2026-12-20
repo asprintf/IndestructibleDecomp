@@ -35,8 +35,8 @@ typedef struct
    usbd_fn    reset_cb;             /* called after a bus reset       */
    kal_uint8  ep_num;
    kal_uint8  reserved1[7];
-   kal_uint32 word_1c;              /* -1 (IN) or 0 (OUT) at reset    */
-   kal_uint32 word_20;              /* OUT only, 0 at reset           */
+   kal_uint32 ep_state;              /* -1 (IN) or 0 (OUT) at reset    */
+   kal_uint32 out_state;              /* OUT only, 0 at reset           */
 } usbd_ep_t;
 
 /* Interface record, 52 bytes. */

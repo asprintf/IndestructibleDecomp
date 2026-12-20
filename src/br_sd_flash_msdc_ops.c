@@ -229,7 +229,7 @@ kal_uint32 msdc_tune(msdc_ctx_t *ctx)
    {
       for (ctx->tune_src = 0; ctx->tune_src < 4; ctx->tune_src++)
       {
-         ctx->tune_clk = BROM_UDIV(ctx->tune_div ? (ctx->tune_div << 2) : 2, ctx->clk_tab[ctx->tune_src]);
+         ctx->tune_clk = BROM_UDIV(ctx->clk_tab[ctx->tune_src], ctx->tune_div ? (ctx->tune_div << 2) : 2);
          if (msdc_clockOk(ctx, ctx->tune_clk) && ctx->present)
          {
             if (0 != ctx->tune_clk)

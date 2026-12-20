@@ -339,7 +339,7 @@ kal_uint32 snand_readPage(kal_uint32 page, kal_uint32 pos, kal_uint32 nsect, kal
    (void)unused2;
    (void)unused3;
    dev->nsect = nsect;
-   return snand_readCur(page, BROM_UDIV(dev->spare_size + 512, pos) << 9, buf, spare);
+   return snand_readCur(page, BROM_UDIV(pos, dev->spare_size + 512) << 9, buf, spare);
 }
 /**********************************************************
 Description : Set the page geometry and the spare layout.
@@ -502,7 +502,7 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
       sects = 0;
       tail  = rest % psz;
    }
-   if ((0 == (flags & SNAND_RD_NO_BAD_CHECK)) && (1 == snand_isBadBlock(BROM_UDIV(ppb, pg))))
+   if ((0 == (flags & SNAND_RD_NO_BAD_CHECK)) && (1 == snand_isBadBlock(BROM_UDIV(pg, ppb))))
    {
       status = SNAND_ERR_BAD_BLOCK;
       goto out;
@@ -525,7 +525,7 @@ kal_uint32 snand_read(kal_uint32 page, kal_uint8 *buf, kal_uint32 len, kal_uint3
             status = SNAND_STOP_AT_BLOCK;
             goto out;
          }
-         if (1 == snand_isBadBlock(BROM_UDIV(ppb, pg)))
+         if (1 == snand_isBadBlock(BROM_UDIV(pg, ppb)))
          {
             status = SNAND_ERR_BAD_BLOCK;
             goto out;

@@ -80,7 +80,7 @@ kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)
       return 0;
    }
    off  = unit = dev->bmt_unit;
-   blk  = BROM_UDIV(off, page);
+   blk  = BROM_UDIV(page, off);
    off  = (unit - 1) & page;
    if (dev->bmt_count <= blk)
    {

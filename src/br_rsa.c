@@ -179,7 +179,7 @@ kal_uint32 brom_rsaRun(kal_uint32 unused, brom_rsa_ctx_t *ctx)
          return BROM_RSA_ERR_IN_2048;
       }
    }
-   if (BROM_UDIV(mod_len, in_len) * blk > out_len)
+   if (BROM_UDIV(in_len, mod_len) * blk > out_len)
    {
       return BROM_RSA_ERR_OUT_SMALL;
    }

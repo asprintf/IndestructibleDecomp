@@ -1200,7 +1200,7 @@ kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
       {
          d = v.i << 2;
       }
-      v.c = BROM_UDIV(d, n);
+      v.c = BROM_UDIV(n, d);
       if (v.c <= khz)
       {
          diff = khz - v.c;

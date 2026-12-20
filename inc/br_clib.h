@@ -28,7 +28,7 @@ typedef unsigned long long brom_divres_t;
 #define BROM_DIV_QUOT(r)          ((kal_uint32)(r))
 #define BROM_DIV_REM(r)           ((kal_uint32)((r) >> 32))
 /* A plain quotient: `/` compiles into the same library call. */
-#define BROM_UDIV(divisor, n)     ((kal_uint32)(n) / (kal_uint32)(divisor))
+#define BROM_UDIV(n, divisor)     ((kal_uint32)(n) / (kal_uint32)(divisor))
 #define BROM_SDIV(divisor, n)     ((kal_int32)(n) / (kal_int32)(divisor))
 
 /* State of rand()/srand() (the library object's .bss). */

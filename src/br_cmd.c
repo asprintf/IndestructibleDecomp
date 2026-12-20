@@ -772,7 +772,7 @@ void brom_cmd88(void)
    kal_uint32 len;
    kal_uint32 status;
 
-   __rt_memcpy(magic, g_brom_cmd88_magic, 4);
+   memcpy(magic, g_brom_cmd88_magic, 4);
    g_brom_cmd_wrote = 1;
 
    if (0 != g_brom_cmd88_done)

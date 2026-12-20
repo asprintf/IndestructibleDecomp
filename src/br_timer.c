@@ -134,7 +134,7 @@ Assumptions : ARM code.
 ***********************************************************/
 kal_uint32 bl_ticksToUs(kal_uint32 ticks)
 {
-   return BROM_UDIV(26, ticks + 25);
+   return BROM_UDIV(ticks + 25, 26);
 }
 /**********************************************************
 Description : Microseconds to counter ticks (~26.042 per us), rounded up.
@@ -151,7 +151,7 @@ kal_uint32 bl_usToTicks(kal_uint32 us)
       return 0x9D49518;
    }
 
-   return BROM_UDIV(1000, 2 * (21 * us) + 999) + 2 * (13 * us);
+   return BROM_UDIV(2 * (21 * us) + 999, 1000) + 2 * (13 * us);
 }
 /**********************************************************
 Description : Counter ticks to milliseconds, rounded up.
@@ -161,7 +161,7 @@ Assumptions : ARM code.
 ***********************************************************/
 kal_uint32 bl_ticksToMs(kal_uint32 ticks)
 {
-   return BROM_UDIV(26041, ticks + 26040);
+   return BROM_UDIV(ticks + 26040, 26041);
 }
 /**********************************************************
 Description : Convert milliseconds to counter ticks.

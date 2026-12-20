@@ -281,13 +281,13 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
    prod = qp->prod;
    diff = qp->diff;
    top2 = ((kal_uint32)win[0] << 16) + win[1];
-   hi = BROM_UDIV(ntop[0], top2 + 1) + 1;
+   hi = BROM_UDIV(top2 + 1, ntop[0]) + 1;
    hi++;
    if (hi > 0x10000)
    {
       hi = 0x10000;
    }
-   lo = (kal_uint16)BROM_UDIV(ntop[0] + 1, top2);
+   lo = (kal_uint16)BROM_UDIV(top2, ntop[0] + 1);
    cur = RSA_MID(hi, lo);
    eng->div_iter = 0;
    prev = cur;

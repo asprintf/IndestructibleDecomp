@@ -233,13 +233,13 @@ kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next)
 
    if (0 != (end & (bp - 1)))
    {
-      last = BROM_UDIV(SNAND_DEV->info.block_pages, end) + 1;
+      last = BROM_UDIV(end, SNAND_DEV->info.block_pages) + 1;
    }
    else
    {
-      last = BROM_UDIV(SNAND_DEV->info.block_pages, end);
+      last = BROM_UDIV(end, SNAND_DEV->info.block_pages);
    }
-   b = BROM_UDIV(bp, page);
+   b = BROM_UDIV(page, bp);
    for (;;)
    {
       b++;

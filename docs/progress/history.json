@@ -91,7 +91,43 @@
  },
  {
   "day": "2026-12-19",
-  "sha": "0cd5b42c15",
+  "sha": "3f08a9e53b",
+  "tested": 651,
+  "reconstructed": 1,
+  "named": 0,
+  "unidentified": 0,
+  "total": 652,
+  "bytes": {
+   "tested": 43918,
+   "reconstructed": 42,
+   "named": 0,
+   "unidentified": 0,
+   "total": 43960,
+   "matched": 43960
+  },
+  "matched": 652
+ },
+ {
+  "day": "2026-12-20",
+  "sha": "5d39834a74",
+  "tested": 651,
+  "reconstructed": 1,
+  "named": 0,
+  "unidentified": 0,
+  "total": 652,
+  "bytes": {
+   "tested": 43918,
+   "reconstructed": 42,
+   "named": 0,
+   "unidentified": 0,
+   "total": 43960,
+   "matched": 43960
+  },
+  "matched": 652
+ },
+ {
+  "day": "2026-12-21",
+  "sha": "f9cdac5e60",
   "tested": 651,
   "reconstructed": 1,
   "named": 0,

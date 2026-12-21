@@ -44,7 +44,7 @@
  * brom_cmdInit. */
 extern kal_uint8 g_brom_cert_done;
 extern kal_uint8 g_brom_auth_done;
-extern kal_uint8 g_brom_cmd88_done;
+extern kal_uint8 g_brom_agbd_done;
 extern kal_uint8 g_brom_e3_done;
 extern kal_uint8 g_brom_e5_done;
 extern kal_uint8 g_brom_epp_done;
@@ -59,7 +59,7 @@ extern kal_uint8 g_brom_auth_buf[];            /* end of g_brom_cert_buf */
 extern kal_uint8 g_brom_e5_buf[];              /* end of g_brom_auth_buf */
 extern kal_uint8 g_brom_auth_buf_end[];        /* alias for brom_rcLenCheck */
 extern kal_uint8 g_brom_e5_buf_end[];
-extern const kal_uint8 g_brom_cmd88_magic[4];   /* c4 08 11 a9 */
+extern const kal_uint8 g_brom_agbd_magic[4];   /* c4 08 11 a9 */
 
 extern kal_uint32 brom_cmdResvBuf(void);
 extern void       brom_cmdJumpBl(void);
@@ -70,9 +70,9 @@ extern kal_uint32 brom_daAddBlock(kal_uint32 addr, kal_uint32 len, kal_uint32 si
 extern void       brom_cmdSendDa(void);
 extern kal_uint32 brom_cmdSendCert(void);
 extern kal_uint32 brom_cmdSendAuth(void);
-extern void       brom_cmd88(void);
+extern void       brom_cmdSendAgbd(void);
 extern kal_uint32 brom_cmdSlaAuth(void);
-extern kal_uint32 brom_cmdE4(void);
+extern kal_uint32 brom_cmdCtrInit(void);
 extern kal_uint32 brom_cmdSendRootCert(void);
 extern kal_uint32 brom_cmdGetRootCert(void);
 extern kal_uint32 brom_cmdSendEpp(void);

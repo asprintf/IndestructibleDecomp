@@ -74,7 +74,7 @@ addr	name	what
 7000456C	g_brom_cmd_wrote	set by every write command
 7000456D	g_brom_cert_done	
 7000456E	g_brom_auth_done	
-7000456F	g_brom_cmd88_done	
+7000456F	g_brom_agbd_done	
 70004570	g_brom_e3_done	
 70004571	g_brom_e5_done	
 70004572	g_brom_epp_done	
@@ -152,7 +152,7 @@ FFF0BD2C	range_tab_d	fixed ranges: top of RAM
 FFF0BD34	epp_uart_tbl	EPP UART/timer callbacks (12 pointers)
 FFF0BD64	epp_misc_tbl	EPP transport callbacks (12 pointers)
 FFF0BD94	BROM_EPP_ARG_TABLE	pointers to the two EPP callback tables
-FFF0BD9C	g_brom_cmd88_magic	command 0x88 magic word
+FFF0BD9C	g_brom_agbd_magic	command 0x88 magic word
 FFF0BDA4	BROM_BDEV_TABLE	
 FFF0BE24	BROM_BDEV_LIST	
 FFF0BE34	BROM_BDEV_OPS_PAIRS	device type -> operations table, ended by 10

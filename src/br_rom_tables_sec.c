@@ -167,4 +167,4 @@ const kal_uint32 BROM_EPP_ARG_TABLE[2] =
    (kal_uint32)epp_misc_tbl
 };
 
-const kal_uint8 g_brom_cmd88_magic[4] = { 0xC4, 0x08, 0x11, 0xA9 };
+const kal_uint8 g_brom_agbd_magic[4] = { 0xC4, 0x08, 0x11, 0xA9 };

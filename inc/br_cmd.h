@@ -21,7 +21,7 @@
 #include "br_range.h"
 
 /* Command bytes handled by brom_commandLoop. */
-#define BROM_CMD_UNK_88            (0x88)
+#define BROM_CMD_SEND_AGBD         (0x88)
 #define BROM_CMD_LEGACY_READ       (0xA2)
 #define BROM_CMD_READ16            (0xD0)
 #define BROM_CMD_READ32            (0xD1)
@@ -41,7 +41,7 @@
 #define BROM_CMD_GET_ME_ID         (0xE1)
 #define BROM_CMD_SEND_AUTH         (0xE2)
 #define BROM_CMD_SLA_AUTH          (0xE3)
-#define BROM_CMD_UNK_E4            (0xE4)
+#define BROM_CMD_CTR_INIT          (0xE4)
 #define BROM_CMD_SEND_ROOT_CERT    (0xE5)
 #define BROM_CMD_GET_ROOT_CERT     (0xE6)
 #define BROM_CMD_GET_VERSION       (0xFF)   /* answered with BROM_VERSION, not echoed */

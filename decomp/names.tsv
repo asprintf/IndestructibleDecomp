@@ -526,11 +526,11 @@ FFF09094	brom_daAddBlock	unsigned int __fastcall brom_daAddBlock(unsigned int ad
 FFF090C8	brom_cmdSendDa	void brom_cmdSendDa(void)	guess: command D7 (host tool name)
 FFF091A8	brom_cmdSendCert	unsigned int brom_cmdSendCert(void)	guess: command E0 (host tool name)
 FFF0920A	brom_cmdSendAuth	unsigned int brom_cmdSendAuth(void)	guess: command E2 (host tool name)
-FFF0926C	brom_cmd88	void brom_cmd88(void)	dump: command 0x88, magic c4 08 11 a9
+FFF0926C	brom_cmdSendAgbd	void brom_cmdSendAgbd(void)	dump: command 0x88, magic c4 08 11 a9
 FFF0930E	brom_cmdGetMeId	unsigned int brom_cmdGetMeId(void)	dump: command E1, 16 bytes at 0x70004548
 FFF09358	brom_cmdGetTargetConfig	unsigned int brom_cmdGetTargetConfig(void)	dump: command D8
 FFF093B6	brom_cmdSlaAuth	unsigned int brom_cmdSlaAuth(void)	dump: command 0xE3, SLA challenge and signature
-FFF0948A	brom_cmdE4	unsigned int brom_cmdE4(void)	dump: command 0xE4, 4 bytes from sub_FFF05914
+FFF0948A	brom_cmdCtrInit	unsigned int brom_cmdCtrInit(void)	dump: command 0xE4, 4 bytes from sub_FFF05914
 FFF094CA	brom_cmdSendRootCert	unsigned int brom_cmdSendRootCert(void)	dump: command 0xE5, root cert block to 0x70003640
 FFF0952C	brom_cmdGetRootCert	unsigned int brom_cmdGetRootCert(void)	dump: command 0xE6, 48-byte root cert GFH header and a word
 FFF09570	brom_cmdSendEpp	unsigned int brom_cmdSendEpp(void)	guess: command D9 (host tool name)

@@ -44,7 +44,7 @@
 kal_uint8         g_brom_cmd_wrote;
 kal_uint8         g_brom_cert_done;
 kal_uint8         g_brom_auth_done;
-kal_uint8         g_brom_cmd88_done;
+kal_uint8         g_brom_agbd_done;
 kal_uint8         g_brom_e3_done;
 kal_uint8         g_brom_e5_done;
 kal_uint8         g_brom_epp_done;
@@ -725,12 +725,12 @@ kal_uint32 brom_cmdSendAuth(void)
    return status;
 }
 /**********************************************************
-Description : Command 0x88: after a 4-byte magic (c4 08 11 a9, each byte
+Description : SEND_AGBD command: after a 4-byte magic (c4 08 11 a9, each byte
               echoed), receive an image and have it checked (once).
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_cmd88(void)
+void brom_cmdSendAgbd(void)
 {
    kal_uint8  magic[4];
    kal_uint32 i;
@@ -739,15 +739,15 @@ void brom_cmd88(void)
    kal_uint32 len;
    kal_uint32 status;
 
-   memcpy(magic, g_brom_cmd88_magic, 4);
+   memcpy(magic, g_brom_agbd_magic, 4);
    g_brom_cmd_wrote = 1;
 
-   if (0 != g_brom_cmd88_done)
+   if (0 != g_brom_agbd_done)
    {
       return;
    }
 
-   g_brom_cmd88_done = 1;
+   g_brom_agbd_done = 1;
 
    for (i = 0; i < 4; i++)
    {
@@ -913,11 +913,11 @@ kal_uint32 brom_cmdSlaAuth(void)
    return status;
 }
 /**********************************************************
-Description : Command 0xE4: send a 4-byte value from brom_counterInit.
+Description : CTR_INIT command: send a 4-byte value from brom_counterInit.
 Input       : None
 Output      : status (also sent)
 ***********************************************************/
-kal_uint32 brom_cmdE4(void)
+kal_uint32 brom_cmdCtrInit(void)
 {
    kal_uint32 value;
    kal_uint32 status;
@@ -1150,7 +1150,7 @@ void brom_commandLoop(void)
             break;
          case BROM_CMD_READ16:            brom_cmdRead(1, 0);         break;
          case BROM_CMD_WRITE16_NO_ECHO:   brom_cmdWrite(1, 0);        break;
-         case BROM_CMD_UNK_E4:            brom_cmdE4();               break;
+         case BROM_CMD_CTR_INIT:          brom_cmdCtrInit();          break;
          case BROM_CMD_GET_ROOT_CERT:     brom_cmdGetRootCert();      break;
          case BROM_CMD_WRITE16:           brom_cmdWrite(1, 1);        break;
          case BROM_CMD_LEGACY_READ:       brom_cmdRead(1, 1);         break;
@@ -1162,8 +1162,8 @@ void brom_commandLoop(void)
             brom_cmdSendCert();
             brom_cacheCleanIfOnA();
             break;
-         case BROM_CMD_UNK_88:
-            brom_cmd88();
+         case BROM_CMD_SEND_AGBD:
+            brom_cmdSendAgbd();
             brom_cacheCleanIfOnA();
             break;
          case BROM_CMD_RESV_BUF:

@@ -1569,7 +1569,7 @@ def batch5(check, R, edge, only, s):
         m[0x70003640] = rb(0x100)
         check("cmdSendRootCert", "brom_cmdSendRootCert", ROM_BASE + 0x94CA, th(0x94CA), [], m, 0, hooks=H, budget=200000)
         m = world(); m.update(io())
-        check("cmdE4", "brom_cmdE4", ROM_BASE + 0x948A, th(0x948A), [], m, 0, hooks=H, budget=100000)
+        check("cmdE4", "brom_cmdCtrInit", ROM_BASE + 0x948A, th(0x948A), [], m, 0, hooks=H, budget=100000)
         check("cmdGetRootCert", "brom_cmdGetRootCert", ROM_BASE + 0x952C, th(0x952C), [], m, 0, hooks=H, budget=100000)
     MAG = bytes([0xC4, 0x08, 0x11, 0xA9])
     for _ in range(300):
@@ -1577,7 +1577,7 @@ def batch5(check, R, edge, only, s):
         if R.random() < 0.3: mg[R.randrange(4)] ^= 1 << R.randrange(8)
         ln = pick([0, 1, 0x10, 0x40])
         m = world(); m.update(io(bytes(mg) + be32(TGT) + be32(ln) + rb(0x40))); m[TGT] = rb(0x80)
-        check("cmd88", "brom_cmd88", ROM_BASE + 0x926C, th(0x926C), [], m, 0, cmp_ret=False, hooks=H, budget=200000)
+        check("cmd88", "brom_cmdSendAgbd", ROM_BASE + 0x926C, th(0x926C), [], m, 0, cmp_ret=False, hooks=H, budget=200000)
     for _ in range(500):
         m = world()
         kl = pick([64, 128, 64, 128, 32, 0, 256])

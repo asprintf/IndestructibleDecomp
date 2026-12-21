@@ -74,7 +74,6 @@ kal_uint32 brom_rcRecCheck(void)
       r = brom_rcLoad(rec->load_addr, 0);
       bl_timeStampMark(ts, 1);
       bl_timeStampSetInfo(ts, 0, rec->load_len, rec->load_addr);
-      /* FAKE MATCH */
       if (r >= 0xFF)
       {
          goto set_state;

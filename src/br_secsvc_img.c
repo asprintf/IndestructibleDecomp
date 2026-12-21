@@ -230,7 +230,6 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
    }
 
    status = brom_sigVerify(h, work_, &job, opt);
-   /* FAKE MATCH */
    if (!BROM_SVC_DONE(status))
    {
       goto done;

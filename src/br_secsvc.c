@@ -370,7 +370,6 @@ kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *j
    }
 
    status = job->ops.finish(h, w, job, opt);
-   /* FAKE MATCH */
    if (!BROM_SVC_DONE(status))
    {
       goto done;

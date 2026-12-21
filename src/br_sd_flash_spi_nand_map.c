@@ -64,28 +64,22 @@ Output      : 0, or SNAND_ERR_REMAP when the block is past the table
 ***********************************************************/
 kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)
 {
-   /* FAKE MATCH */
-   snand_dev_t *dev;
-   kal_uint32  *out;
-   kal_uint32   unit;
+   snand_dev_t *dev = SNAND_DEV;
    kal_uint32   blk;
    kal_uint32   off;
 
-   out = phys;
-   dev = SNAND_DEV;
    if (0 == dev->bmt_count)
    {
-      *out = page;
+      *phys = page;
       return 0;
    }
-   off  = unit = dev->bmt_unit;
-   blk  = page / off;
-   off  = (unit - 1) & page;
-   if (dev->bmt_count <= blk)
+   blk = page / dev->bmt_unit;
+   off = page & (dev->bmt_unit - 1);
+   if (blk >= dev->bmt_count)
    {
       return SNAND_ERR_REMAP;
    }
-   *out = dev->bmt[blk] * unit + off;
+   *phys = dev->bmt[blk] * dev->bmt_unit + off;
    return 0;
 }
 

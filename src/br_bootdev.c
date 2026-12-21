@@ -256,7 +256,6 @@ kal_uint32 brom_bdevLoadRec(kal_uint32 idx, brom_bdev_rec_t *rec,
    brom_imgAddRange(rec);
    r = dev->load(idx, rec, cb);
    bl_timeStampSetInfo(ts, idx, len, addr);
-   /* FAKE MATCH */
    if (r >= 0xFF)
    {
       goto loaded;

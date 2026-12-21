@@ -187,7 +187,6 @@ kal_uint32 brom_counterInit(kal_uint32 *value)
          if (BROM_SF_OK(r))
          {
             r = brom_counterSet(0xFFFF);
-            /* FAKE MATCH */
             if (!BROM_SF_OK(r))
             {
                goto lock;
@@ -264,7 +263,6 @@ kal_uint32 brom_counterCheck(const kal_uint8 *sec)
             else
             {
                r = brom_counterSet((kal_uint16)v);
-               /* FAKE MATCH */
                if (!BROM_SF_OK(r))
                {
                   goto lock;

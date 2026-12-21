@@ -33,17 +33,17 @@
 #define BROM_CMD_SEND_DA           (0xD7)
 #define BROM_CMD_GET_TARGET_CONFIG (0xD8)
 #define BROM_CMD_SEND_EPP          (0xD9)
-#define BROM_CMD_UNK_DA            (0xDA)
+#define BROM_CMD_RESV_BUF          (0xDA)
 #define BROM_CMD_UART1_LOG_EN      (0xDB)
 #define BROM_CMD_SET_BAUD          (0xDC)
 #define BROM_CMD_GET_BROM_LOG      (0xDD)   /* name: sends the log length, then the log */
 #define BROM_CMD_SEND_CERT         (0xE0)
 #define BROM_CMD_GET_ME_ID         (0xE1)
 #define BROM_CMD_SEND_AUTH         (0xE2)
-#define BROM_CMD_UNK_E3            (0xE3)
+#define BROM_CMD_SLA_AUTH          (0xE3)
 #define BROM_CMD_UNK_E4            (0xE4)
-#define BROM_CMD_UNK_E5            (0xE5)
-#define BROM_CMD_UNK_E6            (0xE6)
+#define BROM_CMD_SEND_ROOT_CERT    (0xE5)
+#define BROM_CMD_GET_ROOT_CERT     (0xE6)
 #define BROM_CMD_GET_VERSION       (0xFF)   /* answered with BROM_VERSION, not echoed */
 
 #define BROM_VERSION               (5)      /* ; the host tool requires >= 5 */

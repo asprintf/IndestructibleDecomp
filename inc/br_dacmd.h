@@ -71,10 +71,10 @@ extern void       brom_cmdSendDa(void);
 extern kal_uint32 brom_cmdSendCert(void);
 extern kal_uint32 brom_cmdSendAuth(void);
 extern void       brom_cmd88(void);
-extern kal_uint32 brom_cmdE3(void);
+extern kal_uint32 brom_cmdSlaAuth(void);
 extern kal_uint32 brom_cmdE4(void);
-extern kal_uint32 brom_cmdE5(void);
-extern kal_uint32 brom_cmdE6(void);
+extern kal_uint32 brom_cmdSendRootCert(void);
+extern kal_uint32 brom_cmdGetRootCert(void);
 extern kal_uint32 brom_cmdSendEpp(void);
 
 #endif /* __BR_DACMD_H__ */

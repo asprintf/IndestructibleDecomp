@@ -1567,10 +1567,10 @@ def batch5(check, R, edge, only, s):
         check("cmdSendCert", "brom_cmdSendCert", ROM_BASE + 0x91A8, th(0x91A8), [], m, 0, hooks=H, budget=200000)
         check("cmdSendAuth", "brom_cmdSendAuth", ROM_BASE + 0x920A, th(0x920A), [], m, 0, hooks=H, budget=200000)
         m[0x70003640] = rb(0x100)
-        check("cmdE5", "brom_cmdE5", ROM_BASE + 0x94CA, th(0x94CA), [], m, 0, hooks=H, budget=200000)
+        check("cmdSendRootCert", "brom_cmdSendRootCert", ROM_BASE + 0x94CA, th(0x94CA), [], m, 0, hooks=H, budget=200000)
         m = world(); m.update(io())
         check("cmdE4", "brom_cmdE4", ROM_BASE + 0x948A, th(0x948A), [], m, 0, hooks=H, budget=100000)
-        check("cmdE6", "brom_cmdE6", ROM_BASE + 0x952C, th(0x952C), [], m, 0, hooks=H, budget=100000)
+        check("cmdGetRootCert", "brom_cmdGetRootCert", ROM_BASE + 0x952C, th(0x952C), [], m, 0, hooks=H, budget=100000)
     MAG = bytes([0xC4, 0x08, 0x11, 0xA9])
     for _ in range(300):
         mg = bytearray(MAG)
@@ -1584,7 +1584,7 @@ def batch5(check, R, edge, only, s):
         m[AUTHB + 0x384] = U32(kl)
         n = pick([2 * kl, 2 * kl, 128, 256, 0, 2 * kl + 1])
         m.update(io(be32(n) + rb(0x110)))
-        check("cmdE3", "brom_cmdE3", ROM_BASE + 0x93B6, th(0x93B6), [], m, 0, hooks=H, budget=200000)
+        check("cmdSlaAuth", "brom_cmdSlaAuth", ROM_BASE + 0x93B6, th(0x93B6), [], m, 0, hooks=H, budget=200000)
     for _ in range(400):
         ln = pick([0, 1, 0x10, 0x40])
         m = world(); m.update(io(be32(TGT) + be32(ln) + be32(R.getrandbits(32)) + be32(R.getrandbits(32)) + rb(0x40)))

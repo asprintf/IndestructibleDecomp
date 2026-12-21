@@ -25,7 +25,7 @@
 #define BROM_SECCFG_A            (0xA01C0060)   /* bit 1 SBC, 2 DAA, 3 SLA, 5, 6, 9..13 */
 #define BROM_SECCFG_B            (0xA01C0130)   /* bits 0-1, 5, 7, 9: key table indices */
 
-/* Control word shared with the boot configuration field (bits 0-3, see
+/* Control word (SEJ_base) shared with the boot configuration field (bits 0-3, see
  * brom_getBootCfg) and eight key words. */
 #define BROM_SECCTL              (0xA0110000)
 #define BROM_SECKEY              (0xA0110060)   /* 8 words */

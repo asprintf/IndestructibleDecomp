@@ -81,7 +81,7 @@
  *            bit 8: read by brom_efuseDisBootLevel.
  * BROM_BOOTCFG bits 0-3: boot configuration field. */
 /* Clock registers used by the function-table entries (src/br_ftab.c). */
-#define CONFIG_CLK_CON           (0xA0010108)
+#define CONFIG_CLK_CON           (0xA0010108)   /* CLK_CON (clock switch) */
 #define PLL_CLK_CON              (0xA0170140)
 #define CONFIG_HW_MISC_224       (0xA0010224)
 #define PMU_CHR_CON0             (0xA0700A00)

@@ -881,7 +881,7 @@ Assumptions : Only while SLA is on and
               differs.  Challenge from brom_authChallenge, check by
               brom_authResponse. meaning.
 ***********************************************************/
-kal_uint32 brom_cmdE3(void)
+kal_uint32 brom_cmdSlaAuth(void)
 {
    kal_uint8 *chal;
    kal_uint32 chal_len;
@@ -987,7 +987,7 @@ Description : Command 0xE5: receive a block (once, at most 0x420 bytes)
 Input       : None
 Output      : status (also sent)
 ***********************************************************/
-kal_uint32 brom_cmdE5(void)
+kal_uint32 brom_cmdSendRootCert(void)
 {
    kal_uint32 len;
    kal_uint32 status;
@@ -1023,7 +1023,7 @@ Output      : status
 Assumptions : On success the status is
               sent twice: first the callee's, then 0 after the data.
 ***********************************************************/
-kal_uint32 brom_cmdE6(void)
+kal_uint32 brom_cmdGetRootCert(void)
 {
    kal_uint32 status;
    kal_uint8 *data;
@@ -1205,7 +1205,7 @@ void brom_commandLoop(void)
          case BROM_CMD_READ16:            brom_cmdRead(1, 0);         break;
          case BROM_CMD_WRITE16_NO_ECHO:   brom_cmdWrite(1, 0);        break;
          case BROM_CMD_UNK_E4:            brom_cmdE4();               break;
-         case BROM_CMD_UNK_E6:            brom_cmdE6();               break;
+         case BROM_CMD_GET_ROOT_CERT:     brom_cmdGetRootCert();      break;
          case BROM_CMD_WRITE16:           brom_cmdWrite(1, 1);        break;
          case BROM_CMD_LEGACY_READ:       brom_cmdRead(1, 1);         break;
          case BROM_CMD_WRITE32:           brom_cmdWrite(0, 1);        break;
@@ -1220,12 +1220,12 @@ void brom_commandLoop(void)
             brom_cmd88();
             brom_cacheCleanIfOnA();
             break;
-         case BROM_CMD_UNK_DA:
+         case BROM_CMD_RESV_BUF:
             brom_cmdResvBuf();
             brom_cacheCleanIfOnA();
             break;
-         case BROM_CMD_UNK_E5:
-            brom_cmdE5();
+         case BROM_CMD_SEND_ROOT_CERT:
+            brom_cmdSendRootCert();
             brom_cacheCleanIfOnA();
             break;
          case BROM_CMD_UART1_LOG_EN:
@@ -1235,7 +1235,7 @@ void brom_commandLoop(void)
          case BROM_CMD_SET_BAUD:          brom_cmdSetBaud();          break;
          case BROM_CMD_GET_BROM_LOG:      brom_cmdGetBromLog();       break;
          case BROM_CMD_SEND_AUTH:         brom_cmdSendAuth();         break;
-         case BROM_CMD_UNK_E3:            brom_cmdE3();               break;
+         case BROM_CMD_SLA_AUTH:          brom_cmdSlaAuth();          break;
          case BROM_CMD_JUMP_BL:           brom_cmdJumpBl();           break;
          case BROM_CMD_JUMP_DA:           brom_cmdJumpDa();           break;
          case BROM_CMD_SEND_DA:           brom_cmdSendDa();           break;

@@ -581,7 +581,7 @@ void snand_setInfo(const snand_info_t *info)
    kal_uint32     sect;
    snand_spare_t  spare;
 
-   __rt_memcpy_w(&dev->info, info, SNAND_INFO_LEN);
+   memcpy(&dev->info, info, SNAND_INFO_LEN);
    sect = dev->info.geom.page_size >> 9;     /* 512-byte sectors per page, at least 1 */
    spare.spare       = (kal_uint16)(dev->info.spare_size / ((0 != sect) ? sect : 1));
    spare.block_pages = dev->info.block_pages;

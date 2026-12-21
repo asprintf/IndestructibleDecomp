@@ -108,8 +108,8 @@ const brom_range_group_t g_brom_range_groups[] =
 const brom_range_t range_tab_a[] =
 {
    { 0x70004764, 0x70006598 },
-   { (kal_uint32)g_brom_resv, 0x70002030 },
-   { (kal_uint32)g_brom_scratch, (kal_uint32)&g_brom_bl_param },
+   { (kal_uint32)&g_brom_resv, 0x70002030 },
+   { (kal_uint32)&g_brom_scratch, (kal_uint32)&g_brom_bl_param },
    { (kal_uint32)&g_brom_bl_param, 0x70002940 },
    { (kal_uint32)g_brom_e5_buf_end, (kal_uint32)g_brom_mpu_table_a },
    { (kal_uint32)g_brom_mpu_table_a, 0x70004764 }
@@ -133,7 +133,7 @@ const brom_range_t range_tab_b[] =
 
 const brom_range_t range_tab_e[] =
 {
-   { (kal_uint32)g_brom_resv, 0x7000D000 }
+   { (kal_uint32)&g_brom_resv, 0x7000D000 }
 };
 
 const brom_range_t range_tab_d[] =

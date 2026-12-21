@@ -195,13 +195,13 @@ Output      : None
 ***********************************************************/
 void brom_sramInit(void)
 {
-   if (*(volatile kal_uint32 *)g_brom_resv != BROM_RESV_SIG)
+   if (*(volatile kal_uint32 *)&g_brom_resv != BROM_RESV_SIG)
    {
-      __rt_memclr_w(g_brom_resv, g_brom_scratch - (kal_uint8 *)g_brom_resv);
-      g_brom_resv[0] = BROM_RESV_SIG;
+      memset(&g_brom_resv, 0, (kal_uint8 *)&g_brom_scratch - (kal_uint8 *)&g_brom_resv);
+      g_brom_resv.word = BROM_RESV_SIG;
    }
 
-   __rt_memclr_w(g_brom_scratch, g_brom_scratch_end - g_brom_scratch);
+   memset(&g_brom_scratch, 0, (kal_uint8 *)&g_brom_scratch_end - (kal_uint8 *)&g_brom_scratch);
    brom_rangeGetFixedTable(&g_brom_range_table, &g_brom_range_count);
 }
 /**********************************************************

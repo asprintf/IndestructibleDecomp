@@ -41,7 +41,7 @@ typedef struct
 typedef struct
 {
    kal_char     boot_tag[12];       /* "BOOTLOADER!"                   */
-   kal_uint8    reserved0[4];
+   kal_uint32   reserved0;
    kal_char     nfi_tag[8];         /* "NFIINFO"                       */
    snand_geom_t geom;
    kal_uint16   spare_size;         /* per page                        */

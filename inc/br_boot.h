@@ -39,9 +39,13 @@
  * "RESV", then a scratch block cleared at every boot.  Their sizes are
  * differences of the boundary symbols. */
 #define BROM_RESV_SIG            (0x56534552)   /* "RESV" */
-extern kal_uint32 g_brom_resv[];
-extern kal_uint8  g_brom_scratch[];            /* end of g_brom_resv */
-extern kal_uint8  g_brom_scratch_end[];
+typedef struct
+{
+   kal_uint32 word;
+} brom_sram_blk_t;
+extern brom_sram_blk_t g_brom_resv;
+extern brom_sram_blk_t g_brom_scratch;         /* end of g_brom_resv */
+extern brom_sram_blk_t g_brom_scratch_end;
 
 /* Function table in .data (BROM_PATCH_FTAB, 8 entries); g_brom_func_table
  * points to it.  Entry 1 is brom_jump. */

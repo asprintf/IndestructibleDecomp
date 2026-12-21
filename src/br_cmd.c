@@ -370,13 +370,13 @@ kal_uint32 brom_cmdResvBuf(void)
 
    if (0 != (flags & 2))
    {
-      buf  = (kal_uint8 *)&g_brom_resv[1];          /* after the signature */
-      size = g_brom_scratch - (kal_uint8 *)g_brom_resv - 4;
+      buf  = (kal_uint8 *)&g_brom_resv + 4;         /* after the signature */
+      size = (kal_uint8 *)&g_brom_scratch - (kal_uint8 *)&g_brom_resv - 4;
    }
    else
    {
-      buf  = g_brom_scratch;
-      size = g_brom_scratch_end - g_brom_scratch;
+      buf  = (kal_uint8 *)&g_brom_scratch;
+      size = (kal_uint8 *)&g_brom_scratch_end - (kal_uint8 *)&g_brom_scratch;
    }
 
    if (size <= off)

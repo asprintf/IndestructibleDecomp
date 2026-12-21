@@ -27,7 +27,6 @@
 Description : RGS_CHRDET (bit 5) of PMU CHR_CON0.
 Input       : None
 Output      : 0 or 1
-Assumptions : Used as the "cable" detection source for USB download.
 ***********************************************************/
 kal_uint32 brom_pmuChrDet(void)
 {

@@ -35,8 +35,6 @@ Description : Descriptor op 1: check the key and the buffers, fill the
               job description and reset the engine.
 Input       : ctx, arg
 Output      : 0 or a BROM_RSA_ERR_* code
-Assumptions : The first argument is not
-              used.  The job part (0x2C bytes) is cleared first.
 ***********************************************************/
 kal_uint32 brom_rsaStart(kal_uint32 unused, brom_rsa_ctx_t *ctx, const brom_rsa_arg_t *arg)
 {
@@ -152,9 +150,6 @@ Description : Descriptor op 4: check the sizes and run the engine in
               mode 0 (one result block per modulus-sized input block).
 Input       : ctx (started)
 Output      : 0 or a BROM_RSA_ERR_* code
-Assumptions : An input longer than the
-              modulus is cut to the modulus length; a shorter one is
-              refused for the two known key sizes and kept otherwise.
 ***********************************************************/
 kal_uint32 brom_rsaRun(kal_uint32 unused, brom_rsa_ctx_t *ctx)
 {
@@ -179,7 +174,7 @@ kal_uint32 brom_rsaRun(kal_uint32 unused, brom_rsa_ctx_t *ctx)
          return BROM_RSA_ERR_IN_2048;
       }
    }
-   if (BROM_UDIV(in_len, mod_len) * blk > out_len)
+   if ((in_len / mod_len) * blk > out_len)
    {
       return BROM_RSA_ERR_OUT_SMALL;
    }

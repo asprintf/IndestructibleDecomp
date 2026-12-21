@@ -33,7 +33,6 @@
 Description : Install the remap table (block -> physical block).
 Input       : count, table
 Output      : None
-Assumptions : Ignored if either is 0.
 ***********************************************************/
 void snand_setBmt(kal_uint32 count, kal_uint32 *table)
 {
@@ -80,7 +79,7 @@ kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)
       return 0;
    }
    off  = unit = dev->bmt_unit;
-   blk  = BROM_UDIV(page, off);
+   blk  = page / off;
    off  = (unit - 1) & page;
    if (dev->bmt_count <= blk)
    {

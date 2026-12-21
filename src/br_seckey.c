@@ -59,7 +59,7 @@ void brom_secNull(void)
 Description : Load / clear the eight key words.
 Input       : key -- 8 words (load only)
 Output      : None
-Assumptions : and ***********************************************************/
+***********************************************************/
 void brom_secKeyLoad(const kal_uint32 *key)
 {
    kal_uint32 i;
@@ -101,9 +101,6 @@ void brom_secCtlBit6(void)
 Description : Write three constant words to BROM_SECSEED and the next two words.
 Input       : None
 Output      : None
-Assumptions : Called by
-              brom_secEngineSetup for boot configurations 1 and 3.
- seed or key registers of the engine.
 ***********************************************************/
 void brom_secSetSeed(void)
 {

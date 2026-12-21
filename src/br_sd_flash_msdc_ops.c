@@ -203,9 +203,6 @@ Description : Clock tuning (ops table entry 3): switch an SD 1.10 card to
               fastest on until a status check and test reads pass.
 Input       : ctx
 Output      : 0, MSDC_ERR_CLOCK, or the last failure
-Assumptions : The loop variables live in
-              the context.  When the card has no SCR spec bit and no clock
-              passes, the return value is undefined.
 ***********************************************************/
 kal_uint32 msdc_tune(msdc_ctx_t *ctx)
 {
@@ -229,7 +226,7 @@ kal_uint32 msdc_tune(msdc_ctx_t *ctx)
    {
       for (ctx->tune_src = 0; ctx->tune_src < 4; ctx->tune_src++)
       {
-         ctx->tune_clk = BROM_UDIV(ctx->clk_tab[ctx->tune_src], ctx->tune_div ? (ctx->tune_div << 2) : 2);
+         ctx->tune_clk = ctx->clk_tab[ctx->tune_src] / (ctx->tune_div ? (ctx->tune_div << 2) : 2);
          if (msdc_clockOk(ctx, ctx->tune_clk) && ctx->present)
          {
             if (0 != ctx->tune_clk)

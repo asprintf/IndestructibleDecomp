@@ -89,9 +89,6 @@ Input       : idx -- record number (time-stamp info); fi -- FILE_INFO;
 Output      : 0, 0x7008, 0x8101, 0x7000, 0x7001, brom_imgCheckArea's
               status, or 0x7002 when the decryption fails (its status
               goes to the detail word)
-Assumptions : Time stamp 15.  The first
-              word of the key block is left unset, as in brom_secWrapC.
- meaning of the two flags.
 ***********************************************************/
 kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_uint8 *s2)
 {

@@ -89,7 +89,6 @@ kal_uint32 brom_rtcWriteTrigger(kal_uint32 n)
 Description : Wait up to 840 us for RTC_BBPU_CBUSY to clear.
 Input       : None
 Output      : 0, or 0x7035 on time-out
-Assumptions : Called by brom_bootMain.
 ***********************************************************/
 kal_uint32 brom_rtcWaitIdle(void)
 {

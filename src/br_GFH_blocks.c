@@ -32,7 +32,6 @@ Output      : BROM_IMG_OK, BROM_IMG_ERR_HEADER, BROM_IMG_ERR_BLK_NULL (no
               record), BROM_IMG_ERR_BLK_COUNT (m_blocks not 1..10),
               BROM_IMG_ERR_BLK_RANGE (m_blocks below m_min_blocks or
               m_min_blocks zero)
-Assumptions : Only checked when flag 0x1 of m_flags is set.
 ***********************************************************/
 U32 brom_imgCheckBlocks(const U8 *img, const U8 *auth)
 {

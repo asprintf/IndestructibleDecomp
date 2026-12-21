@@ -33,7 +33,6 @@ Description : Function table entry 4: switch the clock set-up for USB
               (on) or back (off).
 Input       : on
 Output      : 0
-Assumptions : Half-word accesses to PLL_CLK_CON and CONFIG_CLK_CON.
 ***********************************************************/
 kal_uint32 brom_ftClockSwitch(kal_uint32 on)
 {

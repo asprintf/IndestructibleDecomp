@@ -25,8 +25,6 @@
 Description : Switch the watchdog on or off (bit 0 of the mode register).
 Input       : enable
 Output      : None
-Assumptions : Every write carries the key
-              0x2200; the other mode bits are kept.
 ***********************************************************/
 void bl_watchdogEnable(kal_int32 enable)
 {

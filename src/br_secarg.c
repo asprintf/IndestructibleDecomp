@@ -55,8 +55,6 @@ Input       : arg; buf (word aligned, may be 0); len (at least 256 when
               buf is given); mark_cb; info_cb
 Output      : 0, 0x6026 (no block), 0x6022 (len 0), 0x6021 (len below
               256), 0x6023 (buf not aligned)
-Assumptions : The block is cleared first,
-              so a refused buf leaves zeros.
 ***********************************************************/
 kal_uint32 brom_secArgInit(brom_sec_arg_t *arg, kal_uint32 buf, kal_uint32 len, kal_uint32 mark_cb, kal_uint32 info_cb)
 {

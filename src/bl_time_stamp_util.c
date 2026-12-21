@@ -26,7 +26,6 @@
 Description : Zero a whole time-stamp table (271 words).
 Input       : table
 Output      : None
-Assumptions : 271 words = header + 45 entries.
 ***********************************************************/
 void bl_timeStampClear(ts_table_t *table)
 {
@@ -42,10 +41,6 @@ void bl_timeStampClear(ts_table_t *table)
 Description : Adopt a time-stamp table handed over by an earlier stage.
 Input       : None
 Output      : None
-Assumptions : Needs the "TIME"/"STMP"
-              signature and a non-NULL table pointer; then clears the table
-              and marks every entry unused (id 0xFF).  A mode byte outside
-              0..2 is forced to 2.
 ***********************************************************/
 void bl_timeStampInit(void)
 {
@@ -84,8 +79,6 @@ void bl_timeStampInit(void)
 Description : Record a begin or end time stamp for event `id`.
 Input       : id -- event number (< TS_MAX_ID), isEnd -- 0 begin, else end
 Output      : None
-Assumptions : Does nothing unless the
-              control block carries TS_MAGIC.  Always tags the entry's id.
 ***********************************************************/
 void bl_timeStampMark(kal_uint32 id, kal_int32 isEnd)
 {
@@ -112,8 +105,6 @@ void bl_timeStampMark(kal_uint32 id, kal_int32 isEnd)
 Description : Store three free-form info words in an event's entry.
 Input       : id, a, b, c
 Output      : None
-Assumptions : Skips entries whose id is
-              0xFF (never marked).
 ***********************************************************/
 void bl_timeStampSetInfo(kal_uint32 id, kal_uint32 a, kal_uint32 b, kal_uint32 c)
 {
@@ -136,11 +127,6 @@ Description : Convert the time-stamp table from ticks to the unit of
               the mode (1: microseconds, 2: milliseconds), once.
 Input       : None
 Output      : None
-Assumptions : Only when the table is set
-              up (TS_MAGIC) and its header byte is still 0; the header
-              byte then records the mode.  In millisecond mode the
-              duration (end - start, when both are non-zero) goes to the
-              half-word at +2 of the entry.
 ***********************************************************/
 void bl_timeStampConvert(void)
 {

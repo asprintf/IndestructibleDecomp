@@ -70,8 +70,6 @@ Description : Descriptor init: clear the context and the request, power
               the slot and initialise the card.
 Input       : None
 Output      : 0, MSDC_ERR_INIT, or MSDC_RETRY after a CRC error
-Assumptions : The card status goes to
-              g_brom_bdev_detail.
 ***********************************************************/
 kal_uint32 msdc_init(void)
 {
@@ -129,8 +127,6 @@ Description : Descriptor header read: "MSDC_BOOT" header, boot layout,
               and the sector at 3 x step when the layout reaches past it.
 Input       : blk (header block, br_header_block.h), cb (progress, may be 0)
 Output      : 0, MSDC_ERR_HDR_READ .. MSDC_ERR_EXT_READ, or MSDC_RETRY
-Assumptions : Word 0 of the block gets the
-              card address of the boot area.
 ***********************************************************/
 kal_uint32 msdc_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
 {

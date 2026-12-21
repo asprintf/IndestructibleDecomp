@@ -20,14 +20,9 @@
 #include "br_sw_types.h"
 
 /* The library divides take the divisor first and return quotient and
- * remainder together as a 64-bit result (low word = quotient). */
+ * remainder together as a 64-bit result (low word = quotient).
+ * Plain `/` compiles into __rt_udiv/__rt_sdiv. */
 typedef unsigned long long brom_divres_t;
-
-#define BROM_DIV_QUOT(r)          ((kal_uint32)(r))
-#define BROM_DIV_REM(r)           ((kal_uint32)((r) >> 32))
-/* A plain quotient: `/` compiles into the same library call. */
-#define BROM_UDIV(n, divisor)     ((kal_uint32)(n) / (kal_uint32)(divisor))
-#define BROM_SDIV(n, divisor)     ((kal_int32)(n) / (kal_int32)(divisor))
 
 /* State of rand()/srand() (the library object's .bss). */
 #define BROM_RAND_TAB_LEN         (55)

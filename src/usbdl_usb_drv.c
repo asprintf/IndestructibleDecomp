@@ -36,7 +36,6 @@ typedef void (*usbhw_power_fn)(kal_uint32 on);
 Description : Parameter check hook (empty).
 Input       : ep, dir, line -- what was checked and where
 Output      : None
-Assumptions : Debug assert hook (no-op in release build).
 ***********************************************************/
 void usbhw_assert(kal_uint32 ep, kal_uint32 dir, kal_uint32 line)
 {
@@ -142,7 +141,6 @@ kal_uint8 usbhw_isHalted(kal_uint32 ep, kal_uint32 dir)
 Description : Switch bit 0 of the PHY control register.
 Input       : on -- 1 sets the bit, anything else clears it
 Output      : None
-Assumptions : Controls the D+ pull-up (set last when the device is ready).
 ***********************************************************/
 void usbhw_setPullup(kal_uint32 on)
 {
@@ -159,8 +157,6 @@ void usbhw_setPullup(kal_uint32 on)
 Description : Power the USB block up or down.
 Input       : on -- 0 = down, otherwise up
 Output      : None
-Assumptions : Entry 6 of the function
-              table (called via usbhw_powerViaTable).
 ***********************************************************/
 void usbhw_power(kal_uint32 on)
 {
@@ -229,8 +225,6 @@ Description : Disable all endpoint interrupts, enable the bus events
               suspend/resume/reset.
 Input       : None
 Output      : None
-Assumptions : INTRUSBE is written 0
-              and then 7.
 ***********************************************************/
 void usbhw_resetIntrEnables(void)
 {
@@ -348,10 +342,6 @@ void usbhw_rxEpEnable(kal_uint32 ep, kal_uint32 type, kal_uint32 disable, kal_ui
 Description : Read bytes from an endpoint FIFO (the body).
 Input       : ep, count, buf, mode (unused; usbhw_readFifo passes 0)
 Output      : None
-Assumptions : the target of
-              usbhw_readFifo's tail call.  Hangs when count != 0
-              and buf is NULL.  The count is truncated to 16 bits after
-              the first byte.
 ***********************************************************/
 void usbhw_readFifoEx(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf, kal_uint32 mode)
 {
@@ -379,7 +369,6 @@ void usbhw_readFifoEx(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf, kal_uint3
 Description : Read bytes from an endpoint FIFO.
 Input       : ep, count, buf
 Output      : None
-Assumptions : Calls the body with mode 0.
 ***********************************************************/
 void usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf)
 {
@@ -389,8 +378,6 @@ void usbhw_readFifo(kal_uint32 ep, kal_uint32 count, kal_uint8 *buf)
 Description : Write bytes into an endpoint FIFO.
 Input       : ep, count, buf
 Output      : None
-Assumptions : Same checks as
-              usbhw_readFifo.
 ***********************************************************/
 void usbhw_writeFifo(kal_uint32 ep, kal_uint32 count, const kal_uint8 *buf)
 {
@@ -624,10 +611,6 @@ void usbhw_latchTxIntr(void)
 Description : Poll the controller and run the interrupt callbacks.
 Input       : None
 Output      : None
-Assumptions : Status registers are read
-              once, in the order INTRUSB, INTRTX, INTRRX.  Only EP0, TX 1
-              and RX 1 are served.  The return value is
-              not used by any caller.
 ***********************************************************/
 void usbhw_isr(void)
 {

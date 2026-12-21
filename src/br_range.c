@@ -90,8 +90,6 @@ Description : Does [addr, addr + len) overlap one of the ranges?
 Input       : addr, len, ranges, count
 Output      : BROM_RANGE_FREE, _PARTIAL or _INSIDE for the first range hit;
               BROM_RANGE_ERR_EMPTY / _ERR_WRAP for a bad request
-Assumptions : "Inside" also covers a request
-              that spans a whole range.
 ***********************************************************/
 kal_uint32 brom_rangeCheck(kal_uint32 addr, kal_uint32 len, const brom_range_t *ranges, kal_uint32 count)
 {

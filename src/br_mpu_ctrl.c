@@ -47,8 +47,6 @@ Description : Turn the protection on: program the regions (first call
               only), then enable them.
 Input       : None
 Output      : None
-Assumptions : Last step of the boot prelude.
-              The "programmed" flag is the first byte of .bss.
 ***********************************************************/
 void brom_mpuStart(void)
 {
@@ -100,8 +98,6 @@ kal_bool brom_mpuIsActive(void)
 Description : Restart the protection without the region at address 0.
 Input       : None
 Output      : None
-Assumptions : Called from the command loop
-              area.
 ***********************************************************/
 void brom_mpuRestartOpenAddr0(void)
 {

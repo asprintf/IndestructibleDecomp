@@ -32,8 +32,6 @@ Description : Compress one block: expand block[] into the 80-word
               schedule (clearing block[]), run the 80 rounds, add into h[].
 Input       : ctx
 Output      : None
-Assumptions : ARM code.
-              Both indices end as 0.
 ***********************************************************/
 void brom_sha1Block(brom_sha1_ctx_t *ctx)
 {

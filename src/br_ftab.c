@@ -82,8 +82,6 @@ kal_uint32 brom_ftabCall3(void)
 Description : Call entry 5 of the function table.
 Input       : arg
 Output      : None
-Assumptions : usbhw_power calls it with
-              1 before and 0 after the USB block is used.
 ***********************************************************/
 void brom_ftabCall5(kal_uint32 arg)
 {
@@ -93,9 +91,6 @@ void brom_ftabCall5(kal_uint32 arg)
 Description : Function table entry 2: UART input clock.
 Input       : None
 Output      : 26000000
-Assumptions : Calls entry 3 first and
-              returns 26 MHz whatever it says (both branches load the
-              same constant).
 ***********************************************************/
 kal_uint32 brom_ftUartClock(void)
 {

@@ -51,8 +51,6 @@ Description : Check the loaded kind-9 record (the patch image), if
               range on success.  The record ends in state 4.
 Input       : None
 Output      : 0, 0x1020 (record not loaded) or brom_patchCheck's result
-Assumptions : Time stamp 0x16 + 2 *
-              record number.  Called first by brom_imgVerifyAll.
 ***********************************************************/
 kal_uint32 brom_patchRecCheck(void)
 {

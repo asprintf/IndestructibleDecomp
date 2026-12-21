@@ -112,8 +112,6 @@ void usbd_setEp0RxCb(usbd_rx_fn fn)
 Description : Start an EP0 IN data stage.
 Input       : pXfer, pSetup, pData, nLen -- cut to wLength
 Output      : None
-Assumptions : The comparison with
-              wLength is signed.
 ***********************************************************/
 void usbd_ep0Send(usbd_xfer_t *pXfer, const kal_uint8 *pSetup, const void *pData, kal_int32 nLen)
 {
@@ -185,8 +183,6 @@ void usbd_resetEps(void)
 Description : Send the next EP0 IN packet (at most 64 bytes).
 Input       : None
 Output      : None
-Assumptions : A full packet keeps the
-              data stage open, a short one ends it.
 ***********************************************************/
 void usbd_ep0TxData(void)
 {
@@ -220,8 +216,6 @@ void usbd_ep0TxData(void)
 Description : GET_STATUS.
 Input       : pXfer, pSetup
 Output      : 0 = handled, 1 = stall
-Assumptions : For an interface the
-              previous reply is sent again.
 ***********************************************************/
 kal_uint32 usbd_getStatus(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
@@ -265,9 +259,6 @@ kal_uint32 usbd_getStatus(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 Description : CLEAR_FEATURE / SET_FEATURE.
 Input       : pSetup, bSet -- 1 for SET_FEATURE
 Output      : 0 = handled, 1 = stall
-Assumptions : Device: remote wake-up
-              only.  Endpoint: ENDPOINT_HALT on IN 1..3 / OUT 1..2;
-              wIndex 0 is accepted and ignored.
 ***********************************************************/
 kal_uint32 usbd_feature(const kal_uint8 *pSetup, kal_uint32 bSet)
 {
@@ -345,8 +336,6 @@ kal_uint32 usbd_getInterface(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 Description : GET_CONFIGURATION.
 Input       : pXfer, pSetup
 Output      : 0 = handled, 1 = stall
-Assumptions : In the addressed state the
-              reply byte is taken from wValue (which must be 0).
 ***********************************************************/
 kal_uint32 usbd_getConfiguration(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
@@ -513,9 +502,6 @@ kal_uint32 usbd_setAddress(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 Description : Dispatch a standard request and answer on EP0.
 Input       : pXfer, pSetup
 Output      : None
-Assumptions : Unknown requests are
-              logged (event 5) and stalled; SET_CONFIGURATION is logged
-              as event 1.
 ***********************************************************/
 void usbd_stdRequest(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 {
@@ -556,9 +542,6 @@ void usbd_stdRequest(usbd_xfer_t *pXfer, const kal_uint8 *pSetup)
 Description : A SETUP packet arrived: read it and dispatch.
 Input       : None
 Output      : None
-Assumptions : Class requests 0x21/0xA1
-              go to the interface named by the low byte of wIndex;
-              everything else that is not standard is stalled.
 ***********************************************************/
 void usbd_setup(void)
 {
@@ -600,7 +583,6 @@ void usbd_setup(void)
 Description : EP0 OUT data stage: hand over to the installed handler.
 Input       : None
 Output      : None
-Assumptions : Hangs when none is set.
 ***********************************************************/
 void usbd_ep0RxData(void)
 {

@@ -49,7 +49,6 @@ void bl_timerInitHook(kal_int32 arg)
 Description : Start the counter.
 Input       : mode -- 0 writes 1, anything else writes 3
 Output      : None
-Assumptions : Meaning of the bits unknown.
 ***********************************************************/
 void bl_timerStart(kal_int32 mode)
 {
@@ -75,8 +74,6 @@ void bl_timerStop(void)
 Description : Reset the counter and restart it when `enable` is set.
 Input       : enable -- reset code calls this with 1
 Output      : None
-Assumptions : It first calls the empty
-              bl_timerInitHook with 1.
 ***********************************************************/
 void bl_timerInit(kal_int32 enable)
 {
@@ -92,7 +89,6 @@ void bl_timerInit(kal_int32 enable)
 Description : Read the free-running counter.
 Input       : None
 Output      : counter value
-Assumptions : Reads BROM_TIMER_COUNT.
 ***********************************************************/
 kal_uint32 bl_getTick(void)
 {
@@ -102,8 +98,6 @@ kal_uint32 bl_getTick(void)
 Description : TRUE once at least `duration` ticks passed since `start`.
 Input       : start -- earlier timestamp, duration -- ticks
 Output      : KAL_TRUE if duration <= elapsed
-Assumptions : If the counter wrapped (start > now) the
-              elapsed time is now - (start + 1), not now - start.
 ***********************************************************/
 kal_bool bl_isTimeout(kal_uint32 start, kal_uint32 duration)
 {
@@ -130,19 +124,16 @@ kal_bool bl_isTimeout(kal_uint32 start, kal_uint32 duration)
 Description : Counter ticks to microseconds, rounded up.
 Input       : ticks
 Output      : (ticks + 25) / 26
-Assumptions : ARM code.
 ***********************************************************/
 kal_uint32 bl_ticksToUs(kal_uint32 ticks)
 {
-   return BROM_UDIV(ticks + 25, 26);
+   return (ticks + 25) / 26;
 }
 /**********************************************************
 Description : Microseconds to counter ticks (~26.042 per us), rounded up.
 Input       : us
 Output      : 26 * us + (42 * us + 999) / 1000, or 0x9D49518 when
               us >= 0x9D49518
-Assumptions : ARM code.  Like
-              bl_msToTicks, large inputs return the limit itself.
 ***********************************************************/
 kal_uint32 bl_usToTicks(kal_uint32 us)
 {
@@ -151,25 +142,21 @@ kal_uint32 bl_usToTicks(kal_uint32 us)
       return 0x9D49518;
    }
 
-   return BROM_UDIV(2 * (21 * us) + 999, 1000) + 2 * (13 * us);
+   return (2 * (21 * us) + 999) / 1000 + 2 * (13 * us);
 }
 /**********************************************************
 Description : Counter ticks to milliseconds, rounded up.
 Input       : ticks
 Output      : (ticks + 26040) / 26041
-Assumptions : ARM code.
 ***********************************************************/
 kal_uint32 bl_ticksToMs(kal_uint32 ticks)
 {
-   return BROM_UDIV(ticks + 26040, 26041);
+   return (ticks + 26040) / 26041;
 }
 /**********************************************************
 Description : Convert milliseconds to counter ticks.
 Input       : ms
 Output      : ticks (~26041.67 per ms, rounded), or MS_SATURATE_LIMIT
-Assumptions : QUIRK: for
-              ms >= 0x2843E it returns 0x2843E itself, i.e. the
-              millisecond limit and not a tick count.
 ***********************************************************/
 kal_uint32 bl_msToTicks(kal_uint32 ms)
 {
@@ -184,7 +171,6 @@ kal_uint32 bl_msToTicks(kal_uint32 ms)
 Description : Busy-wait for a number of microseconds.
 Input       : us
 Output      : None
-Assumptions : ARM code.
 ***********************************************************/
 void bl_delayUs(kal_uint32 us)
 {
@@ -199,7 +185,6 @@ void bl_delayUs(kal_uint32 us)
 Description : Busy-wait for a number of milliseconds.
 Input       : ms
 Output      : None
-Assumptions : ARM code.
 ***********************************************************/
 void bl_delayMs(kal_uint32 ms)
 {

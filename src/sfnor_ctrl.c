@@ -138,8 +138,6 @@ Description : Send a command list: {mode (1 or 3), length, bytes} ... until
               another mode byte.
 Input       : list (may be 0)
 Output      : None
-Assumptions : Only reached through
-              sfnor_sendListAlias, which nothing calls.
 ***********************************************************/
 void sfnor_sendList(const kal_uint8 *list)
 {

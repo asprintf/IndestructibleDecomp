@@ -53,7 +53,6 @@ Description : Clear the reboot flag and control bit 8 (the opposite of
               brom_reboot).
 Input       : None
 Output      : None
-Assumptions : Not called.
 ***********************************************************/
 void brom_rebootCancel(void)
 {
@@ -85,15 +84,6 @@ Input       : rec -- boot image record (state +13, status +14);
               dev -- device record (bytes +8, +9); cfg -- flags word +8
 Output      : None (returns only when no reboot is needed, or when the
               reboot wait ends)
-Assumptions : With parameter flag 0x4 the
-              reboot always happens.  When SBC, brom_secZero and bit 5 are
-              all off, the image state decides (0, 2, >= 5: reboot; 1: no;
-              3: reboot unless the status is below 0xFF; 4: reboot unless
-              the device has byte +8 or +9 set, then as below).  Otherwise a
-              loaded image (state >= 4, status below 0xFF) reboots when cfg
-              flag 0x1 is set.  The argument passed to brom_reboot (1 for
-              flag 0x10 / state cases / cfg flag 0x2) is ignored.  Around
-              the reboot the protection unit is stopped and restarted.
 ***********************************************************/
 void brom_ftRebootCheck(const kal_uint8 *rec, const kal_uint8 *dev, const kal_uint8 *cfg)
 {

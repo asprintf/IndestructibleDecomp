@@ -45,8 +45,6 @@ Description : Check the loaded RC record (kind 10) with brom_rcLoad (not
 Input       : None
 Output      : 0, 0x7055, 0x1024 (record not loaded) or brom_rcLoad's
               result
-Assumptions : The record ends in state 4;
-              time stamp 0x16 + 2 * record number.
 ***********************************************************/
 kal_uint32 brom_rcRecCheck(void)
 {

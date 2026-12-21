@@ -37,10 +37,6 @@ kal_uint8 brom_getTransport(void)
 Description : Select the transport used by the download protocol.
 Input       : kind -- BROM_IO_UART or BROM_IO_USB; any other value is ignored
 Output      : None
-Assumptions : Only the low byte of the
-              transport word is written.  The UART has no flush; selecting
-              it also programs 115200 baud.  USB uses its flush for both
-              flush and drain.
 ***********************************************************/
 void brom_selectTransport(kal_uint8 kind)
 {
@@ -80,8 +76,6 @@ kal_uint8 brom_recvByte(void)
 Description : Send one byte, optionally flush.
 Input       : value, flush -- nonzero to call flush() (if there is one)
 Output      : None
-Assumptions : Both pointers are read
-              before the write, as in brom_sendWord32.
 ***********************************************************/
 void brom_sendByte(kal_uint8 value, kal_int32 flush)
 {
@@ -98,8 +92,6 @@ void brom_sendByte(kal_uint8 value, kal_int32 flush)
 Description : Receive a 16-bit value, most significant byte first.
 Input       : None
 Output      : the value
-Assumptions : The read pointer is read
-              once before the loop.
 ***********************************************************/
 kal_uint16 brom_recvWord16(void)
 {
@@ -120,8 +112,6 @@ kal_uint16 brom_recvWord16(void)
 Description : Send a 16-bit value, most significant byte first; optionally flush.
 Input       : value, flush -- nonzero to call flush() (if there is one)
 Output      : None
-Assumptions : Both pointers are read
-              once before the loop.
 ***********************************************************/
 void brom_sendWord16(kal_uint16 value, kal_int32 flush)
 {
@@ -145,8 +135,6 @@ void brom_sendWord16(kal_uint16 value, kal_int32 flush)
 Description : Receive a 32-bit value, most significant byte first.
 Input       : None
 Output      : the value
-Assumptions : The read pointer is read
-              once before the loop.
 ***********************************************************/
 kal_uint32 brom_recvWord32(void)
 {
@@ -168,9 +156,6 @@ Description : Send a 32-bit value, most significant byte first, using
               the currently selected transport; optionally flush.
 Input       : value -- word to send, flush -- nonzero to call flush()
 Output      : None
-Assumptions : The write pointer is read
-              once before the loop (so a flush that
-              changes the pointers cannot affect the bytes already queued).
 ***********************************************************/
 void brom_sendWord32(kal_uint32 value, kal_int32 flush)
 {
@@ -196,8 +181,6 @@ Input       : buf, len,
               checksum -- bit 0 set: send the XOR of all 16-bit words of the
               buffer (an odd last byte is XORed in on its own) and flush
 Output      : None
-Assumptions : The words are read as
-              halfwords, so buf is expected to be 2-byte aligned.
 ***********************************************************/
 void brom_ioReadBuf(kal_uint8 *buf, kal_uint32 len, kal_uint32 checksum)
 {
@@ -228,8 +211,6 @@ void brom_ioReadBuf(kal_uint8 *buf, kal_uint32 len, kal_uint32 checksum)
 Description : Send a buffer over the selected transport, then flush.
 Input       : buf, len, unused -- third argument, ignored (callers pass 0)
 Output      : None
-Assumptions : The write is called with a
-              timeout of -1; the flush pointer is read before the write.
 ***********************************************************/
 void brom_ioWriteBuf(const kal_uint8 *buf, kal_uint32 len, kal_uint32 unused)
 {

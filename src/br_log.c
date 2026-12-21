@@ -125,8 +125,6 @@ Input       : a, b -- printed as 4 hex digits each
               c    -- one hex digit after the tag (not with KIND_SEQ)
               d    -- printed in brackets with KIND_EXTRA
 Output      : None
-Assumptions : With KIND_SEQ the line starts
-              with the 2-digit counter, which is then incremented.
 ***********************************************************/
 void brom_logFormat(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d)
 {

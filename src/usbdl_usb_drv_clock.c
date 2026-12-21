@@ -29,7 +29,6 @@
 Description : Gate the USB clock off.
 Input       : unused
 Output      : None
-Assumptions : Register meaning.
 ***********************************************************/
 void usbhw_clockOff(kal_uint32 unused)
 {
@@ -40,7 +39,6 @@ void usbhw_clockOff(kal_uint32 unused)
 Description : Gate the USB clock on.
 Input       : unused
 Output      : None
-Assumptions : Register meaning.
 ***********************************************************/
 void usbhw_clockOn(kal_uint32 unused)
 {

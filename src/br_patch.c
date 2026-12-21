@@ -65,9 +65,6 @@ Input       : fi -- FILE_INFO; desc; marks
 Output      : 0, 0x7050 (getter outside the image), or the last failure
               (0x7051 no address, 0x7052 address outside, or the
               getter's own status); a mark past entry 7 only warns (0xF2)
-Assumptions : The function table is the
-              one of br_ftab.c (entries 0..7); the kind-9 image is a
-              patch of the boot code.
 ***********************************************************/
 kal_uint32 brom_patchApply(const kal_uint8 *fi, const brom_patch_desc_t *desc, const kal_uint8 *marks)
 {
@@ -216,7 +213,6 @@ Description : Check a patch image (kind 9): sections, kind 9, signature
 Input       : img
 Output      : 0 or 0x704B .. 0x7053; the status of the failing step goes
               to the detail word
-Assumptions : Time stamp 2.
 ***********************************************************/
 kal_uint32 brom_patchCheck(const kal_uint8 *img)
 {

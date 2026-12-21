@@ -70,9 +70,6 @@ void usbacm_setLineCodingDone(usbd_xfer_t *xfer)
 Description : CDC class requests of the communication interface.
 Input       : xfer, setup
 Output      : None
-Assumptions : SET_LINE_CODING (0x20),
-              GET_LINE_CODING (0x21), SET_CONTROL_LINE_STATE (0x22) and
-              SEND_BREAK (0x23) are accepted; any other request hangs.
 ***********************************************************/
 void usbacm_classRequest(usbd_xfer_t *xfer, const kal_uint8 *setup)
 {
@@ -119,9 +116,6 @@ Description : Create the communication interface and its interrupt IN
               endpoint.
 Input       : name
 Output      : None
-Assumptions : The union and call
-              management descriptors name the data interface (1 in
-              mode 1, else g_UsbAcm.data_ifnum as it is at this time).
 ***********************************************************/
 void usbacm_commInit(const kal_char *name)
 {
@@ -380,8 +374,6 @@ void usbacm_vcomTxReset(void)
 Description : Create the second bulk interface (vendor class).
 Input       : name
 Output      : None
-Assumptions : The reset callbacks go to
-              g_UsbAcm.data_in / data_out.
 ***********************************************************/
 void usbacm_vcomInit(const kal_char *name)
 {

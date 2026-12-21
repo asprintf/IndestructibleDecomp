@@ -41,8 +41,6 @@ Description : Store the active boot device context in the hand-over block
               (slot 5 of its tables, g_brom_bdev_slot).
 Input       : ctx
 Output      : None
-Assumptions : The SPI-NAND driver passes
-              its device context.
 ***********************************************************/
 void brom_bdevSetCtx(void *ctx)
 {
@@ -75,14 +73,6 @@ Description : Put the addresses of three constant tables into the hand-over
               block, and the index of the boot device's entry.
 Input       : None
 Output      : None
-Assumptions : The block gets BROM_SECSVC_TABLE,
-              BROM_EPP_ARG_TABLE and BROM_BDEV_OPS_PAIRS (pairs, ended by
-              a first word of 10).  For the pair whose first word is the
-              first byte of g_brom_bdev_state, the block gets the index of its
-              second word in the list (0-terminated).
-              The pairs map a boot device type to its operations table:
-              8 (SPI-NAND) -> g_snand_ops (src/br_sd_flash_spi_nand.c), 9 -> g_msdc_ops
-              (SD, src/br_sd_flash_msdc.c); BROM_BDEV_OPS_LIST lists the two tables.
 ***********************************************************/
 void brom_handoffTables(void)
 {

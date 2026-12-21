@@ -50,7 +50,6 @@
 Description : Counter block: 32-bit id (two half-word registers).
 Input       : None
 Output      : the id
-Assumptions : anti-rollback counter.
 ***********************************************************/
 kal_uint32 brom_counterId(void)
 {
@@ -61,8 +60,6 @@ Description : Write the id, start the block (brom_rtcWriteTrigger with 2) and
               read it back.
 Input       : id
 Output      : 0, or BROM_CTR_ERR_ID_START / _ID_READ
-Assumptions : The start result goes to the
-              status detail word when that is still 0.
 ***********************************************************/
 kal_uint32 brom_counterSetId(kal_uint32 id)
 {
@@ -134,8 +131,6 @@ Description : Command 0xE4: program a fresh counter id.  Waits 10 s when
               first block's words as id and 0xFFFF as value (unlocked).
 Input       : value -- receives the id
 Output      : 0 or BROM_CTR_ERR_*
-Assumptions : The last block result goes
-              to the status detail word when that is still 0.
 ***********************************************************/
 kal_uint32 brom_counterInit(kal_uint32 *value)
 {

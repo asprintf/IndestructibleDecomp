@@ -36,7 +36,6 @@
 Description : Device data (vendor id, ...).
 Input       : None
 Output      : g_usbdl_dev_info
-Assumptions : Entry 0 of the getter table.
 ***********************************************************/
 const void *usbdl_getDevInfo(void)
 {
@@ -46,7 +45,6 @@ const void *usbdl_getDevInfo(void)
 Description : String table (product id, string descriptors).
 Input       : None
 Output      : g_usbdl_dev_info + 20 bytes
-Assumptions : Entry 1 of the device-info table.
 ***********************************************************/
 const void *usbdl_getStrTable(void)
 {
@@ -56,8 +54,6 @@ const void *usbdl_getStrTable(void)
 Description : The table of the two data getters.
 Input       : None
 Output      : the getter table
-Assumptions : The two getters sit just before
-              g_usbdl_dev_info.
 ***********************************************************/
 const usbdl_info_fn *usbdl_getInfoFns(void)
 {

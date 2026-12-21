@@ -116,7 +116,7 @@ kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
    kal_uint32   st;
    kal_uint8    type;
    kal_uint32   page;
-   kal_uint8   *hdr;
+   kal_uint32  *hdr;
    kal_uint32  *brlyt;
    kal_uint32  *bbt;
    kal_uint8   *ext;
@@ -126,7 +126,7 @@ kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
 
    st    = 0;
    dev   = SNAND_DEV;
-   hdr   = (kal_uint8 *)blk + BROM_BDEV_HDR_OFS;
+   hdr   = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_HDR_OFS);
    brlyt = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_BRLYT_OFS);
    bbt   = (kal_uint32 *)((kal_uint8 *)blk + BROM_BDEV_BBT_OFS);
    ext   = (kal_uint8 *)blk + BROM_BDEV_EXT_OFS;
@@ -138,7 +138,7 @@ kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
    }
    brom_bdevSelect(8);
    bl_timeStampMark(SNAND_TS_PROBE, 0);
-   st = snand_probe(&page, hdr);
+   st = snand_probe(&page, (kal_uint8 *)hdr);
    bl_timeStampMark(SNAND_TS_PROBE, 1);
    bl_timeStampSetInfo(SNAND_TS_PROBE, st, page, 0);
    blk[0] = page;
@@ -151,8 +151,8 @@ kal_uint32 snand_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
       ret = SNAND_ERR_PROBE;
       goto out;
    }
-   __rt_memclr_w(hdr, BROM_BDEV_SECTOR);
-   __rt_memcpy_w(hdr, &dev->info, SNAND_INFO_LEN);
+   memset(hdr, 0, BROM_BDEV_SECTOR);
+   memcpy(hdr, (const kal_uint32 *)&dev->info, SNAND_INFO_LEN);
 
    next = page + 1;
    st = snand_read(next, (kal_uint8 *)brlyt, BROM_BDEV_BRLYT_LEN, 5, 0, 0);
@@ -233,13 +233,13 @@ kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next)
 
    if (0 != (end & (bp - 1)))
    {
-      last = BROM_UDIV(end, SNAND_DEV->info.block_pages) + 1;
+      last = end / SNAND_DEV->info.block_pages + 1;
    }
    else
    {
-      last = BROM_UDIV(end, SNAND_DEV->info.block_pages);
+      last = end / SNAND_DEV->info.block_pages;
    }
-   b = BROM_UDIV(page, bp);
+   b = page / bp;
    for (;;)
    {
       b++;

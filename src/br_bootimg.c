@@ -120,10 +120,6 @@ Description : Before a download agent runs, once: rebuild the image
               every other loaded image with 0x42.
 Input       : None
 Output      : 0x1016
-Assumptions : A record counts as loaded
-              when its state byte (+13) is 3 or more; a scrubbed record
-              gets status 0x1009 (+14).  The boot image records are
-              cleared afterwards.
 ***********************************************************/
 kal_uint32 brom_imgScrub(void)
 {
@@ -212,7 +208,6 @@ void brom_bdevResetState(void)
 Description : Empty.
 Input       : None
 Output      : None
-Assumptions : Called by brom_bdevInit.
 ***********************************************************/
 void brom_bdevInitHook(void)
 {
@@ -224,8 +219,6 @@ Description : Raise the clock for the checks: unless brom_scB6Clear or
               logged.
 Input       : None
 Output      : None
-Assumptions : that entry 4 sets
-              the clock.
 ***********************************************************/
 void brom_clockUp(void)
 {
@@ -258,8 +251,6 @@ void brom_clockDown(void)
 Description : Is an EPP_PARAM block present in the hand-over block?
 Input       : out -- receives its address or NULL (may itself be NULL)
 Output      : 1 or 0
-Assumptions : Bit 3 of
-              GET_TARGET_CONFIG.
 ***********************************************************/
 kal_uint32 brom_eppParamPresent(const kal_uint8 **out)
 {

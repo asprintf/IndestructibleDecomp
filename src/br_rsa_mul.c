@@ -26,8 +26,6 @@ Description : out = a * b, schoolbook, right-aligned in out (cleared
               first; out->len should be a->len + b->len).
 Input       : a, b, out
 Output      : None
-Assumptions : ARM code.
-              Zero limbs of b are skipped.
 ***********************************************************/
 void brom_bnMul(const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out)
 {
@@ -66,9 +64,6 @@ Description : Montgomery multiplication: out = a * b / R mod N
               (n = N->len limbs, R = 2^(16 n)).
 Input       : eng (modulus set), a, b, out
 Output      : None
-Assumptions : ARM code.
-              One final subtraction; if the result is still above N the
-              code stops in an endless loop.
 ***********************************************************/
 void brom_rsaMontMul(brom_rsa_eng_t *eng, const brom_bn_t *a, const brom_bn_t *b, brom_bn_t *out)
 {

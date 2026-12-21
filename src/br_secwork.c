@@ -52,9 +52,6 @@ kal_uint32 brom_secNeedWorkB(kal_uint32 n, kal_uint32 *need)
 Description : dst[i] = src[i] ^ key[i mod key words], for len / 4 words.
 Input       : dst, len (bytes), src, key, key_len (bytes)
 Output      : None
-Assumptions : The remainder comes from the
-              ARM library divide (a zero key length behaves as that
-              routine does).
 ***********************************************************/
 void brom_xorWords(kal_uint32 *dst, kal_uint32 len, const kal_uint32 *src, const kal_uint32 *key, kal_uint32 key_len)
 {

@@ -26,7 +26,6 @@
 Description : Current time stamp.
 Input       : None
 Output      : counter value
-Assumptions : plain wrapper of bl_getTick.
 ***********************************************************/
 kal_uint32 bl_getTimeStamp(void)
 {

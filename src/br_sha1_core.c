@@ -28,7 +28,6 @@
 Description : Standard SHA-1 initial value, empty block, SHA-1 mode.
 Input       : ctx
 Output      : None
-Assumptions : len, indices and block[] are cleared; reserved is left alone.
 ***********************************************************/
 void brom_sha1Init(brom_sha1_ctx_t *ctx)
 {
@@ -91,9 +90,6 @@ Description : Append the 0x80 byte to the partial word and clear the rest
               of the block.
 Input       : ctx
 Output      : None
-Assumptions : The rest is not cleared when
-              word_idx is 13 or byte_idx is 3 (it is already zero after a
-              block, which clears block[]).  Both indices end as 0.
 ***********************************************************/
 void brom_sha1Pad(brom_sha1_ctx_t *ctx)
 {
@@ -148,8 +144,6 @@ Description : Pad, add the bit count, run the last block(s), write the
               digest.
 Input       : ctx, digest
 Output      : None
-Assumptions : The extra block is needed
-              when more than 56 bytes (counting the 0x80) are in use.
 ***********************************************************/
 void brom_sha1Final(brom_sha1_ctx_t *ctx, kal_uint8 *digest)
 {

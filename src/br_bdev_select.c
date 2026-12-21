@@ -61,8 +61,6 @@ Description : A driver reports the device type it found: remember it and
               reduce the mask to that type's list entry.
 Input       : type
 Output      : None
-Assumptions : Called by the header reads
-              of the three drivers.
 ***********************************************************/
 void brom_bdevSelect(kal_uint32 type)
 {
@@ -85,7 +83,6 @@ void brom_bdevSelect(kal_uint32 type)
 Description : Empty.
 Input       : None
 Output      : None
-Assumptions : Called by brom_bdevInit.
 ***********************************************************/
 void brom_bdevMaskHook(void)
 {

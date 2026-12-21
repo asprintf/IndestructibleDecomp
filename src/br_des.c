@@ -78,9 +78,6 @@ Description : Widen a 7-byte key part to 8 bytes: the 7 bytes and a
               zero byte, bytes 3-6.
 Input       : part, out (8 bytes)
 Output      : None
-Assumptions : 8 bytes are copied first
-              (one past the part).  brom_secZero2() is always 0
-              here.
 ***********************************************************/
 void brom_desKeyPart(const kal_uint8 *part, kal_uint8 *out)
 {
@@ -133,9 +130,6 @@ Description : Run the engine over the job's buffer, block by block.
 Input       : ctx (48-byte key area), arg, encrypt (direction bit),
               opts (bit 1: no chaining)
 Output      : 0
-Assumptions : For decrypt the mode
-              register is read and written back unchanged.  The busy
-              wait has no timeout.
 ***********************************************************/
 kal_uint32 brom_desRun(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
                        kal_uint32 encrypt, kal_uint32 opts)
@@ -193,15 +187,13 @@ Description : Descriptor op 1: check the job, switch the engine on, set
               the IV.
 Input       : ctx (48-byte key area), arg, opts
 Output      : 0 or a BROM_DES_ERR_* code
-Assumptions : The first argument is not
-              used.  Flag 2 set: the engine is already on and ctx is kept.
 ***********************************************************/
 kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t *arg,
                          const kal_uint32 *opts)
 {
    kal_uint32 r = 0;
    const brom_des_key_t *key = arg->key;
-   kal_uint8 *buf = ctx;
+   kal_uint32 *buf = (kal_uint32 *)ctx;
    register kal_uint32 mode;
    kal_uint32 i;
    const kal_uint32 *iv;
@@ -244,7 +236,7 @@ kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t
    }
    if (0 == (arg->flags & 4))
    {
-      __rt_memclr_w(buf, 48);
+      memset(buf, 0, 48);
       brom_secEngineKick(1);
    }
    mode = 4;
@@ -270,9 +262,9 @@ kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t
       }
       else
       {
-         brom_keyCopy3(key->key, key->key_len, buf);
-         __rt_memcpy_w(buf + 24, buf, 21);
-         brom_desSetKeys(buf);
+         brom_keyCopy3(key->key, key->key_len, (kal_uint8 *)buf);
+         memcpy(buf + 6, buf, 21);
+         brom_desSetKeys((kal_uint8 *)buf);
       }
    }
    if (0 != (arg->flags & 2))
@@ -292,13 +284,10 @@ Description : Clean up after a crypto operation, as the flags at +16 of
               `cfg` ask.
 Input       : a -- unused; ctx -- 48-byte area; cfg
 Output      : 0
-Assumptions : 0x10: write 2 to
-              SEJ_CTRL_C0; 0x20: brom_desSetKeys(0) and clear both halves of
-              ctx; flag 0x40 clear: brom_secEngineKick(0) and clear ctx.
 ***********************************************************/
 kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 {
-   kal_uint8 *c = ctx;
+   kal_uint32 *c = (kal_uint32 *)ctx;
 
    (void)a;
 
@@ -310,14 +299,14 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
    if (0 != (*(volatile const kal_uint32 *)(cfg + 16) & 0x20))
    {
       brom_desSetKeys(0);
-      __rt_memclr_w(c, 24);
-      __rt_memclr_w(c + 24, 24);
+      memset(c, 0, 24);
+      memset(c + 6, 0, 24);
    }
 
    if (0 == (*(volatile const kal_uint32 *)(cfg + 16) & 0x40))
    {
       brom_secEngineKick(0);
-      __rt_memclr_w(c, 48);
+      memset(c, 0, 48);
    }
 
    return 0;
@@ -326,8 +315,6 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 Description : brom_desRun(a, b, c, 1, *d).
 Input       : a, b, c, d
 Output      : its result
-Assumptions : Direction 1 [guess:
-              encrypt].
 ***********************************************************/
 kal_uint32 brom_secCallEnc(kal_uint32 a, kal_uint32 b, kal_uint32 c, const kal_uint32 *d)
 {

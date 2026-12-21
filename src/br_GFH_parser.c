@@ -35,9 +35,6 @@ Output      : BROM_IMG_OK when found, else BROM_IMG_ERR_ALIGN (misaligned),
               BROM_IMG_ERR_NOT_FOUND (not found or bad magic),
               BROM_IMG_ERR_SECTION (bad section length) or the result of
               brom_imgCheckFileInfo
-Assumptions : The search stops at the
-              "EEEE" marker or the total size (m_content_off).  `unused` is
-              never acted on.
 ***********************************************************/
 U32 brom_imgFindSection(const U8 *img, U32 unused, U32 type,
                         const U8 **out, U32 index)
@@ -136,7 +133,6 @@ U32 brom_imgFindFirst(const U8 *img, U32 type, const U8 **out)
 Description : index-th section of a type, with a checked output pointer.
 Input       : img, type, out -- set to NULL first; index
 Output      : BROM_IMG_ERR_OUT_NULL when out is NULL, else as brom_imgFindSection
-Assumptions : No direct caller.
 ***********************************************************/
 U32 brom_imgFindNth(const U8 *img, U32 type, const U8 **out,
                     U32 index)

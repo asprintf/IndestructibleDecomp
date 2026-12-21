@@ -491,11 +491,11 @@ void usbdl_evtLog(kal_uint32 code, kal_uint32 arg)
 void usbdl_evtLogInit(void)
 {
 	const kal_uint32 *sig = g_usbdl_evt_sig;
-	kal_uint8 *buf = (kal_uint8 *)sig[2];
+	kal_uint32 *buf = (kal_uint32 *)sig[2];
 
 	if ((0 != buf) && (sig[0] == USBDL_EVT_SIG0) && (sig[1] == USBDL_EVT_SIG1))
 	{
-		g_usbdl_evt_log = buf;
-		__rt_memclr_w(buf, USBDL_EVT_LOG_SIZE);
+		g_usbdl_evt_log = (kal_uint8 *)buf;
+		memset(buf, 0, USBDL_EVT_LOG_SIZE);
 	}
 }

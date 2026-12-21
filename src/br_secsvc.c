@@ -81,10 +81,6 @@ Input       : h -- handle (callbacks may be 0); work -- engine work area;
               destination when BROM_SIG_COPY_DIGEST is set
 Output      : status: the last op's result (below 0xFF) on success, an op
               error, or BROM_SVC_ERR_*
-Assumptions : The release callback is
-              called for both steps on every exit, also before the
-              argument blocks it receives were filled (they then hold
-              stack garbage).
 ***********************************************************/
 kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job_t *job,
                             kal_uint32 hash_only, kal_uint8 *opt)
@@ -270,7 +266,6 @@ done:
 Description : Verify a signature (brom_sigVerifyEx with hash_only 0).
 Input       : h, work, job, opt
 Output      : see brom_sigVerifyEx
-Assumptions : Service table entry 7.
 ***********************************************************/
 kal_uint32 brom_sigVerify(brom_sec_handle_t *h, void *work, const brom_sig_job_t *job, kal_uint8 *opt)
 {
@@ -286,9 +281,6 @@ Input       : h, work, job; encrypt -- non-zero: the encrypt op, zero:
               decrypt; opt -- passed to every op
 Output      : the finish op's result, or the first failing result, or
               BROM_SVC_ERR_ARG / BROM_SVC_ERR_NO_PART
-Assumptions : The ladder output stays in
-              a local buffer: its effect is whatever the engine keeps.
- key derivation in the cipher hardware.
 ***********************************************************/
 kal_uint32 brom_cipherJob(brom_sec_handle_t *h, void *work, brom_cipher_job_t *job,
                           kal_uint32 encrypt, kal_uint8 *opt)
@@ -399,7 +391,6 @@ done:
 Description : Cipher job, decrypt / encrypt.
 Input       : h, work, job, opt
 Output      : see brom_cipherJob
-Assumptions : Verifies image signature against key table..  Service table entries 8 and 9.
 ***********************************************************/
 kal_uint32 brom_cipherDecrypt(brom_sec_handle_t *h, void *work, brom_cipher_job_t *job, kal_uint8 *opt)
 {
@@ -416,8 +407,6 @@ Description : Cipher job without the ladder: copies the argument block
 Input       : h, work, req; encrypt; opt -- not used (the wrappers pass
               their caller's)
 Output      : see brom_cipherJob
-Assumptions : The rest of the local job
-              is left unset (never read with ladder_on clear).
 ***********************************************************/
 kal_uint32 brom_cipherPlain(brom_sec_handle_t *h, void *work, const brom_cipher_req_t *req, kal_uint32 encrypt,
                             kal_uint8 *opt)
@@ -440,7 +429,6 @@ kal_uint32 brom_cipherPlain(brom_sec_handle_t *h, void *work, const brom_cipher_
 Description : brom_cipherPlain, decrypt / encrypt.
 Input       : h, work, req, opt (not used)
 Output      : see brom_cipherJob
-Assumptions : Verifies image signature wrapper..  Service table entries 10 and 11.
 ***********************************************************/
 kal_uint32 brom_cipherPlainDec(brom_sec_handle_t *h, void *work, const brom_cipher_req_t *req, kal_uint8 *opt)
 {
@@ -456,10 +444,8 @@ Description : Hash a buffer: clear the 32-byte digest, then start, run
               and finish the job's hash descriptor.
 Input       : h, work, job, digest, opt
 Output      : the finish op's result, or the first failing result
-Assumptions : Service table entry 12.
-              Unlike brom_sigVerifyEx, a failing run is not finished.
 ***********************************************************/
-kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job, kal_uint8 *digest, kal_uint8 *opt)
+kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job, kal_uint32 *digest, kal_uint8 *opt)
 {
    /* FAKE MATCH */
    void      *w1;
@@ -468,11 +454,11 @@ kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job, 
 
    w1 = work;
    w  = w1;
-   __rt_memclr_w(digest, 32);
+   memset(digest, 0, 32);
    status = job->ops.start(h, w, job, opt);
    if (BROM_SVC_DONE(status))
    {
-      status = job->ops.run(h, w, job, digest, opt);
+      status = job->ops.run(h, w, job, (kal_uint8 *)digest, opt);
       if (BROM_SVC_DONE(status))
       {
          status = job->ops.finish(h, w, job, opt);

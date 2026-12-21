@@ -63,8 +63,6 @@ static void brom_ttyPuts(const kal_char *s);
 Description : Compare n bytes.
 Input       : a, b, n
 Output      : difference of the first differing bytes (unsigned), or 0
-Assumptions : The library compares words first
-              when both pointers are aligned; the result is the same.
 ***********************************************************/
 kal_int32 memcmp(const void *a, const void *b, kal_uint32 n)
 {
@@ -111,8 +109,6 @@ void srand(kal_uint32 seed)
 Description : Start-up seeding (seed 1).
 Input       : None
 Output      : None
-Assumptions : Not called; it
-              comes with the library object.
 ***********************************************************/
 void _rand_init(void)
 {
@@ -124,9 +120,6 @@ Description : Next random number: x[k] += x[j], then both indices move down
               (j wraps to 54 first, k independently).
 Input       : None
 Output      : 0 .. 0x7FFFFFFF
-Assumptions : The indices are used as they
-              are (no range check), and k is read again after the
-              stores.
 ***********************************************************/
 kal_int32 rand(void)
 {
@@ -165,9 +158,6 @@ kal_int32 rand(void)
 Description : Fill n bytes with a word pattern, any alignment.
 Input       : dst, n, fill (the byte replicated four times)
 Output      : dst + n
-Assumptions : _memset, entry of __rt_memset; inside the
-              function __rt_memclr.  Aligns dst with byte stores, then
-              continues in _memset_w.
 ***********************************************************/
 void *_memset(void *dst, kal_uint32 n, kal_uint32 fill)
 {
@@ -223,9 +213,6 @@ Description : Fill n bytes from a word-aligned dst: words, then the last
               one to three bytes.
 Input       : dst (word aligned), n, fill
 Output      : dst + n
-Assumptions : _memset_w, inside the function __rt_memclr_w.  The
-              library stores 32, 16, 8 and 4 bytes at a time; same stores in
-              the same order.
 ***********************************************************/
 void *_memset_w(void *dst, kal_uint32 n, kal_uint32 fill)
 {
@@ -259,7 +246,6 @@ void *_memset_w(void *dst, kal_uint32 n, kal_uint32 fill)
 Description : Clear n bytes from a word-aligned dst.
 Input       : dst (word aligned), n
 Output      : dst + n
-Assumptions : Word-aligned memory clear helper.
 ***********************************************************/
 void *__rt_memclr_w(void *dst, kal_uint32 n)
 {
@@ -288,10 +274,6 @@ static kal_uint8 *brom_copyTail(kal_uint8 *d, const kal_uint8 *s, kal_uint32 n)
 Description : Copy n bytes, any alignment.
 Input       : dst, src, n
 Output      : dst + n
-Assumptions : Aligns dst with byte copies;
-              an aligned src goes on in __rt_memcpy_w, an unaligned one is
-              read as aligned words and shifted (so up to 3 bytes around
-              src are read but not used).  Regions must not overlap.
 ***********************************************************/
 void *__rt_memcpy(void *dst, const void *src, kal_uint32 n)
 {
@@ -352,8 +334,6 @@ void *__rt_memcpy(void *dst, const void *src, kal_uint32 n)
 Description : Copy n bytes between word-aligned buffers.
 Input       : dst, src (both word aligned), n
 Output      : dst + n
-Assumptions : __rt_memcpy_w.  The library moves
-              32, 16, 8 and 4 bytes at a time, then the last bytes.
 ***********************************************************/
 void *__rt_memcpy_w(void *dst, const void *src, kal_uint32 n)
 {
@@ -373,7 +353,6 @@ void *__rt_memcpy_w(void *dst, const void *src, kal_uint32 n)
 Description : Memory fill entry point (result not used).
 Input       : dst, c, n
 Output      : dst + n
-Assumptions : Memory fill entry point.
 ***********************************************************/
 void *__rt_memset(void *dst, kal_int32 c, kal_uint32 n)
 {
@@ -385,7 +364,6 @@ Description : Signed divide, rounding toward zero.
 Input       : divisor, dividend
 Output      : quotient (low word) and remainder (high word, sign of the
               dividend)
-Assumptions : Works on the magnitudes, so INT_MIN / -1 gives 0x80000000.
 ***********************************************************/
 brom_divres_t __rt_sdiv(kal_int32 divisor, kal_int32 dividend)
 {
@@ -433,9 +411,6 @@ brom_divres_t __rt_udiv(kal_uint32 divisor, kal_uint32 dividend)
 Description : Compare two strings.
 Input       : a, b
 Output      : < 0, 0, > 0 (see the file header for the word-loop values)
-Assumptions : strcmp.  When both are word
-              aligned the library compares words and finds a zero byte
-              with (w - 0x01010101) & ~w & 0x80808080.
 ***********************************************************/
 kal_int32 strcmp(const kal_char *a, const kal_char *b)
 {
@@ -506,11 +481,6 @@ Description : 64-bit integer helpers: products and a left shift.
 Input       : _ll_mul: a, b; _ll_mullu: a (64 bit), b (32 bit);
               _ll_muluu: a, b (32 bit); _ll_shift_l: a, n
 Output      : the 64-bit result
-Assumptions : _ll_mullu / _ll_muluu just widen their arguments and
-              branch to _ll_mul.  _ll_shift_l shifts with ARM register
-              shifts: only the low byte of a count is used and 32 or more
-              gives 0; a count whose n - 32 is negative as a signed word
-              (below 32, or 0x80000020 and up) takes the "small" path.
 ***********************************************************/
 kal_uint64 _ll_mul(kal_uint64 a, kal_uint64 b)
 {
@@ -551,8 +521,6 @@ Description : Semihosting: write one character (SYS_WRITEC, Thumb
               SVC 0xAB).
 Input       : ch
 Output      : None
-Assumptions : No debugger is attached on the
-              phone: the SVC goes to the exception vector.
 ***********************************************************/
 void _ttywrch(kal_int32 ch)
 {
@@ -572,8 +540,6 @@ Description : Semihosting: report the end of the program (SYS_EXIT with
               ADP_Stopped_ApplicationExit, ARM SVC 0x123456).
 Input       : code -- ignored, 0x20026 is always reported
 Output      : None (_sys_exit returns only when the debugger resumes)
-Assumptions : No debugger is attached on the
-              phone: the SVC goes to the exception vector.
 ***********************************************************/
 __attribute__((target("arm")))
 #endif /* __GNUC__ */
@@ -606,9 +572,6 @@ Input       : sig -- 1..13 (else "Unknown signal"); type -- detail:
               inexact); signal 8: a string; signal 9 with type 1: the
               text becomes ": Heap memory corrupted"
 Output      : 1
-Assumptions : The texts are the
-              library's (table of 23-byte entries
-              BROM_SIG_MSG, details from BROM_SIG_FPE_INVALID on).
 ***********************************************************/
 kal_int32 __default_signal_handler(kal_int32 sig, kal_uint32 type)
 {
@@ -667,12 +630,6 @@ kal_int32 __default_signal_handler(kal_int32 sig, kal_uint32 type)
 Description : Raise a signal: run its handler.
 Input       : sig, type
 Output      : the default handler's result (1)
-Assumptions : It asks for the installed
-              handler through a call the linker resolved to the next
-              instruction (no signal() in the image), so the "handler" is
-              always the default marker and __default_signal_handler
-              runs; the branches for an ignored signal (returns 0) and a
-              user handler (via __call_via_r2) are never taken.
 ***********************************************************/
 kal_int32 __raise(kal_int32 sig, kal_uint32 type)
 {
@@ -684,9 +641,6 @@ Description : Raise a run-time error; stop the program when the handler
               returns non-zero.
 Input       : sig, type
 Output      : None (returns when the handler returned 0)
-Assumptions : the ARM entry of
-              __rt_raise, and which raises
-              SIGFPE with type 2 (divide by zero).
 ***********************************************************/
 void __32__rt_raise(kal_int32 sig, kal_uint32 type)
 {
@@ -706,11 +660,6 @@ Description : Call the function in r2, the first two arguments passed on
               (an interworking helper of the compiler: bx r2).
 Input       : a, b; fn; d
 Output      : fn's result
-Assumptions : The callee also sees its
-              own address in r2, as with bx r2.  gcc makes this a real call
-              (blx r2) rather than a jump: a callee with stack
-              arguments would see them moved; nothing calls it (only
-              a branch of __raise that cannot be taken).
 ***********************************************************/
 kal_uint64 __call_via_r2(kal_uint32 a, kal_uint32 b, brom_via_fn_t fn, kal_uint32 d)
 {

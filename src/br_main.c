@@ -32,9 +32,6 @@
 Description : C entry point called from the reset code.
 Input       : None
 Output      : None; in practice never returns
-Assumptions : Sequence: gate, time-stamp
-              hand-over, select the UART as transport (mode 0), run the
-              boot logic.
 ***********************************************************/
 void brom_main(void)
 {

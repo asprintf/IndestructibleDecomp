@@ -191,7 +191,7 @@ extern kal_uint32 brom_cipherPlainDec(brom_sec_handle_t *h, void *work, const br
 extern kal_uint32 brom_cipherPlainEnc(brom_sec_handle_t *h, void *work, const brom_cipher_req_t *req,
                                       kal_uint8 *opt);
 extern kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job,
-                               kal_uint8 *digest, kal_uint8 *opt);
+                               kal_uint32 *digest, kal_uint8 *opt);
 extern kal_uint32 brom_secNeedWorkC(kal_uint32 n, kal_uint32 *need);
 extern void       brom_imgvReqInit(brom_imgv_req_t *req, const kal_uint8 *img, kal_uint32 flags);
 extern void       brom_imgvReqInit1(brom_imgv_req_t *req, const kal_uint8 *img);

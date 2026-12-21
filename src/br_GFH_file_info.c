@@ -71,11 +71,6 @@ Description : Check the layout fields of the FILE_INFO section.
 Input       : img
 Output      : BROM_IMG_OK, BROM_IMG_ERR_LAYOUT / _REGION / _LIMIT (or a
               header error)
-Assumptions : m_max_len must be -1 or not below m_file_len; with a
-              signature type set (m_sig_type) m_sig_len must be non-zero
-              and leave room for m_content_off below m_file_len (without
-              one it must be 0); a non-zero m_entry_off must be at least
-              m_content_off and below m_file_len minus the signature.
 ***********************************************************/
 U32 brom_imgCheckLayout(const U8 *img)
 {

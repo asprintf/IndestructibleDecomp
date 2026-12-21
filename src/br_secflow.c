@@ -101,7 +101,6 @@ Description : Set up the crypto engine before the ME ID is derived: the
               control bit 6.
 Input       : None
 Output      : None
-Assumptions : Meaning of the bits.
 ***********************************************************/
 void brom_secEngineSetup(void)
 {
@@ -118,9 +117,6 @@ void brom_secEngineSetup(void)
 Description : Secure boot (SBC) enabled?
 Input       : None
 Output      : brom_scSbc(), or 0 when the parameter block clears it
-Assumptions : Flag 0x8 of the parameter
-              block switches it off.  Meaning from the public protocol
-.
 ***********************************************************/
 kal_uint32 brom_secSbc(void)
 {
@@ -138,9 +134,6 @@ kal_uint32 brom_secSbc(void)
 Description : SLA (authentication of the host) required?
 Input       : None
 Output      : brom_scSla(), or 0
-Assumptions : Off when flag 0x1 of the
-              parameter block or flag 0x1 of the authentication record
-              is set. meaning.
 ***********************************************************/
 kal_uint32 brom_secSla(void)
 {
@@ -165,8 +158,6 @@ kal_uint32 brom_secSla(void)
 Description : DAA (download agent authentication) required?
 Input       : None
 Output      : brom_scDaa(), or 0
-Assumptions : Off with flag 0x2 of the
-              parameter block. meaning.
 ***********************************************************/
 kal_uint32 brom_secDaa(void)
 {
@@ -184,8 +175,6 @@ kal_uint32 brom_secDaa(void)
 Description : Does the parameter block switch secure boot off (flag 0x8)?
 Input       : None
 Output      : 1 or 0
-Assumptions : The same test as in
-              brom_secSbc.
 ***********************************************************/
 kal_uint32 brom_secSbcOff(void)
 {
@@ -230,7 +219,7 @@ kal_uint32 brom_secWrapA(kal_uint32 a, kal_uint32 b)
    job.len = 0x20C;
    job.ops = *(const brom_hash_desc_t *)brom_secTabA();
    return brom_hashJob((brom_sec_handle_t *)BROM_SEC_CTX_A, BROM_SEC_CTX_B, &job,
-                       (kal_uint8 *)b, 0);
+                       (kal_uint32 *)b, 0);
 }
 /**********************************************************
 Description : brom_rcCheck(a, b) when brom_scBit6() is set.
@@ -253,7 +242,6 @@ Description : Call brom_hwDecrypt with an argument block built from the
               seven arguments, with the 8 words of `d` loaded around it.
 Input       : a .. g
 Output      : its result
-Assumptions : The first word of the small block is left unset.
 ***********************************************************/
 kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
                          kal_uint32 e, kal_uint32 f, kal_uint32 g)
@@ -296,9 +284,6 @@ void brom_secNull2(void)
 Description : Sum of two SRAM addresses, BROM_SEC_SUM_A + BROM_SEC_SUM_B.
 Input       : None
 Output      : 0xE0005680
-Assumptions : brom_secBootInit passes the
-              result to brom_rcInit, which takes no argument.
-              the start and end of a 1 KB area, added by mistake.
 ***********************************************************/
 kal_uint32 brom_secSramSum(void)
 {
@@ -322,9 +307,6 @@ Description : Derive the ME ID: decrypt BROM_ME_SRC with
 Input       : id -- 16 bytes out
 Output      : brom_secWrapC's result, or 0x700C after a failure (the ID
               is then zeroed and the failure goes to the detail word)
-Assumptions : The source blocks are
-              filled from rand() by brom_secBootInit, so the result
-              depends on the engine's own keys.
 ***********************************************************/
 kal_uint32 brom_meIdDerive(kal_uint32 *id)
 {
@@ -371,8 +353,6 @@ Description : Security set-up of the boot prelude: fill the eight
               engine set-up and the ME ID.  A failure is logged.
 Input       : None
 Output      : None
-Assumptions : The argument block gets
-              bl_timeStampMark / bl_timeStampSetInfo as its callbacks.
 ***********************************************************/
 void brom_secBootInit(void)
 {
@@ -403,8 +383,6 @@ void brom_secBootInit(void)
 Description : Reset the security state before the command loop.
 Input       : None
 Output      : None
-Assumptions : Clears the "authenticated"
-              flag; the hook behind brom_secZero() never runs.
 ***********************************************************/
 void brom_secInit(void)
 {
@@ -423,7 +401,6 @@ Description : Security set-up before leaving the BROM: enable the counter
               only sets bit 9.
 Input       : mode
 Output      : None
-Assumptions : Called by brom_jump.
 ***********************************************************/
 void brom_secHandoff(kal_uint32 mode)
 {
@@ -478,8 +455,6 @@ kal_uint32 brom_checkMeId(const kal_uint8 *id)
 Description : Length check of the certificate buffer: 1 .. its size.
 Input       : len
 Output      : 0, or BROM_CERT_ERR_LEN (0x400)
-Assumptions : The size is the distance
-              to the next buffer.
 ***********************************************************/
 kal_uint32 brom_certLenCheck(kal_uint32 len)
 {
@@ -502,9 +477,6 @@ Description : Check a certificate image (SEND_CERT): header, layout,
 Input       : buf -- image address
 Output      : 0, or BROM_CERT_ERR_* / BROM_IMG_ERR_CERT_NULL /
               BROM_CERT_ERR_COUNTER
-Assumptions : A wrong signature type
-              returns at once (no status word, nothing cleared).  The
-              result of the last check goes to the status detail word.
 ***********************************************************/
 kal_uint32 brom_certCheck(kal_uint32 buf)
 {
@@ -630,8 +602,6 @@ Description : Check an authentication image (SEND_AUTH): header, layout,
 Input       : buf -- image address
 Output      : the result of the last check, BROM_AUTH_ERR_TYPE, or
               BROM_AUTH_ERR_VERIFY
-Assumptions : A wrong signature type
-              returns at once.
 ***********************************************************/
 kal_uint32 brom_authCheck(kal_uint32 buf)
 {
@@ -694,7 +664,6 @@ Description : 32-bit seed from three 16-bit registers: v = A + (B << 6)
               + (C << 12), returned as v | (~v << 16).
 Input       : out
 Output      : 0
-Assumptions : hardware entropy.
 ***********************************************************/
 kal_uint32 brom_hwSeed(kal_uint32 *out)
 {
@@ -715,8 +684,6 @@ Description : Make a challenge (command 0xE3): seed the generator from
               random words as IV.
 Input       : chal -- receives the slot; len -- receives 16
 Output      : the result of brom_secWrapC (or of the seed read)
-Assumptions : The random words are
-              stored in the order 0, 2, 1, 3.
 ***********************************************************/
 kal_uint32 brom_authChallenge(kal_uint8 **chal, kal_uint32 *len)
 {
@@ -753,8 +720,6 @@ Description : Check the response to the challenge: RSA public op on the
 Input       : sig, len
 Output      : the public-key op's result, BROM_AUTH_ERR_NONE,
               BROM_CHAL_ERR_PK or BROM_CHAL_ERR_MISMATCH
-Assumptions : A failing op also goes to
-              the status detail word.
 ***********************************************************/
 kal_uint32 brom_authResponse(const kal_uint8 *sig, kal_uint32 len)
 {
@@ -827,7 +792,7 @@ kal_uint32 brom_daBlockCheck(kal_uint32 index, kal_uint32 addr, kal_uint32 len, 
    job.buf = addr;
    job.len = len - sig_len;
    job.ops = *(const brom_hash_desc_t *)brom_secTabA();
-   if (!BROM_SF_OK(brom_hashJob(BROM_SF_HANDLE, BROM_SEC_CTX_B, &job, digest, 0)))
+   if (!BROM_SF_OK(brom_hashJob(BROM_SF_HANDLE, BROM_SEC_CTX_B, &job, (kal_uint32 *)digest, 0)))
    {
       status = BROM_DA_ERR_HASH;
       goto done;
@@ -901,8 +866,6 @@ Description : Check the image of command 0x88 (kind 6, entry offset set,
 Input       : addr -- image address
 Output      : 0 when the image's code returns, or BROM_AGBD_ERR_* /
               BROM_IMG_ERR_AGBD_NULL
-Assumptions : A wrong signature type
-              returns at once. "AGBD" after brom_imgCheckAgbd.
 ***********************************************************/
 kal_uint32 brom_agbdRun(kal_uint32 addr)
 {
@@ -1051,8 +1014,6 @@ Description : Check an EPP image (kind 7, signature type 2, length as
 Input       : addr, len, arg, arg_len; out -- receives the code's result
               (0 when it was not called)
 Output      : 0 or BROM_EPP_ERR_*
-Assumptions : 1000 us pause after the
-              call.
 ***********************************************************/
 kal_uint32 brom_eppRun(kal_uint32 addr, kal_uint32 len, kal_uint32 arg, kal_uint32 arg_len, kal_uint32 *out)
 {

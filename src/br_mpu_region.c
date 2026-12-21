@@ -32,8 +32,6 @@ Description : Program start/end of every region listed in the two SRAM
               tables: table A gives regions 0-7, table B regions 8-15.
 Input       : None
 Output      : None
-Assumptions : This is the only caller of
-              brom_mpuSetRegion.  All regions are cleared first.
 ***********************************************************/
 void brom_mpuProgramRegions(void)
 {
@@ -75,8 +73,6 @@ Description : In table B, clear the enable byte of the first entry whose
               start is 0 (by default the 4 MB region at address 0).
 Input       : None
 Output      : None
-Assumptions : Stops at the end marker or
-              after 8 entries.  Table A is not searched.
 ***********************************************************/
 void brom_mpuUnprotectAddr0(void)
 {
@@ -107,10 +103,6 @@ Description : Enable the regions listed in the two SRAM tables, then
               switch the controller on.
 Input       : None
 Output      : result of brom_mpuEnable()
-Assumptions : Table A feeds regions 0-7, table B
-              regions 8-15; a table ends at the first start == 0xFFFFFFFF or
-              after 8 entries.  Only the enable byte is read here; the
-              start/end registers are programmed by brom_mpuProgramRegions.
 ***********************************************************/
 kal_uint32 brom_mpuSetupRegions(void)
 {

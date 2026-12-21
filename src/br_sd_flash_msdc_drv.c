@@ -311,8 +311,6 @@ kal_uint32 msdc_waitCmd(msdc_ctx_t *ctx)
 Description : Send a command and wait for its response.
 Input       : ctx, cmd (SDC_CMD word), arg
 Output      : 0, MSDC_ERR_CMD_BUSY, or a msdc_waitCmd status
-Assumptions : CMD12 waits for SDC_STA
-              bit 1, every other command for bit 0.
 ***********************************************************/
 kal_uint32 msdc_sendCmd(msdc_ctx_t *ctx, kal_uint32 cmd, kal_uint32 arg)
 {
@@ -386,10 +384,6 @@ Description : CMD6 (switch function) and its 64-byte status.
 Input       : ctx, arg, buf (64 bytes)
 Output      : 0, MSDC_ERR_FIFO_GONE, MSDC_ERR_FIFO_WAIT, or a command /
               data / R1 status
-Assumptions : It writes the block
-              length 64 into MSDC_CFG, not SDC_CFG, and never clears the
-              counter of its FIFO wait (it starts at whatever its register
-              held; 0 in the tests).
 ***********************************************************/
 kal_uint32 msdc_switchFunc(msdc_ctx_t *ctx, kal_uint32 arg, kal_uint8 *buf)
 {
@@ -453,7 +447,6 @@ Description : Switch an SD card to high speed: query with CMD6 mode 0,
               then set with mode 1 when function 1 of group 1 is offered.
 Input       : ctx
 Output      : 0, MSDC_ERR_SWITCH, or a msdc_switchFunc status
-Assumptions : Sets MSDC_F_HS_SUPPORT.
 ***********************************************************/
 kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx)
 {
@@ -501,8 +494,6 @@ kal_uint32 msdc_sdHighSpeed(msdc_ctx_t *ctx)
 Description : Is `clk` within what the card and the board allow?
 Input       : ctx, clk (kHz)
 Output      : 1 yes, 0 no
-Assumptions : Without MSDC_F_SD the limit
-              comes from the EXT_CSD device type (never set here).
 ***********************************************************/
 kal_uint32 msdc_clockOk(msdc_ctx_t *ctx, kal_uint32 clk)
 {
@@ -694,9 +685,6 @@ Description : Read nblk 512-byte blocks (CMD17 / CMD18) into buf.
 Input       : ctx, addr (block or byte address), buf, nblk
 Output      : 0, MSDC_ERR_NO_BUF, MSDC_ERR_READ_WAIT, or a command / data /
               status; also kept in ctx->err
-Assumptions : After one block the card
-              status is polled (twice at most) for the transfer state;
-              after more, CMD12 stops the read.
 ***********************************************************/
 kal_uint32 msdc_readBlocks(msdc_ctx_t *ctx, kal_uint32 addr, kal_uint8 *buf, kal_uint32 nblk)
 {
@@ -803,8 +791,6 @@ Description : CMD16 (block length).
 Input       : ctx, len
 Output      : 0, MSDC_ERR_BLKLEN (> 2048), MSDC_ERR_PARTIAL (shorter than
               the card allows), or a command status
-Assumptions : The R1 check result is
-              ignored.
 ***********************************************************/
 kal_uint32 msdc_setBlkLen(msdc_ctx_t *ctx, kal_uint32 len)
 {
@@ -946,10 +932,6 @@ kal_uint32 msdc_readScr(msdc_ctx_t *ctx, kal_uint32 *scr)
 Description : Test the clock: SCR, block length 512, read blocks 6 .. 1.
 Input       : ctx
 Output      : MSDC_TEST_READ_OK (1) or MSDC_ERR_TEST_READ
-Assumptions : Never 0, so msdc_verifyClock
-              always tries twice.  Without MSDC_F_SD it tests its
-              context pointer (never 0) as the SCR status: always
-              MSDC_ERR_TEST_READ.
 ***********************************************************/
 kal_uint32 msdc_testRead(msdc_ctx_t *ctx)
 {
@@ -1012,8 +994,6 @@ kal_uint32 msdc_checkStatus(msdc_ctx_t *ctx)
 Description : Check the card at the new clock, twice.
 Input       : ctx
 Output      : 0 or the last failure
-Assumptions : Both passes clear the same
-              bit.
 ***********************************************************/
 kal_uint32 msdc_verifyClock(msdc_ctx_t *ctx)
 {
@@ -1109,8 +1089,6 @@ void msdc_ioDefault(void)
 Description : Controller on (once): clock, pull-ups, card detect.
 Input       : ctx
 Output      : None
-Assumptions : With card-detect level 2 a
-              low detect pin means "card present".
 ***********************************************************/
 void msdc_hwInit(msdc_ctx_t *ctx)
 {
@@ -1165,8 +1143,6 @@ Description : Set the card clock: the divider that comes closest to `khz`
               from below.
 Input       : ctx, khz
 Output      : 0 or MSDC_ERR_CLOCK (no divider gives a clock)
-Assumptions : The locals are volatile; the
-              clock source stays 0.
 ***********************************************************/
 kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
 {
@@ -1200,7 +1176,7 @@ kal_uint32 msdc_setClock(msdc_ctx_t *ctx, kal_uint32 khz)
       {
          d = v.i << 2;
       }
-      v.c = BROM_UDIV(n, d);
+      v.c = n / d;
       if (v.c <= khz)
       {
          diff = khz - v.c;
@@ -1336,8 +1312,6 @@ Description : Copy `len` bits from bit `start` of a little-endian bit
               string to bit 0 of dst.
 Input       : dst, src, start, len
 Output      : None
-Assumptions : Only ceil(len / 8) bytes of
-              dst are cleared first; callers then read whole words.
 ***********************************************************/
 void msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 len)
 {
@@ -1357,9 +1331,6 @@ void msdc_getBits(void *dst, const kal_uint8 *src, kal_int32 start, kal_int32 le
 Description : Take the CSD fields and the capacity.
 Input       : ctx, csd (16 bytes, RESP0 first)
 Output      : None
-Assumptions : The block-length fields
-              become byte counts (1 << field); CSD 2.0 cards of type SDHC
-              count 512 KB per C_SIZE step.
 ***********************************************************/
 void msdc_parseCsd(msdc_ctx_t *ctx, const kal_uint8 *csd)
 {
@@ -1431,8 +1402,6 @@ kal_uint32 msdc_readCsd(msdc_ctx_t *ctx, kal_uint32 rca, kal_uint32 *csd)
 Description : CMD3 (relative card address), SD cards only.
 Input       : ctx, rca (out)
 Output      : 0 or a command status
-Assumptions : Without MSDC_F_SD only the
-              state changes.
 ***********************************************************/
 kal_uint32 msdc_readRca(msdc_ctx_t *ctx, kal_uint16 *rca)
 {
@@ -1501,8 +1470,6 @@ Description : ACMD41 loop that sends the card's last answer back, with HCS
               from the second round on (for CMD8 cards).
 Input       : ctx
 Output      : 0, MSDC_ERR_VERSION .. MSDC_ERR_NOT_READY, or a status
-Assumptions : Sets the OCR, MSDC_F_SD,
-              MSDC_F_BLOCK_ADDR and the card type.
 ***********************************************************/
 kal_uint32 msdc_opCondHcs(msdc_ctx_t *ctx)
 {
@@ -1626,7 +1593,6 @@ Description : ACMD41 loop with a fixed argument (voltage window, HCS for
               CMD8 cards).
 Input       : ctx
 Output      : 0, MSDC_ERR_VERSION .. MSDC_ERR_NOT_READY, or a status
-Assumptions : An unknown sd_ver sends 0.
 ***********************************************************/
 kal_uint32 msdc_opCondFixed(msdc_ctx_t *ctx)
 {
@@ -1775,7 +1741,6 @@ kal_uint32 msdc_goIdle(msdc_ctx_t *ctx)
 Description : CMD8 (interface condition, 2.7-3.6 V, pattern 0xAA).
 Input       : ctx
 Output      : sd_ver: 0 no answer (card back to idle), 1 wrong echo, 2 ok
-Assumptions : Reads RESP0 once first.
 ***********************************************************/
 kal_uint32 msdc_ifCond(msdc_ctx_t *ctx)
 {
@@ -1812,8 +1777,6 @@ kal_uint32 msdc_identify(msdc_ctx_t *ctx)
 Description : Bring the card up (once) and set the data clock.
 Input       : ctx, req (its retry flag halves the clock)
 Output      : 0 or a status; also in ctx->err
-Assumptions : The results of the clock
-              settings are ignored.
 ***********************************************************/
 kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req)
 {

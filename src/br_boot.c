@@ -101,8 +101,6 @@ Description : Count the retry and reset through the watchdog; without an
               active retry just stop.
 Input       : None
 Output      : does not return
-Assumptions : It reads the
-              counter back (brom_retryCount) and ignores the value.
 ***********************************************************/
 void brom_retryReset(void)
 {
@@ -160,7 +158,6 @@ void brom_logTime(void)
 Description : Log fields of the type 7 image record: "G0: ffff 00bb [00dd]".
 Input       : None
 Output      : None
-Assumptions : Nothing without the record.
 ***********************************************************/
 void brom_logImageInfo(void)
 {
@@ -253,8 +250,6 @@ Description : Start of a boot attempt: arm the retry, or give up retrying
               when this start already is a retry.
 Input       : None
 Output      : None
-Assumptions : Called when the image check
-              fails, just before brom_bootFail.
 ***********************************************************/
 void brom_retryInit(void)
 {
@@ -291,9 +286,6 @@ Description : The boot went through: clear the signature and tell the next
               stage (hand-over flag bit 2) that this was a retry.
 Input       : None
 Output      : None
-Assumptions : If the watchdog caused this
-              reset but not the previous one, the mode register is
-              written back.
 ***********************************************************/
 void brom_retryClear(void)
 {
@@ -317,8 +309,6 @@ Description : Check the loaded image and get its entry; fail the boot when
               for a quiet hand-over.
 Input       : entry_ptr -- receives the entry address
 Output      : None
-Assumptions : Quiet means: no "UART" "1_EN"
-              signature, status 0 and bit 0 of the type 7 record flags.
 ***********************************************************/
 void brom_bootCheck(kal_uint32 *entry_ptr)
 {
@@ -416,8 +406,6 @@ Description : Boot logic.  Loads the image, then enters the command loop
               USB start command; otherwise checks the image and jumps to it.
 Input       : None
 Output      : does not return
-Assumptions : brom_bootModeFromImage != 0 skips both
-              host checks; bits 0/1 of g_brom_boot_mode skip one each.
 ***********************************************************/
 void brom_bootMain(void)
 {
@@ -482,8 +470,6 @@ hang:
 Description : Fill the hand-over block for the next stage.
 Input       : addr_ptr, size_ptr -- receive address and size of the block
 Output      : None
-Assumptions : Source words from g_brom_cert_img on; g_brom_rc_len and
-              g_brom_me_id are not identified yet.
 ***********************************************************/
 void brom_prepareHandoff(kal_uint32 *addr_ptr, kal_uint32 *size_ptr)
 {
@@ -507,7 +493,6 @@ Description : Leave the BROM: protection off, hand-over block, drain the
               r5 = block size (brom_reset_tail).
 Input       : entry, arg (passed to brom_secHandoff)
 Output      : does not return
-Assumptions : Entry 1 of the function table.
 ***********************************************************/
 void brom_jump(kal_uint32 entry, kal_uint32 arg)
 {
@@ -531,7 +516,6 @@ void brom_jump(kal_uint32 entry, kal_uint32 arg)
 Description : Forbid retries.
 Input       : None
 Output      : None
-Assumptions : Called from the command loop.
 ***********************************************************/
 void brom_retryDisable(void)
 {

@@ -36,7 +36,6 @@ kal_uint32 brom_pmuIsChrDet(void)
 Description : 1 when brom_one() returns 0, i.e. always 0.
 Input       : None
 Output      : 0
-Assumptions : usbdl_detect gives up when this returns non-zero.
 ***********************************************************/
 kal_uint32 brom_pmuNotOne(void)
 {

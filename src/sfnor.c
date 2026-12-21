@@ -84,8 +84,6 @@ Description : Descriptor header read: "SF_BOOT" header, boot layout and
               (if the layout reaches past it) the sector at 3 * step.
 Input       : blk (header block, see br_header_block.h), cb (may be 0)
 Output      : 0 or SFNOR_ERR_*
-Assumptions : Reads flash offsets as
-              addresses (window at 0).
 ***********************************************************/
 kal_uint32 sfnor_readHeader(kal_uint32 *blk, brom_bdev_cb_t cb)
 {

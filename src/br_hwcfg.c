@@ -86,7 +86,6 @@ kal_uint32 brom_efuseDisSpiNandBoot(void)
 Description : Bit 0 of BROM_HWCFG_120.
 Input       : None
 Output      : 0 or 1
-Assumptions : No caller.
 ***********************************************************/
 kal_uint32 brom_efuse120Bit0(void)
 {
@@ -96,8 +95,6 @@ kal_uint32 brom_efuse120Bit0(void)
 Description : 1 when bit 2 of BROM_HWCFG_020 is clear.
 Input       : None
 Output      : 1 or 0
-Assumptions : When it returns 1,
-              usbdl_initState drops the "cable" detection source.
 ***********************************************************/
 kal_uint32 brom_efuseNoUsbdlCable(void)
 {
@@ -136,7 +133,6 @@ kal_uint32 brom_efuseGetUsbVid(void)
 Description : Copy the two words at BROM_HWCFG_BASE + 0x140 into out[0..1].
 Input       : out
 Output      : None
-Assumptions : No direct caller.
 ***********************************************************/
 void brom_efuseRead140(kal_uint32 *out)
 {
@@ -151,8 +147,6 @@ void brom_efuseRead140(kal_uint32 *out)
 Description : Bit 7 of the configuration register BROM_HWCFG_120.
 Input       : None
 Output      : 0 or 1
-Assumptions : When 1, every protection
-              wrapper in br_mpu.c returns without doing anything.
 ***********************************************************/
 kal_uint32 brom_efuseDisCache(void)
 {
@@ -162,8 +156,6 @@ kal_uint32 brom_efuseDisCache(void)
 Description : Bit 8 of the configuration register BROM_HWCFG_120.
 Input       : None
 Output      : 0 or 1
-Assumptions : The callers (in brom_bdevOpen and
-              brom_bootNextLevel) are not analysed yet.
 ***********************************************************/
 kal_uint32 brom_efuseDisBootLevel(void)
 {

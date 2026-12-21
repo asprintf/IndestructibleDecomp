@@ -24,7 +24,6 @@
 Description : Empty.
 Input       : None
 Output      : None
-Assumptions : Called by the boot prelude.
 ***********************************************************/
 void brom_secBootHook(void)
 {

@@ -185,9 +185,6 @@ Description : Run the interface init functions and fill in the device
               and configuration descriptors.
 Input       : None
 Output      : None
-Assumptions : Device ids: from
-              usbdl_getDeviceIds when it reports some, else fixed values
-              in mode 1, else from the built-in device data.
 ***********************************************************/
 void usbd_buildDescriptors(void)
 {

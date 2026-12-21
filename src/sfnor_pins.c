@@ -89,8 +89,6 @@ Description : Save the pin registers and select the flash pins (mode 1),
               set the direction bit 0 and bit 11 of GPIO_DOUT1_CLR.
 Input       : None
 Output      : None
-Assumptions : Both branches of the bit 11
-              test write the same register.
 ***********************************************************/
 void sfnor_pinSave(void)
 {

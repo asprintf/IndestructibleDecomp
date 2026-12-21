@@ -68,10 +68,6 @@ void brom_bnCopy(kal_uint16 *dst, const kal_uint16 *src, kal_uint32 n)
 Description : Test one bit, counted from the least significant end.
 Input       : a, bit -- 0 or more (brom_rsaExp counts up from 0)
 Output      : non-zero if set (the bit's value within its limb)
-Assumptions : bit / 16 rounds toward
-              zero.  A negative bit would shift by 32 or more, which the
-              ARM register shift turns into 0 (not valid C, never
-              passed).
 ***********************************************************/
 kal_uint32 brom_bnBit(const brom_bn_t *a, kal_int32 bit)
 {
@@ -90,8 +86,6 @@ kal_uint32 brom_bnBit(const brom_bn_t *a, kal_int32 bit)
 Description : Number of significant bits.
 Input       : a
 Output      : bit length, 0 for zero
-Assumptions : The top limb's length is
-              found by bisection over 1..16.
 ***********************************************************/
 kal_int32 brom_bnBitLen(const brom_bn_t *a)
 {
@@ -175,8 +169,6 @@ kal_int32 brom_bnCmpN(const kal_uint16 *a, const kal_uint16 *b, kal_int32 n)
 Description : out = a - b over n limbs (the final borrow is dropped).
 Input       : a, n, b, out (may equal a)
 Output      : None
-Assumptions : A borrow into a zero limb
-              turns it into 0xFFFF and keeps the borrow.
 ***********************************************************/
 void brom_bnSubN(const kal_uint16 *a, kal_int32 n, const kal_uint16 *b, kal_uint16 *out)
 {
@@ -252,9 +244,6 @@ Description : One quotient digit of the long division: find q with
               by the difference.
 Input       : eng, win, q
 Output      : None
-Assumptions : q is bisected between
-              top2 / (Ntop + 1) and (top2 + 1) / Ntop + 2 (at most
-              0x10000).  Returns without storing when no digit fits.
 ***********************************************************/
 void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
 {
@@ -281,13 +270,13 @@ void brom_rsaQuotDigit(brom_rsa_eng_t *eng, kal_uint16 *win, kal_uint16 *q)
    prod = qp->prod;
    diff = qp->diff;
    top2 = ((kal_uint32)win[0] << 16) + win[1];
-   hi = BROM_UDIV(top2 + 1, ntop[0]) + 1;
+   hi = (top2 + 1) / ntop[0] + 1;
    hi++;
    if (hi > 0x10000)
    {
       hi = 0x10000;
    }
-   lo = (kal_uint16)BROM_UDIV(top2, ntop[0] + 1);
+   lo = (kal_uint16)(top2 / (ntop[0] + 1));
    cur = RSA_MID(hi, lo);
    eng->div_iter = 0;
    prev = cur;
@@ -415,9 +404,6 @@ Description : Long division by the modulus set with brom_rsaSetMod:
               buffers (cleared first).
 Input       : eng, x, quot, rem
 Output      : None
-Assumptions : The dividend is copied
-              into rem_buf and the window slides along it one limb per
-              digit.
 ***********************************************************/
 void brom_rsaDivMod(brom_rsa_eng_t *eng, const brom_bn_t *x, brom_bn_t *quot, brom_bn_t *rem)
 {
@@ -490,9 +476,6 @@ Description : out = x^e mod N, right-to-left binary method in
               Montgomery form.
 Input       : eng (modulus set), x, e, out (len >= N->len)
 Output      : None
-Assumptions : base = x R mod N and
-              acc = R mod N are found by long division; the result is
-              taken out of Montgomery form by a multiplication with 1.
 ***********************************************************/
 void brom_rsaModExp(brom_rsa_eng_t *eng, const brom_bn_t *x, const brom_bn_t *e, brom_bn_t *out)
 {
@@ -557,9 +540,6 @@ Description : Set the modulus: remember its significant length and the
               front) as the only entry of the multiples table.
 Input       : eng, mod, n0inv
 Output      : None
-Assumptions : Nothing is redone when the
-              length and the stored copy match.  The modulus pointer is
-              stored in any case.
 ***********************************************************/
 void brom_rsaSetMod(brom_rsa_eng_t *eng, brom_bn_t *mod, kal_uint32 n0inv)
 {
@@ -609,8 +589,6 @@ Description : Run the job: every block of the input through x^e mod N.
               Blocks are done from the last to the first.
 Input       : eng, job, out
 Output      : BROM_RSA_EXP_* code
-Assumptions : busy is decremented on
-              every exit, also when the engine was busy.
 ***********************************************************/
 kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
 {
@@ -662,7 +640,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
          brom_rsaSetMod(eng, &mod, job->n0inv);
          if (0 != job->mode)
          {
-            q = BROM_SDIV(job->in_len + blk - 1, blk);
+            q = (job->in_len + blk - 1) / blk;
             if (n * q > out->len)
             {
                ret = BROM_RSA_EXP_OUT_SMALL;
@@ -699,7 +677,7 @@ kal_int32 brom_rsaExp(brom_rsa_eng_t *eng, brom_rsa_ctx_t *job, brom_bn_t *out)
          }
          else
          {
-            q = BROM_SDIV(job->in_len, n);
+            q = job->in_len / n;
             if (0 != (job->in_len % n))
             {
                ret = BROM_RSA_EXP_BAD_ARG;

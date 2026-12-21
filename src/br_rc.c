@@ -70,7 +70,6 @@ Description : RC record state: loaded and valid (brom_rcLocked: and
               locked).
 Input       : None
 Output      : 1 or 0
-Assumptions : Returns 0 or >= 0xFF..
 ***********************************************************/
 kal_uint32 brom_rcValid(void)
 {
@@ -99,7 +98,6 @@ kal_uint32 brom_rcLocked(void)
 Description : Configuration bit 6 set and one of SBC, SLA, DAA on.
 Input       : None
 Output      : 1 or 0
-Assumptions : Evaluated in this order.
 ***********************************************************/
 kal_uint32 brom_secCfgActive(void)
 {
@@ -153,8 +151,6 @@ Description : Set up the RC record unless it already carries "RC_INIT":
               clear it and set the status BROM_RC_ERR_INIT.
 Input       : None
 Output      : None
-Assumptions : The record survives a
-              reset that keeps SRAM.
 ***********************************************************/
 void brom_rcInit(void)
 {
@@ -174,7 +170,6 @@ Description : Look up the SHA-1 of a 0x20C-byte block in the RC digest
 Input       : data -- block address; update
 Output      : the hash result, the last load status (record not valid),
               BROM_RC_ERR_HASH / _OLD_ENTRY / _NOT_LISTED
-Assumptions : Called by brom_secWrapB.
 ***********************************************************/
 kal_uint32 brom_rcCheck(kal_uint32 data, kal_uint32 update)
 {
@@ -312,8 +307,6 @@ Description : Command 0xE5: load an RC image.  Checks the sections, kind
               valid and sets or clears "locked".
 Input       : buf -- image address; lock
 Output      : 0 or BROM_RC_ERR_*; also kept as the record's status
-Assumptions : On failure the record is
-              marked not valid and its pointers are cleared.
 ***********************************************************/
 kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
 {
@@ -407,7 +400,7 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
    }
 
    memcpy(g_brom_rc.digest, digest, 32);
-   __rt_memcpy_w(&g_brom_rc.sec, sec11, sizeof(brom_rc_sec_t));
+   g_brom_rc.sec = *(const brom_rc_sec_t *)sec11;
    g_brom_rc.sec3 = sec3;
    g_brom_rc.list = (const kal_uint8 *)(buf + BROM_GFH_FI(hdr)->m_content_off);
    if (0 == same)

@@ -46,8 +46,6 @@ Description : All size checks for a work area of n bytes in a row:
               brom_secNeed16(16), then brom_secNeedWorkC/A/B(0xE60).
 Input       : need -- receives the minimum of the first check that fails
 Output      : 0 or the first failure
-Assumptions : Not called; the
-              checks are made with the fixed sizes, so it returns 0.
 ***********************************************************/
 kal_uint32 brom_secNeedAll(kal_uint32 *need)
 {
@@ -84,8 +82,6 @@ kal_uint32 brom_secTabCWord(void)     { return BROM_SEC_TAB_C[0]; }
 Description : Write 1 to one of two engine registers.
 Input       : which -- non-zero: BROM_SEC_KICK_ON, zero: BROM_SEC_KICK_OFF
 Output      : 0
-Assumptions : clock gate
-              set/clear of a crypto engine.
 ***********************************************************/
 kal_uint32 brom_secEngineKick(kal_uint32 which)
 {

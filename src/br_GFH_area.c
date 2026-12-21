@@ -34,8 +34,6 @@ Output      : BROM_IMG_OK (fits, or neither flag set), BROM_IMG_ERR_HEADER
               (no img), BROM_IMG_ERR_SEC_NULL (no section),
               BROM_IMG_ERR_AREA_FULL (m_content_off + m_sig_len fill
               m_file_len), BROM_IMG_ERR_AREA (does not fit or zero length)
-Assumptions : Called by brom_imgDecryptCheck when
-              one of the two flags is set.
 ***********************************************************/
 U32 brom_imgCheckArea(const U8 *img, const U8 *sec)
 {

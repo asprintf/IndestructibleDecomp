@@ -104,7 +104,6 @@ Description : Set up the boot device logic: no device or callbacks yet,
               state and records reset, device mask and list, max_level.
 Input       : None
 Output      : None
-Assumptions : Called by the boot prelude.
 ***********************************************************/
 void brom_bdevInit(void)
 {
@@ -135,9 +134,6 @@ void brom_bdevCountKind(kal_uint32 kind, kal_uint32 *count)
 Description : Append a loaded image to the list of image ranges.
 Input       : rec -- the loaded image record
 Output      : None
-Assumptions : No bounds check (the
-              caller adds at most 8).  The partition's start and end go
-              to the second table.
 ***********************************************************/
 void brom_imgAddRange(const brom_bdev_rec_t *rec)
 {
@@ -162,8 +158,6 @@ Description : Is [addr, addr + len) inside one of the image ranges?
 Input       : addr, len
 Output      : 0 when inside, 0x100B when not, or an error >= 0xFF from
               brom_rangeCheck
-Assumptions : Used by the memory
-              commands (src/br_cmd.c).
 ***********************************************************/
 kal_uint32 brom_imgCheckRange(kal_uint32 addr, kal_uint32 len)
 {
@@ -189,11 +183,6 @@ Description : Look up and load the image of one record: the driver
               RC area unlocked.
 Input       : idx -- record number; rec; dev; cb -- load callback
 Output      : the driver's load status, or the first failure
-Assumptions : The record ends in state 3
-              (load tried) or 2 (failed before the load), with the status
-              and, if not set yet, the detail word.  Time stamp
-              0x15 + 2 * idx, with the address and length read before the
-              load.
 ***********************************************************/
 kal_uint32 brom_bdevLoadRec(kal_uint32 idx, brom_bdev_rec_t *rec,
                             const brom_bdev_desc_t *dev, brom_bdev_cb_t cb)
@@ -393,10 +382,6 @@ Description : Find a device with a valid header.  Each device of the list
 Input       : dev, load_cb -- receive the device and its load callback
 Output      : 0 when a header was read; the last status otherwise, or
               0x1005 when the list ran out
-Assumptions : Time stamp 10.  Every
-              result of init (when it fails), the header read and deinit
-              (when it fails) is logged with brom_logF.  The callbacks
-              kept in g_brom_bdev_state apply only to their device type.
 ***********************************************************/
 kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
 {
@@ -526,8 +511,6 @@ Input       : None
 Output      : 0; the status of brom_bdevOpen / brom_bdevScanLayout;
               0x1012 when a record failed (other than 0x1023, RC locked);
               0x1018 when nothing was counted
-Assumptions : A failed record is logged
-              (tag 'L').
 ***********************************************************/
 kal_uint32 brom_bdevLoadAll(void)
 {
@@ -771,9 +754,6 @@ Input       : idx -- record number; rec
 Output      : 0 or the first failure; 0x7027 when the signature check
               fails (its status goes to the detail word); 0x101A for a
               boot image whose FILE_INFO m_entry_off is 0
-Assumptions : The record ends in state 4.
-              Time stamp 0x16 + 2 * idx.  `mode` is read even when
-              brom_imgPickKey did not set it (a stack byte).
 ***********************************************************/
 kal_uint32 brom_imgVerifyRec(kal_uint32 idx, brom_bdev_rec_t *rec)
 {
@@ -882,8 +862,6 @@ Input       : None
 Output      : the first failure: brom_patchRecCheck, the RC result, 0x1017 (a
               record failed), 0x1019 (nothing counted) or 0x1007 (no boot
               partition); else 0
-Assumptions : Log tags 'R' (RC), 'S'
-              (certificate), 'V' (each record), 'M' (AGBD).
 ***********************************************************/
 kal_uint32 brom_imgVerifyAll(void)
 {
@@ -1030,7 +1008,6 @@ Description : Load and check the images, level after level, until both
               work or brom_bootNextLevel says stop.
 Input       : None
 Output      : 0 (hand-over flag 1 set), else the load or check status
-Assumptions : Called by brom_bootMain.
 ***********************************************************/
 kal_uint32 brom_bootLoadImage(void)
 {

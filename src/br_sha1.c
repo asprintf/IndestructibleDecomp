@@ -32,8 +32,6 @@ Description : Descriptor op 1: clear the state, check the input and
               start a new hash.
 Input       : ctx, in (buffer and length)
 Output      : 0, BROM_SHA1_ERR_ALIGN or BROM_SHA1_ERR_EMPTY
-Assumptions : The first argument is not
-              used.  The state is cleared even when the check fails.
 ***********************************************************/
 kal_uint32 brom_sha1Start(kal_uint32 unused, brom_sha1_ctx_t *ctx, const brom_sec_arg_t *in)
 {

@@ -36,7 +36,6 @@ static const kal_uint8 bl_uartStartCmd[4] = { 0xA0, 0x0A, 0x50, 0x05 };
 Description : Blocking receive of one byte on the UART.
 Input       : None
 Output      : the byte
-Assumptions : Busy-waits on LSR.DR.
 ***********************************************************/
 kal_uint8 bl_uartGetChar(void)
 {
@@ -53,7 +52,6 @@ kal_uint8 bl_uartGetChar(void)
 Description : Blocking transmit of one byte on the log UART.
 Input       : ch -- byte to send
 Output      : None
-Assumptions : Busy-waits on LSR.THRE.
 ***********************************************************/
 void bl_uartPutChar(kal_uint8 ch)
 {
@@ -73,9 +71,6 @@ Description : Look for a download host on the UART for 150 ms: it has to
               wrong byte is answered with byte + 1 and restarts the match.
 Input       : None
 Output      : 1 = host found, 0 = timeout
-Assumptions : Time stamp 0x13.  It keeps
-              its own copy of the command.  Same
-              protocol as the USB one (usbdl_waitStartCmd).
 ***********************************************************/
 kal_uint32 bl_uartWaitHost(void)
 {
@@ -126,7 +121,6 @@ kal_uint32 bl_uartWaitHost(void)
 Description : UART transport read: receive count bytes (no timeout).
 Input       : buf, count, timeout -- ignored (always -1 from the callers)
 Output      : 0
-Assumptions : Installed as g_brom_io.read.
 ***********************************************************/
 kal_int32 bl_uartReadBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 {
@@ -145,7 +139,6 @@ kal_int32 bl_uartReadBytes(kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 Description : UART transport write: send count bytes.
 Input       : buf, count, timeout -- ignored (always -1 from the callers)
 Output      : 0
-Assumptions : Installed as g_brom_io.write.
 ***********************************************************/
 kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 timeout)
 {
@@ -164,8 +157,6 @@ kal_int32 bl_uartWriteBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 ti
 Description : Wait until the transmitter is idle, at most 3 ms.
 Input       : None
 Output      : None
-Assumptions : Installed as g_brom_io.drain
-              for the UART.  The timeout is checked before the status.
 ***********************************************************/
 void bl_uartWaitTxEmpty(void)
 {
@@ -184,11 +175,6 @@ void bl_uartWaitTxEmpty(void)
 Description : Program the UART for 8N1 at `baud` from input `clock`.
 Input       : clock -- UART input clock in Hz, baud
 Output      : None
-Assumptions : The divisor is
-              round(clock / baud) / 256 rounded up, with a fractional
-              step count in +0x28/+0x2C.  DLAB is set around the
-              divisor writes and the old LCR written back; the FIFO is
-              set up with 0x47 then 0x97.
 ***********************************************************/
 void bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud)
 {
@@ -201,9 +187,9 @@ void bl_uartSetBaud(kal_uint32 clock, kal_uint32 baud)
    bl_uartBaudHook();
    DRV_WriteReg8(BROM_UART_LCR, 3);
    DRV_WriteReg8(BROM_UART_HIGHSPEED, 3);
-   count = BROM_UDIV((baud >> 1) + clock, baud);
+   count = ((baud >> 1) + clock) / baud;
    div   = (count + 255) >> 8;
-   step  = BROM_UDIV(count, div);
+   step  = count / div;
    point = (step - 1) >> 1;
    DRV_WriteReg8(BROM_UART_SAMPLE_COUNT, step - 1);
    DRV_WriteReg8(BROM_UART_SAMPLE_POINT, point);

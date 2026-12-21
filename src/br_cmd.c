@@ -821,11 +821,11 @@ kal_uint32 brom_cmdGetTargetConfig(void)
    }
    if ((0 != brom_secCfgActive()) && (0 == brom_rcValid()))
    {
-      cfg |= BROM_CFG_BIT4;
+      cfg |= BROM_CFG_NO_ROOT_CERT;
    }
    if (0 != brom_eppParamPresent(0))
    {
-      cfg |= BROM_CFG_BIT3;
+      cfg |= BROM_CFG_EPP_PARAM;
    }
 
    brom_sendWord32(cfg, 1);

@@ -104,12 +104,13 @@ extern const kal_uint8 g_brom_me_id[];                  /* 16 bytes */
 #define BROM_ME_ID_LEN             (16)
 extern kal_uint32 g_brom_log_len;              /* br_log.c */
 
-/* GET_TARGET_CONFIG bits: 1 secure boot, 2 SLA, 4 DAA. */
+/* GET_TARGET_CONFIG bits: 1 secure boot, 2 SLA, 4 DAA, 8 EPP_PARAM present,
+ * 16 root certificate required (security active without a valid root cert). */
 #define BROM_CFG_SBC               (0x01)
 #define BROM_CFG_SLA               (0x02)
 #define BROM_CFG_DAA               (0x04)
-#define BROM_CFG_BIT3              (0x08)
-#define BROM_CFG_BIT4              (0x10)
+#define BROM_CFG_EPP_PARAM         (0x08)
+#define BROM_CFG_NO_ROOT_CERT      (0x10)
 
 extern void       brom_commandLoop(void);
 extern void       brom_cmdInit(void);

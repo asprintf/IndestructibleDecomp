@@ -80,8 +80,8 @@ kal_uint32 brom_rebootFlag(void)
 /**********************************************************
 Description : Function table entry 7: decide whether to reboot after a
               boot attempt, and do it.
-Input       : rec -- boot image record (state +13, status +14);
-              dev -- device record (bytes +8, +9); cfg -- flags word +8
+Input       : rec -- boot image record (state and status bytes);
+              dev -- device record; cfg -- configuration block (flags word)
 Output      : None (returns only when no reboot is needed, or when the
               reboot wait ends)
 ***********************************************************/

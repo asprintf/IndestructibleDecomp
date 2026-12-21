@@ -45,10 +45,10 @@ kal_uint32 brom_secZero(void)
    return 0;
 }
 /**********************************************************
-Description : Configuration bits.  Each returns one bit (or field) of
-              BROM_SECCFG_A / BROM_SECCFG_B.
+Description : Read security configuration bits from BROM_SECCFG_A /
+              BROM_SECCFG_B (and BROM_HWCFG_130 bit 10 for bad bootcfg).
 Input       : None
-Output      : the bit, 0 or 1 (brom_scKeyIdxA: 0..3, brom_scField9: 0..31)
+Output      : the bit, 0 or 1 (brom_scKeyIdxA: 0..3)
 ***********************************************************/
 kal_uint32 brom_scBit5(void)     { return (DRV_Reg32(BROM_SECCFG_A) >> 5) & 1; }
 kal_uint32 brom_scSbc(void)      { return (DRV_Reg32(BROM_SECCFG_A) >> 1) & 1; }
@@ -83,17 +83,16 @@ kal_uint32 brom_scBit6(void)
    return (DRV_Reg32(BROM_SECCFG_A) >> 6) & 1;
 }
 /**********************************************************
-Description : More configuration bits: field 9..13 and bit 0 of
-              BROM_SECCFG_A, bit 5 of BROM_SECCFG_B, "bit 6 of
+Description : More configuration bits: field 9..13 and bit 0 (JTAG disable)
+              of BROM_SECCFG_A, bit 5 of BROM_SECCFG_B, "bit 6 of
               BROM_SECCFG_B is clear", and bit 9 of BROM_SECCFG_B.
 Input       : None
-Output      : the bit, 0 or 1 (brom_scField9: 0..31)
-              brom_scBit0 sets hand-over
-              flag 8; brom_scB6Clear keeps brom_clockUp / brom_clockDown
-              from touching the clock.
+Output      : the bit, 0 or 1 (brom_scField9: 0..31);
+              brom_scJtagDis sets BROM_HANDOFF_F_JTAG_DIS; brom_scB6Clear
+              keeps brom_clockUp / brom_clockDown from touching the clock.
 ***********************************************************/
 kal_uint32 brom_scField9(void)   { return (DRV_Reg32(BROM_SECCFG_A) >> 9) & 0x1F; }
-kal_uint32 brom_scBit0(void)     { return DRV_Reg32(BROM_SECCFG_A) & 1; }
+kal_uint32 brom_scJtagDis(void)  { return DRV_Reg32(BROM_SECCFG_A) & 1; }
 kal_uint32 brom_scB5(void)       { return (DRV_Reg32(BROM_SECCFG_B) >> 5) & 1; }
 
 kal_uint32 brom_scB6Clear(void)

@@ -92,17 +92,20 @@ void snand_pinmux(kal_uint32 on)
    }
 }
 
-/**
- * @brief Stub returning 1.  Not referenced.
- */
+/**********************************************************
+Description : Stub returning 1.
+Input       : None
+Output      : 1
+***********************************************************/
 kal_uint32 snand_true(void)
 {
    return 1;
 }
-
-/**
- * @brief Empty platform hook (power on: 1, off: 0).
- */
+/**********************************************************
+Description : Empty platform hook (power on: 1, off: 0).
+Input       : on
+Output      : None
+***********************************************************/
 void snand_hookOn(kal_uint32 on)
 {
    (void)on;

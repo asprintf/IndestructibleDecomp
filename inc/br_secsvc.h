@@ -11,7 +11,7 @@
  * Description:
  * ------------
  *   Security services: the drivers behind the service table
- *   (handed to the next stage at hand-over block +0x8DC): signature
+ *   (passed to the next stage via the hand-over block): signature
  *   verification (hash + public-key op), cipher jobs with an optional
  *   three-step key ladder, a plain hash job, image verification driven by
  *   the image header, and the cipher with hardware keys.
@@ -25,7 +25,7 @@
 #include "br_rsa.h"
 #include "br_des.h"
 
-/* Status codes. values, meaning from where they are returned */
+/* Status codes returned by the security service drivers. */
 #define BROM_SVC_ERR_ARG         (0x6000)   /* missing job or op */
 #define BROM_SVC_ERR_MISMATCH    (0x6006)   /* digest differs from the signature */
 #define BROM_SVC_ERR_IMG_NO_SIG  (0x6017)   /* image signature type 0 */
@@ -57,7 +57,7 @@
 #define BROM_IMG_SIG_NONE        (0)
 #define BROM_IMG_SIG_HASH        (1)        /* the signature is the plain digest */
 #define BROM_IMG_SIG_RSA         (2)        /* RSA block of at least 256 bytes */
-#define BROM_IMG_SIG_BLOCK       (3)        /* {1, ...}: digest at +4 or RSA block at +36 */
+#define BROM_IMG_SIG_BLOCK       (3)        /* {1, ...}: 32-byte digest followed by 256-byte RSA block */
 #define BROM_IMG_SIG_4           (4)        /* tested once after the switch, never reached */
 
 /* Every op of a descriptor gets (handle, work area, argument block, opt). */
@@ -69,11 +69,11 @@ typedef kal_uint32 (*brom_sec_op5_t)(struct brom_sec_handle_s *h, void *work, vo
 /* Caller's handle (one fixed handle for the boot code's own calls). */
 typedef struct brom_sec_handle_s
 {
-   kal_uint8  *out;                                   /* 0x00 buffer for the public-key result, or 0 */
-   kal_uint32  out_len;                               /* 0x04 */
-   void      (*progress)(kal_uint32 step, kal_uint32 done);                      /* 0x08 */
+   kal_uint8  *out;                                   /* buffer for the public-key result, or 0 */
+   kal_uint32  out_len;
+   void      (*progress)(kal_uint32 step, kal_uint32 done);
    void      (*release)(kal_uint32 step, kal_uint32 zero, kal_uint32 len,
-                        kal_uint32 buf);              /* 0x0C */
+                        kal_uint32 buf);
 } brom_sec_handle_t;
 
 /* Service table and algorithm descriptors. */
@@ -83,28 +83,28 @@ extern const kal_uint32 g_brom_sec_tab_b[];
 extern const kal_uint32 g_brom_sec_tab_c[];
 typedef struct
 {
-   kal_uint32     digest_len;                         /* 0x00 */
-   brom_sec_op_t  start;                              /* 0x04 */
-   brom_sec_op_t  finish;                             /* 0x08 */
-   brom_sec_op5_t run;                                /* 0x0C */
+   kal_uint32     digest_len;
+   brom_sec_op_t  start;
+   brom_sec_op_t  finish;
+   brom_sec_op5_t run;
 } brom_hash_desc_t;
 
 typedef struct
 {
-   kal_uint32     size;                               /* 0x00 */
-   brom_sec_op_t  start;                              /* 0x04 */
-   brom_sec_op_t  finish;                             /* 0x08 */
+   kal_uint32     size;
+   brom_sec_op_t  start;
+   brom_sec_op_t  finish;
    brom_sec_op_t  update;                             /* optional update hook */
-   brom_sec_op_t  run;                                /* 0x10 */
+   brom_sec_op_t  run;
 } brom_pk_desc_t;
 
 typedef struct
 {
-   kal_uint32     block;                              /* 0x00 */
-   brom_sec_op_t  start;                              /* 0x04 */
-   brom_sec_op_t  finish;                             /* 0x08 */
-   brom_sec_op_t  encrypt;                            /* 0x0C */
-   brom_sec_op_t  decrypt;                            /* 0x10 */
+   kal_uint32     block;
+   brom_sec_op_t  start;
+   brom_sec_op_t  finish;
+   brom_sec_op_t  encrypt;
+   brom_sec_op_t  decrypt;
 } brom_cipher_desc_t;
 
 /* Data block handed to the hash ops. */
@@ -117,61 +117,61 @@ typedef struct
 /* Signature job, 0x40 bytes. */
 typedef struct
 {
-   const void      *key;                              /* 0x00 public key */
-   brom_pk_desc_t   pk;                               /* 0x04 */
-   brom_hash_desc_t hash;                             /* 0x18 */
-   kal_uint32       data;                             /* 0x28 */
-   kal_uint32       data_len;                         /* 0x2C */
-   kal_uint8       *sig;                              /* 0x30 */
-   kal_uint32       sig_len;                          /* 0x34 */
-   kal_uint32       flags;                            /* 0x38 BROM_SIG_* */
-   kal_uint32       digest_len;                       /* 0x3C bytes compared */
+   const void      *key;                              /* public key */
+   brom_pk_desc_t   pk;
+   brom_hash_desc_t hash;
+   kal_uint32       data;
+   kal_uint32       data_len;
+   kal_uint8       *sig;
+   kal_uint32       sig_len;
+   kal_uint32       flags;                            /* BROM_SIG_* */
+   kal_uint32       digest_len;                       /* bytes compared */
 } brom_sig_job_t;
 
 /* Cipher request without the ladder, 0x2C bytes (what brom_cipherPlain copies).  The
    public-key descriptor fits the same slots (start, finish, -, run as decrypt). */
 typedef struct
 {
-   brom_des_arg_t      arg;                           /* 0x00 */
-   brom_cipher_desc_t  ops;                           /* 0x18 */
+   brom_des_arg_t      arg;
+   brom_cipher_desc_t  ops;
 } brom_cipher_req_t;
 
 /* Cipher job, 0x40 bytes. */
 typedef struct
 {
-   brom_des_arg_t      arg;                           /* 0x00 */
-   brom_cipher_desc_t  ops;                           /* 0x18 */
-   kal_uint8           ladder_on;                     /* 0x2C decrypt the ladder inputs first */
-   kal_uint32          rsv30;                         /* 0x30 */
-   const kal_uint32   *ladder[3];                     /* 0x34 16-byte inputs */
+   brom_des_arg_t      arg;
+   brom_cipher_desc_t  ops;
+   kal_uint8           ladder_on;                     /* decrypt the ladder inputs first */
+   kal_uint32          rsv30;
+   const kal_uint32   *ladder[3];                     /* 16-byte inputs */
 } brom_cipher_job_t;
 
-/* Hash job (brom_secWrapA's block). */
+/* Hash job (brom_hashKeyBlock's block). */
 typedef struct
 {
-   kal_uint32        buf;                             /* 0x00 */
-   kal_uint32        len;                             /* 0x04 */
-   brom_hash_desc_t  ops;                             /* 0x08 */
+   kal_uint32        buf;
+   kal_uint32        len;
+   brom_hash_desc_t  ops;
 } brom_hash_job_t;
 
 /* Image verification request (built by brom_imgvReqInit). */
 typedef struct
 {
-   const kal_uint8  *img;                             /* 0x00 */
-   kal_uint32        flags;                           /* 0x04 BROM_IMGV_* */
-   kal_uint8         rsv08;                           /* 0x08 cleared, not read */
-   const void       *key;                             /* 0x0C */
+   const kal_uint8  *img;
+   kal_uint32        flags;                           /* BROM_IMGV_* */
+   kal_uint8         rsv08;                           /* cleared, not read */
+   const void       *key;
 } brom_imgv_req_t;
 
-/* Cipher request with hardware keys (brom_secWrapC's block). */
+/* Cipher request with hardware keys (brom_hwDecryptLadder's block). */
 typedef struct
 {
-   kal_uint32            buf;                         /* 0x00 en/decrypted in place */
-   kal_uint32            len;                         /* 0x04 */
-   const brom_des_key_t *key;                         /* 0x08 */
-   kal_uint32            rsv0c;                       /* 0x0C */
-   const kal_uint32     *ladder[3];                   /* 0x10 */
-   kal_uint32            opt;                         /* 0x1C passed to the ops by address */
+   kal_uint32            buf;                         /* en/decrypted in place */
+   kal_uint32            len;
+   const brom_des_key_t *key;
+   kal_uint32            rsv0c;
+   const kal_uint32     *ladder[3];
+   kal_uint32            opt;                         /* passed to the ops by address */
 } brom_hwc_req_t;
 
 extern kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job_t *job,
@@ -192,7 +192,7 @@ extern kal_uint32 brom_cipherPlainEnc(brom_sec_handle_t *h, void *work, const br
                                       kal_uint8 *opt);
 extern kal_uint32 brom_hashJob(brom_sec_handle_t *h, void *work, brom_hash_job_t *job,
                                kal_uint32 *digest, kal_uint8 *opt);
-extern kal_uint32 brom_secNeedWorkC(kal_uint32 n, kal_uint32 *need);
+extern kal_uint32 brom_imgvNeedWork(kal_uint32 n, kal_uint32 *need);
 extern void       brom_imgvReqInit(brom_imgv_req_t *req, const kal_uint8 *img, kal_uint32 flags);
 extern void       brom_imgvReqInit1(brom_imgv_req_t *req, const kal_uint8 *img);
 extern kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_t *req,

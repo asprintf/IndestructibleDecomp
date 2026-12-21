@@ -11,7 +11,7 @@
  * Description:
  * ------------
  *   Security services behind the service table, which the
- *   BROM hands to the next stage (hand-over block +0x8DC).  The drivers run
+ *   BROM hands to the next stage via the hand-over block.  The drivers run
  *   the algorithm descriptors of src/br_sha1.c, src/br_rsa.c and the
  *   block cipher through function pointers: signature verification (hash,
  *   optional public-key op, compare), cipher jobs with an optional key
@@ -52,11 +52,11 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Size check: is n at least 0xE60 (work area A)?
+Description : Size check: is n at least 0xE60 (signature verification work area)?
 Input       : n; need (may be NULL)
 Output      : 0, or 0x6029
 ***********************************************************/
-kal_uint32 brom_secNeedWorkA(kal_uint32 n, kal_uint32 *need)
+kal_uint32 brom_sigNeedWork(kal_uint32 n, kal_uint32 *need)
 {
    if (n < BROM_SEC_WORK_SIZE)
    {
@@ -169,7 +169,7 @@ kal_uint32 brom_sigVerifyEx(brom_sec_handle_t *h, void *work, const brom_sig_job
          goto done;
       }
 
-      memcpy(opt, digest, brom_secTabAWord());
+      memcpy(opt, digest, brom_hashDigestLen());
    }
 
    if (0 != hash_only)

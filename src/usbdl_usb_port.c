@@ -177,7 +177,11 @@ void usbdl_usbStop(void)
    g_usbdl_port.configured = 0;
 }
 
-/* Unreferenced. */
+/**********************************************************
+Description : Stub returning 0.
+Input       : None
+Output      : 0
+***********************************************************/
 kal_uint32 usbdl_ret0(void)
 {
    return 0;

@@ -25,7 +25,7 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-/* Bit 1: serial flash readable at address 0. address, meaning */
+/* Flash remapping control (bit 1 maps serial flash at address 0). */
 #define BROM_FLASH_MAP           (0xA0510000)
 
 #define BROM_FLASH_MAP_ON        (0x2)

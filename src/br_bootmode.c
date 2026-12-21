@@ -34,7 +34,7 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-#define BROM_REC8_SKIP_HOST      (0xC975E033)   /* record 8 +0x2C                     */
+#define BROM_REC8_SKIP_HOST      (0xC975E033)   /* BROM_CFG record 8 skip-host magic  */
 
 /*****************************************************************************
  * Code
@@ -42,9 +42,9 @@
 
 /**********************************************************
 Description : Boot mode bits from the loaded images: 0x8000 when
-              brom_scBit8, 0x4000 when record 8 has 0xC975E033 at +0x2C
-              (both: skip the host checks), bit 0 for 'R' at +0x53 and
-              bit 1 for 'U' at +0x54 of record 7 (skip UART / USB).  They
+              brom_scBit8, 0x4000 when record 8 carries BROM_REC8_SKIP_HOST
+              (both: skip the host checks), bit 0 for 'R' and bit 1 for
+              'U' in the boot flags of record 7 (skip UART / USB).  They
               are added to g_brom_boot_mode; skipping both UART and USB
               alone keeps the UART check.  Logged as error 7.
 Input       : None

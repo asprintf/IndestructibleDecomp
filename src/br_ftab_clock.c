@@ -80,12 +80,12 @@ kal_uint32 brom_ftZero(kal_uint32 arg)
    return 0;
 }
 /**********************************************************
-Description : Function table entry 3: bit 12 of the half-word at
-              CONFIG_CLK_CON.
+Description : Function table entry 3: test whether the high-speed clock
+              switch (bit 12 of CONFIG_CLK_CON) is active.
 Input       : None
-Output      : 0 or 1
+Output      : 1 when high-speed clock is active, else 0
 ***********************************************************/
-kal_uint32 brom_ftClockBit12(void)
+kal_uint32 brom_ftClockIsHigh(void)
 {
    if (0 != (DRV_Reg16(CONFIG_CLK_CON) & 0x1000))
    {

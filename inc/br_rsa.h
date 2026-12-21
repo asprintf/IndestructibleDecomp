@@ -54,8 +54,6 @@ typedef struct
    kal_uint16 *d;
 } brom_bn_t;
 
-/* Engine work area, 0xE34 bytes (+0x2C of the context gives the 0xE60 of
- * BROM_SEC_WORK_SIZE). */
 /* Montgomery multiplication state. */
 typedef struct
 {
@@ -99,10 +97,10 @@ typedef struct
    kal_uint16  tmp[0x100];
 } brom_rsa_mx_t;
 
-/* Engine work area, 0xE34 bytes (+0x2C of the context gives the 0xE60 of
- * BROM_SEC_WORK_SIZE).  It is made of one block per routine, each starting
- * with its own nesting or busy counter (reached through a pointer to
- * the block). */
+/* Engine work area, 0xE34 bytes (together with the brom_rsa_ctx_t header,
+ * 0xE60 bytes = BROM_SEC_WORK_SIZE).  It is made of one block per routine,
+ * each starting with its own nesting or busy counter (reached through a
+ * pointer to the block). */
 typedef struct brom_rsa_eng_s
 {
    kal_int32      div_max;       /* most quotient-digit trials seen */
@@ -117,37 +115,37 @@ typedef struct brom_rsa_eng_s
 /* Key as the caller lays it out. */
 typedef struct
 {
-   kal_int32   exp_len;          /* 0x00 limbs */
-   kal_int32   mod_len;          /* 0x04 limbs, 64 or 128 */
-   kal_uint16  n0inv;            /* 0x08 */
-   kal_uint16  blk_len;          /* 0x0A mod_len - 1 */
-   kal_uint16  exp[2];           /* 0x0C exponent; the modulus follows at 0x10
-                                    (flag bit 7) or at 0x10C */
+   kal_int32   exp_len;          /* exponent length in 16-bit limbs */
+   kal_int32   mod_len;          /* modulus length in 16-bit limbs, 64 or 128 */
+   kal_uint16  n0inv;
+   kal_uint16  blk_len;          /* mod_len - 1 */
+   kal_uint16  exp[2];           /* exponent; modulus follows exp[2] (flag bit 7)
+                                    or after a 256-byte exponent slot */
 } brom_rsa_key_t;
 
 /* Argument block of the start op. */
 typedef struct
 {
-   kal_uint32  in;               /* 0x00 word aligned */
-   kal_uint32  in_len;           /* 0x04 bytes, even, not 0 */
-   kal_uint32  out;              /* 0x08 word aligned */
-   kal_uint32  out_len;          /* 0x0C bytes, even, not 0 */
-   kal_uint32  flags;            /* 0x10 bit 7: short exponent; bit 3 refused */
-   const brom_rsa_key_t *key;    /* 0x14 */
+   kal_uint32  in;               /* word aligned */
+   kal_uint32  in_len;           /* bytes, even, not 0 */
+   kal_uint32  out;              /* word aligned */
+   kal_uint32  out_len;          /* bytes, even, not 0 */
+   kal_uint32  flags;            /* bit 7: short exponent; bit 3 refused */
+   const brom_rsa_key_t *key;
 } brom_rsa_arg_t;
 
 /* Context: job description, then the engine. */
 typedef struct
 {
-   kal_uint8   mode;             /* 0x00 0: one block per modulus-sized input */
-   kal_int32   blk_len;          /* 0x04 */
-   kal_int32   in_len;           /* 0x08 limbs */
-   kal_uint16  n0inv;            /* 0x0C */
-   kal_uint16 *in;               /* 0x10 */
-   brom_bn_t   mod;              /* 0x14 */
-   brom_bn_t   exp;              /* 0x1C */
-   brom_bn_t   out;              /* 0x24 */
-   brom_rsa_eng_t eng;           /* 0x2C */
+   kal_uint8   mode;             /* 0: one block per modulus-sized input */
+   kal_int32   blk_len;
+   kal_int32   in_len;           /* limbs */
+   kal_uint16  n0inv;
+   kal_uint16 *in;
+   brom_bn_t   mod;
+   brom_bn_t   exp;
+   brom_bn_t   out;
+   brom_rsa_eng_t eng;
 } brom_rsa_ctx_t;
 
 extern const kal_uint16 g_brom_rsa_one;

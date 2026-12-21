@@ -20,8 +20,7 @@
 
 #include "br_sw_types.h"
 
-/* Security configuration words, read only here.  Bit meanings from
- * their users; values. */
+/* Security configuration registers (read-only). */
 #define BROM_SECCFG_A            (0xA01C0060)   /* bit 1 SBC, 2 DAA, 3 SLA, 5, 6, 9..13 */
 #define BROM_SECCFG_B            (0xA01C0130)   /* bits 0-1, 5, 7, 9: key table indices */
 
@@ -63,7 +62,7 @@ extern kal_uint32 brom_scField9(void);
 extern kal_uint32 brom_scB5(void);
 extern kal_uint32 brom_scB9(void);
 extern kal_uint32 brom_scBit8(void);
-extern kal_uint32 brom_scBit0(void);
+extern kal_uint32 brom_scJtagDis(void);
 extern kal_uint32 brom_scB6Clear(void);
 extern void       brom_secKeyLoad(const kal_uint32 *key);
 extern void       brom_secKeyClear(void);
@@ -74,7 +73,7 @@ extern void       brom_secCtlBit9b(void);
 extern void       brom_secCtlBit9c(void);
 extern void       brom_secCtlBit8Off(void);
 extern void       brom_secCtlBit6(void);
-extern kal_uint32 brom_secCtlBit16(void);
+extern kal_uint32 brom_secJtagDis(void);
 extern kal_uint32 brom_secCtlBit8Get(void);
 extern void       brom_secSetSeed(void);
 extern void       brom_earlyInitHook(void);            /* ARM, empty */
@@ -88,15 +87,15 @@ extern kal_uint32 brom_secNeed16(kal_uint32 n, kal_uint32 *need);
 extern kal_uint32 brom_secNeedAll(kal_uint32 *need);
 extern kal_uint32 brom_secArgInit(brom_sec_arg_t *arg, kal_uint32 buf, kal_uint32 len,
                                   kal_uint32 mark_cb, kal_uint32 info_cb);
-extern kal_uint32 brom_secNeedWorkB(kal_uint32 n, kal_uint32 *need);
-extern kal_uint32 brom_secNeedWorkA(kal_uint32 n, kal_uint32 *need);
+extern kal_uint32 brom_secNeedWork(kal_uint32 n, kal_uint32 *need);
+extern kal_uint32 brom_sigNeedWork(kal_uint32 n, kal_uint32 *need);
 extern void       brom_xorWords(kal_uint32 *dst, kal_uint32 len, const kal_uint32 *src,
                                 const kal_uint32 *key, kal_uint32 key_len);
-extern const kal_uint32 *brom_secTabA(void);
-extern kal_uint32 brom_secTabAWord(void);
-extern const kal_uint32 *brom_secTabB(void);
-extern const kal_uint32 *brom_secTabC(void);
-extern kal_uint32 brom_secTabCWord(void);
+extern const kal_uint32 *brom_hashDesc(void);
+extern kal_uint32 brom_hashDigestLen(void);
+extern const kal_uint32 *brom_pkDesc(void);
+extern const kal_uint32 *brom_cipherDesc(void);
+extern kal_uint32 brom_cipherBlockLen(void);
 extern kal_uint32 brom_secEngineKick(kal_uint32 which);
 extern kal_uint32 brom_secZero2(void);
 

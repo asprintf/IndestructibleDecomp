@@ -22,14 +22,14 @@
 #include "br_sw_types.h"
 
 /* Security state in SRAM. */
-extern kal_uint8 *g_brom_sec_param;            /* parameter block, flags word at +0x40 */
-extern kal_uint8 *g_brom_sec_auth;             /* authentication record, flags at +0x28 */
-extern kal_uint8 g_brom_auth_ok;               /* set by command 0xE3 on success */
+extern kal_uint8 *g_brom_sec_param;            /* security parameter block */
+extern kal_uint8 *g_brom_sec_auth;             /* authentication record */
+extern kal_uint8 g_brom_auth_ok;               /* set by SLA_AUTH on success */
 
 #define BROM_SEC_PARAM_FLAGS(p)  (*(volatile kal_uint32 *)((p) + 0x40))
 #define BROM_SEC_AUTH_FLAGS(p)   (*(volatile kal_uint32 *)((p) + 0x28))
 #define BROM_SEC_AUTH_BLOCKS(p)  (*(volatile kal_uint32 *)((p) + 0x2C))  /* expected DA block count */
-#define BROM_SEC_AUTH_KEYLEN(p)  (*(volatile kal_uint32 *)((p) + 0x384)) /* key length in half-words? */
+#define BROM_SEC_AUTH_KEYLEN(p)  (*(volatile kal_uint32 *)((p) + 0x384)) /* key length in 16-bit limbs */
 
 /* Crypto context pointers (constants). */
 extern void *const BROM_SEC_CTX_A;
@@ -85,10 +85,10 @@ extern kal_uint32 brom_secDaa(void);
 extern kal_uint32 brom_secSbcOff(void);
 extern const kal_uint8 *brom_secKeyTabA(void);
 extern const kal_uint8 *brom_secKeyTabB(void);
-extern kal_uint32 brom_secWrapA(kal_uint32 a, kal_uint32 b);
-extern kal_uint32 brom_secWrapB(kal_uint32 a, kal_uint32 b);
-extern kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
-                                kal_uint32 e, kal_uint32 f, kal_uint32 g);
+extern kal_uint32 brom_hashKeyBlock(kal_uint32 a, kal_uint32 b);
+extern kal_uint32 brom_rcVerifyKey(kal_uint32 a, kal_uint32 b);
+extern kal_uint32 brom_hwDecryptLadder(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
+                                       kal_uint32 e, kal_uint32 f, kal_uint32 g);
 extern void       brom_secNull2(void);
 extern kal_uint32 brom_secSramSum(void);
 extern kal_uint32 brom_meIdDerive(kal_uint32 *id);

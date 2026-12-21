@@ -124,11 +124,11 @@ kal_uint32 brom_counterSet(kal_uint32 value)
    return r;
 }
 /**********************************************************
-Description : Command 0xE4: program a fresh counter id.  Waits 10 s when
+Description : CTR_INIT command: program a fresh counter id.  Waits 10 s when
               the value is still 0xFFFF; seeds the generator from the
               seed register (or the random pool), makes four key blocks,
-              runs them through brom_secWrapC, and writes the sum of the
-              first block's words as id and 0xFFFF as value (unlocked).
+              runs them through brom_hwDecryptLadder, and writes the sum of
+              the first block's words as id and 0xFFFF as value (unlocked).
 Input       : value -- receives the id
 Output      : 0 or BROM_CTR_ERR_*
 ***********************************************************/
@@ -162,8 +162,8 @@ kal_uint32 brom_counterInit(kal_uint32 *value)
    brom_randFill(c, 4, seed, 0);
    brom_randFill(d, 8, seed, 0);
    brom_randFill(e, 12, seed, 0);
-   status = brom_secWrapC((kal_uint32)k, 16, (kal_uint32)c, (kal_uint32)d, (kal_uint32)e, (kal_uint32)&e[4],
-                          (kal_uint32)&e[8]);
+   status = brom_hwDecryptLadder((kal_uint32)k, 16, (kal_uint32)c, (kal_uint32)d, (kal_uint32)e, (kal_uint32)&e[4],
+                                 (kal_uint32)&e[8]);
    if (!BROM_SF_OK(status))
    {
       r = BROM_CTR_ERR_KEYS;

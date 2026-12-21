@@ -11,11 +11,11 @@
  * Description:
  * ------------
  *   Header block of the boot devices.  The header read of a boot device
- *   (br_shared_flash_drv.h) fills a 0x804-byte block: word 0 = first page
- *   (NAND), +0x004 device header (512 bytes), +0x204 boot layout "BRLYT"
- *   (180 bytes, 8 partition entries), +0x404 remap table "BRTTBL" (NAND
- *   type 10), +0x604 one more sector.  The image records that the boot
- *   logic hands over point to the layout entries.
+ *   (br_shared_flash_drv.h) fills a 0x804-byte block: first_page (NAND),
+ *   512-byte device header, 180-byte boot layout "BRLYT" (8 partition
+ *   entries), 512-byte remap table "BRTTBL" (NAND type 10), and one
+ *   trailing sector.  The image records that the boot logic hands over
+ *   point to the layout entries.
  *
  *============================================================================
  ****************************************************************************/
@@ -33,7 +33,7 @@
 #define BROM_BDEV_SECTOR         (512)
 
 /* Boot layout ("BRLYT"): word 3 = end of the boot area (pages on NAND, bytes on
- * NOR); 8 partition entries of 20 bytes from +20. */
+ * NOR), followed by 8 partition entries of 20 bytes each. */
 #define BROM_BRLYT_END_WORD      (3)
 #define BROM_BRLYT_ENTRY(b, i)   ((const kal_uint8 *)(b) + 20 + 20 * (i))
 #define BROM_BRLYT_ENTRIES       (8)
@@ -59,7 +59,7 @@ typedef struct
 
 /* Partition kinds (brom_brlyt_entry_t.kind) the boot logic treats specially. */
 #define BROM_PART_BOOT           (1)     /* the image to boot; one only                 */
-#define BROM_PART_KIND3          (3)     /* needs no section 3; FILE_INFO +0x1B must be 2 */
+#define BROM_PART_KIND3          (3)     /* needs no section 3; FILE_INFO signature type must be 2 (RSA) */
 #define BROM_PART_KIND9          (9)     /* one only; not counted as a boot image       */
 #define BROM_PART_RC             (10)    /* loaded to g_brom_e5_buf, checked as RC data  */
 

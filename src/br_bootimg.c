@@ -159,7 +159,11 @@ kal_uint32 brom_imgScrub(void)
    return BROM_IMG_SCRUB_DONE;
 }
 
-/* Unreferenced. */
+/**********************************************************
+Description : Save the boot-device callback type and header/load callbacks.
+Input       : cb_type, hdr_cb, load_cb
+Output      : None
+***********************************************************/
 void brom_bdevSetKeepCb(kal_uint8 cb_type, brom_bdev_cb_t hdr_cb, brom_bdev_cb_t load_cb)
 {
    g_brom_bdev_state.keep.cb_type = cb_type;

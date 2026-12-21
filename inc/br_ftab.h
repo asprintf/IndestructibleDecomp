@@ -28,7 +28,7 @@ extern void       brom_ftabCall5(kal_uint32 arg);
 /* Entries */
 extern void       brom_ftNull(void);
 extern kal_uint32 brom_ftUartClock(void);
-extern kal_uint32 brom_ftClockBit12(void);
+extern kal_uint32 brom_ftClockIsHigh(void);
 extern kal_uint32 brom_ftClockSwitch(kal_uint32 on);
 extern kal_uint32 brom_ftZero(kal_uint32 arg);
 

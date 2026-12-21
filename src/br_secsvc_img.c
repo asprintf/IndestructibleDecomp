@@ -53,11 +53,11 @@ static const brom_pk_desc_t brom_noPk = { 0, 0, 0, 0, 0 };
  *****************************************************************************/
 
 /**********************************************************
-Description : Size check: is n at least 0xE60?
+Description : Size check: is n at least 0xE60 (image verification work area)?
 Input       : n; need -- receives 0xE60 when n is too small (may be NULL)
 Output      : 0 or 0x6028
 ***********************************************************/
-kal_uint32 brom_secNeedWorkC(kal_uint32 n, kal_uint32 *need)
+kal_uint32 brom_imgvNeedWork(kal_uint32 n, kal_uint32 *need)
 {
    if (n < BROM_SEC_WORK_SIZE)
    {
@@ -135,12 +135,12 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
    img      = req->img;
    sig      = (kal_uint8 *)img + data_len;
    memset(&job, 0, sizeof(job));
-   job.hash       = *(const brom_hash_desc_t *)brom_secTabA();
+   job.hash       = *(const brom_hash_desc_t *)brom_hashDesc();
    job.data       = (kal_uint32)img;
    job.data_len   = data_len;
    job.sig        = sig;
    job.sig_len    = sig_len;
-   job.digest_len = brom_secTabAWord();
+   job.digest_len = brom_hashDigestLen();
 
    switch (type)
    {
@@ -149,7 +149,7 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
          goto done;
 
       case BROM_IMG_SIG_HASH:
-         if (brom_secTabAWord() > sig_len)
+         if (brom_hashDigestLen() > sig_len)
          {
             status = BROM_IMG_ERR_LAYOUT;
             goto done;
@@ -165,7 +165,7 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
             goto done;
          }
          job.key   = req->key;
-         job.pk    = *(const brom_pk_desc_t *)brom_secTabB();
+         job.pk    = *(const brom_pk_desc_t *)brom_pkDesc();
          job.flags = 0;
          if (0 == (req->flags & BROM_IMGV_NO_PK))
          {
@@ -192,7 +192,7 @@ kal_uint32 brom_imgVerify(brom_sec_handle_t *h, void *work, const brom_imgv_req_
          if (0 != (req->flags & BROM_IMGV_PK))
          {
             job.key     = req->key;
-            job.pk      = *(const brom_pk_desc_t *)brom_secTabB();
+            job.pk      = *(const brom_pk_desc_t *)brom_pkDesc();
             job.sig     = (kal_uint8 *)img + 36;
             job.sig_len = 256;
             job.flags   = 0;
@@ -272,7 +272,7 @@ kal_uint32 brom_hwCipher(brom_sec_handle_t *h, void *work, brom_hwc_req_t *req, 
    arg.key       = req->key;
    arg.flags     = BROM_SVC_HWC_FLAGS;
    job.arg       = arg;
-   job.ops       = *(const brom_cipher_desc_t *)brom_secTabC();
+   job.ops       = *(const brom_cipher_desc_t *)brom_cipherDesc();
    job.ladder_on = 1;
    job.ladder[0] = req->ladder[0];
    job.ladder[1] = req->ladder[1];

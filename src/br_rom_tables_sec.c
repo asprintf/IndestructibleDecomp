@@ -11,7 +11,7 @@
  * Description:
  * ------------
  *   Security contexts and service/algorithm descriptor tables, fixed range
- *   groups and range tables, EPP argument tables and command 0x88 magic.
+ *   groups and range tables, EPP argument tables and SEND_AGBD magic.
  *
  *============================================================================
  ****************************************************************************/
@@ -44,15 +44,15 @@ void *const BROM_SEC_CTX_B  = (void *)0x70005258;
 const kal_uint32 BROM_SECSVC_TABLE[20] =
 {
    (kal_uint32)brom_secNeed16,      (kal_uint32)brom_secArgInit,
-   (kal_uint32)brom_secNeedWorkC,   (kal_uint32)brom_imgVerify,
+   (kal_uint32)brom_imgvNeedWork,   (kal_uint32)brom_imgVerify,
    (kal_uint32)brom_hwDecrypt,      (kal_uint32)brom_hwEncrypt,
-   (kal_uint32)brom_secNeedWorkA,   (kal_uint32)brom_sigVerify,
+   (kal_uint32)brom_sigNeedWork,    (kal_uint32)brom_sigVerify,
    (kal_uint32)brom_cipherDecrypt,  (kal_uint32)brom_cipherEncrypt,
    (kal_uint32)brom_cipherPlainDec, (kal_uint32)brom_cipherPlainEnc,
-   (kal_uint32)brom_hashJob,        (kal_uint32)brom_secNeedWorkB,
-   (kal_uint32)brom_secTabA,        (kal_uint32)brom_secTabAWord,
-   (kal_uint32)brom_secTabB,        (kal_uint32)brom_secTabC,
-   (kal_uint32)brom_secTabCWord,    (kal_uint32)brom_secEngineKick
+   (kal_uint32)brom_hashJob,        (kal_uint32)brom_secNeedWork,
+   (kal_uint32)brom_hashDesc,       (kal_uint32)brom_hashDigestLen,
+   (kal_uint32)brom_pkDesc,         (kal_uint32)brom_cipherDesc,
+   (kal_uint32)brom_cipherBlockLen, (kal_uint32)brom_secEngineKick
 };
 
 const kal_uint32 g_brom_sec_tab_b[] =

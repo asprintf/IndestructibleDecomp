@@ -36,7 +36,7 @@ FFF004B8	brom_ftabCall5	void brom_ftabCall5(unsigned int arg)	dump: Call entry 5
 FFF004C4	brom_ftUartClock	unsigned int brom_ftUartClock(void)	dump: calls table entry 3, returns 26000000
 FFF004E0	brom_ftClockSwitch	unsigned int __fastcall brom_ftClockSwitch(unsigned int on)	dump: 0xA0170140/0xA0010108 sequence with delays; entry 4
 FFF00554	brom_ftZero	unsigned int __fastcall brom_ftZero(unsigned int arg)	dump: returns 0; entry 5
-FFF00558	brom_ftClockBit12	unsigned int brom_ftClockBit12(void)	dump: bit 12 of 0xA0010108; entry 3
+FFF00558	brom_ftClockIsHigh	unsigned int brom_ftClockIsHigh(void)	dump: bit 12 of 0xA0010108; entry 3
 FFF00578	bl_timeStampClear	void __fastcall bl_timeStampClear(unsigned int *table)	dump: zeroes 271 words
 FFF00590	bl_timeStampInit	void bl_timeStampInit(void)	dump: adopts a table when 'TIME''STMP' signature present
 FFF005EC	bl_timeStampMark	int __fastcall bl_timeStampMark(unsigned int id, int isEnd)	dump: records tick in table entry (45 entries x 24 bytes)
@@ -296,9 +296,9 @@ FFF04F12	brom_secDaa	unsigned int brom_secDaa(void)	dump: GET_TARGET_CONFIG bit 
 FFF04F2A	brom_secSbcOff	kal_uint32 brom_secSbcOff(void)	dump: parameter block flag 0x8 (secure boot off)
 FFF04F40	brom_secKeyTabA	const unsigned char *brom_secKeyTabA(void)	dump: 0xFFF0B54C
 FFF04F52	brom_secKeyTabB	const unsigned char *brom_secKeyTabB(void)	dump: 0xFFF0B98C
-FFF04F64	brom_secWrapA	unsigned int __fastcall brom_secWrapA(unsigned int a, unsigned int b)	dump: block of 6 words to sub_FFF06BD6
-FFF04F94	brom_secWrapB	unsigned int __fastcall brom_secWrapB(unsigned int a, unsigned int b)	dump: wrapper of sub_FFF06BD6
-FFF04FB2	brom_secWrapC	unsigned int __fastcall brom_secWrapC(unsigned int a, unsigned int b, unsigned int c, unsigned int d, unsigned int e, unsigned int f, unsigned int g)	dump: block of 8 words to sub_FFF06E50
+FFF04F64	brom_hashKeyBlock	unsigned int __fastcall brom_hashKeyBlock(unsigned int a, unsigned int b)	dump: SHA-1 hash of 0x20C-byte RSA key block
+FFF04F94	brom_rcVerifyKey	unsigned int __fastcall brom_rcVerifyKey(unsigned int a, unsigned int b)	dump: verify RSA key against Root Cert list
+FFF04FB2	brom_hwDecryptLadder	unsigned int __fastcall brom_hwDecryptLadder(unsigned int a, unsigned int b, unsigned int c, unsigned int d, unsigned int e, unsigned int f, unsigned int g)	dump: hardware 3DES decrypt with key ladder
 FFF0500A	brom_secNull2	void brom_secNull2(void)	dump: empty
 FFF0500C	brom_secSramSum	kal_uint32 brom_secSramSum(void)	dump: 0x70002940 + 0x70002D40
 FFF05014	brom_meIdDerive	kal_uint32 brom_meIdDerive(kal_uint32 *id)	dump: ME ID = engine decryption of the block at 0x70004230
@@ -365,7 +365,7 @@ FFF06528	brom_secKeyClear	void brom_secKeyClear(void)	dump: clears 0xA0110060..7
 FFF0653C	brom_secCtlBit4	void brom_secCtlBit4(void)	dump: 0xA0110000 |= 0x10
 FFF0654A	brom_secCtlBit6	void brom_secCtlBit6(void)	dump: 0xA0110000 bit 6
 FFF06558	brom_secSetSeed	void brom_secSetSeed(void)	dump: three constants to 0xA0110080
-FFF0657C	brom_secCtlBit16	kal_uint32 brom_secCtlBit16(void)	dump: 0xA0110000 bit 16
+FFF0657C	brom_secJtagDis	kal_uint32 brom_secJtagDis(void)	dump: 0xA0110000 bit 16 (JTAG disabled)
 FFF06590	brom_secCtlBit8Get	kal_uint32 brom_secCtlBit8Get(void)	dump: 0xA0110000 bit 8; not called
 FFF065A4	brom_secCtlBit8	void __fastcall brom_secCtlBit8(unsigned int on)	dump: 0xA0110000 bit 8
 FFF065C8	brom_secCtlBit9	void brom_secCtlBit9(void)	dump: 0xA0110000 |= 0x200
@@ -381,23 +381,23 @@ FFF0662E	brom_scKeyIdxB	unsigned int brom_scKeyIdxB(void)	dump: bit 7 of 0xA01C0
 FFF0663A	brom_scOne	unsigned int brom_scOne(void)	dump: returns 1
 FFF0663E	brom_scBit6	unsigned int brom_scBit6(void)	dump: 1, else bit 6 of 0xA01C0060
 FFF06656	brom_scField9	unsigned int brom_scField9(void)	dump: bits 9-13 of 0xA01C0060
-FFF06660	brom_scBit0	kal_uint32 brom_scBit0(void)	dump: 0xA01C0060 bit 0
+FFF06660	brom_scJtagDis	kal_uint32 brom_scJtagDis(void)	dump: 0xA01C0060 bit 0 (JTAG disabled)
 FFF0666A	brom_scB5	unsigned int brom_scB5(void)	dump: bit 5 of 0xA01C0130
 FFF06676	brom_scB6Clear	kal_uint32 brom_scB6Clear(void)	dump: 0xA01C0130 bit 6 clear
 FFF0668A	brom_scB9	unsigned int brom_scB9(void)	dump: bit 9 of 0xA01C0130
 FFF0669C	brom_secNeed16	unsigned int __fastcall brom_secNeed16(unsigned int n, unsigned int *need)	dump: 0x6027
 FFF066B0	brom_secArgInit	unsigned int __fastcall brom_secArgInit(void *arg, unsigned int buf, unsigned int len, unsigned int a3, unsigned int a4)	dump: 0x6021/0x6022/0x6023/0x6026
-FFF06704	brom_secNeedWorkB	unsigned int __fastcall brom_secNeedWorkB(unsigned int n, unsigned int *need)	dump: 0xE60, 0x602A
+FFF06704	brom_secNeedWork	unsigned int __fastcall brom_secNeedWork(unsigned int n, unsigned int *need)	dump: 0xE60, 0x602A
 FFF0671C	brom_xorWords	void __fastcall brom_xorWords(unsigned int *dst, unsigned int len, const unsigned int *src, const unsigned int *key, unsigned int key_len)	dump: XOR with a repeating key
 FFF06754	brom_secNeedAll	kal_uint32 brom_secNeedAll(kal_uint32 *need)	dump: the four size checks; not called
-FFF0678A	brom_secTabA	const unsigned int *brom_secTabA(void)	dump: 0xFFF0BC34
-FFF0678E	brom_secTabAWord	unsigned int brom_secTabAWord(void)	dump: *0xFFF0BC34
-FFF06794	brom_secTabB	const unsigned int *brom_secTabB(void)	dump: 0xFFF0BC1C
-FFF06798	brom_secTabC	const unsigned int *brom_secTabC(void)	dump: 0xFFF0BC44
-FFF0679C	brom_secTabCWord	unsigned int brom_secTabCWord(void)	dump: *0xFFF0BC44
+FFF0678A	brom_hashDesc	const unsigned int *brom_hashDesc(void)	dump: 0xFFF0BC34
+FFF0678E	brom_hashDigestLen	unsigned int brom_hashDigestLen(void)	dump: *0xFFF0BC34
+FFF06794	brom_pkDesc	const unsigned int *brom_pkDesc(void)	dump: 0xFFF0BC1C
+FFF06798	brom_cipherDesc	const unsigned int *brom_cipherDesc(void)	dump: 0xFFF0BC44
+FFF0679C	brom_cipherBlockLen	unsigned int brom_cipherBlockLen(void)	dump: *0xFFF0BC44
 FFF067A2	brom_secEngineKick	unsigned int __fastcall brom_secEngineKick(unsigned int which)	dump: 1 to 0xA0010324 or 0xA0010314
 FFF067BA	brom_secZero2	unsigned int brom_secZero2(void)	dump: returns 0
-FFF067D0	brom_secNeedWorkA	unsigned int __fastcall brom_secNeedWorkA(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6029
+FFF067D0	brom_sigNeedWork	unsigned int __fastcall brom_sigNeedWork(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6029
 FFF067E8	brom_sigVerifyEx	unsigned int __fastcall brom_sigVerifyEx(void *h, void *work, void *job, unsigned int hash_only, void *opt)	dump: hash + public-key op + memcmp via descriptor ops, 0x6000/0x6006/0x601D/0x6021/0x602B
 FFF069D6	brom_sigVerify	unsigned int __fastcall brom_sigVerify(void *h, void *work, void *job, void *opt)	dump: sigVerifyEx(h,work,job,0,opt); service table entry 7
 FFF069E8	brom_cipherJob	unsigned int __fastcall brom_cipherJob(void *h, void *work, void *job, unsigned int encrypt, void *opt)	dump: cipher descriptor ops, 3-step ladder (flags 0x5B), 0x6019
@@ -407,7 +407,7 @@ FFF06B6C	brom_cipherPlain	unsigned int __fastcall brom_cipherPlain(void *h, void
 FFF06BB2	brom_cipherPlainDec	unsigned int __fastcall brom_cipherPlainDec(void *h, void *work, void *job, void *opt)	dump: entry 10
 FFF06BC4	brom_cipherPlainEnc	unsigned int __fastcall brom_cipherPlainEnc(void *h, void *work, void *job, void *opt)	dump: entry 11
 FFF06BD6	brom_hashJob	unsigned int __fastcall brom_hashJob(void *h, void *work, void *job, unsigned char *digest, void *opt)	dump: memclr digest, hash start/run/finish; entry 12
-FFF06C1C	brom_secNeedWorkC	unsigned int __fastcall brom_secNeedWorkC(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6028; entry 2
+FFF06C1C	brom_imgvNeedWork	unsigned int __fastcall brom_imgvNeedWork(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6028; entry 2
 FFF06C34	brom_imgvReqInit	void __fastcall brom_imgvReqInit(void *req, const unsigned char *img, unsigned int flags)	dump: {img, flags, 0, 0}
 FFF06C40	brom_imgvReqInit1	void __fastcall brom_imgvReqInit1(void *req, const unsigned char *img)	dump: imgvReqInit(req,img,1)
 FFF06C44	brom_imgVerify	unsigned int __fastcall brom_imgVerify(void *h, void *work, void *req, void *opt)	dump: header section, signature types 0-3, sigVerify; entry 3
@@ -494,7 +494,7 @@ FFF08890	brom_waitHwReady	unsigned int __fastcall brom_waitHwReady(unsigned int 
 FFF088F4	brom_getBootCfgChecked	unsigned int __fastcall brom_getBootCfgChecked(unsigned int *raw)	dump: wait 1000 us (else error 0x1014), getBootCfg
 FFF08918	brom_logFlush	void brom_logFlush(void)	dump: sends log buffer via brom_ioWriteBuf
 FFF08930	brom_logPuts	void __fastcall brom_logPuts(const char *s)	dump: append string to log
-FFF08940	brom_logF	void __fastcall brom_logF(unsigned int a, unsigned int b, unsigned int c)	dump: record with tag F
+FFF08940	brom_logFlash	void __fastcall brom_logFlash(unsigned int a, unsigned int b, unsigned int c)	dump: record with tag F
 FFF08956	brom_logTagged3	void __fastcall brom_logTagged3(unsigned int a, unsigned int b, unsigned int c, unsigned int d, char tag)	dump: tagged record with [d]
 FFF0896C	brom_logTagged	void __fastcall brom_logTagged(unsigned int a, unsigned int b, unsigned int c, char tag)	dump: tagged record
 FFF08994	brom_clearStatus	void __fastcall brom_clearStatus(unsigned int which)	dump: clears 0x7000453C / 0x70004540

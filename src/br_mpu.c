@@ -42,7 +42,7 @@ void brom_cacheCleanAll(void)
    DRV_WriteReg32(BROM_MPU_MODE, BROM_MPU_MODE_B);
 }
 /**********************************************************
-Description : Zero the eight status words at +0x08..+0x24.
+Description : Clear all eight cache hit/cycle status counters.
 Input       : None
 Output      : None
 ***********************************************************/

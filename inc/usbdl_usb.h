@@ -19,18 +19,18 @@
 
 #include "br_sw_types.h"
 
-/* Optional parameter block pointed to by usbdl_state.param.
- * Flags word at +8 gates which fields are valid. */
-#define USBDL_PARAM_F_TIMEOUT_CC   (0x002)  /* valid                        */
+/* Optional parameter block pointed to by usbdl_state.param;
+ * flags word gates which fields are valid. */
+#define USBDL_PARAM_F_TIMEOUT_CC   (0x002)  /* cable_timeout valid          */
 #define USBDL_PARAM_F_QUIET        (0x004)  /* suppress log output          */
 #define USBDL_PARAM_F_LOG_MSG      (0x008)  /* use msg[] as the log text    */
 #define USBDL_PARAM_F_MODE         (0x010)  /* supplies mode bits           */
-#define USBDL_PARAM_F_FLAG81       (0x020)  /* valid (COM mode)             */
-#define USBDL_PARAM_F_IDS          (0x040)  /* +96/+98 device ids valid     */
-#define USBDL_PARAM_F_TIMEOUT_C4   (0x080)  /* valid                        */
-#define USBDL_PARAM_F_TIMEOUT_C8   (0x100)  /* valid                        */
+#define USBDL_PARAM_F_FLAG81       (0x020)  /* com_mode valid               */
+#define USBDL_PARAM_F_IDS          (0x040)  /* vid/pid valid                */
+#define USBDL_PARAM_F_TIMEOUT_C4   (0x080)  /* boot_timeout valid           */
+#define USBDL_PARAM_F_TIMEOUT_C8   (0x100)  /* wdt_timeout valid            */
 
-/* Log text; copied as a whole (a structure assignment). size */
+/* Log text; copied as a whole (a structure assignment). */
 typedef struct
 {
    kal_char   text[64];
@@ -52,7 +52,7 @@ typedef struct
    kal_uint16 pid;                  /* USB product id                 */
 } usbdl_param_t;
 
-/* Download state block; field meanings are inferred from use only. */
+/* USB download state. */
 typedef struct
 {
    kal_uint8  mode;                 /* bit0/1/2 select transport */
@@ -78,8 +78,8 @@ extern const kal_uint8 USBDL_START_CMD[];               /* A0 0A 50 05 */
 extern const kal_uint32 g_usbdl_dev_info[];  /* vendor id, string table */
 extern const kal_uint8 USBD_LANGID_DESC[];              /* 04 03 09 04 */
 
-/* Event log: optional ring of 64 records of 12 bytes plus a 16-bit index at
- * +768, adopted when the block carries "USBD" "LDBG". */
+/* Event log: optional ring of 64 records of 12 bytes followed by a 16-bit
+ * index, adopted when the block carries "USBD" "LDBG". */
 extern kal_uint32 g_usbdl_evt_seq;
 extern kal_uint8 *g_usbdl_evt_log;
 extern const kal_uint32 g_usbdl_evt_sig[];

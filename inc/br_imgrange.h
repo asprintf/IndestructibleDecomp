@@ -22,7 +22,7 @@
 #include "br_sw_types.h"
 #include "br_header_block.h"
 
-/* Status codes. values, meaning */
+/* Status codes returned by image range checks and memory scrubbing. */
 #define BROM_IMG_ERR_RANGE       (0x100B)
 #define BROM_IMG_ERR_SCRUBBED    (0x1009)
 #define BROM_IMG_SCRUB_DONE      (0x1016)

@@ -32,7 +32,7 @@
 #define BROM_HANDOFF_F_IMAGE     (0x01)     /* image found (set by brom_bootLoadImage) */
 #define BROM_HANDOFF_F_USBDL     (0x02)     /* start command received, entering the command loop */
 #define BROM_HANDOFF_F_RETRY     (0x04)     /* this boot is a retry               */
-#define BROM_HANDOFF_F_SEC8      (0x08)     /* set by brom_imgVerifyAll after security checks */
+#define BROM_HANDOFF_F_JTAG_DIS  (0x08)     /* JTAG is disabled                   */
 #define BROM_HANDOFF_F_NO_START  (0x10)     /* start command not received         */
 
 /* SRAM block kept across resets while its first word is the signature

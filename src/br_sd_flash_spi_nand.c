@@ -227,7 +227,7 @@ kal_uint32 snand_nextBlock(kal_uint32 page, kal_uint32 end, kal_uint32 *next)
 {
    kal_uint32 status = 0;
    snand_dev_t *dev  = SNAND_DEV;
-   kal_uint32 bp     = dev->info.block_pages;      /* the record's copy (+0x274) */
+   kal_uint32 bp     = dev->info.block_pages;      /* pages per block */
    kal_uint32 last;
    kal_uint32 b;
 

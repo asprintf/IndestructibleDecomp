@@ -78,7 +78,7 @@ typedef struct
 typedef struct
 {
    brom_range_t      range[BROM_IMG_MAX];
-   kal_uint32        hash[BROM_IMG_MAX][2]; /* descriptor words +8, +12 */
+   kal_uint32        hash[BROM_IMG_MAX][2]; /* saved descriptor hash words */
    kal_uint32        count;
 } brom_img_ranges_t;
 

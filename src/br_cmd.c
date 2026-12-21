@@ -340,7 +340,7 @@ kal_uint32 brom_cmdRead(kal_int32 is16, kal_int32 legacy)
    return status;
 }
 /**********************************************************
-Description : Command 0xDA: read or write one of two small buffers in
+Description : RESV_BUF command: read or write one of two small buffers in
               the reserved area.
 Input       : None (host sends flags, offset, length)
 Output      : status (also sent)
@@ -833,7 +833,7 @@ kal_uint32 brom_cmdGetTargetConfig(void)
    return status;
 }
 /**********************************************************
-Description : Command 0xE3: authenticate the host (once): send a
+Description : SLA_AUTH command: authenticate the host (once): send a
               challenge, receive a signature of the key length (128 or
               256 bytes) and check it.
 Input       : None
@@ -939,7 +939,7 @@ kal_uint32 brom_cmdCtrInit(void)
    return status;
 }
 /**********************************************************
-Description : Command 0xE5: receive a block (once, at most 0x420 bytes)
+Description : SEND_ROOT_CERT command: receive a block (once, at most 0x420 bytes)
               to g_brom_e5_buf and have brom_rcLoad check it.
 Input       : None
 Output      : status (also sent)
@@ -974,7 +974,7 @@ kal_uint32 brom_cmdSendRootCert(void)
    return status;
 }
 /**********************************************************
-Description : Command 0xE6: send 48 bytes and a word from brom_rcGet.
+Description : GET_ROOT_CERT command: send 48 bytes and a word from brom_rcGet.
 Input       : None
 Output      : status
 ***********************************************************/
@@ -1101,7 +1101,7 @@ done:
    goto done;
 }
 /**********************************************************
-Description : Command 0xDD: log length (u32), then the log buffer itself.
+Description : GET_BROM_LOG command: send log length (u32), then the log buffer itself.
 Input       : None
 Output      : 0
 ***********************************************************/

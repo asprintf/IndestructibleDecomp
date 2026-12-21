@@ -12,7 +12,7 @@
  * ------------
  *   Wrappers that call through the function table in .data (BROM_PATCH_FTAB,
  *   reached via g_brom_func_table), and the table entries themselves:
- *   0 brom_ftNull, 1 brom_jump, 2 brom_ftUartClock, 3 brom_ftClockBit12,
+ *   0 brom_ftNull, 1 brom_jump, 2 brom_ftUartClock, 3 brom_ftClockIsHigh,
  *   4 brom_ftClockSwitch, 5 brom_ftZero, 6 usbhw_power, 7 (crypto).
  *
  *============================================================================

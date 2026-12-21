@@ -224,7 +224,11 @@ kal_uint32 brom_getBootCfgChecked(kal_uint32 *raw_ptr)
    return brom_getBootCfg(raw_ptr);
 }
 
-/* Unreferenced. */
+/**********************************************************
+Description : Infinite idle loop.
+Input       : None
+Output      : None (does not return)
+***********************************************************/
 void brom_logHang(void)
 {
    for (;;)
@@ -261,11 +265,11 @@ void brom_logPuts(const kal_char *text)
    brom_logWrite(text, (kal_uint32)(end - text));
 }
 /**********************************************************
-Description : Log a record with tag 'F'.
+Description : Log a flash/boot-device record with tag 'F'.
 Input       : a, b, c
 Output      : None
 ***********************************************************/
-void brom_logF(kal_uint32 a, kal_uint32 b, kal_uint32 c)
+void brom_logFlash(kal_uint32 a, kal_uint32 b, kal_uint32 c)
 {
    g_brom_log_kind = 0;
    g_brom_log_tag  = 'F';

@@ -434,7 +434,7 @@ kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
          if (KAL_FALSE == brom_bdevAllowed(d->type))
          {
             r = BROM_BDEV_MASKED;
-            brom_logF(r, (kal_uint16)g_brom_bdev_detail, d->type);
+            brom_logFlash(r, (kal_uint16)g_brom_bdev_detail, d->type);
             continue;
          }
 
@@ -448,7 +448,7 @@ kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
 
          if (r >= 0xFF)
          {
-            brom_logF((kal_uint16)r, (kal_uint16)g_brom_bdev_detail, d->type);
+            brom_logFlash((kal_uint16)r, (kal_uint16)g_brom_bdev_detail, d->type);
             continue;
          }
 
@@ -460,7 +460,7 @@ kal_uint32 brom_bdevOpen(const brom_bdev_desc_t **dev, brom_bdev_cb_t *load_cb)
          }
 
          r = d->read_header(&g_brom_bl_param.hdr.first_page, hcb);
-         brom_logF((kal_uint16)r, (kal_uint16)g_brom_bdev_detail, d->type);
+         brom_logFlash((kal_uint16)r, (kal_uint16)g_brom_bdev_detail, d->type);
 
          if (0 == r)
          {
@@ -489,7 +489,7 @@ done:
 
          if (r2 >= 0xFF)
          {
-            brom_logF((kal_uint16)r2, (kal_uint16)g_brom_bdev_detail, d->type);
+            brom_logFlash((kal_uint16)r2, (kal_uint16)g_brom_bdev_detail, d->type);
          }
       } while (BROM_BDEV_RETRY == r);
 
@@ -585,7 +585,7 @@ unmap:
 
          if (r2 >= 0xFF)
          {
-            brom_logF((kal_uint16)r2, (kal_uint16)g_brom_bdev_detail, dev->type);
+            brom_logFlash((kal_uint16)r2, (kal_uint16)g_brom_bdev_detail, dev->type);
          }
       }
    } while (BROM_BDEV_RETRY == r);
@@ -598,10 +598,10 @@ unmap:
 Description : Key for the signature check.  Without secure boot (SBC)
               none; with it the built-in key when the boot configuration is 2
               (*mode = 2), else the key in section 3 (+8), which must pass
-              brom_secWrapB.
+              brom_rcVerifyKey.
 Input       : kind -- unused; sec3; key, mode -- outputs (mode only set
               for the built-in key)
-Output      : 0, 0x8102 (no section 3) or the result of brom_secWrapB
+Output      : 0, 0x8102 (no section 3) or the result of brom_rcVerifyKey
 ***********************************************************/
 kal_uint32 brom_imgPickKey(kal_uint32 kind, const kal_uint8 *sec3,
                            const kal_uint8 **key, kal_uint8 *mode)
@@ -624,7 +624,7 @@ kal_uint32 brom_imgPickKey(kal_uint32 kind, const kal_uint8 *sec3,
       }
       else
       {
-         r = brom_secWrapB((kal_uint32)(sec3 + 8), 1);
+         r = brom_rcVerifyKey((kal_uint32)(sec3 + 8), 1);
 
          if (r < 0xFF)
          {
@@ -954,9 +954,9 @@ kal_uint32 brom_imgVerifyAll(void)
    brom_ftabCall7((const kal_uint8 *)g_brom_bdev_state.rec_boot, (const kal_uint8 *)g_brom_bdev_state.rec_type2,
                   (const kal_uint8 *)brom_bootImgRecord(8));
 
-   if ((0 != brom_scBit0()) || ((0 != brom_secCtlBit16()) && (0 == brom_rebootFlag())))
+   if ((0 != brom_scJtagDis()) || ((0 != brom_secJtagDis()) && (0 == brom_rebootFlag())))
    {
-      g_brom_bl_param.flags |= BROM_HANDOFF_F_SEC8;
+      g_brom_bl_param.flags |= BROM_HANDOFF_F_JTAG_DIS;
    }
 
    brom_clearStatus(2);

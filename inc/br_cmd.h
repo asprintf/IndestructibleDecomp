@@ -36,7 +36,7 @@
 #define BROM_CMD_RESV_BUF          (0xDA)
 #define BROM_CMD_UART1_LOG_EN      (0xDB)
 #define BROM_CMD_SET_BAUD          (0xDC)
-#define BROM_CMD_GET_BROM_LOG      (0xDD)   /* name: sends the log length, then the log */
+#define BROM_CMD_GET_BROM_LOG      (0xDD)   /* sends the log length, then the log */
 #define BROM_CMD_SEND_CERT         (0xE0)
 #define BROM_CMD_GET_ME_ID         (0xE1)
 #define BROM_CMD_SEND_AUTH         (0xE2)
@@ -46,10 +46,9 @@
 #define BROM_CMD_GET_ROOT_CERT     (0xE6)
 #define BROM_CMD_GET_VERSION       (0xFF)   /* answered with BROM_VERSION, not echoed */
 
-#define BROM_VERSION               (5)      /* ; the host tool requires >= 5 */
+#define BROM_VERSION               (5)      /* the host tool requires >= 5 */
 
-/* Status words sent back by the handlers.  Values; meanings
- * from where each one is returned.  Values below 0xFF are not errors. */
+/* Status words sent back by the handlers; values below 0xFF are not errors. */
 #define BROM_ERR_WRITE16_ALIGN     (0x1D00)
 #define BROM_ERR_WRITE32_ALIGN     (0x1D01)
 #define BROM_ERR_WRITE_DENIED      (0x1D02)   /* outside the allowed ranges         */
@@ -105,8 +104,7 @@ extern const kal_uint8 g_brom_me_id[];                  /* 16 bytes */
 #define BROM_ME_ID_LEN             (16)
 extern kal_uint32 g_brom_log_len;              /* br_log.c */
 
-/* GET_TARGET_CONFIG bits.  Bit values; meanings from the public
- * protocol: 1 secure boot, 2 SLA, 4 DAA. */
+/* GET_TARGET_CONFIG bits: 1 secure boot, 2 SLA, 4 DAA. */
 #define BROM_CFG_SBC               (0x01)
 #define BROM_CFG_SLA               (0x02)
 #define BROM_CFG_DAA               (0x04)

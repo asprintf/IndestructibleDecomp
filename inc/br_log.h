@@ -44,7 +44,7 @@ extern kal_char g_brom_log_buf[];
 extern kal_uint32 g_brom_status;
 extern kal_uint32 g_brom_bdev_detail;
 
-/* Error codes seen with brom_logError. values, meaning */
+/* Error codes logged with brom_logError. */
 #define BROM_ERR_BOOTCFG_WAIT  (0x1014)   /* ready bit not seen within 1000 us       */
 #define BROM_ERR_BOOTCFG       (0x1015)   /* boot configuration invalid or 7         */
 #define BROM_ERR_READY_POLL    (0x101B)   /* logged every 100 us while waiting       */
@@ -58,7 +58,7 @@ extern void      brom_logFormat(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_ui
 extern void      brom_logError(kal_uint32 code, kal_uint32 arg);
 extern void      brom_logFlush(void);
 extern void      brom_logPuts(const kal_char *text);
-extern void      brom_logF(kal_uint32 a, kal_uint32 b, kal_uint32 c);
+extern void      brom_logFlash(kal_uint32 a, kal_uint32 b, kal_uint32 c);
 extern void      brom_logTagged3(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d, kal_char tag);
 extern void      brom_logTagged(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_char tag);
 extern void      brom_clearStatus(kal_uint32 which);

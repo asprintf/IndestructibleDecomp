@@ -10,8 +10,8 @@
  *
  * Description:
  * ------------
- *   Memory-region protection controller (BROM_MPU_CTRL and the region registers BROM_MPU_REGION_START).
- *   The name "MPU" is a; what the regions protect is not known.
+ *   L1 cache controller (CACHE_CON / CACHE_OP) and 16-region memory
+ *   protection unit (MPU).
  *
  *============================================================================
  ****************************************************************************/

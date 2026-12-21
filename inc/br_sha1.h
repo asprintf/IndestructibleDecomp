@@ -28,13 +28,13 @@
 /* Hash state, 0x6C bytes. */
 typedef struct
 {
-   kal_uint32 block[16];      /* 0x00 message words, big endian, filled byte by byte */
-   kal_uint32 len_lo;         /* 0x40 bytes hashed, modulo 2^29 */
-   kal_uint32 len_hi;         /* 0x44 carries out of len_lo (= high word of the bit count) */
-   kal_uint32 h[5];           /* 0x48 chaining value */
-   kal_uint32 sha1;           /* 0x5C 1: SHA-1 (rotate W by one), 0: SHA-0 */
-   kal_int32  word_idx;       /* 0x60 next word of block[] */
-   kal_int32  byte_idx;       /* 0x64 bytes already in that word */
+   kal_uint32 block[16];      /* message words, big endian, filled byte by byte */
+   kal_uint32 len_lo;         /* bytes hashed, modulo 2^29 */
+   kal_uint32 len_hi;         /* carries out of len_lo (= high word of the bit count) */
+   kal_uint32 h[5];           /* chaining value */
+   kal_uint32 sha1;           /* 1: SHA-1 (rotate W by one), 0: SHA-0 */
+   kal_int32  word_idx;       /* next word of block[] */
+   kal_int32  byte_idx;       /* bytes already in that word */
    kal_uint32 reserved;       /* cleared on init */
 } brom_sha1_ctx_t;
 

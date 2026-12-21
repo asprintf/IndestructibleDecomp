@@ -54,7 +54,7 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : bl_delayUs wrapper.  Not referenced.
+Description : Microsecond delay wrapper around bl_delayUs.
 Input       : us
 Output      : None
 ***********************************************************/
@@ -63,7 +63,7 @@ void snand_delayUs(kal_uint32 us)
    bl_delayUs(us);
 }
 /**********************************************************
-Description : bl_delayMs wrapper.  Not referenced.
+Description : Millisecond delay wrapper around bl_delayMs.
 Input       : ms
 Output      : None
 ***********************************************************/

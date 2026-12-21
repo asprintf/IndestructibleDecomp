@@ -29,7 +29,7 @@
 #define SNAND_INFO_SLOT          (128)      /* bytes per copy on the page */
 #define SNAND_INFO_LEN           (64)       /* bytes kept                 */
 
-/* Page geometry: also the device record at +24. */
+/* Page geometry (embedded in snand_info_t). */
 typedef struct
 {
    kal_uint16 reserved0;

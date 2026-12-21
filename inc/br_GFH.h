@@ -124,7 +124,7 @@ typedef struct
    U16 m_value;           /* counter value */
 } brom_gfh_ctr_t;
 
-/* Status codes. values, meaning */
+/* Status codes returned by the GFH parser and section checks. */
 #define BROM_IMG_OK              (0)
 #define BROM_IMG_ERR_NOT_FOUND   (0x8001)
 #define BROM_IMG_ERR_OUT_NULL    (0x8002)

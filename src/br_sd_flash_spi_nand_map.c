@@ -83,7 +83,11 @@ kal_uint32 snand_mapPage(kal_uint32 page, kal_uint32 *phys)
    return 0;
 }
 
-/* Unreferenced. */
+/**********************************************************
+Description : Map an ECC strength index (0..4) to bit count (4..12, else 0).
+Input       : idx -- ECC strength index
+Output      : ECC bit count, or 0
+***********************************************************/
 kal_uint32 snand_eccBits(kal_uint32 idx)
 {
    switch (idx)

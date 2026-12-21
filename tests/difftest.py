@@ -509,7 +509,7 @@ def batch2(check, R, edge, only, regs, tables0):
         tag = R.getrandbits(8)
         check("logFormat", "brom_logFormat", ROM_BASE + 0x87F4, True, [a, b, c, d], log_mem(), 0, cmp_ret=False)
         check("logError", "brom_logError", ROM_BASE + 0x887A, True, [a, b], log_mem(), 0, cmp_ret=False)
-        check("logF", "brom_logF", ROM_BASE + 0x8940, True, [a, b, c], log_mem(), 0, cmp_ret=False)
+        check("logF", "brom_logFlash", ROM_BASE + 0x8940, True, [a, b, c], log_mem(), 0, cmp_ret=False)
         check("logTagged", "brom_logTagged", ROM_BASE + 0x896C, True, [a, b, c, tag], log_mem(), 0, cmp_ret=False)
         check("logTagged3", "brom_logTagged3", ROM_BASE + 0x8956, True, [a, b, c, d, tag], log_mem(), 0, cmp_ret=False)
     for _ in range(60):
@@ -1287,7 +1287,7 @@ def batch5(check, R, edge, only, s):
     for a in edge:
         check("ftZero", "brom_ftZero", ROM_BASE + 0x554, th(0x554), [a], {}, 0)
     for v in [0, 0x1000, 0xEFFF, 0xFFFF] + [R.getrandbits(16) for _ in range(20)]:
-        check("ftClockBit12", "brom_ftClockBit12", ROM_BASE + 0x558, th(0x558), [], {0xA0010108: U32(v | (R.getrandbits(16) << 16))}, 0)
+        check("ftClockBit12", "brom_ftClockIsHigh", ROM_BASE + 0x558, th(0x558), [], {0xA0010108: U32(v | (R.getrandbits(16) << 16))}, 0)
 
     # ---- time stamps: unit conversion of the whole table
     for t in edge + [R.getrandbits(32) for _ in range(60)]:
@@ -1355,9 +1355,9 @@ def batch5(check, R, edge, only, s):
         V["r"] = pick([0, 1, 0xFF, 0x7000, R.getrandbits(32)])
         a, b, c, d, e, f, g = [R.getrandbits(32) for _ in range(7)]
         m = secmem(); m[0x70007C00] = rb(0x40)
-        check("secWrapA", "brom_secWrapA", ROM_BASE + 0x4F64, th(0x4F64), [a, b], m, 0, hooks=sec_hooks)
-        check("secWrapB", "brom_secWrapB", ROM_BASE + 0x4F94, th(0x4F94), [a, b], m, 0, hooks=sec_hooks)
-        check("secWrapC", "brom_secWrapC", ROM_BASE + 0x4FB2, th(0x4FB2), [a, b, c, 0x70007C00, e, f, g], m, 0, hooks=sec_hooks)
+        check("secWrapA", "brom_hashKeyBlock", ROM_BASE + 0x4F64, th(0x4F64), [a, b], m, 0, hooks=sec_hooks)
+        check("secWrapB", "brom_rcVerifyKey", ROM_BASE + 0x4F94, th(0x4F94), [a, b], m, 0, hooks=sec_hooks)
+        check("secWrapC", "brom_hwDecryptLadder", ROM_BASE + 0x4FB2, th(0x4FB2), [a, b, c, 0x70007C00, e, f, g], m, 0, hooks=sec_hooks)
         check("secInit", "brom_secInit", ROM_BASE + 0x50E6, th(0x50E6), [], {0x70004540: rb(16)}, 0, cmp_ret=False)
         check("secZero", "brom_secZero", ROM_BASE + 0x65E0, th(0x65E0), [], {}, 0)
         check("secNull", "brom_secNull", ROM_BASE + 0x6510, th(0x6510), [], {}, 0, cmp_ret=False)
@@ -1605,9 +1605,9 @@ def batch6(check, R, edge, only, s):
     getters = [("scBit5", "brom_scBit5", ROM_BASE + 0x65E4), ("scSbc", "brom_scSbc", ROM_BASE + 0x65EE), ("scDaa", "brom_scDaa", ROM_BASE + 0x65F8),
                ("scSla", "brom_scSla", ROM_BASE + 0x6602), ("scKeyIdxA", "brom_scKeyIdxA", ROM_BASE + 0x6622), ("scKeyIdxB", "brom_scKeyIdxB", ROM_BASE + 0x662E),
                ("scOne", "brom_scOne", ROM_BASE + 0x663A), ("scBit6", "brom_scBit6", ROM_BASE + 0x663E), ("scField9", "brom_scField9", ROM_BASE + 0x6656),
-               ("scB5", "brom_scB5", ROM_BASE + 0x666A), ("scB9", "brom_scB9", ROM_BASE + 0x668A), ("secTab", "brom_secTabA", ROM_BASE + 0x678A),
-               ("secTab", "brom_secTabAWord", ROM_BASE + 0x678E), ("secTab", "brom_secTabB", ROM_BASE + 0x6794), ("secTab", "brom_secTabC", ROM_BASE + 0x6798),
-               ("secTab", "brom_secTabCWord", ROM_BASE + 0x679C), ("secZero2", "brom_secZero2", ROM_BASE + 0x67BA)]
+               ("scB5", "brom_scB5", ROM_BASE + 0x666A), ("scB9", "brom_scB9", ROM_BASE + 0x668A), ("secTab", "brom_hashDesc", ROM_BASE + 0x678A),
+               ("secTab", "brom_hashDigestLen", ROM_BASE + 0x678E), ("secTab", "brom_pkDesc", ROM_BASE + 0x6794), ("secTab", "brom_cipherDesc", ROM_BASE + 0x6798),
+               ("secTab", "brom_cipherBlockLen", ROM_BASE + 0x679C), ("secZero2", "brom_secZero2", ROM_BASE + 0x67BA)]
     for _ in range(60):
         m = cfgregs()
         for label, name, a in getters:
@@ -1652,8 +1652,8 @@ def batch6(check, R, edge, only, s):
         for out in (0, OUT):
             m = {OUT: rb(4)}
             check("secNeed", "brom_secNeed16", ROM_BASE + 0x669C, th(0x669C), [n, out], m, 0)
-            check("secNeed", "brom_secNeedWorkB", ROM_BASE + 0x6704, th(0x6704), [n, out], m, 0)
-            check("secNeed", "brom_secNeedWorkA", ROM_BASE + 0x67D0, th(0x67D0), [n, out], m, 0)
+            check("secNeed", "brom_secNeedWork", ROM_BASE + 0x6704, th(0x6704), [n, out], m, 0)
+            check("secNeed", "brom_sigNeedWork", ROM_BASE + 0x67D0, th(0x67D0), [n, out], m, 0)
     for _ in range(300):
         arg = pick([0, OUT, OUT, OUT])
         buf = pick([0, 0, 0x70005000, 0x70005001, 0x70005002, R.getrandbits(32)])
@@ -2094,7 +2094,7 @@ def batch8(check, R, edge, s):
     # ---- size check, small record
     for n in edge + [0xE5F, 0xE60, 0xE61, 0x1000] + [R.getrandbits(13) for _ in range(20)]:
         for out in (0, OPT):
-            check("secNeedWorkC", "brom_secNeedWorkC", ROM_BASE + 0x6C1C, True, [n, out], {OPT: rb(4)}, 0)
+            check("secNeedWorkC", "brom_imgvNeedWork", ROM_BASE + 0x6C1C, True, [n, out], {OPT: rb(4)}, 0)
     for _ in range(60):
         m = {OPT: rb(16)}
         a, b = R.getrandbits(32), R.getrandbits(32)
@@ -2154,7 +2154,7 @@ def batch8(check, R, edge, s):
         d = box.r3
         if SRAM_OK(d, 32) or STK(d): box.uc.mem_write(d, V["dig"])
         args[2] = ptee(box, args[2], 4); args.append(0 if STK(d) else d); return V["imgv"]
-    def wrapc(box, args):                 # brom_secWrapC(buf, len, iv, key, e, f, g): writes V["wrapc"] to buf
+    def wrapc(box, args):                 # brom_hwDecryptLadder(buf, len, iv, key, e, f, g): writes V["wrapc"] to buf
         if SRAM_OK(args[0], 16) or STK(args[0]): box.uc.mem_write(args[0], V["wrapc"])
         args[0] = ptee(box, args[0], 4); args[2] = ptee(box, args[2], 4)
         args.extend([ptee(box, box.r3, 8)] + [ptee(box, w, 4) for w in stk(box, 3)]); return V["wrapC"]
@@ -2180,7 +2180,7 @@ def batch8(check, R, edge, s):
         for a, v in zip((args[1], args[2], box.r3), V["rcs_out"]):
             if STK(a) or SRAM_OK(a, 4): box.uc.mem_write(a, U32(v))
         args[1:] = [0, 0]; return V["rcs"]
-    def wrapa(box, args):                 # brom_secWrapA(data, digest)
+    def wrapa(box, args):                 # brom_hashKeyBlock(data, digest)
         if STK(args[1]) or SRAM_OK(args[1], 32): box.uc.mem_write(args[1], V["dig"])
         args[1] = 0 if STK(args[1]) else args[1]; args[2] = 0; return V["wrapA"]
     def ent(box, args):                   # the image's code: no arguments (0x88) or four (EPP)
@@ -3398,8 +3398,8 @@ def batch12(check, R, edge, s):
     # ---- configuration / control bits, seed registers, reboot flag, size checks
     for _ in range(80):
         m = regs()
-        for name, a in (("brom_scBit8", ROM_BASE + 0x660C), ("brom_scBit0", ROM_BASE + 0x6660),
-                        ("brom_scB6Clear", ROM_BASE + 0x6676), ("brom_secCtlBit16", ROM_BASE + 0x657C),
+        for name, a in (("brom_scBit8", ROM_BASE + 0x660C), ("brom_scJtagDis", ROM_BASE + 0x6660),
+                        ("brom_scB6Clear", ROM_BASE + 0x6676), ("brom_secJtagDis", ROM_BASE + 0x657C),
                         ("brom_secCtlBit8Get", ROM_BASE + 0x6590), ("brom_rebootFlag", ROM_BASE + 0x63BC)):
             check("secBits12", name, a, a not in FARM, [], m, 0)
         for name, a in (("brom_secCtlBit6", ROM_BASE + 0x654A), ("brom_secSetSeed", ROM_BASE + 0x6558),
@@ -3421,7 +3421,7 @@ def batch12(check, R, edge, s):
               hooks={F + 0x70: ("ft7", ret("ft7", 3))}, cmp_ret=False)
 
     # ---- ME ID and the boot set-up
-    def wrapc(box, args):                 # brom_secWrapC(buf, 16, c, d, e, f, g): writes V["id"] to buf
+    def wrapc(box, args):                 # brom_hwDecryptLadder(buf, 16, c, d, e, f, g): writes V["id"] to buf
         if V["wrapc"][0] < 0xFF: box.uc.mem_write(args[0], V["id"])
         args[:] = args + [box.r3] + stk(box, 3); return V["wrapc"][0]
     MH = {ROM_BASE + 0x4FB2: ("wrapc", wrapc)}

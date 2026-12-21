@@ -45,7 +45,7 @@ const kal_uint32 g_brom_init_data[0x4C] =
    (kal_uint32)g_brom_me_efg, 0x00000030,
    (kal_uint32)g_brom_rnd_pool, 0x00000080,
    (kal_uint32)brom_ftNull, (kal_uint32)brom_jump,
-   (kal_uint32)brom_ftUartClock, (kal_uint32)brom_ftClockBit12,
+   (kal_uint32)brom_ftUartClock, (kal_uint32)brom_ftClockIsHigh,
    (kal_uint32)brom_ftClockSwitch, (kal_uint32)brom_ftZero,
    (kal_uint32)usbhw_power, (kal_uint32)brom_ftRebootCheck,
    0x00000080, (kal_uint32)g_brom_range_extra,

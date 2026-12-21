@@ -171,7 +171,7 @@ kal_uint32 sfnorc_isIdle(void)
    return 0;
 }
 /**********************************************************
-Description : sfnor_sendList.  Not referenced.
+Description : Wrapper around sfnor_sendList.
 Input       : list
 Output      : None
 ***********************************************************/
@@ -191,7 +191,7 @@ void sfnor_readId(kal_uint8 *id)
    sfnor_cmd(1, &cmd, id, 1, 3);
 }
 /**********************************************************
-Description : Bit 0 of SFNORC_MISC_STA.  Not referenced.
+Description : Read bit 0 of SFNORC_MISC_STA.
 Input       : None
 Output      : 0 / 1
 ***********************************************************/
@@ -204,7 +204,7 @@ kal_uint32 sfnorc_miscBit0(void)
    return 0;
 }
 /**********************************************************
-Description : Bits 12-15 of SFNORC_MISC_STA.  Not referenced.
+Description : Read bits 12-15 of SFNORC_MISC_STA.
 Input       : None
 Output      : the field
 ***********************************************************/

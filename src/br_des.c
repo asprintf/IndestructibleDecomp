@@ -13,7 +13,7 @@
  *   Block cipher engine at BROM_DES_MODE behind the descriptor
  *   ({8, start, cleanup, encrypt, decrypt}).  8-byte blocks go through two
  *   input and two output registers; the three keys are 7-byte parts (key
- *   lengths 7, 14, 21) widened to 8 bytes.  Triple DES is a.  The
+ *   lengths 7, 14, 21) widened to 8 bytes.  Supports Triple DES (3DES).  The
  *   cleanup and the encrypt/decrypt wrappers are in src/br_sec.c.
  *
  *============================================================================
@@ -280,8 +280,8 @@ done:
    return r;
 }
 /**********************************************************
-Description : Clean up after a crypto operation, as the flags at +16 of
-              `cfg` ask.
+Description : Clean up after a crypto operation according to the flags
+              word in `cfg`.
 Input       : a -- unused; ctx -- 48-byte area; cfg
 Output      : 0
 ***********************************************************/

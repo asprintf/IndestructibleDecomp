@@ -125,7 +125,8 @@ kal_uint32 brom_rcLenCheck(kal_uint32 len)
    return 0;
 }
 /**********************************************************
-Description : Command 0xE6: the kept copy of section 11 and the index.
+Description : GET_ROOT_CERT command: return the kept copy of section 11 and
+              the index.
 Input       : data -- receives the copy (48 bytes); index
 Output      : 0, or the last load status when the record is not valid
               (outputs untouched)
@@ -184,7 +185,7 @@ kal_uint32 brom_rcCheck(kal_uint32 data, kal_uint32 update)
    }
    else
    {
-      r = brom_secWrapA(data, (kal_uint32)digest);
+      r = brom_hashKeyBlock(data, (kal_uint32)digest);
 
       if (!BROM_SF_OK(r))
       {
@@ -196,7 +197,7 @@ kal_uint32 brom_rcCheck(kal_uint32 data, kal_uint32 update)
 
          for (i = 0; i < g_brom_rc.sec.count; i++, e += 32)
          {
-            if (0 == memcmp(digest, e, brom_secTabAWord()))
+            if (0 == memcmp(digest, e, brom_hashDigestLen()))
             {
                if (g_brom_rc.index > i)
                {
@@ -276,13 +277,13 @@ kal_uint32 brom_rcSections(const kal_uint8 *img, const kal_uint8 **hdr, const ka
       goto done;
    }
 
-   if (!BROM_SF_OK(brom_imgFindFirst(img, BROM_SEC_TYPE_RC3, sec3)) && (0 == brom_scOne()))
+   if (!BROM_SF_OK(brom_imgFindFirst(img, BROM_SEC_TYPE_BL_SEC_KEY, sec3)) && (0 == brom_scOne()))
    {
       r = BROM_RC_ERR_NO_SEC3;
       goto done;
    }
 
-   if (!BROM_SF_OK(brom_imgFindFirst(img, BROM_SEC_TYPE_RC11, sec11)))
+   if (!BROM_SF_OK(brom_imgFindFirst(img, BROM_SEC_TYPE_ROOT_CERT, sec11)))
    {
       r = BROM_RC_ERR_NO_SEC11;
       goto done;
@@ -298,10 +299,10 @@ done:
    return r;
 }
 /**********************************************************
-Description : Command 0xE5: load an RC image.  Checks the sections, kind
-              10, signature type 2, the key, the signature (digest kept),
-              the configuration field; against a loaded record the root
-              must be the same and the version must not go down (same
+Description : SEND_ROOT_CERT command: load an RC image.  Checks the sections,
+              kind 10, signature type 2, the key, the signature (digest
+              kept), the configuration field; against a loaded record the
+              root must be the same and the version must not go down (same
               version: same digest, and the index is kept).  Then keeps
               digest, section 11, section 3 and the list, marks the record
               valid and sets or clears "locked".
@@ -382,7 +383,7 @@ kal_uint32 brom_rcLoad(kal_uint32 buf, kal_uint32 lock)
 
       if (BROM_GFH_RC(sec11)->m_version == g_brom_rc.sec.version)
       {
-         if (0 == memcmp(g_brom_rc.digest, digest, brom_secTabAWord()))
+         if (0 == memcmp(g_brom_rc.digest, digest, brom_hashDigestLen()))
          {
             same = 1;
          }

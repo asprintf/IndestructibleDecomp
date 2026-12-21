@@ -23,11 +23,11 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Read bit 16 of BROM_SECCTL.
+Description : Read bit 16 of BROM_SECCTL (JTAG disabled status).
 Input       : None
-Output      : the bit
+Output      : 1 when JTAG is disabled, else 0
 ***********************************************************/
-kal_uint32 brom_secCtlBit16(void)
+kal_uint32 brom_secJtagDis(void)
 {
    return (DRV_Reg32(BROM_SECCTL) & 0x10000) ? 1 : 0;
 }

@@ -650,6 +650,11 @@ void __32__rt_raise(kal_int32 sig, kal_uint32 type)
    }
 }
 
+/**********************************************************
+Description : Divide-by-zero handler: raise SIGFPE with detail 2.
+Input       : None
+Output      : None (does not return)
+***********************************************************/
 void __rt_div0(void)
 {
    __32__rt_raise(2, 2);

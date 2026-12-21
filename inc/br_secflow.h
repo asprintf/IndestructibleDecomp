@@ -12,9 +12,10 @@
  * ------------
  *   Security check flows behind the download commands: certificate
  *   (SEND_CERT), authentication record (SEND_AUTH), challenge/response
- *   (0xE3), DA block signatures (SEND_DA), the image of command 0x88, the
- *   EPP image (SEND_EPP), the counter block at BROM_CTR_CTL (0xE4), the
- *   "RC" record (0xE5/0xE6), and the security set-up before the jump.
+ *   (SLA_AUTH), DA block signatures (SEND_DA), the AGBD image (SEND_AGBD),
+ *   the EPP image (SEND_EPP), the counter block at BROM_CTR_CTL (CTR_INIT),
+ *   the root certificate record (SEND_ROOT_CERT/GET_ROOT_CERT), and the
+ *   security set-up before the jump.
  *
  *============================================================================
  ****************************************************************************/
@@ -24,23 +25,22 @@
 #include "br_sw_types.h"
 
 /* Sections used here. */
-#define BROM_SEC_TYPE_CERT       (4)        /* ME ID at +0x30, key at +0x44 */
-#define BROM_SEC_TYPE_AUTH       (5)        /* flags +0x28, blocks +0x2C, digests +0x34, keys +0x174/+0x380/+0x58C */
-#define BROM_SEC_TYPE_AGBD       (6)        /* ME ID at +0x10 */
-#define BROM_SEC_TYPE_RC3        (3)
-#define BROM_SEC_TYPE_RC11       (11)       /* brom_rc_sec_t */
-#define BROM_SEC_TYPE_COUNTER    (12)       /* id at +8, start value (u16) at +12 */
+#define BROM_SEC_TYPE_BL_SEC_KEY (3)
+#define BROM_SEC_TYPE_CERT       (4)        /* ME ID and key offsets defined below */
+#define BROM_SEC_TYPE_AUTH       (5)        /* flags, block count, digests, and keys */
+#define BROM_SEC_TYPE_AGBD       (6)        /* ME ID offset defined below */
+#define BROM_SEC_TYPE_ROOT_CERT  (11)       /* brom_rc_sec_t */
+#define BROM_SEC_TYPE_COUNTER    (12)       /* counter ID and initial value */
 #define BROM_CERT_KEY_OFS        (0x44)
 #define BROM_CERT_MEID_OFS       (0x30)
 #define BROM_AUTH_KEY_OFS        (0x174)
-#define BROM_AUTH_CHAL_KEY_OFS   (0x380)    /* key of the challenge response; u16 limbs - 1 at +10 */
+#define BROM_AUTH_CHAL_KEY_OFS   (0x380)    /* challenge-response key (u16 limb count - 1 precedes modulus) */
 #define BROM_AUTH_DA_KEY_OFS     (0x58C)
 #define BROM_AUTH_DIGESTS_OFS    (0x34)     /* 32 bytes per DA block */
 #define BROM_AGBD_MEID_OFS       (0x10)
 
 /* Patch image (kind 9): descriptor section (type 10) and mark list
- * (type 15, one byte per function-table entry, 'P' = replace).
- * layout, "patch" */
+ * (type 15, one byte per function-table entry, 'P' = replace). */
 typedef kal_uint32 (*brom_patch_get_t)(kal_uint32 idx, kal_uint32 *fn);
 typedef struct
 {
@@ -121,7 +121,7 @@ extern kal_uint8 g_brom_sec_buf[];
 extern const kal_uint32 BROM_EPP_ARG_TABLE[];
 #define BROM_RANGE_MASK_LOAD     (0x19F)
 
-/* Counter block. registers (16 bit), meaning */
+/* Anti-rollback counter block (16-bit registers). */
 #define BROM_CTR_CTL             (0xA0710200)   /* |= 7 before the jump */
 #define BROM_CTR_SEED            (0xA0710204)
 #define BROM_CTR_ID_HI           (0xA0710210)
@@ -138,23 +138,23 @@ typedef struct
 {
    kal_uint32 w0;
    kal_uint32 w1;
-   kal_uint8  root[32];       /* 0x08 must stay the same once a record is loaded */
-   kal_uint16 version;        /* 0x28 must not go down */
-   kal_uint16 count;          /* 0x2A digests in the list, 1..4 */
-   kal_uint32 flags;          /* 0x2C bit 0: key table A; bits 1..5: compared with brom_scField9 */
+   kal_uint8  root[32];       /* must stay the same once a record is loaded */
+   kal_uint16 version;        /* must not go down */
+   kal_uint16 count;          /* digests in the list, 1..4 */
+   kal_uint32 flags;          /* bit 0: key table A; bits 1..5: compared with brom_scField9 */
 } brom_rc_sec_t;
 
 /* RC record ("RC_INIT"), 0x6C bytes. */
 typedef struct
 {
-   kal_uint32       magic[2];         /* 0x00 "RC_INIT" */
-   kal_uint32       flags;            /* 0x08 bit 0 loaded, 1 valid, 2 locked */
-   kal_uint32       status;           /* 0x0C result of the last load */
-   kal_uint32       index;            /* 0x10 lowest list entry still accepted */
-   kal_uint8        digest[32];       /* 0x14 digest of the loaded image */
-   brom_rc_sec_t    sec;              /* 0x34 copy of section 11 */
-   const kal_uint8 *sec3;             /* 0x64 */
-   const kal_uint8 *list;             /* 0x68 32-byte digests */
+   kal_uint32       magic[2];         /* "RC_INIT" */
+   kal_uint32       flags;            /* bit 0 loaded, 1 valid, 2 locked */
+   kal_uint32       status;           /* result of the last load */
+   kal_uint32       index;            /* lowest list entry still accepted */
+   kal_uint8        digest[32];       /* digest of the loaded image */
+   brom_rc_sec_t    sec;              /* copy of section 11 */
+   const kal_uint8 *sec3;
+   const kal_uint8 *list;             /* 32-byte digests */
 } brom_rc_t;
 
 extern brom_rc_t g_brom_rc;
@@ -164,7 +164,7 @@ extern brom_rc_t g_brom_rc;
 #define BROM_RC_VALID            (2)
 #define BROM_RC_LOCKED           (4)
 
-/* Status codes. values, meaning from where they are returned */
+/* Status codes returned by the security check flows. */
 #define BROM_SF_ERR_MEID         (0x700B)
 #define BROM_CERT_ERR_VERIFY     (0x700E)
 #define BROM_CERT_ERR_LEN        (0x700F)

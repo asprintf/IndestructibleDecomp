@@ -30,11 +30,11 @@
  *****************************************************************************/
 
 /**********************************************************
-Description : Size check: is n at least 0xE60 (work area B)?
+Description : Size check: is n at least 0xE60 (cipher/hash work area)?
 Input       : n; need (may be NULL)
 Output      : 0, or 0x602A
 ***********************************************************/
-kal_uint32 brom_secNeedWorkB(kal_uint32 n, kal_uint32 *need)
+kal_uint32 brom_secNeedWork(kal_uint32 n, kal_uint32 *need)
 {
    if (n < BROM_SEC_WORK_SIZE)
    {

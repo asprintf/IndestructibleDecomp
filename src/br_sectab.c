@@ -43,7 +43,8 @@
 
 /**********************************************************
 Description : All size checks for a work area of n bytes in a row:
-              brom_secNeed16(16), then brom_secNeedWorkC/A/B(0xE60).
+              brom_secNeed16(16), then brom_imgvNeedWork / brom_sigNeedWork /
+              brom_secNeedWork(0xE60).
 Input       : need -- receives the minimum of the first check that fails
 Output      : 0 or the first failure
 ***********************************************************/
@@ -53,15 +54,15 @@ kal_uint32 brom_secNeedAll(kal_uint32 *need)
 
    if (0 == r)
    {
-      r = brom_secNeedWorkC(BROM_SEC_WORK_SIZE, need);
+      r = brom_imgvNeedWork(BROM_SEC_WORK_SIZE, need);
 
       if (0 == r)
       {
-         r = brom_secNeedWorkA(BROM_SEC_WORK_SIZE, need);
+         r = brom_sigNeedWork(BROM_SEC_WORK_SIZE, need);
 
          if (0 == r)
          {
-            r = brom_secNeedWorkB(BROM_SEC_WORK_SIZE, need);
+            r = brom_secNeedWork(BROM_SEC_WORK_SIZE, need);
          }
       }
    }
@@ -69,15 +70,16 @@ kal_uint32 brom_secNeedAll(kal_uint32 *need)
    return r;
 }
 /**********************************************************
-Description : Constant table accessors.
+Description : Crypto algorithm descriptor and constant accessors (SHA-1
+              hash, RSA public key, and 3DES block cipher).
 Input       : None
-Output      : table address or its first word
+Output      : descriptor pointer, digest size, or block size
 ***********************************************************/
-const kal_uint32 *brom_secTabA(void)  { return BROM_SEC_TAB_A; }
-kal_uint32 brom_secTabAWord(void)     { return BROM_SEC_TAB_A[0]; }
-const kal_uint32 *brom_secTabB(void)  { return BROM_SEC_TAB_B; }
-const kal_uint32 *brom_secTabC(void)  { return BROM_SEC_TAB_C; }
-kal_uint32 brom_secTabCWord(void)     { return BROM_SEC_TAB_C[0]; }
+const kal_uint32 *brom_hashDesc(void)  { return BROM_SEC_TAB_A; }
+kal_uint32 brom_hashDigestLen(void)    { return BROM_SEC_TAB_A[0]; }
+const kal_uint32 *brom_pkDesc(void)    { return BROM_SEC_TAB_B; }
+const kal_uint32 *brom_cipherDesc(void){ return BROM_SEC_TAB_C; }
+kal_uint32 brom_cipherBlockLen(void)   { return BROM_SEC_TAB_C[0]; }
 /**********************************************************
 Description : Write 1 to one of two engine registers.
 Input       : which -- non-zero: BROM_SEC_KICK_ON, zero: BROM_SEC_KICK_OFF

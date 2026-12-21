@@ -19,7 +19,7 @@
 
 #include "br_sw_types.h"
 
-/* Status words.  Values; meanings from where they are returned. */
+/* Status words returned by the download-agent and security handlers. */
 #define BROM_ERR_JUMP_BL_DENIED    (0x1D0B)   /* authentication record forbids JUMP_BL */
 #define BROM_ERR_ALREADY           (0x1D0C)   /* one-shot command repeated   */
 #define BROM_ERR_NOT_AUTHED        (0x1D0D)   /* SLA on, host not authenticated */

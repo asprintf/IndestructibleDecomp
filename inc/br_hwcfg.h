@@ -11,8 +11,7 @@
  * Description:
  * ------------
  *   Readers of two configuration registers: BROM_HWCFG_120 (bits 7 and 8) and
- *   the 4-bit boot configuration field in BROM_BOOTCFG.  What sets these bits
- *   (fuses, pins, ...) is not known.
+ *   the 4-bit boot configuration field in BROM_BOOTCFG.
  *
  *============================================================================
  ****************************************************************************/
@@ -21,7 +20,7 @@
 
 #include "br_sw_types.h"
 
-/* Return values of brom_getBootCfg. mapping, meaning unknown. */
+/* Special return values of brom_getBootCfg (raw values 1, 2, 3 map directly). */
 #define BROM_BOOTCFG_INVALID   (0xFF)   /* raw field not 1, 2, 3 or 7      */
 #define BROM_BOOTCFG_7         (4)      /* raw field 7; the prelude halts  */
 

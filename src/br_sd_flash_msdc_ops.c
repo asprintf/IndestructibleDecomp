@@ -91,7 +91,7 @@ kal_uint32 msdc_cardSetup(msdc_ctx_t *ctx, msdc_req_t *req);
  *****************************************************************************/
 
 /**********************************************************
-Description : Initialise the controller and the card (ops table entry 0).
+Description : Initialise the controller and the card.
 Input       : ctx, delay (ms wait), ms (stored), req (its retry flag)
 Output      : 0, a card status, or MSDC_ERR_RETRY_CRC for a CRC error
               during a retry
@@ -111,9 +111,9 @@ kal_uint32 msdc_cardInit(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms, msd
    return ret;
 }
 /**********************************************************
-Description : Read req->len bytes from card address req->addr (ops table
-              entry 1).  Whole sectors go straight to the buffer; anything
-              else is read sector by sector through ctx->buf.
+Description : Read req->len bytes from card address req->addr.  Whole
+              sectors go straight to the buffer; anything else is read
+              sector by sector through ctx->buf.
 Input       : ctx, req, delay (ms wait), ms (stored for aligned reads)
 Output      : 0, a card status, MSDC_ERR_SHORT, or MSDC_ERR_RETRY_CRC
 ***********************************************************/
@@ -182,8 +182,7 @@ end:
    return ret;
 }
 /**********************************************************
-Description : Switch the card off (ops table entry 2): only the context
-              flags change.
+Description : Switch the card off (only the context flags change).
 Input       : ctx, delay (ms wait), ms (unused; the ops-table shape of
               msdc_cardInit, the caller passes 2000)
 Output      : 0
@@ -198,9 +197,9 @@ kal_uint32 msdc_cardOff(msdc_ctx_t *ctx, msdc_delay_t delay, kal_uint32 ms)
    return 0;
 }
 /**********************************************************
-Description : Clock tuning (ops table entry 3): switch an SD 1.10 card to
-              high speed, then try the clock sources and dividers from the
-              fastest on until a status check and test reads pass.
+Description : Clock tuning: switch an SD 1.10 card to high speed, then
+              try the clock sources and dividers from the fastest on until
+              a status check and test reads pass.
 Input       : ctx
 Output      : 0, MSDC_ERR_CLOCK, or the last failure
 ***********************************************************/
@@ -262,8 +261,8 @@ kal_uint32 msdc_tune(msdc_ctx_t *ctx)
    return ret;
 }
 /**********************************************************
-Description : Pins on (ops table entry 4): pad defaults, save the pin
-              set-up, switch the pins to the card and power the slot.
+Description : Pins on: pad defaults, save the pin set-up, switch the pins
+              to the card and power the slot.
 Input       : ctx
 Output      : None
 ***********************************************************/
@@ -280,8 +279,8 @@ void msdc_pinsOn(msdc_ctx_t *ctx)
    msdc_powerPin(0);
 }
 /**********************************************************
-Description : Pins off (ops table entry 5): power the slot down and restore
-              what msdc_pinsOn saved.
+Description : Pins off: power the slot down and restore what msdc_pinsOn
+              saved.
 Input       : ctx
 Output      : None
 ***********************************************************/

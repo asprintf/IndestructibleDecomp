@@ -50,8 +50,7 @@
  * Global variables
  *****************************************************************************/
 
-/* Key, IV and key-ladder words (key and ladder are
- * reached relative to IV at -0x20 and +0x10). */
+/* Key, IV, and 3-block key ladder for image section decryption. */
 const kal_uint32 BROM_DEC_KEY[8] =
 {
    0x55CC837D, 0xD4008975, 0xC87405FF, 0x4DF47424,
@@ -73,8 +72,8 @@ const kal_uint32 BROM_DEC_LADDER[12] =   /* 3 x 16 bytes */
  *****************************************************************************/
 
 /**********************************************************
-Description : Section 2 of a boot-device image (bytes +8 "signed",
-              +9 "encrypted", +12 offset, +16 length): check it against
+Description : Section 2 of a boot-device image (m_flag_a signed, m_flag_b
+              encrypted, m_area_off, m_area_len): check it against
               the configuration and decrypt the area with the engine.
               When secure boot is off through the parameter block, or the
               boot configuration is 2, neither flag may be set.

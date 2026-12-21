@@ -15,7 +15,7 @@
  *   the download commands, first part: key tables,
  *   wrappers and ME ID; security set-up at boot and hand-over; the certificate
  *   (SEND_CERT), the authentication record (SEND_AUTH) and the challenge/response
- *   (0xE3) that unlock SLA; DA block checks; the image of command 0x88 (AGBD)
+ *   (SLA_AUTH) that unlock SLA; DA block checks; the AGBD image (SEND_AGBD)
  *   and the EPP image.  Signatures are checked with brom_imgVerify (RSA over
  *   SHA-1, src/br_secsvc.c) with the boot code's own handle.
  *
@@ -206,27 +206,28 @@ const kal_uint8 *brom_secKeyTabB(void)
    return g_brom_sec_keytab_b + BROM_SEC_ENTRY_SIZE * brom_scKeyIdxB();
 }
 /**********************************************************
-Description : Call brom_hashJob with an argument block {a, 0x20C, four
-              words from brom_secTabA()}.
+Description : Hash a 0x20C-byte RSA key block with SHA-1 using
+              brom_hashJob and brom_hashDesc().
 Input       : a, b
 Output      : its result
 ***********************************************************/
-kal_uint32 brom_secWrapA(kal_uint32 a, kal_uint32 b)
+kal_uint32 brom_hashKeyBlock(kal_uint32 a, kal_uint32 b)
 {
    brom_hash_job_t job;
 
    job.buf = a;
    job.len = 0x20C;
-   job.ops = *(const brom_hash_desc_t *)brom_secTabA();
+   job.ops = *(const brom_hash_desc_t *)brom_hashDesc();
    return brom_hashJob((brom_sec_handle_t *)BROM_SEC_CTX_A, BROM_SEC_CTX_B, &job,
                        (kal_uint32 *)b, 0);
 }
 /**********************************************************
-Description : brom_rcCheck(a, b) when brom_scBit6() is set.
+Description : Check an RSA key block against the Root Cert digest list when
+              brom_scBit6() is set.
 Input       : a, b
-Output      : its result, else 0
+Output      : brom_rcCheck result, else 0
 ***********************************************************/
-kal_uint32 brom_secWrapB(kal_uint32 a, kal_uint32 b)
+kal_uint32 brom_rcVerifyKey(kal_uint32 a, kal_uint32 b)
 {
    kal_uint32 r = 0;
 
@@ -238,13 +239,13 @@ kal_uint32 brom_secWrapB(kal_uint32 a, kal_uint32 b)
    return r;
 }
 /**********************************************************
-Description : Call brom_hwDecrypt with an argument block built from the
-              seven arguments, with the 8 words of `d` loaded around it.
+Description : Run hardware 3DES decryption via brom_hwDecrypt with an
+              8-word key in `d` and a 3-block key ladder.
 Input       : a .. g
-Output      : its result
+Output      : brom_hwDecrypt result
 ***********************************************************/
-kal_uint32 brom_secWrapC(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
-                         kal_uint32 e, kal_uint32 f, kal_uint32 g)
+kal_uint32 brom_hwDecryptLadder(kal_uint32 a, kal_uint32 b, kal_uint32 c, kal_uint32 d,
+                                kal_uint32 e, kal_uint32 f, kal_uint32 g)
 {
    kal_uint32 blk[8];
    struct
@@ -305,7 +306,7 @@ Description : Derive the ME ID: decrypt BROM_ME_SRC with
               the engine (key g_brom_me_key, IV g_brom_me_iv, three more
               blocks) into `id`.
 Input       : id -- 16 bytes out
-Output      : brom_secWrapC's result, or 0x700C after a failure (the ID
+Output      : brom_hwDecryptLadder's result, or 0x700C after a failure (the ID
               is then zeroed and the failure goes to the detail word)
 ***********************************************************/
 kal_uint32 brom_meIdDerive(kal_uint32 *id)
@@ -314,8 +315,8 @@ kal_uint32 brom_meIdDerive(kal_uint32 *id)
 
    brom_clearStatus(2);
    *(brom_me_id_t *)id = *(brom_me_id_t *)BROM_ME_SRC;
-   r = brom_secWrapC((kal_uint32)id, BROM_ME_ID_LEN, BROM_ME_IV, BROM_ME_KEY,
-                     BROM_ME_E, BROM_ME_F, BROM_ME_G);
+   r = brom_hwDecryptLadder((kal_uint32)id, BROM_ME_ID_LEN, BROM_ME_IV, BROM_ME_KEY,
+                            BROM_ME_E, BROM_ME_F, BROM_ME_G);
 
    if (r >= 0xFF)
    {
@@ -522,7 +523,7 @@ kal_uint32 brom_certCheck(kal_uint32 buf)
       goto done;
    }
 
-   status = brom_secWrapB((kal_uint32)(sec + BROM_CERT_KEY_OFS), 0);
+   status = brom_rcVerifyKey((kal_uint32)(sec + BROM_CERT_KEY_OFS), 0);
    if (!BROM_SF_OK(status))
    {
       result = BROM_CERT_ERR_KEY;
@@ -628,7 +629,7 @@ kal_uint32 brom_authCheck(kal_uint32 buf)
             status = brom_imgCheckBlocks(hdr, sec);
             if (BROM_SF_OK(status))
             {
-               status = brom_secWrapB((kal_uint32)(sec + BROM_AUTH_KEY_OFS), 0);
+               status = brom_rcVerifyKey((kal_uint32)(sec + BROM_AUTH_KEY_OFS), 0);
                if (BROM_SF_OK(status))
                {
                   brom_imgvReqInit1(&req, img);
@@ -678,12 +679,12 @@ kal_uint32 brom_hwSeed(kal_uint32 *out)
    return r;
 }
 /**********************************************************
-Description : Make a challenge (command 0xE3): seed the generator from
+Description : Make a challenge (SLA_AUTH): seed the generator from
               the hardware, pick one of four 16-byte slots by the seed's
-              low bits and fill it through brom_secWrapC with four
+              low bits and fill it through brom_hwDecryptLadder with four
               random words as IV.
 Input       : chal -- receives the slot; len -- receives 16
-Output      : the result of brom_secWrapC (or of the seed read)
+Output      : the result of brom_hwDecryptLadder (or of the seed read)
 ***********************************************************/
 kal_uint32 brom_authChallenge(kal_uint8 **chal, kal_uint32 *len)
 {
@@ -701,8 +702,8 @@ kal_uint32 brom_authChallenge(kal_uint8 **chal, kal_uint32 *len)
    iv[2] = (kal_uint32)rand();
    iv[1] = (kal_uint32)rand();
    iv[3] = (kal_uint32)rand();
-   status = brom_secWrapC((kal_uint32)(BROM_CHAL_BUF + 16 * idx), 16, (kal_uint32)iv, BROM_CHAL_KEY, BROM_CHAL_E, BROM_CHAL_F,
-                          BROM_CHAL_G);
+   status = brom_hwDecryptLadder((kal_uint32)(BROM_CHAL_BUF + 16 * idx), 16, (kal_uint32)iv, BROM_CHAL_KEY,
+                                 BROM_CHAL_E, BROM_CHAL_F, BROM_CHAL_G);
    *chal = BROM_CHAL_BUF + 16 * idx;
    *len  = 16;
    if (BROM_SF_OK(status) && !BROM_SF_OK(seed_status))
@@ -743,7 +744,7 @@ kal_uint32 brom_authResponse(const kal_uint8 *sig, kal_uint32 len)
       req.arg.out_len = BROM_SEC_OUTBUF_LEN;
       req.arg.key     = (const brom_des_key_t *)(g_brom_sec_auth + BROM_AUTH_CHAL_KEY_OFS);
       req.arg.flags   = 0;
-      req.ops         = *(const brom_cipher_desc_t *)brom_secTabB();
+      req.ops         = *(const brom_cipher_desc_t *)brom_pkDesc();
       status = brom_cipherPlainDec(BROM_SF_HANDLE, BROM_SEC_CTX_B, &req, 0);
       if (!BROM_SF_OK(status))
       {
@@ -791,7 +792,7 @@ kal_uint32 brom_daBlockCheck(kal_uint32 index, kal_uint32 addr, kal_uint32 len, 
 
    job.buf = addr;
    job.len = len - sig_len;
-   job.ops = *(const brom_hash_desc_t *)brom_secTabA();
+   job.ops = *(const brom_hash_desc_t *)brom_hashDesc();
    if (!BROM_SF_OK(brom_hashJob(BROM_SF_HANDLE, BROM_SEC_CTX_B, &job, (kal_uint32 *)digest, 0)))
    {
       status = BROM_DA_ERR_HASH;
@@ -804,7 +805,7 @@ kal_uint32 brom_daBlockCheck(kal_uint32 index, kal_uint32 addr, kal_uint32 len, 
    req.arg.out_len = BROM_SEC_OUTBUF_LEN;
    req.arg.key     = (const brom_des_key_t *)(g_brom_sec_auth + BROM_AUTH_DA_KEY_OFS);
    req.arg.flags   = 0;
-   req.ops         = *(const brom_cipher_desc_t *)brom_secTabB();
+   req.ops         = *(const brom_cipher_desc_t *)brom_pkDesc();
    status = brom_cipherPlainDec(BROM_SF_HANDLE, BROM_SEC_CTX_B, &req, 0);
    if (!BROM_SF_OK(status))
    {
@@ -812,7 +813,7 @@ kal_uint32 brom_daBlockCheck(kal_uint32 index, kal_uint32 addr, kal_uint32 len, 
       goto done;
    }
 
-   if (0 != memcmp(digest, BROM_SEC_OUTBUF, brom_secTabAWord()))
+   if (0 != memcmp(digest, BROM_SEC_OUTBUF, brom_hashDigestLen()))
    {
       status = BROM_DA_ERR_MISMATCH;
       goto done;
@@ -826,7 +827,7 @@ kal_uint32 brom_daBlockCheck(kal_uint32 index, kal_uint32 addr, kal_uint32 len, 
          goto done;
       }
 
-      if (0 != memcmp(digest, g_brom_sec_auth + BROM_AUTH_DIGESTS_OFS + 32 * idx, brom_secTabAWord()))
+      if (0 != memcmp(digest, g_brom_sec_auth + BROM_AUTH_DIGESTS_OFS + 32 * idx, brom_hashDigestLen()))
       {
          status = BROM_DA_ERR_LIST;
          goto done;
@@ -837,7 +838,7 @@ done:
    return status;
 }
 /**********************************************************
-Description : Range check of the image of command 0x88: it must not
+Description : Range check of the AGBD image (SEND_AGBD): it must not
               touch any protected range (groups 0x19F).
 Input       : addr, len
 Output      : 0, BROM_AGBD_ERR_RANGE, or the range check's error
@@ -859,7 +860,7 @@ kal_uint32 brom_agbdRangeCheck(kal_uint32 addr, kal_uint32 len)
    return r;
 }
 /**********************************************************
-Description : Check the image of command 0x88 (kind 6, entry offset set,
+Description : Check the AGBD image (SEND_AGBD: kind 6, entry offset set,
               signature type 2, section type 6, key table B, ME ID) and
               call its code.  Sets the two "image ok" words and the image
               address before the call; on failure clears them.

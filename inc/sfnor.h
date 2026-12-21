@@ -29,7 +29,7 @@
 #define SFNORC_STA               (SFNORC_BASE + 0x008)   /* bit 8: idle             */
 #define SFNORC_MAC_OUTL          (SFNORC_BASE + 0x010)
 #define SFNORC_MAC_INL           (SFNORC_BASE + 0x014)
-#define SFNORC_MISC_STA          (SFNORC_BASE + 0x018)
+#define SFNORC_RESET_CTL         (SFNORC_BASE + 0x018)   /* RW_SFI_RESET_CTL        */
 #define SFNORC_GPRAM             (SFNORC_BASE + 0x800)
 #define SFNORC_STA_IDLE          (0x100)
 

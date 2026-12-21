@@ -61,20 +61,20 @@ extern kal_uint32 brom_scBit6(void);
 extern kal_uint32 brom_scField9(void);
 extern kal_uint32 brom_scB5(void);
 extern kal_uint32 brom_scB9(void);
-extern kal_uint32 brom_scBit8(void);
+extern kal_uint32 brom_scBromCmdDis(void);
 extern kal_uint32 brom_scJtagDis(void);
 extern kal_uint32 brom_scB6Clear(void);
 extern void       brom_secKeyLoad(const kal_uint32 *key);
 extern void       brom_secKeyClear(void);
 extern void       brom_secCtlBit4(void);
-extern void       brom_secCtlBit8(kal_uint32 on);
+extern void       brom_secJtagSwCon(kal_uint32 on);
 extern void       brom_secCtlBit9(void);
 extern void       brom_secCtlBit9b(void);
 extern void       brom_secCtlBit9c(void);
-extern void       brom_secCtlBit8Off(void);
+extern void       brom_secJtagSwConOff(void);
 extern void       brom_secCtlBit6(void);
 extern kal_uint32 brom_secJtagDis(void);
-extern kal_uint32 brom_secCtlBit8Get(void);
+extern kal_uint32 brom_secJtagSwConGet(void);
 extern void       brom_secSetSeed(void);
 extern void       brom_earlyInitHook(void);            /* ARM, empty */
 extern void       brom_rebootWait(kal_uint32 unused);
@@ -96,7 +96,7 @@ extern kal_uint32 brom_hashDigestLen(void);
 extern const kal_uint32 *brom_pkDesc(void);
 extern const kal_uint32 *brom_cipherDesc(void);
 extern kal_uint32 brom_cipherBlockLen(void);
-extern kal_uint32 brom_secEngineKick(kal_uint32 which);
+extern kal_uint32 brom_sejPowerOn(kal_uint32 on);
 extern kal_uint32 brom_secZero2(void);
 
 #endif /* __BR_SECCFG_H__ */

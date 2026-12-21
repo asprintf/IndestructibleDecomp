@@ -33,9 +33,9 @@
 #define BROM_SEC_TAB_B           (g_brom_sec_tab_b)
 #define BROM_SEC_TAB_C           (g_brom_sec_tab_c)
 
-#define BROM_SEC_KICK_ON         (0xA0010324)   /* half-word */
+#define BROM_SEJ_PDN_CLR         (0xA0010324)   /* half-word */
 
-#define BROM_SEC_KICK_OFF        (0xA0010314)   /* half-word */
+#define BROM_SEJ_PDN_SET         (0xA0010314)   /* half-word */
 
 /*****************************************************************************
  * Code
@@ -81,19 +81,19 @@ const kal_uint32 *brom_pkDesc(void)    { return BROM_SEC_TAB_B; }
 const kal_uint32 *brom_cipherDesc(void){ return BROM_SEC_TAB_C; }
 kal_uint32 brom_cipherBlockLen(void)   { return BROM_SEC_TAB_C[0]; }
 /**********************************************************
-Description : Write 1 to one of two engine registers.
-Input       : which -- non-zero: BROM_SEC_KICK_ON, zero: BROM_SEC_KICK_OFF
+Description : Power on or off the SEJ hardware block (CP_Power_On_SEJ_HW).
+Input       : on -- non-zero: BROM_SEJ_PDN_CLR, zero: BROM_SEJ_PDN_SET
 Output      : 0
 ***********************************************************/
-kal_uint32 brom_secEngineKick(kal_uint32 which)
+kal_uint32 brom_sejPowerOn(kal_uint32 on)
 {
-   if (0 != which)
+   if (0 != on)
    {
-      DRV_WriteReg16(BROM_SEC_KICK_ON, 1);
+      DRV_WriteReg16(BROM_SEJ_PDN_CLR, 1);
    }
    else
    {
-      DRV_WriteReg16(BROM_SEC_KICK_OFF, 1);
+      DRV_WriteReg16(BROM_SEJ_PDN_SET, 1);
    }
 
    return 0;

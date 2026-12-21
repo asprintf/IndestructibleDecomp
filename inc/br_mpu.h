@@ -23,8 +23,8 @@
 #define BROM_MPU_REGIONS        (16)
 #define BROM_MPU_TABLE_ENTRIES  (8)
 
-#define BROM_MPU_MODE_A         (0x03)
-#define BROM_MPU_MODE_B         (0x13)
+#define BROM_CACHE_OP_INV_ALL   (0x03)     /* MTKL1CACHE_InvalidAllCacheLines()   */
+#define BROM_CACHE_OP_CLEAN_ALL (0x13)     /* MTKL1CACHE_CleanAllCacheLines()     */
 #define BROM_MPU_CTRL_ENABLE    (0x0D)     /* OR-ed in by brom_mpuEnable          */
 #define BROM_MPU_CTRL_FIELD     (0x300)    /* bits 8-9 set by brom_mpuInit        */
 #define BROM_MPU_REGION_ON      (0x100)    /* bit 8 of a region start register    */

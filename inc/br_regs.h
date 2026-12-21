@@ -69,10 +69,10 @@
  * 16 regions (start/end in 4 KB units, bit 8 = enabled) are programmed into
  * MPU_PROT0..15 / MPU_PROT0_END..15_END, then enabled via CACHE_CON
  * (BROM_MPU_CTRL) and MPU_CHANNEL_EN (BROM_MPU_MASK).  CACHE_OP
- * (BROM_MPU_MODE) triggers cache maintenance and CACHE_HCNT0L..CCNT1U
+ * (BROM_CACHE_OP) triggers cache maintenance and CACHE_HCNT0L..CCNT1U
  * (BROM_MPU_STATUS) hold hit/cycle counters. */
 #define BROM_MPU_CTRL            (0xA0530000)   /* CACHE_CON; bit 0: enabled; set via |= 0xD */
-#define BROM_MPU_MODE            (0xA0530004)   /* CACHE_OP; written with 3 or 0x13          */
+#define BROM_CACHE_OP            (0xA0530004)   /* CACHE_OP; written with 3 or 0x13          */
 #define BROM_MPU_STATUS(i)       (0xA0530008 + 4 * (i))   /* CACHE_HCNT0L..CCNT1U, cleared at setup */
 #define BROM_MPU_MASK            (0xA053002C)   /* MPU_CHANNEL_EN; bit n: region n enabled   */
 #define BROM_MPU_REGION_START(i) (0xA0540000 + 4 * (i))   /* MPU_PROT0..15 */

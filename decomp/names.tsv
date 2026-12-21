@@ -162,7 +162,7 @@ FFF032B2	sfnor_sendList	void sfnor_sendList(const kal_uint8 *list)	dump: Send a 
 FFF032DE	sfnorc_isIdle	kal_uint32 sfnorc_isIdle(void)	dump: Controller idle?
 FFF032EE	sfnor_sendListAlias	void sfnor_sendListAlias(const kal_uint8 *list)	dump: sfnor_sendList
 FFF032F0	sfnor_readId	void sfnor_readId(kal_uint8 *id)	dump: READ ID: three bytes
-FFF0330A	sfnorc_miscBit0	kal_uint32 sfnorc_miscBit0(void)	dump: Bit 0 of 0xA0140018
+FFF0330A	sfnorc_miscBit0	kal_uint32 sfnorc_miscBit0(void)	dump: Bit 0 of 0xA0140018 (RW_SFI_RESET_CTL)
 FFF0331A	sfnorc_miscField	kal_uint32 sfnorc_miscField(void)	dump: Bits 12-15 of 0xA0140018
 FFF03324	sfnorc_kick	void sfnorc_kick(void)	dump: Pulse bit 3 of the controller register
 FFF03340	usbdl_linkUp	unsigned int usbdl_linkUp(void)	dump: Bring the USB link up once: UART back to 115200, power the controller.
@@ -352,7 +352,7 @@ FFF063BC	brom_rebootFlag	kal_uint32 brom_rebootFlag(void)	dump: byte 0x700043B8
 FFF063C2	brom_ftRebootCheck	void __fastcall brom_ftRebootCheck(const unsigned char *rec, const unsigned char *dev, const unsigned char *cfg)	dump: function table entry 7
 FFF06476	brom_ftabCall7	void brom_ftabCall7(const kal_uint8 *rec, const kal_uint8 *dev, const kal_uint8 *cfg)	dump: calls function-table entry 7
 FFF06490	brom_rebootWait	void brom_rebootWait(void)	dump: control bit 8 then wait 0x32DD ticks
-FFF064C0	brom_secCtlBit8Off	void brom_secCtlBit8Off(void)	dump: brom_secCtlBit8(0)
+FFF064C0	brom_secJtagSwConOff	void brom_secJtagSwConOff(void)	dump: brom_secJtagSwCon(0)
 FFF064C8	brom_secCtlBit9b	void brom_secCtlBit9b(void)	dump: branch to brom_secCtlBit9
 FFF064CC	brom_earlyInitHook	void brom_earlyInitHook(void)	dump: empty function
 FFF064D4	brom_pmuIsChrDet	unsigned int brom_pmuIsChrDet(void)	dump: Wrapper of brom_pmuChrDet, normalised to 0/1.
@@ -366,15 +366,15 @@ FFF0653C	brom_secCtlBit4	void brom_secCtlBit4(void)	dump: 0xA0110000 |= 0x10
 FFF0654A	brom_secCtlBit6	void brom_secCtlBit6(void)	dump: 0xA0110000 bit 6
 FFF06558	brom_secSetSeed	void brom_secSetSeed(void)	dump: three constants to 0xA0110080
 FFF0657C	brom_secJtagDis	kal_uint32 brom_secJtagDis(void)	dump: 0xA0110000 bit 16 (JTAG disabled)
-FFF06590	brom_secCtlBit8Get	kal_uint32 brom_secCtlBit8Get(void)	dump: 0xA0110000 bit 8; not called
-FFF065A4	brom_secCtlBit8	void __fastcall brom_secCtlBit8(unsigned int on)	dump: 0xA0110000 bit 8
+FFF06590	brom_secJtagSwConGet	kal_uint32 brom_secJtagSwConGet(void)	dump: 0xA0110000 bit 8 (JTAG SW control); not called
+FFF065A4	brom_secJtagSwCon	void __fastcall brom_secJtagSwCon(unsigned int on)	dump: 0xA0110000 bit 8 (JTAG SW control)
 FFF065C8	brom_secCtlBit9	void brom_secCtlBit9(void)	dump: 0xA0110000 |= 0x200
 FFF065E0	brom_secZero	unsigned int brom_secZero(void)	dump: returns 0
 FFF065E4	brom_scBit5	unsigned int brom_scBit5(void)	dump: bit 5 of 0xA01C0060
 FFF065EE	brom_scSbc	unsigned int brom_scSbc(void)	dump: bit 1 of 0xA01C0060
 FFF065F8	brom_scDaa	unsigned int brom_scDaa(void)	dump: bit 2 of 0xA01C0060
 FFF06602	brom_scSla	unsigned int brom_scSla(void)	dump: bit 3 of 0xA01C0060
-FFF0660C	brom_scBit8	kal_uint32 brom_scBit8(void)	dump: 0xA01C0060 bit 8
+FFF0660C	brom_scBromCmdDis	kal_uint32 brom_scBromCmdDis(void)	dump: 0xA01C0060 bit 8 (permanent BROM command mode disable)
 FFF06616	brom_efuseAllowBadBootCfg	unsigned int brom_efuseAllowBadBootCfg(void)	dump: bit10 of 0xA01C0130
 FFF06622	brom_scKeyIdxA	unsigned int brom_scKeyIdxA(void)	dump: bits 0-1 of 0xA01C0130
 FFF0662E	brom_scKeyIdxB	unsigned int brom_scKeyIdxB(void)	dump: bit 7 of 0xA01C0130
@@ -395,7 +395,7 @@ FFF0678E	brom_hashDigestLen	unsigned int brom_hashDigestLen(void)	dump: *0xFFF0B
 FFF06794	brom_pkDesc	const unsigned int *brom_pkDesc(void)	dump: 0xFFF0BC1C
 FFF06798	brom_cipherDesc	const unsigned int *brom_cipherDesc(void)	dump: 0xFFF0BC44
 FFF0679C	brom_cipherBlockLen	unsigned int brom_cipherBlockLen(void)	dump: *0xFFF0BC44
-FFF067A2	brom_secEngineKick	unsigned int __fastcall brom_secEngineKick(unsigned int which)	dump: 1 to 0xA0010324 or 0xA0010314
+FFF067A2	brom_sejPowerOn	unsigned int __fastcall brom_sejPowerOn(unsigned int on)	dump: 1 to 0xA0010324 or 0xA0010314 (CP_Power_On_SEJ_HW)
 FFF067BA	brom_secZero2	unsigned int brom_secZero2(void)	dump: returns 0
 FFF067D0	brom_sigNeedWork	unsigned int __fastcall brom_sigNeedWork(unsigned int n, unsigned int *need)	dump: 0xE60, 0x6029
 FFF067E8	brom_sigVerifyEx	unsigned int __fastcall brom_sigVerifyEx(void *h, void *work, void *job, unsigned int hash_only, void *opt)	dump: hash + public-key op + memcmp via descriptor ops, 0x6000/0x6006/0x601D/0x6021/0x602B

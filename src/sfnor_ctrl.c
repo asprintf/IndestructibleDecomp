@@ -191,26 +191,26 @@ void sfnor_readId(kal_uint8 *id)
    sfnor_cmd(1, &cmd, id, 1, 3);
 }
 /**********************************************************
-Description : Read bit 0 of SFNORC_MISC_STA.
+Description : Read bit 0 of SFNORC_RESET_CTL.
 Input       : None
 Output      : 0 / 1
 ***********************************************************/
 kal_uint32 sfnorc_miscBit0(void)
 {
-   if (0 != (DRV_Reg32(SFNORC_MISC_STA) & 1))
+   if (0 != (DRV_Reg32(SFNORC_RESET_CTL) & 1))
    {
       return 1;
    }
    return 0;
 }
 /**********************************************************
-Description : Read bits 12-15 of SFNORC_MISC_STA.
+Description : Read bits 12-15 of SFNORC_RESET_CTL.
 Input       : None
 Output      : the field
 ***********************************************************/
 kal_uint32 sfnorc_miscField(void)
 {
-   return (DRV_Reg32(SFNORC_MISC_STA) << 16) >> 28;
+   return (DRV_Reg32(SFNORC_RESET_CTL) << 16) >> 28;
 }
 /**********************************************************
 Description : Pulse bit 3 of the controller register.

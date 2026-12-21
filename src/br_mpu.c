@@ -30,7 +30,7 @@ Output      : None
 ***********************************************************/
 void brom_cacheInvAll(void)
 {
-   DRV_WriteReg32(BROM_MPU_MODE, BROM_MPU_MODE_A);
+   DRV_WriteReg32(BROM_CACHE_OP, BROM_CACHE_OP_INV_ALL);
 }
 /**********************************************************
 Description : Clean all L1 cache lines (CACHE_OP = 0x13).
@@ -39,7 +39,7 @@ Output      : None
 ***********************************************************/
 void brom_cacheCleanAll(void)
 {
-   DRV_WriteReg32(BROM_MPU_MODE, BROM_MPU_MODE_B);
+   DRV_WriteReg32(BROM_CACHE_OP, BROM_CACHE_OP_CLEAN_ALL);
 }
 /**********************************************************
 Description : Clear all eight cache hit/cycle status counters.

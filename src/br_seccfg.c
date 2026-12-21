@@ -49,7 +49,7 @@ void brom_reboot(kal_uint32 unused)
    brom_rebootWait(unused);
 }
 /**********************************************************
-Description : Clear the reboot flag and control bit 8 (the opposite of
+Description : Clear the reboot flag and JTAG SW control bit 8 (the opposite of
               brom_reboot).
 Input       : None
 Output      : None
@@ -57,7 +57,7 @@ Output      : None
 void brom_rebootCancel(void)
 {
    g_brom_reboot_flag = 0;
-   brom_secCtlBit8Off();
+   brom_secJtagSwConOff();
 }
 /**********************************************************
 Description : Set bit 9 of BROM_SECCTL through brom_secCtlBit9b.

@@ -237,7 +237,7 @@ kal_uint32 brom_desStart(kal_uint32 unused, kal_uint8 *ctx, const brom_des_arg_t
    if (0 == (arg->flags & 4))
    {
       memset(buf, 0, 48);
-      brom_secEngineKick(1);
+      brom_sejPowerOn(1);
    }
    mode = 4;
    if (0 != key->chained)
@@ -305,7 +305,7 @@ kal_uint32 brom_secCleanup(kal_uint32 a, kal_uint8 *ctx, const kal_uint8 *cfg)
 
    if (0 == (*(volatile const kal_uint32 *)(cfg + 16) & 0x40))
    {
-      brom_secEngineKick(0);
+      brom_sejPowerOn(0);
       memset(c, 0, 48);
    }
 

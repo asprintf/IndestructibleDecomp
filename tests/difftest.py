@@ -1616,10 +1616,10 @@ def batch6(check, R, edge, only, s):
                ("secCtl", "brom_secCtlBit9c", ROM_BASE + 0x63B4), ("secKeyClear", "brom_secKeyClear", ROM_BASE + 0x6528)]
         for label, name, a in ctl:
             check(label, name, a, a not in FARM, [], m, 0, cmp_ret=False)
-        check("secCtl", "brom_secCtlBit8", ROM_BASE + 0x65A4, th(0x65A4), [pick([0, 1, 2, 0x100, 0xFFFFFFFF])], m, 0, cmp_ret=False)
+        check("secCtl", "brom_secJtagSwCon", ROM_BASE + 0x65A4, th(0x65A4), [pick([0, 1, 2, 0x100, 0xFFFFFFFF])], m, 0, cmp_ret=False)
         m2 = dict(m); m2[0x70007C00] = rb(32)
         check("secKeyLoad", "brom_secKeyLoad", ROM_BASE + 0x6512, th(0x6512), [0x70007C00], m2, 0, cmp_ret=False)
-        check("secEngineKick", "brom_secEngineKick", ROM_BASE + 0x67A2, th(0x67A2), [pick([0, 1, 2, 0xFFFFFFFF])], m, 0)
+        check("sejPowerOn", "brom_sejPowerOn", ROM_BASE + 0x67A2, th(0x67A2), [pick([0, 1, 2, 0xFFFFFFFF])], m, 0)
     for tick in (500, 2000, 13000, 0x196E, 0x196F, 0x32DC, 0x32DD, 0x32DE):
         check("rebootWait", "brom_rebootWait", ROM_BASE + 0x6490, th(0x6490), [], cfgregs(), R.getrandbits(32),
               cmp_ret=False, tick=tick, budget=300000, ticks=True)
@@ -3398,12 +3398,12 @@ def batch12(check, R, edge, s):
     # ---- configuration / control bits, seed registers, reboot flag, size checks
     for _ in range(80):
         m = regs()
-        for name, a in (("brom_scBit8", ROM_BASE + 0x660C), ("brom_scJtagDis", ROM_BASE + 0x6660),
+        for name, a in (("brom_scBromCmdDis", ROM_BASE + 0x660C), ("brom_scJtagDis", ROM_BASE + 0x6660),
                         ("brom_scB6Clear", ROM_BASE + 0x6676), ("brom_secJtagDis", ROM_BASE + 0x657C),
-                        ("brom_secCtlBit8Get", ROM_BASE + 0x6590), ("brom_rebootFlag", ROM_BASE + 0x63BC)):
+                        ("brom_secJtagSwConGet", ROM_BASE + 0x6590), ("brom_rebootFlag", ROM_BASE + 0x63BC)):
             check("secBits12", name, a, a not in FARM, [], m, 0)
         for name, a in (("brom_secCtlBit6", ROM_BASE + 0x654A), ("brom_secSetSeed", ROM_BASE + 0x6558),
-                        ("brom_secCtlBit8Off", ROM_BASE + 0x64C0), ("brom_rebootCancel", ROM_BASE + 0x63A6),
+                        ("brom_secJtagSwConOff", ROM_BASE + 0x64C0), ("brom_rebootCancel", ROM_BASE + 0x63A6),
                         ("brom_secNull2", ROM_BASE + 0x500A)):
             check("secBits12", name, a, a not in FARM, [], m, 0, cmp_ret=False)
         check("secBits12", "brom_secSramSum", ROM_BASE + 0x500C, True, [], m, 0)

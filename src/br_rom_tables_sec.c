@@ -52,7 +52,7 @@ const kal_uint32 BROM_SECSVC_TABLE[20] =
    (kal_uint32)brom_hashJob,        (kal_uint32)brom_secNeedWork,
    (kal_uint32)brom_hashDesc,       (kal_uint32)brom_hashDigestLen,
    (kal_uint32)brom_pkDesc,         (kal_uint32)brom_cipherDesc,
-   (kal_uint32)brom_cipherBlockLen, (kal_uint32)brom_secEngineKick
+   (kal_uint32)brom_cipherBlockLen, (kal_uint32)brom_sejPowerOn
 };
 
 const kal_uint32 g_brom_sec_tab_b[] =

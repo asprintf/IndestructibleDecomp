@@ -32,20 +32,21 @@ kal_uint32 brom_secJtagDis(void)
    return (DRV_Reg32(BROM_SECCTL) & 0x10000) ? 1 : 0;
 }
 /**********************************************************
-Description : Read bit 8 of BROM_SECCTL.
+Description : Read bit 8 of BROM_SECCTL (JTAG SW control enable).
 Input       : None
 Output      : the bit
 ***********************************************************/
-kal_uint32 brom_secCtlBit8Get(void)
+kal_uint32 brom_secJtagSwConGet(void)
 {
    return (DRV_Reg32(BROM_SECCTL) & 0x100) ? 1 : 0;
 }
 /**********************************************************
-Description : Set bit 8 of BROM_SECCTL (on != 0) or clear it.
+Description : Set bit 8 of BROM_SECCTL (JTAG SW control enable: on != 0)
+              or clear it.
 Input       : on
 Output      : None
 ***********************************************************/
-void brom_secCtlBit8(kal_uint32 on)
+void brom_secJtagSwCon(kal_uint32 on)
 {
    kal_uint32 v = DRV_Reg32(BROM_SECCTL);
 

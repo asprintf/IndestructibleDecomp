@@ -41,7 +41,7 @@ void brom_rebootWait(kal_uint32 unused)
 
    (void)unused;
 
-   brom_secCtlBit8(1);
+   brom_secJtagSwCon(1);
    start = bl_getTick();
 
    while (!bl_isTimeout(start, BROM_REBOOT_WAIT_TICKS))
@@ -49,13 +49,13 @@ void brom_rebootWait(kal_uint32 unused)
    }
 }
 /**********************************************************
-Description : Clear bit 8 of BROM_SECCTL.
+Description : Clear bit 8 of BROM_SECCTL (JTAG SW control enable).
 Input       : None
 Output      : None
 ***********************************************************/
-void brom_secCtlBit8Off(void)
+void brom_secJtagSwConOff(void)
 {
-   brom_secCtlBit8(0);
+   brom_secJtagSwCon(0);
 }
 /**********************************************************
 Description : Set bit 9 of BROM_SECCTL through brom_secCtlBit9.

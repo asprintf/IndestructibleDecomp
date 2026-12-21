@@ -54,7 +54,7 @@ kal_uint32 brom_scBit5(void)     { return (DRV_Reg32(BROM_SECCFG_A) >> 5) & 1; }
 kal_uint32 brom_scSbc(void)      { return (DRV_Reg32(BROM_SECCFG_A) >> 1) & 1; }
 kal_uint32 brom_scDaa(void)      { return (DRV_Reg32(BROM_SECCFG_A) >> 2) & 1; }
 kal_uint32 brom_scSla(void)      { return (DRV_Reg32(BROM_SECCFG_A) >> 3) & 1; }
-kal_uint32 brom_scBit8(void)     { return (DRV_Reg32(BROM_SECCFG_A) >> 8) & 1; }
+kal_uint32 brom_scBromCmdDis(void) { return (DRV_Reg32(BROM_SECCFG_A) >> 8) & 1; }
 kal_uint32 brom_efuseAllowBadBootCfg(void) { return (DRV_Reg32(BROM_HWCFG_130) >> 10) & 1; }
 kal_uint32 brom_scKeyIdxA(void)  { return DRV_Reg32(BROM_SECCFG_B) & 3; }
 kal_uint32 brom_scKeyIdxB(void)  { return (DRV_Reg32(BROM_SECCFG_B) >> 7) & 1; }

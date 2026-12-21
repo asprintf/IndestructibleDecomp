@@ -34,7 +34,7 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-#define BROM_REC8_SKIP_HOST      (0xC975E033)   /* BROM_CFG record 8 skip-host magic  */
+#define BROM_SEC_CFG_CMD_DIS     (0xC975E033)   /* GFH_BROM_SEC_CFG.m_cmd_mode_permanent_dis */
 
 /*****************************************************************************
  * Code
@@ -42,11 +42,12 @@
 
 /**********************************************************
 Description : Boot mode bits from the loaded images: 0x8000 when
-              brom_scBit8, 0x4000 when record 8 carries BROM_REC8_SKIP_HOST
-              (both: skip the host checks), bit 0 for 'R' and bit 1 for
-              'U' in the boot flags of record 7 (skip UART / USB).  They
-              are added to g_brom_boot_mode; skipping both UART and USB
-              alone keeps the UART check.  Logged as error 7.
+              brom_scBromCmdDis, 0x4000 when record 8 (GFH_BROM_SEC_CFG)
+              carries BROM_SEC_CFG_CMD_DIS (both: disable BROM command mode /
+              skip host checks), bit 0 for 'R' and bit 1 for 'U' in the boot
+              flags of record 7 (skip UART / USB).  They are added to
+              g_brom_boot_mode; skipping both UART and USB alone keeps the
+              UART check.  Logged as error 7.
 Input       : None
 Output      : 1 = skip the host checks
 ***********************************************************/
@@ -59,7 +60,7 @@ kal_uint32 brom_bootModeFromImage(void)
    kal_uint32 bit_u;
    const kal_uint8 *rec;
 
-   if (0 != brom_scBit8())
+   if (0 != brom_scBromCmdDis())
    {
       bits = 0x8000;
       skip = 1;
@@ -67,7 +68,7 @@ kal_uint32 brom_bootModeFromImage(void)
 
    rec = (const kal_uint8 *)brom_bootImgRecord(8);
 
-   if ((0 != rec) && (BROM_REC8_SKIP_HOST == BROM_REC_U32(rec, 0x2C)))
+   if ((0 != rec) && (BROM_SEC_CFG_CMD_DIS == BROM_REC_U32(rec, 0x2C)))
    {
       bits |= 0x4000;
       skip = 1;

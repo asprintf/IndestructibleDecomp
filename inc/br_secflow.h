@@ -129,9 +129,9 @@ extern const kal_uint32 BROM_EPP_ARG_TABLE[];
 #define BROM_CTR_VALUE           (0xA0710218)
 #define BROM_CTR_START_VALUE     (2)            /* brom_rtcWriteTrigger arguments */
 #define BROM_CTR_START_ID        (1)
-#define BROM_HWSEED_A            (0xA0710014)
-#define BROM_HWSEED_B            (0xA0710018)
-#define BROM_HWSEED_C            (0xA071001C)
+#define RTC_TC_SEC               (0xA0710014)   /* RTC seconds counter (used as seed) */
+#define RTC_TC_MIN               (0xA0710018)   /* RTC minutes counter */
+#define RTC_TC_HOU               (0xA071001C)   /* RTC hours counter   */
 
 /* RC section 11, 48 bytes (kept in the RC record). */
 typedef struct

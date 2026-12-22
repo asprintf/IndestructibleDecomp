@@ -30,7 +30,7 @@ Output      : 0 or 1
 ***********************************************************/
 kal_uint32 brom_pmuChrDet(void)
 {
-   if (0 != (DRV_Reg16(PMU_CHR_CON0) & 0x20))
+   if (0 != (DRV_Reg16(PMU_CHR_CON0) & PMU_RGS_CHRDET))
    {
       return 1;
    }

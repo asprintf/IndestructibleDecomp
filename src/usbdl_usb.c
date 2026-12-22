@@ -389,7 +389,7 @@ kal_int32 usbdl_writeBytes(const kal_uint8 *buf, kal_uint32 count, kal_int32 tim
 	return 0;
 }
 
-/* read CONFIG_HW_MISC_224 bit 6, inverted when BROM_HWCFG_020 bit 3 is set */
+/* read CONFIG_HW_MISC_224 bit 6 (CMRST strap), inverted when BROM_HWCFG_020 bit 3 is set */
 kal_uint32 usbdl_comModePin(void)
 {
 	kal_uint32 v = (DRV_Reg16(CONFIG_HW_MISC_224) >> 6) & 1;

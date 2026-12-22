@@ -127,7 +127,7 @@ const brom_range_t range_tab_b[] =
    { 0xFFF00000, 0xFFF0C0B8 },
    { 0xFFF00000, 0xFFFFFFFF },
    { BROM_SECCTL, 0xA0120000 },
-   { BROM_HWSEED_A, BROM_HWSEED_B },
+   { RTC_TC_SEC, RTC_TC_MIN },
    { BROM_CTR_CTL, 0xA0720000 }
 };
 

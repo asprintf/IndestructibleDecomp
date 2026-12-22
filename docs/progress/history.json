@@ -142,5 +142,23 @@
    "matched": 43960
   },
   "matched": 652
+ },
+ {
+  "day": "2026-12-22",
+  "sha": "048e8865e5",
+  "tested": 651,
+  "reconstructed": 1,
+  "named": 0,
+  "unidentified": 0,
+  "total": 652,
+  "bytes": {
+   "tested": 43918,
+   "reconstructed": 42,
+   "named": 0,
+   "unidentified": 0,
+   "total": 43960,
+   "matched": 43960
+  },
+  "matched": 652
  }
 ]

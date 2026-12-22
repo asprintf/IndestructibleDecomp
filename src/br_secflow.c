@@ -671,9 +671,9 @@ kal_uint32 brom_hwSeed(kal_uint32 *out)
    kal_uint32 r = 0;
    kal_uint32 a, b, c, v;
 
-   a = DRV_Reg16(BROM_HWSEED_A);
-   b = DRV_Reg16(BROM_HWSEED_B);
-   c = DRV_Reg16(BROM_HWSEED_C);
+   a = DRV_Reg16(RTC_TC_SEC);
+   b = DRV_Reg16(RTC_TC_MIN);
+   c = DRV_Reg16(RTC_TC_HOU);
    v = a + (b << 6) + (c << 12);
    *out = v | (~v << 16);
    return r;

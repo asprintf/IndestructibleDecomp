@@ -85,9 +85,10 @@
 /* Clock registers used by the function-table entries (src/br_ftab.c). */
 #define CONFIG_CLK_CON           (0xA0010108)   /* CLK_CON (clock switch) */
 #define PLL_CLK_CON              (0xA0170140)
-#define CONFIG_HW_MISC_224       (0xA0010224)
+#define CONFIG_HW_MISC_224       (0xA0010224)   /* bit 6: CMRST strap (2-COM USBDL) */
 #define PMU_CHR_CON0             (0xA0700A00)
-#define RTC_BBPU                 (0xA0710000)   /* bit 6: RTC write busy */
+#define PMU_RGS_CHRDET           (0x0020)       /* bit 5: RGS_CHRDET */
+#define RTC_BBPU                 (0xA0710000)   /* bit 6: CBUSY (RTC write busy) */
 
 #define BROM_HWCFG_BASE          (0xA01C0000)   /* bit 0: ready, bit 2: request */
 #define BROM_HWCFG_020           (BROM_HWCFG_BASE + 0x020)

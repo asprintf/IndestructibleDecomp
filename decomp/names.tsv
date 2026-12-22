@@ -176,7 +176,7 @@ FFF0357A	usbdl_detect	unsigned int usbdl_detect(void)	dump: Decide whether to tr
 FFF035FE	usbdl_hostWait	int usbdl_hostWait(void)	dump: logs reminder, tests wait timeout
 FFF03638	usbdl_readBytes	int __fastcall usbdl_readBytes(unsigned char *buf, unsigned int n)	dump: n x blocking USB recv byte
 FFF03652	usbdl_writeBytes	int __fastcall usbdl_writeBytes(const unsigned char *buf, unsigned int n)	dump: n x USB send byte
-FFF0366C	usbdl_comModePin	unsigned int usbdl_comModePin(void)	dump: Bit 6 of the half-word at 0xA0010224, inverted when bit 3 of 0xA01C0020 is set.
+FFF0366C	usbdl_comModePin	unsigned int usbdl_comModePin(void)	dump: Bit 6 of 0xA0010224 (CMRST strap), inverted when bit 3 of 0xA01C0020 is set.
 FFF0368C	usbdl_getComMode	unsigned int usbdl_getComMode(void)	dump: COM mode: from the parameter block (flag 0x20) or usbdl_comModePin.
 FFF036BC	usbdl_getDeviceIds	unsigned int usbdl_getDeviceIds(unsigned __int16 *vid, unsigned __int16 *pid)	dump: Device ids for the device descriptor, if any are given.
 FFF0377C	usbdl_evtSeq	unsigned int usbdl_evtSeq(void)	dump: Next event sequence number.
@@ -311,7 +311,7 @@ FFF05160	brom_certLenCheck	unsigned int __fastcall brom_certLenCheck(unsigned in
 FFF05178	brom_certCheck	unsigned int __fastcall brom_certCheck(unsigned int buf)	dump: SEND_CERT check, sections 0/4/12
 FFF05304	brom_authLenCheck	unsigned int __fastcall brom_authLenCheck(unsigned int len)	dump: 1..0x900, 0x7016
 FFF0531A	brom_authCheck	unsigned int __fastcall brom_authCheck(unsigned int buf)	dump: SEND_AUTH check, sections 0/5
-FFF053B8	brom_hwSeed	unsigned int __fastcall brom_hwSeed(unsigned int *out)	dump: 0xA0710014/18/1C
+FFF053B8	brom_hwSeed	unsigned int __fastcall brom_hwSeed(unsigned int *out)	dump: RTC_TC_SEC/MIN/HOU (0xA0710014/18/1C)
 FFF053D8	brom_authChallenge	unsigned int __fastcall brom_authChallenge(unsigned char **chal, unsigned int *len)	dump: 0xE3 challenge slot 0x700042A0
 FFF05448	brom_authResponse	unsigned int __fastcall brom_authResponse(const unsigned char *sig, unsigned int len)	dump: RSA op + memcmp challenge, 0x7017/0x701F/0x7020
 FFF054EC	brom_daBlockCheck	unsigned int __fastcall brom_daBlockCheck(unsigned int index, unsigned int addr, unsigned int len, unsigned int sig_len)	dump: DA block SHA-1 + RSA, 0x7022..0x7026

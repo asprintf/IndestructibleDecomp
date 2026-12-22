@@ -42,4 +42,16 @@ A second run with `--verbose 2` (no `get_meid`) showed the bytes:
 | `WRITE16` 0xA0030000 = 0x2200 (watchdog off) | echo addr/count, status `00 01`, value echoed, status `00 01` | `brom_cmdWrite`: the status sent is the byte-only range check result, `BROM_RANGE_FREE` = 1 |
 | `READ32` 0x70004558, 5 words | echo addr/count, then only `1d 08` | `BROM_ERR_READ_DENIED`, single status, no data |
 
+## 0xA0110000 (`BROM_SECCTL` / `SEJ_base + 0x00`)
+
+Plain `READ32` (`0xD1`) via BROM returns `0x1D08` (`BROM_ERR_READ_DENIED`) because `{ BROM_SECCTL, 0xA0120000 }` is in `range_tab_b`. Running `unlock2120` + `simple_da mediatek_flash/payload/payload.bin 0x70008000` (`JUMP_DA`, `0xD5`) and then `READ32` `0xA0110000` read **`0x00011241`** (`00 01 12 41`):
+
+- bits `3..0` = `1`: `BROM_BOOTCFG` = `1` (`brom_getBootCfg`, triggers `brom_secSetSeed()` in `brom_secEngineSetup()`)
+- bit `4` = `0`: `brom_secCtlBit4()` did not run (`JUMP_DA` calls `brom_secHandoff(0)`, whereas `brom_secCtlBit4()` only runs in `brom_secHandoff(1)`)
+- bit `6` = `1`: set by `brom_secCtlBit6()` in `brom_secEngineSetup()`
+- bit `8` = `0`: `brom_secJtagSwConGet()` = `0`
+- bit `9` = `1`: set by `brom_secCtlBit9c()` in `brom_secHandoff(0)` right before `JUMP_DA`
+- bit `12` = `1`: hardware state (not written by BROM)
+- bit `16` = `1`: `brom_secJtagDis()` = `1` (JTAG disabled in SEJ, even though `0xA01C0060` bit 0 `brom_scJtagDis()` is `0`)
+
 USB IDs: this phone identifies as `0421:069C` in BROM download mode (hence `mtk_dump --id 0421:069c`).

@@ -217,7 +217,7 @@ void brom_bdevInitHook(void)
 {
 }
 /**********************************************************
-Description : Raise the clock for the checks: unless brom_scB6Clear or
+Description : Raise the clock for the checks: unless brom_scClockBoostDis or
               entry 3 of the function table says it is up already,
               brom_uartReinit(1) (as when USB comes up); a failure is
               logged.
@@ -228,7 +228,7 @@ void brom_clockUp(void)
 {
    kal_uint32 r;
 
-   if ((0 == brom_scB6Clear()) && (0 == brom_ftabCall3()))
+   if ((0 == brom_scClockBoostDis()) && (0 == brom_ftabCall3()))
    {
       r = brom_uartReinit(1);
 
@@ -240,13 +240,13 @@ void brom_clockUp(void)
 }
 /**********************************************************
 Description : Undo brom_clockUp: brom_uartReinit(0) when entry 3 says
-              the clock is up (and not brom_scB6Clear).
+              the clock is up (and not brom_scClockBoostDis).
 Input       : None
 Output      : None
 ***********************************************************/
 void brom_clockDown(void)
 {
-   if ((0 == brom_scB6Clear()) && (0 != brom_ftabCall3()))
+   if ((0 == brom_scClockBoostDis()) && (0 != brom_ftabCall3()))
    {
       (void)brom_uartReinit(0);
    }

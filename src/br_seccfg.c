@@ -97,7 +97,7 @@ void brom_ftRebootCheck(const kal_uint8 *rec, const kal_uint8 *dev, const kal_ui
 
    sbc   = brom_scSbc();
    zero  = brom_secZero();
-   bit5  = brom_scBit5();
+   bit5  = brom_scImgEnc();
    param = g_brom_sec_param;
 
    if ((0 != param) && (0 != ((flags = *(volatile kal_uint32 *)(param + 0x40)) & 4)))

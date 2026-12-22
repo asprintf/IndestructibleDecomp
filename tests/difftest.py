@@ -1602,10 +1602,10 @@ def batch6(check, R, edge, only, s):
     th = lambda a: (ROM_BASE + a) not in FARM
     def cfgregs():
         return {0xA01C0060: rb(4), 0xA01C0130: rb(4), 0xA0110000: rb(0x80)}
-    getters = [("scBit5", "brom_scBit5", ROM_BASE + 0x65E4), ("scSbc", "brom_scSbc", ROM_BASE + 0x65EE), ("scDaa", "brom_scDaa", ROM_BASE + 0x65F8),
+    getters = [("scImgEnc", "brom_scImgEnc", ROM_BASE + 0x65E4), ("scSbc", "brom_scSbc", ROM_BASE + 0x65EE), ("scDaa", "brom_scDaa", ROM_BASE + 0x65F8),
                ("scSla", "brom_scSla", ROM_BASE + 0x6602), ("scKeyIdxA", "brom_scKeyIdxA", ROM_BASE + 0x6622), ("scKeyIdxB", "brom_scKeyIdxB", ROM_BASE + 0x662E),
-               ("scOne", "brom_scOne", ROM_BASE + 0x663A), ("scBit6", "brom_scBit6", ROM_BASE + 0x663E), ("scField9", "brom_scField9", ROM_BASE + 0x6656),
-               ("scB5", "brom_scB5", ROM_BASE + 0x666A), ("scB9", "brom_scB9", ROM_BASE + 0x668A), ("secTab", "brom_hashDesc", ROM_BASE + 0x678A),
+               ("scOne", "brom_scOne", ROM_BASE + 0x663A), ("scRootCert", "brom_scRootCert", ROM_BASE + 0x663E), ("scField9", "brom_scField9", ROM_BASE + 0x6656),
+               ("scB5", "brom_scB5", ROM_BASE + 0x666A), ("scEppVerify", "brom_scEppVerify", ROM_BASE + 0x668A), ("secTab", "brom_hashDesc", ROM_BASE + 0x678A),
                ("secTab", "brom_hashDigestLen", ROM_BASE + 0x678E), ("secTab", "brom_pkDesc", ROM_BASE + 0x6794), ("secTab", "brom_cipherDesc", ROM_BASE + 0x6798),
                ("secTab", "brom_cipherBlockLen", ROM_BASE + 0x679C), ("secZero2", "brom_secZero2", ROM_BASE + 0x67BA)]
     for _ in range(60):
@@ -3399,7 +3399,7 @@ def batch12(check, R, edge, s):
     for _ in range(80):
         m = regs()
         for name, a in (("brom_scBromCmdDis", ROM_BASE + 0x660C), ("brom_scJtagDis", ROM_BASE + 0x6660),
-                        ("brom_scB6Clear", ROM_BASE + 0x6676), ("brom_secJtagDis", ROM_BASE + 0x657C),
+                        ("brom_scClockBoostDis", ROM_BASE + 0x6676), ("brom_secJtagDis", ROM_BASE + 0x657C),
                         ("brom_secJtagSwConGet", ROM_BASE + 0x6590), ("brom_rebootFlag", ROM_BASE + 0x63BC)):
             check("secBits12", name, a, a not in FARM, [], m, 0)
         for name, a in (("brom_secCtlBit6", ROM_BASE + 0x654A), ("brom_secSetSeed", ROM_BASE + 0x6558),

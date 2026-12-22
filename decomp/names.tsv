@@ -370,7 +370,7 @@ FFF06590	brom_secJtagSwConGet	kal_uint32 brom_secJtagSwConGet(void)	dump: 0xA011
 FFF065A4	brom_secJtagSwCon	void __fastcall brom_secJtagSwCon(unsigned int on)	dump: 0xA0110000 bit 8 (JTAG SW control)
 FFF065C8	brom_secCtlBit9	void brom_secCtlBit9(void)	dump: 0xA0110000 |= 0x200
 FFF065E0	brom_secZero	unsigned int brom_secZero(void)	dump: returns 0
-FFF065E4	brom_scBit5	unsigned int brom_scBit5(void)	dump: bit 5 of 0xA01C0060
+FFF065E4	brom_scImgEnc	kal_uint32 brom_scImgEnc(void)	dump: 0xA01C0060 bit 5 (boot image encryption required)
 FFF065EE	brom_scSbc	unsigned int brom_scSbc(void)	dump: bit 1 of 0xA01C0060
 FFF065F8	brom_scDaa	unsigned int brom_scDaa(void)	dump: bit 2 of 0xA01C0060
 FFF06602	brom_scSla	unsigned int brom_scSla(void)	dump: bit 3 of 0xA01C0060
@@ -379,12 +379,12 @@ FFF06616	brom_efuseAllowBadBootCfg	unsigned int brom_efuseAllowBadBootCfg(void)	
 FFF06622	brom_scKeyIdxA	unsigned int brom_scKeyIdxA(void)	dump: bits 0-1 of 0xA01C0130
 FFF0662E	brom_scKeyIdxB	unsigned int brom_scKeyIdxB(void)	dump: bit 7 of 0xA01C0130
 FFF0663A	brom_scOne	unsigned int brom_scOne(void)	dump: returns 1
-FFF0663E	brom_scBit6	unsigned int brom_scBit6(void)	dump: 1, else bit 6 of 0xA01C0060
+FFF0663E	brom_scRootCert	kal_uint32 brom_scRootCert(void)	dump: 1, else 0xA01C0060 bit 6 (root-cert checking)
 FFF06656	brom_scField9	unsigned int brom_scField9(void)	dump: bits 9-13 of 0xA01C0060
 FFF06660	brom_scJtagDis	kal_uint32 brom_scJtagDis(void)	dump: 0xA01C0060 bit 0 (JTAG disabled)
 FFF0666A	brom_scB5	unsigned int brom_scB5(void)	dump: bit 5 of 0xA01C0130
-FFF06676	brom_scB6Clear	kal_uint32 brom_scB6Clear(void)	dump: 0xA01C0130 bit 6 clear
-FFF0668A	brom_scB9	unsigned int brom_scB9(void)	dump: bit 9 of 0xA01C0130
+FFF06676	brom_scClockBoostDis	kal_uint32 brom_scClockBoostDis(void)	dump: 0xA01C0130 bit 6 clear (clock boost disabled)
+FFF0668A	brom_scEppVerify	kal_uint32 brom_scEppVerify(void)	dump: 0xA01C0130 bit 9 (EPP verification enabled)
 FFF0669C	brom_secNeed16	unsigned int __fastcall brom_secNeed16(unsigned int n, unsigned int *need)	dump: 0x6027
 FFF066B0	brom_secArgInit	unsigned int __fastcall brom_secArgInit(void *arg, unsigned int buf, unsigned int len, unsigned int a3, unsigned int a4)	dump: 0x6021/0x6022/0x6023/0x6026
 FFF06704	brom_secNeedWork	unsigned int __fastcall brom_secNeedWork(unsigned int n, unsigned int *need)	dump: 0xE60, 0x602A

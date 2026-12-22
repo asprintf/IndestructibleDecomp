@@ -50,7 +50,7 @@ Description : Read security configuration bits from BROM_SECCFG_A /
 Input       : None
 Output      : the bit, 0 or 1 (brom_scKeyIdxA: 0..3)
 ***********************************************************/
-kal_uint32 brom_scBit5(void)     { return (DRV_Reg32(BROM_SECCFG_A) >> 5) & 1; }
+kal_uint32 brom_scImgEnc(void)   { return (DRV_Reg32(BROM_SECCFG_A) >> 5) & 1; }
 kal_uint32 brom_scSbc(void)      { return (DRV_Reg32(BROM_SECCFG_A) >> 1) & 1; }
 kal_uint32 brom_scDaa(void)      { return (DRV_Reg32(BROM_SECCFG_A) >> 2) & 1; }
 kal_uint32 brom_scSla(void)      { return (DRV_Reg32(BROM_SECCFG_A) >> 3) & 1; }
@@ -69,11 +69,11 @@ kal_uint32 brom_scOne(void)
 }
 /**********************************************************
 Description : 1 when brom_scOne says so (always), else bit 6 of
-              BROM_SECCFG_A.
+              BROM_SECCFG_A (gates root-cert checking).
 Input       : None
 Output      : 0 or 1
 ***********************************************************/
-kal_uint32 brom_scBit6(void)
+kal_uint32 brom_scRootCert(void)
 {
    if (0 != brom_scOne())
    {
@@ -88,14 +88,16 @@ Description : More configuration bits: field 9..13 and bit 0 (JTAG disable)
               BROM_SECCFG_B is clear", and bit 9 of BROM_SECCFG_B.
 Input       : None
 Output      : the bit, 0 or 1 (brom_scField9: 0..31);
-              brom_scJtagDis sets BROM_HANDOFF_F_JTAG_DIS; brom_scB6Clear
-              keeps brom_clockUp / brom_clockDown from touching the clock.
+              brom_scJtagDis sets BROM_HANDOFF_F_JTAG_DIS;
+              brom_scClockBoostDis keeps brom_clockUp / brom_clockDown
+              from touching the clock; brom_scEppVerify enforces EPP RSA
+              verification.
 ***********************************************************/
 kal_uint32 brom_scField9(void)   { return (DRV_Reg32(BROM_SECCFG_A) >> 9) & 0x1F; }
 kal_uint32 brom_scJtagDis(void)  { return DRV_Reg32(BROM_SECCFG_A) & 1; }
 kal_uint32 brom_scB5(void)       { return (DRV_Reg32(BROM_SECCFG_B) >> 5) & 1; }
 
-kal_uint32 brom_scB6Clear(void)
+kal_uint32 brom_scClockBoostDis(void)
 {
    kal_uint32 bit = (DRV_Reg32(BROM_SECCFG_B) >> 6) & 1;
    kal_uint32 r = 1;
@@ -108,4 +110,4 @@ kal_uint32 brom_scB6Clear(void)
    return r;
 }
 
-kal_uint32 brom_scB9(void)       { return (DRV_Reg32(BROM_SECCFG_B) >> 9) & 1; }
+kal_uint32 brom_scEppVerify(void) { return (DRV_Reg32(BROM_SECCFG_B) >> 9) & 1; }

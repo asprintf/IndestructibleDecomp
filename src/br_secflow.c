@@ -223,7 +223,7 @@ kal_uint32 brom_hashKeyBlock(kal_uint32 a, kal_uint32 b)
 }
 /**********************************************************
 Description : Check an RSA key block against the Root Cert digest list when
-              brom_scBit6() is set.
+              brom_scRootCert() is set.
 Input       : a, b
 Output      : brom_rcCheck result, else 0
 ***********************************************************/
@@ -231,7 +231,7 @@ kal_uint32 brom_rcVerifyKey(kal_uint32 a, kal_uint32 b)
 {
    kal_uint32 r = 0;
 
-   if (0 != brom_scBit6())
+   if (0 != brom_scRootCert())
    {
       r = brom_rcCheck(a, b);
    }
@@ -1069,7 +1069,7 @@ kal_uint32 brom_eppRun(kal_uint32 addr, kal_uint32 len, kal_uint32 arg, kal_uint
    }
 
    brom_eppParamPresent(&param);
-   if (0 != brom_scB9())
+   if (0 != brom_scEppVerify())
    {
       brom_imgvReqInit1(&req, img);
       req.flags |= BROM_IMGV_MODE81;

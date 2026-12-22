@@ -120,7 +120,7 @@ kal_uint32 brom_imgDecryptCheck(kal_uint32 idx, const kal_uint8 *fi, const kal_u
    }
 
    zero = brom_secZero();
-   bit5 = brom_scBit5();
+   bit5 = brom_scImgEnc();
 
    if (0 == s2)
    {

@@ -621,7 +621,7 @@
 <rect class="f0 sep1" x="723.5" y="320.3" width="13.2" height="19.4"><title>FFF06490 brom_rebootWait, 48 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="723.5" y="339.7" width="13.2" height="17.8"><title>FFF06FC8 brom_bnBit, 44 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="723.5" y="357.5" width="13.2" height="14.5"><title>FFF065A4 brom_secJtagSwCon, 36 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f0 sep1" x="723.5" y="372.0" width="13.2" height="9.7"><title>FFF0663E brom_scBit6, 24 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="723.5" y="372.0" width="13.2" height="9.7"><title>FFF0663E brom_scRootCert, 24 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="736.7" y="320.3" width="10.2" height="12.5"><title>FFF06704 brom_secNeedWork, 24 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="736.7" y="332.8" width="10.2" height="12.5"><title>FFF067A2 brom_sejPowerOn, 24 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="736.7" y="345.3" width="10.2" height="12.5"><title>FFF067D0 brom_sigNeedWork, 24 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -631,7 +631,7 @@
 <rect class="f0 sep1" x="757.4" y="320.3" width="10.4" height="10.2"><title>FFF0657C brom_secJtagDis, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="767.8" y="320.3" width="10.4" height="10.2"><title>FFF06590 brom_secJtagSwConGet, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="778.2" y="320.3" width="10.4" height="10.2"><title>FFF065C8 brom_secCtlBit9, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f0 sep1" x="788.6" y="320.3" width="10.4" height="10.2"><title>FFF06676 brom_scB6Clear, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="788.6" y="320.3" width="10.4" height="10.2"><title>FFF06676 brom_scClockBoostDis, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="747.0" y="330.6" width="9.6" height="11.1"><title>FFF0669C brom_secNeed16, 20 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="747.0" y="341.7" width="9.6" height="10.0"><title>FFF064D4 brom_pmuIsChrDet, 18 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="747.0" y="351.7" width="9.6" height="10.0"><title>FFF064E6 brom_pmuNotOne, 18 bytes, tested, byte-matched (ADS 1.2)</title></rect>
@@ -652,9 +652,9 @@
 <rect class="f0 sep1" x="791.1" y="339.6" width="7.9" height="8.0"><title>FFF06622 brom_scKeyIdxA, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="765.9" y="347.6" width="8.3" height="7.7"><title>FFF0662E brom_scKeyIdxB, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="774.2" y="347.6" width="8.3" height="7.7"><title>FFF0666A brom_scB5, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f0 sep1" x="782.4" y="347.6" width="8.3" height="7.7"><title>FFF0668A brom_scB9, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="782.4" y="347.6" width="8.3" height="7.7"><title>FFF0668A brom_scEppVerify, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="790.7" y="347.6" width="8.3" height="7.7"><title>FFF06C34 brom_imgvReqInit, 12 bytes, tested, byte-matched (ADS 1.2)</title></rect>
-<rect class="f0 sep1" x="765.9" y="355.3" width="8.1" height="6.6"><title>FFF065E4 brom_scBit5, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
+<rect class="f0 sep1" x="765.9" y="355.3" width="8.1" height="6.6"><title>FFF065E4 brom_scImgEnc, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="765.9" y="361.9" width="8.1" height="6.6"><title>FFF065EE brom_scSbc, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="765.9" y="368.5" width="8.1" height="6.6"><title>FFF065F8 brom_scDaa, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>
 <rect class="f0 sep1" x="765.9" y="375.1" width="8.1" height="6.6"><title>FFF06602 brom_scSla, 10 bytes, tested, byte-matched (ADS 1.2)</title></rect>

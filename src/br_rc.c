@@ -95,13 +95,14 @@ kal_uint32 brom_rcLocked(void)
    return 0;
 }
 /**********************************************************
-Description : Configuration bit 6 set and one of SBC, SLA, DAA on.
+Description : Root-cert checking active (brom_scRootCert) and one of SBC,
+              SLA, DAA on.
 Input       : None
 Output      : 1 or 0
 ***********************************************************/
 kal_uint32 brom_secCfgActive(void)
 {
-   if ((0 != brom_scBit6()) && ((0 != brom_scSbc()) || (0 != brom_scSla()) || (0 != brom_scDaa())))
+   if ((0 != brom_scRootCert()) && ((0 != brom_scSbc()) || (0 != brom_scSla()) || (0 != brom_scDaa())))
    {
       return 1;
    }

@@ -21,8 +21,8 @@
 #include "br_sw_types.h"
 
 /* Security configuration registers (read-only). */
-#define BROM_SECCFG_A            (0xA01C0060)   /* bit 1 SBC, 2 DAA, 3 SLA, 5, 6, 9..13 */
-#define BROM_SECCFG_B            (0xA01C0130)   /* bits 0-1, 5, 7, 9: key table indices */
+#define BROM_SECCFG_A            (0xA01C0060)   /* bit 0 JTAG_DIS, 1 SBC, 2 DAA, 3 SLA, 5 IMG_ENC, 6 RC, 8 CMD_DIS, 9..13 */
+#define BROM_SECCFG_B            (0xA01C0130)   /* bits 0-1, 5, 6 CLK_BOOST_EN, 7, 9 EPP_VERIFY */
 
 /* Control word (SEJ_base) shared with the boot configuration field (bits 0-3, see
  * brom_getBootCfg) and eight key words. */
@@ -50,20 +50,20 @@ typedef struct
    kal_uint32 info_cb;     /* bl_timeStampSetInfo */
 } brom_sec_arg_t;
 
-extern kal_uint32 brom_scBit5(void);
+extern kal_uint32 brom_scImgEnc(void);
 extern kal_uint32 brom_scSbc(void);
 extern kal_uint32 brom_scDaa(void);
 extern kal_uint32 brom_scSla(void);
 extern kal_uint32 brom_scKeyIdxA(void);
 extern kal_uint32 brom_scKeyIdxB(void);
 extern kal_uint32 brom_scOne(void);
-extern kal_uint32 brom_scBit6(void);
+extern kal_uint32 brom_scRootCert(void);
 extern kal_uint32 brom_scField9(void);
 extern kal_uint32 brom_scB5(void);
-extern kal_uint32 brom_scB9(void);
+extern kal_uint32 brom_scEppVerify(void);
 extern kal_uint32 brom_scBromCmdDis(void);
 extern kal_uint32 brom_scJtagDis(void);
-extern kal_uint32 brom_scB6Clear(void);
+extern kal_uint32 brom_scClockBoostDis(void);
 extern void       brom_secKeyLoad(const kal_uint32 *key);
 extern void       brom_secKeyClear(void);
 extern void       brom_secCtlBit4(void);

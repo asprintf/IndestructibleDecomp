@@ -5,8 +5,8 @@ Clean-room, behaviour-equivalent C reconstruction of the MT6260A boot ROM
 
 - ROM base: `0xFFF00000`, ARMv5TEJ, mixed ARM/Thumb.
 - Compiler: ARM ADS 1.2, the ROM's own (see `docs/NOTES.md`, "Compiler"), with `arm-none-eabi-gcc` as the
-  fallback when ADS is not installed. The C behaves like the ROM in both builds; byte matching with ADS is
-  under way (see Progress).
+  fallback when ADS is not installed. The C behaves like the ROM in both builds, and the ADS 1.2 build links
+  byte-identically to the 65,536-byte ROM (`make rom`, `make match`, `make match-asm`).
 - **This repository does not contain the ROM.** Dump your own with a BROM
   dumper (e.g. the `mtk_dump` tool) and keep it out of version control.
 
@@ -16,7 +16,8 @@ Clean-room, behaviour-equivalent C reconstruction of the MT6260A boot ROM
 - `decomp/ghidra_scripts/`  Ghidra headless decompile script
 
 ## Status
-Early: function discovery and naming in progress.
+Complete: all 652 functions are reconstructed and byte-match the ROM under ADS 1.2 (`647` C/library functions plus
+`bl_BOOTARM.S` and `bl_regioninit.S`), and `make rom` links a byte-identical 65,536-byte image.
 
 ## Progress
 

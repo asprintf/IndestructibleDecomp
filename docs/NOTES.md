@@ -54,7 +54,7 @@ See `CHECKLIST.md` (per function), `FILES.md` (file index and evidence), `decomp
      (1000 ms default) while serving USB, then watchdog software reset (`0x1209` at `0xA003001C`) or halt.
    The code after `blx brom_main` in the reset block is probably dead.
 5. Start-command handshake `A0 0A 50 05` (table at `0xFFF0B478`): reply is `~byte` on a match, `byte+1`
-   otherwise; matches the host side in `mtk_dump`. Function `usbdl_waitStartCmd` (`0xFFF033D2`), not reconstructed yet.
+   otherwise; matches the host side in `mtk_dump`. Implemented in `usbdl_waitStartCmd` (`0xFFF033D2`).
 6. Command loop `brom_commandLoop` (`src/br_cmd.c`, tested): `brom_cmdInit` (clears 0x70004574..+0xF4, restarts
    protection, `sub_FFF050E6`, retry off), then forever: read a byte; `0xFF` (GET_VERSION) is answered with `0x05`,
    every other byte is echoed and dispatched (table in `inc/br_cmd.h`); unknown bytes (also `0xFD`/`0xFE`) are
@@ -459,20 +459,26 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
   0xA01C0060 needs +9 (0x7001), and a kind-1 image without section 2 is refused when either is on (0x8101).
   Encrypted areas (load address + list offset + offset) are decrypted in place by the engine with the ROM key
   0xFFF0B4EC loaded into the key registers (time stamp 15; 0x7002 on failure).
-- Not called in this ROM: `brom_rebootCancel` (0xFFF063A6), `brom_secCtlBit8Get` (0xFFF06590), `brom_secNeedAll`
+- Not called in this ROM: `brom_rebootCancel` (0xFFF063A6), `brom_secJtagSwConGet` (0xFFF06590), `brom_secNeedAll`
   (0xFFF06754).
 
 ## Open questions / next steps
-0. The USB download path is complete (400/400 functions tested, `tools/usb_scope.py`). Unknown: the meaning of
-   the 0xA0710000 block (counter, seed registers), the EPP table at 0xFFF0BD94, and RC sections 3 / 11 words 0-1.
+0. The USB download path is complete (400/400 functions tested, `tools/usb_scope.py`). `0xA0710000..0x78` is
+   identified as RTC (`RTC_BBPU`, `RTC_PROT`, `RTC_WRTGR`, and `RTC_TC_SEC/MIN/HOU` at `0xA0710014..1C` used as
+   the seed). Unknown: the `0xA0710200..0x218` counter block (`BROM_CTR_*`), the EPP table at 0xFFF0BD94, and
+   RC sections 3 / 11 words 0-1.
 1. Every ROM function now has C (batch 12 finished the security area and the last 11 library pieces).
    Open: what the kind-9 patch images are used for in practice, and the meaning of the section-2 flags.
 2. Boot devices: drivers and dispatch are done (batch 11). Open: who sets the header/load callbacks at
    0x700064D8..0x700064E3 (nothing in the ROM does). The run-time block list (0x70004574 count, ranges at
    0x70004618): which code fills it is still open.
-3. USB driver: done except what the meaning of the detection registers (`0xA0030800`, `0xA0700A00`,
-   `0xA0010224` bit 6) is.
-4. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): meaning unknown.
-5. Look for other data-as-code false functions in the function list (large sizes are suspicious).
-6. Byte matching with ADS 1.2: reshape the existing C until `tools/match_c.py` reports a match for every function
-   (11 ARM functions in mixed files must move to ARM-only files; then statement order and types).
+3. USB driver: done; `0xA0030800` is `RGU_RETN_FLAG`, `0xA0700A00` bit 5 is `PMU_CHR_CON0` `RGS_CHRDET`, and
+   `0xA0010224` bit 6 reads the `CMRST` pin strap (2-COM USBDL; exact MediaTek register macro name for
+   `0xA0010224` is still unconfirmed).
+4. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): resolved as `CACHE_HCNT0L` (cache hit
+   counter 0 low word) and `CACHE_CCNT0L` (cache cycle/access counter 0 low word), alongside `CACHE_CON =
+   0x0000010D` (`CACHE_8kB | CNTEN0 | MPDEFEN | MCEN`) and `CACHE_WAYPOLICY = 1` (`PLC_LOWER`).
+5. Byte matching with ADS 1.2: complete (647/647 C/library functions + `bl_BOOTARM.S` and `bl_regioninit.S`,
+   linking a byte-identical 65,536-byte ROM via `make rom`). Remaining unknown vendor bit/register names are
+   tracked in `GEMINI_HANDOFF.local.md` (`BROM_SECCTL` bits 4/6/9/12, `EFUSE` `brom_scField9`/`brom_scB5`/
+   `brom_efuse120Bit0`, `RW_SFI_RESET_CTL` bit 0 and bits 12..15, `0xA0710200..218`).

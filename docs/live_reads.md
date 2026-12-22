@@ -10,12 +10,13 @@ Chip report: `BROM version 0x05, HW = 6260:8000, SW = CB00:0000`.
 
 | Offset | Value | Notes |
 |---|---|---|
-| +0x00 | 0x0000010D | `CACHE_CON`: 0xD | 0x100, enabled bit 0 set |
-| +0x04 | 0x00000003 | `CACHE_OP`: the BROM writes 3 or 0x13 |
+| +0x00 | 0x0000010D | `CACHE_CON`: `CACHESIZE(CACHE_8kB)` (0x100) \| `CNTEN0` \| `MPDEFEN` \| `MCEN` (0xD) |
+| +0x04 | 0x00000003 | `CACHE_OP`: `CMDEN \| OP(OP_INVALL)` (0x03); BROM writes 0x03 or 0x13 (`OP_FLSALL`) |
 | +0x08 | 0x00011E6B | `CACHE_HCNT0L`: cache hit counter 0 (low word) |
 | +0x10 | 0x000122DB | `CACHE_CCNT0L`: cache access/cycle counter 0 (low word) |
-| +0x28..+0x3C | 1,1,1,1,1,1 | |
-| +0x2C | 1 | `MPU_CHANNEL_EN`: region 0 enabled |
+| +0x28 | 1 | `CACHE_WAYPOLICY`: `PLC_LOWER` (1) |
+| +0x2C | 1 | `CACHE_EN` / `MPU_CHANNEL_EN`: `CACHE_R00` (region 0 enabled) |
+| +0x30..+0x3C | 1,1,1,1 | |
 
 Consequence: bit 0 was clear when `brom_main` ran (otherwise it would have hung) and
 is set later by the BROM, which the live value reflects.

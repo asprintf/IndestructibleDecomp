@@ -35,13 +35,13 @@
  * Macro and constant definitions
  *****************************************************************************/
 
-#define BROM_SECSEED             (0xA0110080)   /* 3 words */
+#define HACC_SECINIT0            (0xA0110080)   /* 3 words: HACC_SECINIT0..2 */
 
-#define BROM_SECSEED_0           (0xAE0ACBEA)
+#define HACC_SECINIT0_MAGIC      (0xAE0ACBEA)
 
-#define BROM_SECSEED_1           (0xCD957018)
+#define HACC_SECINIT1_MAGIC      (0xCD957018)
 
-#define BROM_SECSEED_2           (0x46293911)
+#define HACC_SECINIT2_MAGIC      (0x46293911)
 
 /*****************************************************************************
  * Code
@@ -98,13 +98,13 @@ void brom_secCtlBit6(void)
    DRV_SetBits32(BROM_SECCTL, 0x40);
 }
 /**********************************************************
-Description : Write three constant words to BROM_SECSEED and the next two words.
+Description : Write three HACC_SECINIT magic words to HACC_SECINIT0..2.
 Input       : None
 Output      : None
 ***********************************************************/
 void brom_secSetSeed(void)
 {
-   DRV_WriteReg32(BROM_SECSEED + 0, BROM_SECSEED_0);
-   DRV_WriteReg32(BROM_SECSEED + 4, BROM_SECSEED_1);
-   DRV_WriteReg32(BROM_SECSEED + 8, BROM_SECSEED_2);
+   DRV_WriteReg32(HACC_SECINIT0 + 0, HACC_SECINIT0_MAGIC);
+   DRV_WriteReg32(HACC_SECINIT0 + 4, HACC_SECINIT1_MAGIC);
+   DRV_WriteReg32(HACC_SECINIT0 + 8, HACC_SECINIT2_MAGIC);
 }

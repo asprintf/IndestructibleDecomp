@@ -364,7 +364,7 @@ FFF06512	brom_secKeyLoad	void __fastcall brom_secKeyLoad(const unsigned int *key
 FFF06528	brom_secKeyClear	void brom_secKeyClear(void)	dump: clears 0xA0110060..7C
 FFF0653C	brom_secCtlBit4	void brom_secCtlBit4(void)	dump: 0xA0110000 |= 0x10
 FFF0654A	brom_secCtlBit6	void brom_secCtlBit6(void)	dump: 0xA0110000 bit 6
-FFF06558	brom_secSetSeed	void brom_secSetSeed(void)	dump: three constants to 0xA0110080
+FFF06558	brom_secSetSeed	void brom_secSetSeed(void)	dump: HACC_SECINIT0..2 magic constants to 0xA0110080
 FFF0657C	brom_secJtagDis	kal_uint32 brom_secJtagDis(void)	dump: 0xA0110000 bit 16 (JTAG disabled)
 FFF06590	brom_secJtagSwConGet	kal_uint32 brom_secJtagSwConGet(void)	dump: 0xA0110000 bit 8 (JTAG SW control); not called
 FFF065A4	brom_secJtagSwCon	void __fastcall brom_secJtagSwCon(unsigned int on)	dump: 0xA0110000 bit 8 (JTAG SW control)

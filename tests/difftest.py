@@ -1045,6 +1045,7 @@ def batch4(check, R, edge, only, s):
             check("usbhwFifo", "usbhw_readFifo", ROM_BASE + 0x415E, True, [ep, cnt, buf], m, 0, cmp_ret=False, fifo=rb(80), budget=bud)
             check("usbhwFifo", "usbhw_writeFifo", ROM_BASE + 0x4162, True, [ep, cnt, buf], m, 0, cmp_ret=False, budget=bud)
     check("usbhwFifo", "usbhw_readFifo", ROM_BASE + 0x415E, True, [1, 3, 0], world(), 0, cmp_ret=False, budget=3000)
+    # usbhw_readFifoEx (ROM_BASE + 0x4134) is the byte-matched tail-call body exercised by usbhw_readFifo above
     check("usbhwFifo", "usbhw_writeFifo", ROM_BASE + 0x4162, True, [1, 0, 0], world(), 0, cmp_ret=False, budget=3000)
     for isr_bits in range(40):                                  # every interrupt combination
         m = world(); m[USB + 2] = bytes([R.getrandbits(8)]); m[USB + 4] = bytes([R.getrandbits(8)]); m[USB + 6] = bytes([R.getrandbits(8) & pick([0, 0xFF])])

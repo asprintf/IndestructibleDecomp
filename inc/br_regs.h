@@ -85,7 +85,7 @@
 /* Clock registers used by the function-table entries (src/br_ftab.c). */
 #define CONFIG_CLK_CON           (0xA0010108)   /* PLL_CLK_CONDC (bit 15: digital divider enable) */
 #define PLL_CLK_CON              (0xA0170140)   /* PLL_UPLL_CON0 */
-#define CONFIG_HW_MISC_224       (0xA0010224)   /* bit 6: CMRST strap (2-COM USBDL) */
+#define CONFIG_HW_MISC_224       (0xA0010224)   /* bit 6: POR/WDT-latched CMRST strap (2-COM USBDL, MT6260 Table 15/16) */
 #define PMU_CHR_CON0             (0xA0700A00)
 #define PMU_RGS_CHRDET           (0x0020)       /* bit 5: RGS_CHRDET */
 #define RTC_BBPU                 (0xA0710000)   /* bit 6: CBUSY (RTC write busy) */

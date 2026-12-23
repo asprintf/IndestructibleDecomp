@@ -473,8 +473,8 @@ with a `bx pc` entry (`__16name`); Thumb routines called from ARM have an ARM en
    0x700064D8..0x700064E3 (nothing in the ROM does). The run-time block list (0x70004574 count, ranges at
    0x70004618): which code fills it is still open.
 3. USB driver: done; `0xA0030800` is `RGU_RETN_FLAG`, `0xA0700A00` bit 5 is `PMU_CHR_CON0` `RGS_CHRDET`, and
-   `0xA0010224` bit 6 reads the `CMRST` pin strap (2-COM USBDL; exact MediaTek register macro name for
-   `0xA0010224` is still unconfirmed).
+   `0xA0010224` bit 6 reads the POR/WDT-latched `CMRST` pin strap (2-COM USBDL, MT6260 Table 15/16; exact MediaTek
+   register macro name for `0xA0010224` is still unconfirmed).
 4. Live values at `0xA0530008` (`0x11E6B`) and `0xA0530010` (`0x122DB`): resolved as `CACHE_HCNT0L` (cache hit
    counter 0 low word) and `CACHE_CCNT0L` (cache cycle/access counter 0 low word), alongside `CACHE_CON =
    0x0000010D` (`CACHE_8kB | CNTEN0 | MPDEFEN | MCEN`) and `CACHE_WAYPOLICY = 1` (`PLC_LOWER`).
